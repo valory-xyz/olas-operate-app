@@ -124,6 +124,30 @@ const getConnectStablecoinConfig = (
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
 
+/** Connect chains whose only ERC20 is USDC, beside their native token. */
+const CONNECT_USDC_CHAINS = [
+  {
+    evmChainId: EvmChainIdMap.Celo,
+    middlewareChain: MiddlewareChainMap.CELO,
+    tokens: CELO_TOKEN_CONFIG,
+  },
+  {
+    evmChainId: EvmChainIdMap.Arbitrum,
+    middlewareChain: MiddlewareChainMap.ARBITRUM_ONE,
+    tokens: ARBITRUM_TOKEN_CONFIG,
+  },
+  {
+    evmChainId: EvmChainIdMap.Optimism,
+    middlewareChain: MiddlewareChainMap.OPTIMISM,
+    tokens: OPTIMISM_TOKEN_CONFIG,
+  },
+  {
+    evmChainId: EvmChainIdMap.Base,
+    middlewareChain: MiddlewareChainMap.BASE,
+    tokens: BASE_TOKEN_CONFIG,
+  },
+] as const;
+
 export const AGENT_CONFIG: {
   [_key in AgentType]: AgentConfig;
 } = {
@@ -354,30 +378,17 @@ export const AGENT_CONFIG: {
     ],
     agentIds: [116],
     additionalRequirements: {
-      [EvmChainIdMap.Celo]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.CELO,
-          CELO_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
-      [EvmChainIdMap.Arbitrum]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.ARBITRUM_ONE,
-          ARBITRUM_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
-      [EvmChainIdMap.Optimism]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.OPTIMISM,
-          OPTIMISM_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
-      [EvmChainIdMap.Base]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.BASE,
-          BASE_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
+      ...Object.fromEntries(
+        CONNECT_USDC_CHAINS.map(({ evmChainId, middlewareChain, tokens }) => [
+          evmChainId,
+          {
+            [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
+              middlewareChain,
+              tokens[TokenSymbolMap.USDC],
+            ),
+          },
+        ]),
+      ),
       [EvmChainIdMap.Polygon]: {
         [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
           MiddlewareChainMap.POLYGON,
@@ -404,16 +415,16 @@ export const AGENT_CONFIG: {
     doesChatUiRequireApiKey: false,
     // PLACEHOLDER: real public id lands with the minted Connect package (PR2).
     servicePublicId: 'valory/connect:0.1.0',
-    // Per-chain: Connect uses USDC and pUSD on Polygon, USDG on Robinhood and
-    // USDC on the native-plus-USDC chains. Gnosis runs on native xDAI, so no
-    // ERC20 may appear in its agent wallet.
+    // Gnosis runs on native xDAI, so no ERC20 may appear in its agent wallet.
     erc20Tokens: {
+      ...Object.fromEntries(
+        CONNECT_USDC_CHAINS.map(({ evmChainId }) => [
+          evmChainId,
+          [TokenSymbolMap.USDC],
+        ]),
+      ),
       [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
-      [EvmChainIdMap.Celo]: [TokenSymbolMap.USDC],
-      [EvmChainIdMap.Arbitrum]: [TokenSymbolMap.USDC],
-      [EvmChainIdMap.Optimism]: [TokenSymbolMap.USDC],
-      [EvmChainIdMap.Base]: [TokenSymbolMap.USDC],
     },
   },
 };
