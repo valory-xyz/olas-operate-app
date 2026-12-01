@@ -114,8 +114,7 @@ const ARBITRUM_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.ARBITRUM_ONE,
-  // Release builds don't set ARBITRUM_ONE_RPC yet: fall back to the
-  // middleware's default so the chain is readable either way.
+  // Middleware's default, for builds without ARBITRUM_ONE_RPC.
   rpc: (process.env.ARBITRUM_ONE_RPC ||
     'https://arb1.arbitrum.io/rpc') as HttpUrl,
   safeCreationThreshold: BigInt(parseEther(0.005)),

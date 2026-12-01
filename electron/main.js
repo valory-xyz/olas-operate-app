@@ -1097,12 +1097,18 @@ ipcMain.handle('connect-start-session', async () => {
  * Connect agent — reads its settings (coding tool, minutes per run) for the
  * chat's read-only settings popover. Main process for the same no-CORS reason
  * as `connect-start-session`. Never throws: `{ reachable: false }` on a
- * transport error, `{ reachable: true, ok, settings? }` otherwise.
+ * transport error, otherwise `{ reachable: true, ok, harness?, minutesPerRun? }`.
  */
 ipcMain.handle('connect-get-settings', async () => {
   try {
     const response = await fetch(`${AGENT_SERVER_URL}/settings`);
-    const body = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      logger.electron(`[connect] /settings answered ${response.status}`);
+    }
+    const body = await response.json().catch((e) => {
+      logger.electron(`[connect] /settings body is not JSON: ${e}`);
+      return undefined;
+    });
     return {
       reachable: true,
       ok: response.ok,

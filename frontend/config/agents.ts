@@ -342,7 +342,7 @@ export const AGENT_CONFIG: {
     // chain the user picks in the funding-requirements step.
     evmHomeChainId: EvmChainIdMap.Gnosis,
     middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
-    // Ethereum joins once a Connect release names a chat mech there (D60).
+    // Ethereum joins once a Connect release names a chat mech there.
     supportedChains: [
       EvmChainIdMap.Polygon,
       EvmChainIdMap.Gnosis,

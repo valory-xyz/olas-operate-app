@@ -374,6 +374,65 @@ describe('useConnectSession', () => {
       expect(result.current.errorMessage).toBe('still not installed');
     });
 
+    it('re-shows the alert when the same failed hand-off is recorded twice', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+      const failure = {
+        launched: false,
+        requested: 'claude_code_cli' as const,
+        reason: 'not_installed' as const,
+        error: 'not installed',
+      };
+
+      act(() => recordConnectChatLaunch(queryClient, 'sc-1', failure));
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      act(() => recordConnectChatLaunch(queryClient, 'sc-1', { ...failure }));
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+    });
+
+    it('keeps the opened session when a later hand-off fails', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: true,
+        harness: 'claude_code_desktop',
+      });
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      act(() =>
+        recordConnectChatLaunch(queryClient, 'sc-1', {
+          launched: false,
+          requested: 'codex_cli',
+          reason: 'not_installed',
+          error: 'Codex is not installed',
+        }),
+      );
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(result.current.sessionHarness).toBe('claude_code_desktop');
+    });
+
+    it('forgets the opened session once the agent stops', async () => {
+      const { result, rerender } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(false));
+    });
+
     it('reads a hand-off that never reached POST /session as a retryable failure', async () => {
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();

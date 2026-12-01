@@ -181,7 +181,7 @@ describe('Sidebar chain logos', () => {
     mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
   });
 
-  it("passes a Connect instance's chain and no chain for other agents (D54)", () => {
+  it("passes a Connect instance's chain and no chain for other agents", () => {
     mockUseServices.mockReturnValue({
       services: [
         mockServiceWithConfig(

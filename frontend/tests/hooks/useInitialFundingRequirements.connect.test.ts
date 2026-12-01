@@ -1,6 +1,6 @@
 /**
- * Setup's minimum funding for Connect on the chains added for D45, read from
- * the real template, agent and chain config (D55).
+ * Setup's minimum funding for Connect on its native-plus-USDC chains, read
+ * from the real template, agent and chain config.
  */
 import { renderHook } from '@testing-library/react';
 
@@ -40,7 +40,7 @@ describe('useInitialFundingRequirements for Connect on the new chains', () => {
     [EvmChainIdMap.Arbitrum, 'ETH', 0.0009],
     [EvmChainIdMap.Celo, 'CELO', 27],
   ])(
-    'asks %s for the D45 native amount and 5 USDC when the Pearl Safe exists',
+    'asks %s for its native amount and 5 USDC when the Pearl Safe exists',
     (chainId, symbol, native) => {
       mockGetMasterSafeOf.mockReturnValue({ address: '0xSafe' });
 

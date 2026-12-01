@@ -335,9 +335,6 @@ export const CELO_TOKEN_CONFIG: ChainTokenConfig = {
   },
 };
 
-// TODO
-// 1. combine EvmChainIdMap and AllEvmChainId into one thing to avoid confusion
-// 2. include ethereum config into this and make it so balances are not requested for it
 export const TOKEN_CONFIG: Record<EvmChainId, ChainTokenConfig> = {
   [EvmChainIdMap.Gnosis]: GNOSIS_TOKEN_CONFIG,
   [EvmChainIdMap.Base]: BASE_TOKEN_CONFIG,

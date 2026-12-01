@@ -33,7 +33,7 @@ const COMMON_CONFIG = {
 const POLYGON_USDC = POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC];
 const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
 
-/** The chain's USDC, which every chain added for D45 asks for. */
+/** The chain's USDC, which every native-plus-USDC chain asks for. */
 const usdcOf = (tokens: ChainTokenConfig) => {
   const usdc = tokens[TokenSymbolMap.USDC];
   if (!usdc?.address) throw new Error('Connect: USDC config not found');
@@ -44,7 +44,7 @@ const usdcOf = (tokens: ChainTokenConfig) => {
 type NativeAndUsdcAmounts = { agent: number; safe: number };
 
 /**
- * Chains where Connect asks for native gas plus 5 USDC (D45). Thresholds are
+ * Chains where Connect asks for native gas plus 5 USDC. Thresholds are
  * 1/5 of each amount, as on Polygon and Gnosis.
  */
 const NATIVE_AND_USDC_CHAINS: Partial<
@@ -90,32 +90,6 @@ const lowBalanceThreshold = (topup: string) =>
  */
 type ConnectFundRequirement = { threshold: string; topup: string };
 
-/**
- * Low-funds rules, consumed by the agent's `/funds-status` endpoint and its
- * Agent Safe → Agent EOA native top-up through the `FUND_REQUIREMENTS` env var.
- *
- * Shape is `{ chain: { 'agent' | 'safe': { asset: { threshold, topup } } } }` —
- * roles, not addresses, since the template can't know the per-user EOA / safe
- * addresses; the agent resolves the roles against the running deployment.
- *
- * `topup` is the initial requirement in `configurations` below. Thresholds are
- * 1/5 of it (product: POL 15/3, USDC 5/1, xDAI 5/1), and the agent-EOA gas
- * budget keeps the same ratio. Robinhood is the exception: only its agent EOA
- * carries a threshold, because that balance is gas and running out of it stops
- * the agent. Its safe thresholds are 0 — see the note on that entry.
- *
- * A 0 threshold disables the alert rather than leaving it unset: the agent
- * reports a deficit only while the balance is below the threshold, and a
- * balance can never be below 0.
- *
- * A Connect instance runs on exactly one chain, but the agent package declares
- * a default RPC for every chain — so the value handed to a deployment must be
- * narrowed to its own chain (see `useCreateConnectService`), otherwise the
- * agent reports a deficit for an unfunded EOA on chains it doesn't operate on.
- *
- * Connect v0.1.11 and earlier read a bare threshold per asset and fail to
- * start on this shape, so the version pin below moves with it.
- */
 type ConnectChainFundRequirements = Record<
   'agent' | 'safe',
   Record<string, ConnectFundRequirement>
@@ -182,6 +156,32 @@ const mapNativeAndUsdcChains = <T>(
     ]),
   );
 
+/**
+ * Low-funds rules, consumed by the agent's `/funds-status` endpoint and its
+ * Agent Safe → Agent EOA native top-up through the `FUND_REQUIREMENTS` env var.
+ *
+ * Shape is `{ chain: { 'agent' | 'safe': { asset: { threshold, topup } } } }` —
+ * roles, not addresses, since the template can't know the per-user EOA / safe
+ * addresses; the agent resolves the roles against the running deployment.
+ *
+ * `topup` is the initial requirement in `configurations` below. Thresholds are
+ * 1/5 of it (product: POL 15/3, USDC 5/1, xDAI 5/1), and the agent-EOA gas
+ * budget keeps the same ratio. Robinhood is the exception: only its agent EOA
+ * carries a threshold, because that balance is gas and running out of it stops
+ * the agent. Its safe thresholds are 0 — see the note on that entry.
+ *
+ * A 0 threshold disables the alert rather than leaving it unset: the agent
+ * reports a deficit only while the balance is below the threshold, and a
+ * balance can never be below 0.
+ *
+ * A Connect instance runs on exactly one chain, but the agent package declares
+ * a default RPC for every chain — so the value handed to a deployment must be
+ * narrowed to its own chain (see `useCreateConnectService`), otherwise the
+ * agent reports a deficit for an unfunded EOA on chains it doesn't operate on.
+ *
+ * Connect v0.1.11 and earlier read a bare threshold per asset and fail to
+ * start on this shape, so the version pin below moves with it.
+ */
 export const CONNECT_FUND_REQUIREMENTS: Partial<
   Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {

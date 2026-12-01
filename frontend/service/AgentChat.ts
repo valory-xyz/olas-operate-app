@@ -9,6 +9,7 @@ import {
   FeedUserMessageEntry,
   LoadedFeedPage,
 } from '@/types/AgentChat';
+import { CONNECT_HARNESSES } from '@/types/ConnectSession';
 
 const FeedLineSchema = z.object({
   id: z.number().int(),
@@ -23,13 +24,7 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
-const HarnessSchema = z.enum([
-  'claude_code_cli',
-  'codex_desktop',
-  'claude_code_desktop',
-  'codex_cli',
-  'ocb_cli',
-]);
+const HarnessSchema = z.enum(CONNECT_HARNESSES);
 
 const ConnectChatLaunchSchema = z.object({
   launched: z.boolean(),

@@ -27,18 +27,22 @@
  * `DEEP_LINKS`, then the terminal commands), so a Codex value is a
  * reachable answer rather than a theoretical one.
  */
-export type ConnectHarness =
-  | 'claude_code_cli'
-  | 'codex_desktop'
-  | 'claude_code_desktop'
-  | 'codex_cli'
-  | 'ocb_cli';
+export const CONNECT_HARNESSES = [
+  'claude_code_cli',
+  'codex_desktop',
+  'claude_code_desktop',
+  'codex_cli',
+  'ocb_cli',
+] as const;
+export type ConnectHarness = (typeof CONNECT_HARNESSES)[number];
 
 /** Why a `200 { launched: false }` launch failed. */
-export type ConnectLaunchReason =
-  | 'not_installed'
-  | 'install_failed'
-  | 'launch_failed';
+export const CONNECT_LAUNCH_REASONS = [
+  'not_installed',
+  'install_failed',
+  'launch_failed',
+] as const;
+export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
 /**
  * Raw body of a `POST /session` response, as parsed in `electron/main.js`

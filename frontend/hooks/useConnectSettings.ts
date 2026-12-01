@@ -7,11 +7,7 @@ import { useServices } from './useServices';
 
 const CONNECT_SETTINGS_QUERY_KEY = 'connectSettings';
 
-/**
- * The running Connect instance's coding tool and minutes per run, read from
- * its `GET /settings` through the Electron main process (Connect enables no
- * CORS). Fetched only while `isEnabled`, and afresh each time it turns on.
- */
+/** Connect's `GET /settings` via the Electron bridge (no CORS), read while `isEnabled`. */
 export const useConnectSettings = (isEnabled: boolean) => {
   const { selectedService } = useServices();
   const { connect } = useElectronApi();

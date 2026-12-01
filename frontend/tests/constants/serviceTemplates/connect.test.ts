@@ -90,7 +90,7 @@ describe('CONNECT_FUND_REQUIREMENTS', () => {
   });
 });
 
-describe('Connect on the native-plus-USDC chains (D45)', () => {
+describe('Connect on the native-plus-USDC chains', () => {
   const NATIVE = ethers.constants.AddressZero;
   const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
   const FIVE_USDC = '5000000';

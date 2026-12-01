@@ -46,7 +46,6 @@ export const asEvmChainId = (
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
 
-/** Every agent chain is now also an `AllEvmChainId`. */
 export const asAllEvmChainId = (chainId?: MiddlewareChain): AllEvmChainId =>
   asEvmChainId(chainId);
 
@@ -154,7 +153,6 @@ export const asMiddlewareChain = (chainId?: EvmChainId | AllEvmChainId) => {
   throw new Error(`Invalid chain id: ${chainId}`);
 };
 
-/** Every `AllEvmChainId` is now an agent chain. */
 export const asAllMiddlewareChain = (chainId?: AllEvmChainId) =>
   asMiddlewareChain(chainId);
 
