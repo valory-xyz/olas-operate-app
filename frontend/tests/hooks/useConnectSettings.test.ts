@@ -54,6 +54,25 @@ describe('useConnectSettings', () => {
     );
   });
 
+  it('drops values Pearl cannot use', async () => {
+    mockGetSettings.mockResolvedValue({
+      reachable: true,
+      ok: true,
+      harness: 'brand_new_tool',
+      minutesPerRun: -1,
+    });
+    const { result } = renderSettings(true);
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        reachable: true,
+        ok: true,
+        harness: undefined,
+        minutesPerRun: undefined,
+      }),
+    );
+  });
+
   it('reads nothing while disabled or without a service', () => {
     renderSettings(false);
     serviceConfigId = undefined;

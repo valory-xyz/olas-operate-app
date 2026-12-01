@@ -54,9 +54,9 @@ export type ConnectSessionResponse = {
   /** True when an agent session was launched (200 only). */
   launched?: boolean;
   /** The harness used; always present on a 200 (not a usable discriminator). */
-  harness?: ConnectHarness | null;
+  harness?: ConnectHarness;
   /** The harness the launch aimed for; present on a 200. */
-  requested?: ConnectHarness | null;
+  requested?: ConnectHarness;
   /** Present iff a 200 with `launched === false`. */
   reason?: ConnectLaunchReason;
   /** Human-readable error on a 200 failure. */
@@ -106,10 +106,30 @@ export type ConnectSessionErrorKind =
 export type ConnectSettingsResult =
   | {
       reachable: true;
-      ok: boolean;
+      ok: true;
       harness?: ConnectHarness;
       minutesPerRun?: number;
     }
+  | { reachable: true; ok: false }
+  | { reachable: false };
+
+/** What the Electron bridge returns: Connect's values, not yet validated. */
+export type ConnectSessionBridgeResult =
+  | {
+      reachable: true;
+      ok: boolean;
+      launched: boolean;
+      harness?: unknown;
+      requested?: unknown;
+      reason?: unknown;
+      error?: string;
+    }
+  | { reachable: false };
+
+/** What the Electron bridge returns: Connect's values, not yet validated. */
+export type ConnectSettingsBridgeResult =
+  | { reachable: true; ok: true; harness?: unknown; minutesPerRun?: unknown }
+  | { reachable: true; ok: false }
   | { reachable: false };
 
 /** The agent reply line's `launch`: a hand-off's `POST /session` answer. */

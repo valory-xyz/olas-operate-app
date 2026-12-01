@@ -4,21 +4,42 @@ import {
 } from '../../utils/connectBridge';
 
 describe('narrowConnectSessionResult', () => {
-  it('keeps a known harness and drops one Pearl has no label for', () => {
+  it('keeps known values and drops ones Pearl has no label for', () => {
     expect(
       narrowConnectSessionResult({
         reachable: true,
         ok: true,
-        launched: true,
-        harness: 'brand_new_tool' as never,
-        requested: 'codex_cli',
+        launched: false,
+        harness: 'brand_new_tool',
+        requested: 'brand_new_tool',
+        reason: 'brand_new_reason',
+        error: 'nope',
       }),
     ).toEqual({
       reachable: true,
       ok: true,
-      launched: true,
+      launched: false,
       harness: undefined,
-      requested: 'codex_cli',
+      requested: undefined,
+      reason: undefined,
+      error: 'nope',
+    });
+  });
+
+  it('keeps a known harness, requested and reason', () => {
+    expect(
+      narrowConnectSessionResult({
+        reachable: true,
+        ok: true,
+        launched: false,
+        harness: 'codex_cli',
+        requested: 'ocb_cli',
+        reason: 'install_failed',
+      }),
+    ).toMatchObject({
+      harness: 'codex_cli',
+      requested: 'ocb_cli',
+      reason: 'install_failed',
     });
   });
 
@@ -37,21 +58,42 @@ describe('narrowConnectSettingsResult', () => {
     [-1, undefined],
     ['15', undefined],
   ])('reads minutes per run %p as %p', (minutes, expected) => {
-    const result = narrowConnectSettingsResult({
+    expect(
+      narrowConnectSettingsResult({
+        reachable: true,
+        ok: true,
+        harness: 'ocb_cli',
+        minutesPerRun: minutes,
+      }),
+    ).toEqual({
       reachable: true,
       ok: true,
       harness: 'ocb_cli',
-      minutesPerRun: minutes as number,
+      minutesPerRun: expected,
     });
-    expect(result.reachable && result.minutesPerRun).toBe(expected);
   });
 
   it('drops an unknown harness', () => {
-    const result = narrowConnectSettingsResult({
+    expect(
+      narrowConnectSettingsResult({
+        reachable: true,
+        ok: true,
+        harness: 'brand_new_tool',
+      }),
+    ).toEqual({
       reachable: true,
       ok: true,
-      harness: 'brand_new_tool' as never,
+      harness: undefined,
+      minutesPerRun: undefined,
     });
-    expect(result.reachable && result.harness).toBeUndefined();
+  });
+
+  it('passes a failed or unreachable read through without values', () => {
+    expect(narrowConnectSettingsResult({ reachable: true, ok: false })).toEqual(
+      { reachable: true, ok: false },
+    );
+    expect(narrowConnectSettingsResult({ reachable: false })).toEqual({
+      reachable: false,
+    });
   });
 });

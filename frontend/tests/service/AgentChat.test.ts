@@ -217,14 +217,34 @@ describe('AgentChatService', () => {
     });
 
     it.each([
-      ['a malformed launch', { launched: 'yes' }],
-      ['an unknown harness', { launched: true, harness: 'new_tool' }],
-      ['an unknown reason', { launched: false, reason: 'new_reason' }],
-    ])('keeps the reply and drops only %s', async (_case, launch) => {
+      ['harness', { harness: 'new_tool', requested: 'claude_code_cli' }],
+      ['requested', { harness: 'claude_code_cli', requested: 'new_tool' }],
+      ['reason', { harness: 'claude_code_cli', reason: 'new_reason' }],
+    ])(
+      'keeps the launch and drops only an unknown %s',
+      async (field, extra) => {
+        const launch = { launched: false, error: 'nope', ...extra };
+        mockFetch.mockReturnValue(
+          mockResponse({
+            ...CHAT_REPLY,
+            reply: { ...CHAT_REPLY.reply, launch },
+          }),
+        );
+
+        const reply = await sendHi();
+
+        expect(reply.reply.launch).toEqual({
+          ...launch,
+          [field]: undefined,
+        });
+      },
+    );
+
+    it('keeps the reply and drops a launch without a readable `launched`', async () => {
       mockFetch.mockReturnValue(
         mockResponse({
           ...CHAT_REPLY,
-          reply: { ...CHAT_REPLY.reply, launch },
+          reply: { ...CHAT_REPLY.reply, launch: { launched: 'yes' } },
         }),
       );
 
@@ -232,6 +252,10 @@ describe('AgentChatService', () => {
 
       expect(reply.reply.text).toBe(CHAT_REPLY.reply.text);
       expect(reply.reply.launch).toBeUndefined();
+      expect(console.error).toHaveBeenCalledWith(
+        `Dropped the launch on agent feed line ${CHAT_REPLY.reply.id}:`,
+        expect.any(Array),
+      );
     });
 
     it.each([402, 409, 503, 504, 500])(

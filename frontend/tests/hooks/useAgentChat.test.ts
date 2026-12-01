@@ -6,11 +6,13 @@ import {
 import { renderHook, waitFor } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
+import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import {
   BUSY_NOTICE_DURATION_MS,
   useAgentChat,
 } from '../../hooks/useAgentChat';
+import { useConnectSession } from '../../hooks/useConnectSession';
 import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { ChatReply, LoadedFeedPage } from '../../types/AgentChat';
 import { Maybe } from '../../types/Util';
@@ -23,6 +25,21 @@ jest.mock('../../service/AgentChat', () => ({
 }));
 
 const mockSendAgentChat = AgentChatService.sendAgentChat as jest.Mock;
+
+// What `useConnectSession` reads, so a test can end Connect's run.
+let connectService: Record<string, unknown> = {};
+jest.mock('../../hooks/useServices', () => ({
+  useServices: () => connectService,
+}));
+jest.mock('../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ connect: undefined }),
+}));
+jest.mock('../../hooks/useAgentRunning', () => ({
+  useAgentRunning: () => ({ isAnotherAgentRunning: false }),
+}));
+jest.mock('../../hooks/useStore', () => ({
+  useStore: () => ({ storeState: { connect: { firstRunCompleted: {} } } }),
+}));
 
 const SERVICE_CONFIG_ID = 'sc-1';
 const OTHER_SERVICE_CONFIG_ID = 'sc-2';
@@ -160,6 +177,72 @@ describe('useAgentChat', () => {
         reason: undefined,
         error: undefined,
       });
+    });
+
+    it('records a failed hand-off whose harness Pearl did not know', async () => {
+      const reply = makeChatReply(CLIENT_ID);
+      // As the reply parser leaves it: the unknown harness dropped.
+      const launch = {
+        launched: false,
+        requested: 'claude_code_cli' as const,
+        error: 'not installed',
+      };
+      mockSendAgentChat.mockResolvedValue({
+        ...reply,
+        reply: { ...reply.reply, launch },
+      });
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Yes');
+      });
+
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toMatchObject({ reachable: true, ok: true, launched: false });
+    });
+
+    it('records nothing when the reply lands after Connect stopped', async () => {
+      const reply = makeChatReply(CLIENT_ID);
+      const pending = deferred<ChatReply>();
+      mockSendAgentChat.mockReturnValue(pending.promise);
+      const { result, queryClient } = renderChat();
+      const wrapper = ({ children }: PropsWithChildren) =>
+        createElement(QueryClientProvider, { client: queryClient }, children);
+
+      act(() => {
+        result.current.send('Yes');
+      });
+      // Connect stops while the reply is pending: its stop cleanup ends the run.
+      connectService = {
+        selectedAgentType: 'connect',
+        selectedService: {
+          service_config_id: SERVICE_CONFIG_ID,
+          deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        },
+      };
+      renderHook(() => useConnectSession(), { wrapper });
+      await act(async () => {
+        pending.resolve({
+          ...reply,
+          reply: {
+            ...reply.reply,
+            launch: {
+              launched: true,
+              harness: 'codex_cli',
+              requested: 'codex_cli',
+            },
+          },
+        });
+      });
+
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toBeUndefined();
+      // Connect's own observer keeps the key at its empty value.
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', SERVICE_CONFIG_ID]),
+      ).toBeNull();
     });
 
     it('records no session for a reply without a launch', async () => {

@@ -1,5 +1,4 @@
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isNil } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
@@ -74,10 +73,10 @@ export const recordConnectChatLaunch = (
   // No `requested`: it never reached `POST /session`, so it reads as a non-2xx.
   const result: ConnectSessionResult = {
     reachable: true,
-    ok: !isNil(launch.requested),
+    ok: launch.requested !== undefined,
     launched: launch.launched,
-    harness: launch.harness ?? undefined,
-    requested: launch.requested ?? undefined,
+    harness: launch.harness,
+    requested: launch.requested,
     reason: launch.reason,
     error: launch.error,
   };

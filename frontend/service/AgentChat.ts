@@ -9,10 +9,11 @@ import {
   FeedUserMessageEntry,
   LoadedFeedPage,
 } from '@/types/AgentChat';
+import { ConnectChatLaunch } from '@/types/ConnectSession';
 import {
-  CONNECT_HARNESSES,
-  CONNECT_LAUNCH_REASONS,
-} from '@/types/ConnectSession';
+  LenientHarnessSchema,
+  LenientLaunchReasonSchema,
+} from '@/utils/connectBridge';
 
 /** A schema that may parse wider input than it outputs, e.g. via `.catch`. */
 type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
@@ -30,15 +31,28 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
-const HarnessSchema = z.enum(CONNECT_HARNESSES);
-
-const ConnectChatLaunchSchema = z.object({
+const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
   launched: z.boolean(),
-  harness: HarnessSchema.optional(),
-  requested: HarnessSchema.optional(),
-  reason: z.enum(CONNECT_LAUNCH_REASONS).optional(),
-  error: z.string().optional(),
+  harness: LenientHarnessSchema,
+  requested: LenientHarnessSchema,
+  reason: LenientLaunchReasonSchema,
+  error: z.string().optional().catch(undefined),
 });
+
+/** Only a launch without a readable `launched` is dropped, never the reply. */
+const parseLaunch = (
+  entryId: number,
+  launch: unknown,
+): ConnectChatLaunch | undefined => {
+  if (launch === undefined) return undefined;
+  const parsed = ConnectChatLaunchSchema.safeParse(launch);
+  if (parsed.success) return parsed.data;
+  console.error(
+    `Dropped the launch on agent feed line ${entryId}:`,
+    parsed.error.issues,
+  );
+  return undefined;
+};
 
 const FeedAgentMessageEntrySchema: Schema<FeedAgentMessageEntry> =
   FeedLineSchema.extend({
@@ -46,8 +60,10 @@ const FeedAgentMessageEntrySchema: Schema<FeedAgentMessageEntry> =
     role: z.literal('agent'),
     text: z.string(),
     client_id: z.string().optional(),
-    // A launch Pearl can't read loses only the launch, never the reply.
-    launch: ConnectChatLaunchSchema.optional().catch(undefined),
+    launch: z.unknown().optional(),
+  }).transform(({ launch, ...entry }) => {
+    const parsed = parseLaunch(entry.id, launch);
+    return parsed ? { ...entry, launch: parsed } : entry;
   });
 
 const FeedEntrySchema: Schema<FeedEntry> = z.union([

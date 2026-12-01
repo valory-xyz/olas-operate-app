@@ -8,6 +8,7 @@ const {
 } = require('./utils/certificate');
 const {
   CONNECT_SETTINGS_TIMEOUT_MS,
+  toConnectSessionResult,
   toConnectSettingsResult,
 } = require('./utils/connect');
 
@@ -1075,21 +1076,8 @@ ipcMain.handle('connect-start-session', async () => {
     const response = await fetch(`${AGENT_SERVER_URL}/session`, {
       method: 'POST',
     });
-    const body = await response.json().catch(() => ({}));
-
-    return {
-      reachable: true,
-      ok: response.ok,
-      launched: Boolean(body.launched),
-      // the tool that opened, after any fallback, for the chat's loader row
-      harness: body.harness ?? undefined,
-      // which harness a 200 aimed for, and why it failed: the renderer shows
-      // OCB's own alerts from these
-      requested: body.requested ?? undefined,
-      reason: body.reason,
-      // 200 failures carry `error`; 4xx/5xx HTTPExceptions carry `detail`.
-      error: body.error ?? body.detail,
-    };
+    const body = await response.json().catch(() => undefined);
+    return toConnectSessionResult(response.ok, body);
   } catch (e) {
     // Network error — the server may still be starting up; retryable.
     logger.electron(`[connect] /session unreachable: ${e}`);

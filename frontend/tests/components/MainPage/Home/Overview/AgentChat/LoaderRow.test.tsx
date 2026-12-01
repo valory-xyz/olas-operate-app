@@ -165,7 +165,13 @@ describe('LoaderRow', () => {
     });
 
     it('falls back to a generic tool name when the harness is unknown', () => {
-      renderRow({ connect: { ...CONNECT, hasSessionThisRun: true } });
+      renderRow({
+        connect: {
+          ...CONNECT,
+          hasSessionThisRun: true,
+          sessionHarness: 'unknown_tool',
+        },
+      });
 
       expect(
         screen.getByText('Working in your coding tool...'),

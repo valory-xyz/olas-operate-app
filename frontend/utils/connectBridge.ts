@@ -1,40 +1,50 @@
+import { z } from 'zod';
+
 import {
   CONNECT_HARNESSES,
-  ConnectHarness,
+  CONNECT_LAUNCH_REASONS,
+  ConnectSessionBridgeResult,
   ConnectSessionResult,
+  ConnectSettingsBridgeResult,
   ConnectSettingsResult,
 } from '@/types/ConnectSession';
 
-const asHarness = (value: unknown): ConnectHarness | undefined =>
-  (CONNECT_HARNESSES as readonly unknown[]).includes(value)
-    ? (value as ConnectHarness)
-    : undefined;
+// A value Pearl doesn't know, e.g. one a newer Connect added, reads as absent.
+export const LenientHarnessSchema = z
+  .enum(CONNECT_HARNESSES)
+  .optional()
+  .catch(undefined);
+export const LenientLaunchReasonSchema = z
+  .enum(CONNECT_LAUNCH_REASONS)
+  .optional()
+  .catch(undefined);
+const LenientMinutesSchema = z
+  .number()
+  .int()
+  .min(0)
+  .optional()
+  .catch(undefined);
 
-const asMinutes = (value: unknown): number | undefined =>
-  Number.isInteger(value) && (value as number) >= 0
-    ? (value as number)
-    : undefined;
-
-/** Drops a harness Pearl has no label for, e.g. one a newer Connect added. */
 export const narrowConnectSessionResult = (
-  result: ConnectSessionResult,
+  result: ConnectSessionBridgeResult,
 ): ConnectSessionResult =>
   result.reachable
     ? {
         ...result,
-        harness: asHarness(result.harness),
-        requested: asHarness(result.requested),
+        harness: LenientHarnessSchema.parse(result.harness),
+        requested: LenientHarnessSchema.parse(result.requested),
+        reason: LenientLaunchReasonSchema.parse(result.reason),
       }
     : result;
 
-/** Drops an unknown harness and a minutes value that isn't a whole number from 0. */
 export const narrowConnectSettingsResult = (
-  result: ConnectSettingsResult,
+  result: ConnectSettingsBridgeResult,
 ): ConnectSettingsResult =>
-  result.reachable
+  result.reachable && result.ok
     ? {
-        ...result,
-        harness: asHarness(result.harness),
-        minutesPerRun: asMinutes(result.minutesPerRun),
+        reachable: true,
+        ok: true,
+        harness: LenientHarnessSchema.parse(result.harness),
+        minutesPerRun: LenientMinutesSchema.parse(result.minutesPerRun),
       }
     : result;

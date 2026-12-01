@@ -4,8 +4,8 @@ import { createContext, PropsWithChildren, useMemo } from 'react';
 import { StoreService } from '@/service/StoreService';
 import { Address } from '@/types/Address';
 import {
-  ConnectSessionResult,
-  ConnectSettingsResult,
+  ConnectSessionBridgeResult,
+  ConnectSettingsBridgeResult,
 } from '@/types/ConnectSession';
 import {
   ElectronStore,
@@ -130,8 +130,8 @@ type ElectronApiContextProps = {
    * renderer cannot call it directly.
    */
   connect?: {
-    startSession?: () => Promise<ConnectSessionResult>;
-    getSettings?: () => Promise<ConnectSettingsResult>;
+    startSession?: () => Promise<ConnectSessionBridgeResult>;
+    getSettings?: () => Promise<ConnectSettingsBridgeResult>;
   };
   /** IPC bridge for OTA updates — distinct from the electron-updater instance in electron/update.js */
   autoUpdater?: {

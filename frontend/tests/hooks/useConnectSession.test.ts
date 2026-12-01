@@ -68,6 +68,8 @@ const renderConnectSession = () => {
 };
 
 describe('useConnectSession', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockStartSession.mockResolvedValue({
@@ -333,6 +335,18 @@ describe('useConnectSession', () => {
       expect(result.current.sessionHarness).toBe('claude_code_desktop');
     });
 
+    it('drops a harness Pearl has no label for from the auto-launch', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: true,
+        harness: 'brand_new_tool',
+      });
+      const { result } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
     it('has no session while nothing launched (first run)', () => {
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result } = renderConnectSession();
@@ -405,7 +419,6 @@ describe('useConnectSession', () => {
       act(() => recordLaunch(queryClient, { ...failure }));
 
       await waitFor(() => expect(result.current.showAlert).toBe(true));
-      now.mockRestore();
     });
 
     it('writes nothing when the auto-launch resolves after the agent stopped', async () => {
