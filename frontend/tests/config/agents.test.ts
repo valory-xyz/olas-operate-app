@@ -185,7 +185,7 @@ describe('AGENT_CONFIG Connect staking', () => {
 });
 
 describe('AGENT_CONFIG hasAgentChat', () => {
-  it('shows the agent chat Overview only for Omenstrat, Polystrat, Optimus and Basius', () => {
+  it('shows the agent chat Overview only for Omenstrat, Polystrat, Optimus, Basius and Connect', () => {
     const agentsWithChat = Object.entries(AGENT_CONFIG)
       .filter(([, config]) => config.hasAgentChat)
       .map(([agentType]) => agentType);
@@ -196,6 +196,7 @@ describe('AGENT_CONFIG hasAgentChat', () => {
         AgentMap.Polystrat,
         AgentMap.Optimus,
         AgentMap.Basius,
+        AgentMap.Connect,
       ].sort(),
     );
   });
