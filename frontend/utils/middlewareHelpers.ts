@@ -1,8 +1,6 @@
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero } from '@/constants/address';
 import {
-  AllEvmChainId,
-  AllEvmChainIdMap,
   EvmChainId,
   EvmChainIdMap,
   MiddlewareChain,
@@ -46,16 +44,13 @@ export const asEvmChainId = (
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
 
-export const asAllEvmChainId = (chainId?: MiddlewareChain): AllEvmChainId =>
-  asEvmChainId(chainId);
-
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
 ): {
   name: string;
   displayName: string;
   symbol: TokenSymbol;
-  chainId: AllEvmChainId;
+  chainId: EvmChainId;
 } => {
   switch (chain) {
     case MiddlewareChainMap.ETHEREUM:
@@ -63,63 +58,63 @@ export const asEvmChainDetails = (
         name: 'ethereum',
         displayName: 'Ethereum',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Ethereum,
+        chainId: EvmChainIdMap.Ethereum,
       };
     case MiddlewareChainMap.GNOSIS:
       return {
         name: 'gnosis',
         displayName: 'Gnosis',
         symbol: TokenSymbolMap.XDAI,
-        chainId: AllEvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Gnosis,
       };
     case MiddlewareChainMap.BASE:
       return {
         name: 'base',
         displayName: 'Base',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Base,
+        chainId: EvmChainIdMap.Base,
       };
     case MiddlewareChainMap.MODE:
       return {
         name: 'mode',
         displayName: 'Mode',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Mode,
+        chainId: EvmChainIdMap.Mode,
       };
     case MiddlewareChainMap.OPTIMISM:
       return {
         name: 'optimism',
         displayName: 'Optimism',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Optimism,
+        chainId: EvmChainIdMap.Optimism,
       };
     case MiddlewareChainMap.POLYGON:
       return {
         name: 'polygon',
         displayName: 'Polygon',
         symbol: TokenSymbolMap.POL,
-        chainId: AllEvmChainIdMap.Polygon,
+        chainId: EvmChainIdMap.Polygon,
       };
     case MiddlewareChainMap.ROBINHOOD:
       return {
         name: 'robinhood',
         displayName: 'Robinhood',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Robinhood,
+        chainId: EvmChainIdMap.Robinhood,
       };
     case MiddlewareChainMap.ARBITRUM_ONE:
       return {
         name: 'arbitrum_one',
         displayName: 'Arbitrum',
         symbol: TokenSymbolMap.ETH,
-        chainId: AllEvmChainIdMap.Arbitrum,
+        chainId: EvmChainIdMap.Arbitrum,
       };
     case MiddlewareChainMap.CELO:
       return {
         name: 'celo',
         displayName: 'Celo',
         symbol: TokenSymbolMap.CELO,
-        chainId: AllEvmChainIdMap.Celo,
+        chainId: EvmChainIdMap.Celo,
       };
   }
   throw new Error(`Invalid middleware chain enum: ${chain}`);
@@ -129,7 +124,7 @@ export const asEvmChainDetails = (
  * Converts chain ids to middleware chain enums
  * @example asMiddlewareChain(1) => 'ethereum'
  */
-export const asMiddlewareChain = (chainId?: EvmChainId | AllEvmChainId) => {
+export const asMiddlewareChain = (chainId?: EvmChainId | EvmChainId) => {
   switch (chainId) {
     case EvmChainIdMap.Gnosis:
       return MiddlewareChainMap.GNOSIS;
@@ -152,9 +147,6 @@ export const asMiddlewareChain = (chainId?: EvmChainId | AllEvmChainId) => {
   }
   throw new Error(`Invalid chain id: ${chainId}`);
 };
-
-export const asAllMiddlewareChain = (chainId?: AllEvmChainId) =>
-  asMiddlewareChain(chainId);
 
 /**
  * To get token details based on the provided token address.

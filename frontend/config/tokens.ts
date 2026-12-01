@@ -1,4 +1,4 @@
-import { AllEvmChainId, EvmChainId, EvmChainIdMap } from '@/constants/chains';
+import { EvmChainId, EvmChainIdMap } from '@/constants/chains';
 import { Address } from '@/types/Address';
 
 export const TokenSymbolMap = {
@@ -343,9 +343,6 @@ export const TOKEN_CONFIG: Record<EvmChainId, ChainTokenConfig> = {
   [EvmChainIdMap.Arbitrum]: ARBITRUM_TOKEN_CONFIG,
   [EvmChainIdMap.Celo]: CELO_TOKEN_CONFIG,
 } as const;
-
-export const ALL_TOKEN_CONFIG: Record<AllEvmChainId, ChainTokenConfig> =
-  TOKEN_CONFIG;
 
 type ChainErc20TokenConfig = {
   [chainId in EvmChainId]: {

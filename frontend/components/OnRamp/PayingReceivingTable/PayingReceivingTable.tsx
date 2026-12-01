@@ -17,8 +17,8 @@ import { useTotalNativeTokenRequired } from '@/hooks/useTotalNativeTokenRequired
 import { ReceivingTokens } from '@/types/Bridge';
 import { formatAmountNormalized } from '@/utils';
 import {
-  asAllMiddlewareChain,
   asEvmChainDetails,
+  asMiddlewareChain,
 } from '@/utils/middlewareHelpers';
 
 import { GetOnRampRequirementsParams, OnRampMode } from '../types';
@@ -199,7 +199,7 @@ export const PayingReceivingTable = ({
   ]);
 
   const isReceivingAmountLoading = isFiatLoading || isNativeTokenLoading;
-  const fromChain = asEvmChainDetails(asAllMiddlewareChain(onRampChainId));
+  const fromChain = asEvmChainDetails(asMiddlewareChain(onRampChainId));
 
   // Update the USD amount to pay only if the on-ramping step is not completed.
   // Or if the transaction is successful but funds are not received.
@@ -285,7 +285,7 @@ export const PayingReceivingTable = ({
     ],
   );
 
-  const toChain = asEvmChainDetails(asAllMiddlewareChain(selectedChainId));
+  const toChain = asEvmChainDetails(asMiddlewareChain(selectedChainId));
 
   return (
     <TableWrapper>

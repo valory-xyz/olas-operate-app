@@ -7,7 +7,6 @@
  */
 
 import {
-  AllEvmChainIdMap,
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
@@ -17,6 +16,12 @@ import {
 } from '../../constants/chains';
 
 describe('EvmChainIdMap', () => {
+  it('includes Ethereum (1), Arbitrum (42161) and Celo (42220)', () => {
+    expect(EvmChainIdMap.Ethereum).toBe(1);
+    expect(EvmChainIdMap.Arbitrum).toBe(42161);
+    expect(EvmChainIdMap.Celo).toBe(42220);
+  });
+
   it('maps Gnosis to chain ID 100', () => {
     expect(EvmChainIdMap.Gnosis).toBe(100);
   });
@@ -87,29 +92,6 @@ describe('EvmChainName', () => {
         chainName,
       );
     }
-  });
-});
-
-describe('AllEvmChainIdMap', () => {
-  it('includes Ethereum with chain ID 1', () => {
-    expect(AllEvmChainIdMap.Ethereum).toBe(1);
-  });
-
-  it('includes all chains from EvmChainIdMap with the same IDs', () => {
-    for (const [chainName, chainId] of Object.entries(EvmChainIdMap)) {
-      expect(AllEvmChainIdMap[chainName as keyof typeof AllEvmChainIdMap]).toBe(
-        chainId,
-      );
-    }
-  });
-
-  it('maps Arbitrum to chain ID 42161 and Celo to 42220', () => {
-    expect(AllEvmChainIdMap.Arbitrum).toBe(42161);
-    expect(AllEvmChainIdMap.Celo).toBe(42220);
-  });
-
-  it('covers exactly the 9 agent EVM chains', () => {
-    expect(Object.keys(AllEvmChainIdMap)).toHaveLength(9);
   });
 });
 
@@ -187,8 +169,8 @@ describe('isSupportedMiddlewareChain', () => {
 });
 
 describe('CHAIN_IMAGE_MAP', () => {
-  it('provides an image path for every AllEvmChainId entry', () => {
-    for (const chainId of Object.values(AllEvmChainIdMap)) {
+  it('provides an image path for every EvmChainId entry', () => {
+    for (const chainId of Object.values(EvmChainIdMap)) {
       expect(
         CHAIN_IMAGE_MAP[chainId as keyof typeof CHAIN_IMAGE_MAP],
       ).toBeDefined();

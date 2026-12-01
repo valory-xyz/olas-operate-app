@@ -45,7 +45,7 @@ jest.mock('../../../../utils', () => ({
 }));
 
 jest.mock('../../../../utils/middlewareHelpers', () => ({
-  asAllMiddlewareChain: (chainId: number) => mockAsAllMiddlewareChain(chainId),
+  asMiddlewareChain: (chainId: number) => mockAsAllMiddlewareChain(chainId),
   asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
 }));
 
@@ -267,7 +267,7 @@ describe('PayingReceivingTable', () => {
       }),
     );
 
-    // onRampChainId=Base -> asAllMiddlewareChain returns 'base' -> asEvmChainDetails returns symbol 'ETH'
+    // onRampChainId=Base -> asMiddlewareChain returns 'base' -> asEvmChainDetails returns symbol 'ETH'
     expect(screen.getByText('0 ETH')).toBeInTheDocument();
   });
 

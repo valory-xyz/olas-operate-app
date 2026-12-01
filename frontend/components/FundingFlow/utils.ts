@@ -1,7 +1,7 @@
 import { isNil } from 'lodash';
 
 import {
-  ALL_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenSymbol,
   TokenSymbolConfigMap,
   TokenType,
@@ -15,7 +15,7 @@ import {
   FundingRunStep,
 } from '@/types/FundingRun';
 import { areAddressesEqual } from '@/utils/address';
-import { asAllEvmChainId, asEvmChainDetails } from '@/utils/middlewareHelpers';
+import { asEvmChainDetails, asEvmChainId } from '@/utils/middlewareHelpers';
 import { formatAmount, formatUnits } from '@/utils/numberFormatters';
 
 import { STEP_COPY } from './constants';
@@ -24,7 +24,7 @@ type TokenMeta = { symbol: string; decimals: number };
 
 export const tryAllEvmChainId = (chain: MiddlewareChain) => {
   try {
-    return asAllEvmChainId(chain);
+    return asEvmChainId(chain);
   } catch {
     return null;
   }
@@ -67,7 +67,7 @@ export const getTokenMeta = (
 ): TokenMeta | null => {
   const chainId = tryAllEvmChainId(chain);
   if (isNil(chainId)) return null;
-  const config = Object.values(ALL_TOKEN_CONFIG[chainId] ?? {}).find(
+  const config = Object.values(TOKEN_CONFIG[chainId] ?? {}).find(
     (tokenConfig) =>
       areAddressesEqual(token, AddressZero)
         ? tokenConfig.tokenType === TokenType.NativeGas

@@ -26,23 +26,6 @@ export const EvmChainName = {
 } as const;
 export type EvmChainName = ValueOf<typeof EvmChainName>;
 
-// TODO: every chain is now an agent chain, so `AllEvmChainIdMap`,
-// `ALL_TOKEN_CONFIG`, `asAllEvmChainId` and `asAllMiddlewareChain` alias their
-// `Evm*` counterparts; fold them into those names.
-export const AllEvmChainIdMap = {
-  Ethereum: EvmChainIdMap.Ethereum,
-  Gnosis: EvmChainIdMap.Gnosis,
-  Base: EvmChainIdMap.Base,
-  Mode: EvmChainIdMap.Mode,
-  Optimism: EvmChainIdMap.Optimism,
-  Polygon: EvmChainIdMap.Polygon,
-  Robinhood: EvmChainIdMap.Robinhood,
-  Arbitrum: EvmChainIdMap.Arbitrum,
-  Celo: EvmChainIdMap.Celo,
-} as const;
-export type AllEvmChainId =
-  (typeof AllEvmChainIdMap)[keyof typeof AllEvmChainIdMap];
-
 /**
  * @note Use this enum to infer all the middleware chains existing in the system
  * else use the SupportedMiddlewareChain enum for the chains that are supported by the agents and to be strictly typed.

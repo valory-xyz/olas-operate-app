@@ -7,7 +7,6 @@ import {
 } from '../../config/tokens';
 import { AddressZero } from '../../constants/address';
 import {
-  AllEvmChainIdMap,
   EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
@@ -129,7 +128,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ isLoading: true });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     expect(result.current()).toBeNull();
@@ -139,7 +138,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements: undefined });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     expect(result.current()).toBeNull();
@@ -149,7 +148,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ masterEoa: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     expect(result.current()).toBeNull();
@@ -161,7 +160,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ masterEoa: null, masterSafe: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     expect(result.current()).toBeNull();
@@ -176,7 +175,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -200,7 +199,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements, masterSafe: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -221,7 +220,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -238,7 +237,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -262,7 +261,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements, masterSafe: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -283,7 +282,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const requestDefault = result.current();
@@ -308,7 +307,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -331,7 +330,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -347,7 +346,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements, masterSafe: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -364,7 +363,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -382,7 +381,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -403,7 +402,7 @@ describe('useGetBridgeRequirementsParams', () => {
 
     const { result } = renderHook(() =>
       useGetBridgeRequirementsParams(
-        AllEvmChainIdMap.Ethereum,
+        EvmChainIdMap.Ethereum,
         UNKNOWN_TOKEN_ADDRESS,
       ),
     );
@@ -422,7 +421,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Base),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Base),
     );
 
     const request = result.current();
@@ -447,7 +446,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements, isFetched: false });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -473,7 +472,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -502,7 +501,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements, masterSafe: null });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();
@@ -530,7 +529,7 @@ describe('useGetBridgeRequirementsParams', () => {
     setupMocks({ refillRequirements });
 
     const { result } = renderHook(() =>
-      useGetBridgeRequirementsParams(AllEvmChainIdMap.Ethereum),
+      useGetBridgeRequirementsParams(EvmChainIdMap.Ethereum),
     );
 
     const request = result.current();

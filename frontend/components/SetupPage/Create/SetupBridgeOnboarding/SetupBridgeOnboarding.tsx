@@ -3,9 +3,9 @@ import { useCallback, useState } from 'react';
 
 import { Bridge } from '@/components/Bridge';
 import { AgentSetupCompleteModal } from '@/components/ui';
-import { AgentMap, AllEvmChainIdMap, SETUP_SCREEN } from '@/constants';
+import { AgentMap, EvmChainIdMap, SETUP_SCREEN } from '@/constants';
 import { useGetBridgeRequirementsParams, useServices, useSetup } from '@/hooks';
-import { asAllMiddlewareChain } from '@/utils/middlewareHelpers';
+import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 
 import { BackupSignerGate } from '../../BackupSignerGate';
 
@@ -17,8 +17,8 @@ export const SetupBridgeOnboarding = () => {
 
   // Determine the from chain based on the agent's home chain
   const toMiddlewareChain = selectedAgentConfig.middlewareHomeChainId;
-  const fromChainId = AllEvmChainIdMap.Ethereum;
-  const fromChain = asAllMiddlewareChain(fromChainId);
+  const fromChainId = EvmChainIdMap.Ethereum;
+  const fromChain = asMiddlewareChain(fromChainId);
 
   const getBridgeRequirementsParams =
     useGetBridgeRequirementsParams(fromChainId);

@@ -1,14 +1,8 @@
 import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../config/tokens';
 import { AddressZero } from '../../constants/address';
-import {
-  AllEvmChainIdMap,
-  EvmChainIdMap,
-  MiddlewareChainMap,
-} from '../../constants/chains';
+import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
 import { Address } from '../../types';
 import {
-  asAllEvmChainId,
-  asAllMiddlewareChain,
   asEvmChainDetails,
   asEvmChainId,
   asMiddlewareChain,
@@ -78,41 +72,13 @@ describe('asEvmChainId', () => {
   });
 });
 
-describe('asAllEvmChainId', () => {
-  it('converts ethereum to 1', () => {
-    expect(asAllEvmChainId(MiddlewareChainMap.ETHEREUM)).toBe(
-      AllEvmChainIdMap.Ethereum,
-    );
-  });
-
-  it('converts arbitrum_one to 42161', () => {
-    expect(asAllEvmChainId(MiddlewareChainMap.ARBITRUM_ONE)).toBe(
-      AllEvmChainIdMap.Arbitrum,
-    );
-  });
-
-  it('delegates non-ethereum chains to asEvmChainId', () => {
-    expect(asAllEvmChainId(MiddlewareChainMap.GNOSIS)).toBe(
-      EvmChainIdMap.Gnosis,
-    );
-    expect(asAllEvmChainId(MiddlewareChainMap.BASE)).toBe(EvmChainIdMap.Base);
-    expect(asAllEvmChainId(MiddlewareChainMap.MODE)).toBe(EvmChainIdMap.Mode);
-    expect(asAllEvmChainId(MiddlewareChainMap.OPTIMISM)).toBe(
-      EvmChainIdMap.Optimism,
-    );
-    expect(asAllEvmChainId(MiddlewareChainMap.POLYGON)).toBe(
-      EvmChainIdMap.Polygon,
-    );
-  });
-});
-
 describe('asEvmChainDetails', () => {
   it('returns correct details for ethereum', () => {
     const result = asEvmChainDetails(MiddlewareChainMap.ETHEREUM);
     expect(result.name).toBe('ethereum');
     expect(result.displayName).toBe('Ethereum');
     expect(result.symbol).toBe(TokenSymbolMap.ETH);
-    expect(result.chainId).toBe(AllEvmChainIdMap.Ethereum);
+    expect(result.chainId).toBe(EvmChainIdMap.Ethereum);
   });
 
   it('returns correct details for arbitrum_one', () => {
@@ -120,7 +86,7 @@ describe('asEvmChainDetails', () => {
     expect(result.name).toBe('arbitrum_one');
     expect(result.displayName).toBe('Arbitrum');
     expect(result.symbol).toBe(TokenSymbolMap.ETH);
-    expect(result.chainId).toBe(AllEvmChainIdMap.Arbitrum);
+    expect(result.chainId).toBe(EvmChainIdMap.Arbitrum);
   });
 
   it('returns correct details for gnosis', () => {
@@ -188,38 +154,6 @@ describe('asMiddlewareChain', () => {
 
   it('throws for undefined', () => {
     expect(() => asMiddlewareChain(undefined)).toThrow('Invalid chain id');
-  });
-});
-
-describe('asAllMiddlewareChain', () => {
-  it('converts Ethereum chain ID to ethereum middleware chain', () => {
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Ethereum)).toBe(
-      MiddlewareChainMap.ETHEREUM,
-    );
-  });
-
-  it('converts the Arbitrum chain ID to arbitrum_one', () => {
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Arbitrum)).toBe(
-      MiddlewareChainMap.ARBITRUM_ONE,
-    );
-  });
-
-  it('delegates non-ethereum chain IDs to asMiddlewareChain', () => {
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Gnosis)).toBe(
-      MiddlewareChainMap.GNOSIS,
-    );
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Base)).toBe(
-      MiddlewareChainMap.BASE,
-    );
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Mode)).toBe(
-      MiddlewareChainMap.MODE,
-    );
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Optimism)).toBe(
-      MiddlewareChainMap.OPTIMISM,
-    );
-    expect(asAllMiddlewareChain(AllEvmChainIdMap.Polygon)).toBe(
-      MiddlewareChainMap.POLYGON,
-    );
   });
 });
 
