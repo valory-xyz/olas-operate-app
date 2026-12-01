@@ -36,19 +36,19 @@ export const asEvmChainId = (
       return EvmChainIdMap.Polygon;
     case MiddlewareChainMap.ROBINHOOD:
       return EvmChainIdMap.Robinhood;
+    case MiddlewareChainMap.ETHEREUM:
+      return EvmChainIdMap.Ethereum;
+    case MiddlewareChainMap.ARBITRUM_ONE:
+      return EvmChainIdMap.Arbitrum;
+    case MiddlewareChainMap.CELO:
+      return EvmChainIdMap.Celo;
   }
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
 
-export const asAllEvmChainId = (chainId?: MiddlewareChain) => {
-  if (MiddlewareChainMap.ETHEREUM === chainId) {
-    return AllEvmChainIdMap.Ethereum;
-  }
-  if (MiddlewareChainMap.ARBITRUM_ONE === chainId) {
-    return AllEvmChainIdMap.Arbitrum;
-  }
-  return asEvmChainId(chainId);
-};
+/** Every agent chain is now also an `AllEvmChainId`. */
+export const asAllEvmChainId = (chainId?: MiddlewareChain): AllEvmChainId =>
+  asEvmChainId(chainId);
 
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
@@ -115,6 +115,13 @@ export const asEvmChainDetails = (
         symbol: TokenSymbolMap.ETH,
         chainId: AllEvmChainIdMap.Arbitrum,
       };
+    case MiddlewareChainMap.CELO:
+      return {
+        name: 'celo',
+        displayName: 'Celo',
+        symbol: TokenSymbolMap.CELO,
+        chainId: AllEvmChainIdMap.Celo,
+      };
   }
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
@@ -137,19 +144,19 @@ export const asMiddlewareChain = (chainId?: EvmChainId | AllEvmChainId) => {
       return MiddlewareChainMap.POLYGON;
     case EvmChainIdMap.Robinhood:
       return MiddlewareChainMap.ROBINHOOD;
+    case EvmChainIdMap.Ethereum:
+      return MiddlewareChainMap.ETHEREUM;
+    case EvmChainIdMap.Arbitrum:
+      return MiddlewareChainMap.ARBITRUM_ONE;
+    case EvmChainIdMap.Celo:
+      return MiddlewareChainMap.CELO;
   }
   throw new Error(`Invalid chain id: ${chainId}`);
 };
 
-export const asAllMiddlewareChain = (chainId?: AllEvmChainId) => {
-  if (AllEvmChainIdMap.Ethereum === chainId) {
-    return MiddlewareChainMap.ETHEREUM;
-  }
-  if (AllEvmChainIdMap.Arbitrum === chainId) {
-    return MiddlewareChainMap.ARBITRUM_ONE;
-  }
-  return asMiddlewareChain(chainId);
-};
+/** Every `AllEvmChainId` is now an agent chain. */
+export const asAllMiddlewareChain = (chainId?: AllEvmChainId) =>
+  asMiddlewareChain(chainId);
 
 /**
  * To get token details based on the provided token address.

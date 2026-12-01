@@ -47,6 +47,24 @@ describe('asEvmChainId', () => {
     );
   });
 
+  it.each([
+    [MiddlewareChainMap.ETHEREUM, EvmChainIdMap.Ethereum],
+    [MiddlewareChainMap.ARBITRUM_ONE, EvmChainIdMap.Arbitrum],
+    [MiddlewareChainMap.CELO, EvmChainIdMap.Celo],
+  ])('converts %s, a Connect chain, to %s', (chain, chainId) => {
+    expect(asEvmChainId(chain)).toBe(chainId);
+    expect(asMiddlewareChain(chainId)).toBe(chain);
+  });
+
+  it('describes Celo with CELO as its native token', () => {
+    expect(asEvmChainDetails(MiddlewareChainMap.CELO)).toEqual({
+      name: 'celo',
+      displayName: 'Celo',
+      symbol: TokenSymbolMap.CELO,
+      chainId: EvmChainIdMap.Celo,
+    });
+  });
+
   it('throws for invalid chain', () => {
     expect(() => asEvmChainId('invalid')).toThrow(
       'Invalid middleware chain enum',
