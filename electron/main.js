@@ -7,7 +7,7 @@ const {
   secureFetch,
 } = require('./utils/certificate');
 const {
-  CONNECT_SETTINGS_TIMEOUT_MS,
+  callConnect,
   toConnectSessionResult,
   toConnectSettingsResult,
 } = require('./utils/connect');
@@ -67,6 +67,7 @@ const {
   WIDTH,
   HEIGHT,
   AGENT_SERVER_URL,
+  CONNECT_SETTINGS_TIMEOUT_MS,
 } = require('./constants');
 const { killProcesses } = require('./processes');
 const { isPortAvailable, findAvailablePort } = require('./ports');
@@ -1069,45 +1070,26 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
  *
  * Never throws; a transport error becomes `{ reachable: false }`.
  */
-ipcMain.handle('connect-start-session', async () => {
-  try {
-    const response = await fetch(`${AGENT_SERVER_URL}/session`, {
-      method: 'POST',
-    });
-    if (!response.ok) {
-      logger.electron(`[connect] /session answered ${response.status}`);
-    }
-    const body = await response.json().catch((e) => {
-      logger.electron(`[connect] /session body is not JSON: ${e}`);
-      return undefined;
-    });
-    return toConnectSessionResult(response.ok, body);
-  } catch (e) {
-    // Network error — the server may still be starting up; retryable.
-    logger.electron(`[connect] /session unreachable: ${e}`);
-    return { reachable: false };
-  }
-});
+ipcMain.handle('connect-start-session', () =>
+  callConnect({
+    url: AGENT_SERVER_URL,
+    path: '/session',
+    init: { method: 'POST' },
+    toResult: toConnectSessionResult,
+    log: (message) => logger.electron(message),
+  }),
+);
 
 /** Connect's settings for the chat's popover; main process for the no-CORS reason above. */
-ipcMain.handle('connect-get-settings', async () => {
-  try {
-    const response = await fetch(`${AGENT_SERVER_URL}/settings`, {
-      signal: AbortSignal.timeout(CONNECT_SETTINGS_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      logger.electron(`[connect] /settings answered ${response.status}`);
-    }
-    const body = await response.json().catch((e) => {
-      logger.electron(`[connect] /settings body is not JSON: ${e}`);
-      return undefined;
-    });
-    return toConnectSettingsResult(response.ok, body);
-  } catch (e) {
-    logger.electron(`[connect] /settings unreachable: ${e}`);
-    return { reachable: false };
-  }
-});
+ipcMain.handle('connect-get-settings', () =>
+  callConnect({
+    url: AGENT_SERVER_URL,
+    path: '/settings',
+    init: { signal: AbortSignal.timeout(CONNECT_SETTINGS_TIMEOUT_MS) },
+    toResult: toConnectSettingsResult,
+    log: (message) => logger.electron(message),
+  }),
+);
 
 /**
  * Wake lock handlers — prevent OS sleep while auto-run agents are active.
