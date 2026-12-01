@@ -1,8 +1,7 @@
 /** Past this, a stalled Connect reads as unreachable rather than holding the popover. */
 const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 
-// `body` is undefined when the answer was not JSON. Values pass through
-// unchecked: the renderer validates them.
+// Values pass through unchecked: the renderer validates them.
 const toConnectSessionResult = (ok, body) => ({
   reachable: true,
   ok,

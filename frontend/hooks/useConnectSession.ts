@@ -22,10 +22,7 @@ import { useStore } from './useStore';
 
 type OpenedSession = { harness?: ConnectHarness };
 
-/**
- * Per query client and service, a counter the stop cleanup bumps: a launch
- * resolving under an older value belongs to a run that has ended.
- */
+/** Bumped by the stop cleanup: a launch resolving under an older value is stale. */
 const runTokens = new WeakMap<QueryClient, Map<string, number>>();
 
 const tokensOf = (queryClient: QueryClient) => {

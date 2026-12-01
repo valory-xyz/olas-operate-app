@@ -29,7 +29,6 @@ describe('ON_RAMP_CHAIN_MAP', () => {
   it.each([
     [SupportedMiddlewareChainMap.ethereum, EvmChainIdMap.Ethereum],
     [SupportedMiddlewareChainMap.arbitrum_one, EvmChainIdMap.Arbitrum],
-    // No fiat ramp for CELO: ETH is bought on Base and bridged.
     [SupportedMiddlewareChainMap.celo, EvmChainIdMap.Base],
   ])('buys ETH for %s on chain %s', (chain, rampChain) => {
     expect(ON_RAMP_CHAIN_MAP[chain]).toEqual({

@@ -101,7 +101,6 @@ const PerformanceAlert = () => {
   return null;
 };
 
-/** Compact header: name, run button, shortcuts, two key metrics, then banners. */
 export const AgentChatHeader = () => {
   const { goto } = usePageState();
   const {

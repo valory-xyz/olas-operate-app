@@ -245,8 +245,8 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
 /**
  * Connect service template.
  *
- * One `configurations` block per chain in `AgentConfig.supportedChains` (and
- * Ethereum, ready for when it joins), each created with `staking_program_id: 'no_staking'`; on the chains in
+ * One `configurations` block per chain Connect has amounts for, each created
+ * with `staking_program_id: 'no_staking'`; on the chains in
  * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
  * the chain is selected at setup time (see `SelectChain`).
  */

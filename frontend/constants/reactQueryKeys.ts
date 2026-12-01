@@ -99,8 +99,7 @@ export const REACT_QUERY_KEYS = {
   AGENT_CHAT_SESSION_KEY: (serviceConfigId: Maybe<string>) =>
     ['agentChatSession', serviceConfigId] as const,
 
-  // Connect: the latest launch attempt this run, the session that opened this
-  // run, and its settings
+  // Connect
   CONNECT_SESSION_KEY: (serviceConfigId: Maybe<string>) =>
     ['connectSession', serviceConfigId] as const,
   CONNECT_OPENED_SESSION_KEY: (serviceConfigId: Maybe<string>) =>

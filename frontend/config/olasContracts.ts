@@ -75,8 +75,7 @@ const ROBINHOOD_OLAS_CONTRACTS: ContractsByType = {
   ),
 };
 
-// Ethereum's registry is the L1 ServiceRegistry, read through the L2 ABI's
-// shared `getService`/`ownerOf`.
+// L1 ServiceRegistry, read through the L2 ABI's shared `getService`/`ownerOf`.
 const ETHEREUM_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
     '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',

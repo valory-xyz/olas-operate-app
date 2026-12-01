@@ -48,7 +48,7 @@ jest.mock('../../../../config/agents', () => ({
       displayName: 'Connect',
       servicePublicId: 'valory/connect:0.1.0',
       // The component reads the offered chains straight from this list, so it
-      // must match what ships, in display order (Ethereum not yet).
+      // must match what ships, in display order.
       supportedChains: [137, 100, 4663, 42220, 42161, 10, 8453],
       evmHomeChainId: 100,
       middlewareHomeChainId: 'gnosis',
