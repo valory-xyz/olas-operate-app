@@ -11,6 +11,7 @@ import {
   NO_STAKING_PROGRAM_ID,
   STAKING_PROGRAM_IDS,
 } from '../../constants/stakingProgram';
+import { stubConnectTemplate } from '../helpers/connectTemplate';
 
 describe('AGENT_CONFIG', () => {
   it('has an entry for every agent type', () => {
@@ -336,10 +337,7 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
             OPTIMISM_TOKEN_CONFIG: {},
           };
         });
-        // Stub Connect's template, which reads Optimism USDC too and loads first.
-        jest.mock('../../constants/serviceTemplates/service/connect', () => ({
-          CONNECT_SERVICE_TEMPLATE: { configurations: {} },
-        }));
+        stubConnectTemplate();
         require('../../config/agents');
       });
     }).toThrow('Optimus USDC config not found');
@@ -357,10 +355,7 @@ describe('defensive guard: getPolystratPusdConfig throws when pUSD config is mis
             POLYGON_TOKEN_CONFIG: {},
           };
         });
-        // Stub Connect's template, which reads Polygon's USDC and loads first.
-        jest.mock('../../constants/serviceTemplates/service/connect', () => ({
-          CONNECT_SERVICE_TEMPLATE: { configurations: {} },
-        }));
+        stubConnectTemplate();
         require('../../config/agents');
       });
     }).toThrow('Polystrat pUSD config not found');

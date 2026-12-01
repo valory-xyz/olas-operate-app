@@ -74,12 +74,17 @@ const NATIVE_AND_USDC_CHAINS: Partial<
   },
 };
 
-const LOW_BALANCE_FRACTION = BigInt(5);
+/** Chains where Connect's safe holds USDC beside the native token. */
+export const CONNECT_USDC_CHAINS = Object.keys(
+  NATIVE_AND_USDC_CHAINS,
+) as MiddlewareChain[];
+
+const LOW_BALANCE_DIVISOR = BigInt(5);
 const USDC_SAFE_AMOUNT = 5;
 
 // In wei, so the threshold is exact whatever the decimals.
 const lowBalanceThreshold = (topup: string) =>
-  (BigInt(topup) / LOW_BALANCE_FRACTION).toString();
+  (BigInt(topup) / LOW_BALANCE_DIVISOR).toString();
 
 /**
  * One asset's entry in Connect's `FUND_REQUIREMENTS`, the `funds-manager`
@@ -164,7 +169,7 @@ const mapNativeAndUsdcChains = <T>(
  * addresses; the agent resolves the roles against the running deployment.
  *
  * `topup` is the initial requirement in `configurations` below, and the
- * threshold is `topup / LOW_BALANCE_FRACTION`. Robinhood is the exception: only its agent EOA
+ * threshold is `topup / LOW_BALANCE_DIVISOR`. Robinhood is the exception: only its agent EOA
  * carries a threshold, because that balance is gas and running out of it stops
  * the agent. Its safe thresholds are 0 — see the note on that entry.
  *

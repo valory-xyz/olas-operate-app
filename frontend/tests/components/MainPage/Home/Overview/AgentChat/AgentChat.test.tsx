@@ -11,7 +11,6 @@ import {
   useAgentActivity,
   useAgentChat,
   useAgentFeed,
-  useConnectSession,
   useServices,
 } from '../../../../../../hooks';
 import { FeedEntry } from '../../../../../../types/AgentChat';
@@ -27,7 +26,6 @@ jest.mock('../../../../../../hooks', () => ({
   useAgentActivity: jest.fn(),
   useAgentChat: jest.fn(),
   useAgentFeed: jest.fn(),
-  useConnectSession: jest.fn(),
   useServices: jest.fn(),
 }));
 
@@ -58,7 +56,6 @@ const mockUseServices = useServices as jest.Mock;
 const mockUseAgentActivity = useAgentActivity as jest.Mock;
 const mockUseAgentFeed = useAgentFeed as jest.Mock;
 const mockUseAgentChat = useAgentChat as jest.Mock;
-const mockUseConnectSession = useConnectSession as jest.Mock;
 
 const SERVICE_CONFIG_ID = 'sc-1';
 const CLIENT_ID = DEFAULT_CHAT_CLIENT_ID;
@@ -128,9 +125,6 @@ const renderChat = ({
     fetchOlder: jest.fn(),
   });
   mockUseAgentChat.mockReturnValue({ ...chat, ...chatOverrides });
-  mockUseConnectSession.mockReturnValue({
-    isConnect: agentType === AgentMap.Connect,
-  });
   return render(<AgentChat openProfile={openProfile} />);
 };
 

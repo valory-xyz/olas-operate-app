@@ -2,6 +2,7 @@ import { formatUnits } from 'ethers/lib/utils';
 import { entries } from 'lodash';
 
 import {
+  EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
   NO_STAKING_PROGRAM_ID,
@@ -14,7 +15,10 @@ import {
   MODIUS_SERVICE_TEMPLATE,
   OPTIMUS_SERVICE_TEMPLATE,
 } from '@/constants/serviceTemplates';
-import { CONNECT_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/connect';
+import {
+  CONNECT_SERVICE_TEMPLATE,
+  CONNECT_USDC_CHAINS,
+} from '@/constants/serviceTemplates/service/connect';
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/trader';
 import { X402_ENABLED_FLAGS } from '@/constants/x402';
 import { AgentsFunBaseService } from '@/service/agents/AgentsFunBase';
@@ -27,15 +31,15 @@ import { Polystrat } from '@/service/agents/Polystrat';
 import { PredictTraderService } from '@/service/agents/PredictTrader';
 import { Address } from '@/types/Address';
 import { AgentConfig } from '@/types/Agent';
+import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 
 import {
-  ARBITRUM_TOKEN_CONFIG,
   BASE_TOKEN_CONFIG,
-  CELO_TOKEN_CONFIG,
   MODE_TOKEN_CONFIG,
   OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenConfig,
   TokenSymbolMap,
 } from './tokens';
@@ -124,29 +128,20 @@ const getConnectStablecoinConfig = (
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
 
-/** Connect chains whose only ERC20 is USDC, beside their native token. */
-const CONNECT_USDC_CHAINS = [
-  {
-    evmChainId: EvmChainIdMap.Celo,
-    middlewareChain: MiddlewareChainMap.CELO,
-    tokens: CELO_TOKEN_CONFIG,
-  },
-  {
-    evmChainId: EvmChainIdMap.Arbitrum,
-    middlewareChain: MiddlewareChainMap.ARBITRUM_ONE,
-    tokens: ARBITRUM_TOKEN_CONFIG,
-  },
-  {
-    evmChainId: EvmChainIdMap.Optimism,
-    middlewareChain: MiddlewareChainMap.OPTIMISM,
-    tokens: OPTIMISM_TOKEN_CONFIG,
-  },
-  {
-    evmChainId: EvmChainIdMap.Base,
-    middlewareChain: MiddlewareChainMap.BASE,
-    tokens: BASE_TOKEN_CONFIG,
-  },
-] as const;
+// Ethereum joins once a Connect release names a chat mech there.
+const CONNECT_SUPPORTED_CHAINS: EvmChainId[] = [
+  EvmChainIdMap.Polygon,
+  EvmChainIdMap.Gnosis,
+  EvmChainIdMap.Robinhood,
+  EvmChainIdMap.Celo,
+  EvmChainIdMap.Arbitrum,
+  EvmChainIdMap.Optimism,
+  EvmChainIdMap.Base,
+];
+
+const CONNECT_USDC_SUPPORTED_CHAINS = CONNECT_SUPPORTED_CHAINS.filter(
+  (evmChainId) => CONNECT_USDC_CHAINS.includes(asMiddlewareChain(evmChainId)),
+);
 
 export const AGENT_CONFIG: {
   [_key in AgentType]: AgentConfig;
@@ -366,35 +361,20 @@ export const AGENT_CONFIG: {
     // chain the user picks in the funding-requirements step.
     evmHomeChainId: EvmChainIdMap.Gnosis,
     middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
-    // Ethereum joins once a Connect release names a chat mech there.
-    supportedChains: [
-      EvmChainIdMap.Polygon,
-      EvmChainIdMap.Gnosis,
-      EvmChainIdMap.Robinhood,
-      EvmChainIdMap.Celo,
-      EvmChainIdMap.Arbitrum,
-      EvmChainIdMap.Optimism,
-      EvmChainIdMap.Base,
-    ],
+    supportedChains: CONNECT_SUPPORTED_CHAINS,
     agentIds: [116],
     additionalRequirements: {
       ...Object.fromEntries(
-        CONNECT_USDC_CHAINS.map(({ evmChainId, middlewareChain, tokens }) => [
+        CONNECT_USDC_SUPPORTED_CHAINS.map((evmChainId) => [
           evmChainId,
           {
             [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-              middlewareChain,
-              tokens[TokenSymbolMap.USDC],
+              asMiddlewareChain(evmChainId),
+              TOKEN_CONFIG[evmChainId][TokenSymbolMap.USDC],
             ),
           },
         ]),
       ),
-      [EvmChainIdMap.Polygon]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.POLYGON,
-          POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
       [EvmChainIdMap.Robinhood]: {
         [TokenSymbolMap.USDG]: getConnectStablecoinConfig(
           MiddlewareChainMap.ROBINHOOD,
@@ -418,7 +398,7 @@ export const AGENT_CONFIG: {
     // Gnosis runs on native xDAI, so no ERC20 may appear in its agent wallet.
     erc20Tokens: {
       ...Object.fromEntries(
-        CONNECT_USDC_CHAINS.map(({ evmChainId }) => [
+        CONNECT_USDC_SUPPORTED_CHAINS.map((evmChainId) => [
           evmChainId,
           [TokenSymbolMap.USDC],
         ]),

@@ -18,6 +18,8 @@
  * avoid cross-contamination.
  */
 
+import { stubConnectTemplate } from '../helpers/connectTemplate';
+
 // The top-level ethers-multicall mock is hoisted and covers all require() calls
 // that transitively load constants/providers.ts.
 jest.mock(
@@ -43,8 +45,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, CELO_TOKEN_CONFIG: {} };
       });
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      expect(() => require('../../config/agents')).toThrow(
+      expect(() => jest.requireActual('../../config/agents')).toThrow(
         'Connect: USDC config not found',
       );
     });
@@ -76,10 +77,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, OPTIMISM_TOKEN_CONFIG: {} };
       });
-      // Stub Connect's template, which reads the same USDC and loads first.
-      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
-        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
-      }));
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Optimus USDC config not found',
@@ -96,10 +94,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, BASE_TOKEN_CONFIG: {} };
       });
-      // Stub Connect's template, which reads the same USDC and loads first.
-      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
-        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
-      }));
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Basius USDC config not found',
@@ -116,10 +111,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, POLYGON_TOKEN_CONFIG: {} };
       });
-      // Stub Connect's template, which reads Polygon's USDC and loads first.
-      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
-        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
-      }));
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Polystrat pUSD config not found',
