@@ -39,6 +39,10 @@ const FEED_PAGE: FeedPage = {
 
 const CHAT_REPLY = makeChatReply();
 
+/** The chat endpoint's answer, its agent line carrying `launch`. */
+const chatReplyWithLaunch = (launch: unknown) =>
+  mockResponse({ ...CHAT_REPLY, reply: { ...CHAT_REPLY.reply, launch } });
+
 const sendHi = () =>
   AgentChatService.sendAgentChat(SERVICE_CONFIG_ID, {
     text: 'Hi',
@@ -204,16 +208,11 @@ describe('AgentChatService', () => {
         reason: 'not_installed',
         error: 'Claude Code is not installed',
       };
-      mockFetch.mockReturnValue(
-        mockResponse({
-          ...CHAT_REPLY,
-          reply: { ...CHAT_REPLY.reply, launch },
-        }),
-      );
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
 
       const reply = await sendHi();
 
-      expect(reply.reply.launch).toEqual(launch);
+      expect(reply.reply.launch).toEqual({ ...launch, reachedSession: true });
     });
 
     it.each([
@@ -230,29 +229,34 @@ describe('AgentChatService', () => {
           error: 'nope',
           ...extra,
         };
-        mockFetch.mockReturnValue(
-          mockResponse({
-            ...CHAT_REPLY,
-            reply: { ...CHAT_REPLY.reply, launch },
-          }),
-        );
+        mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
 
         const reply = await sendHi();
 
         expect(reply.reply.launch).toEqual({
           ...launch,
           [field]: undefined,
+          reachedSession: true,
         });
       },
     );
 
+    it('logs a dropped launch once, not on every feed poll', async () => {
+      const launch = { launched: 'twice' };
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
+      await sendHi();
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
+      await sendHi();
+
+      expect(
+        (console.error as jest.Mock).mock.calls.filter(([message]) =>
+          String(message).startsWith('Dropped the launch'),
+        ),
+      ).toHaveLength(1);
+    });
+
     it('keeps the reply and drops a launch without a readable `launched`', async () => {
-      mockFetch.mockReturnValue(
-        mockResponse({
-          ...CHAT_REPLY,
-          reply: { ...CHAT_REPLY.reply, launch: { launched: 'yes' } },
-        }),
-      );
+      mockFetch.mockReturnValue(chatReplyWithLaunch({ launched: 'yes' }));
 
       const reply = await sendHi();
 

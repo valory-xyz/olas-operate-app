@@ -10,12 +10,22 @@ import {
 } from '../../hooks/useConnectSession';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 
+type LaunchInput = Omit<ConnectChatLaunch, 'reachedSession'> & {
+  reachedSession?: boolean;
+};
+
+/** As the reply parser leaves a launch: it reached Connect when it named a tool. */
+const asLaunch = (launch: LaunchInput): ConnectChatLaunch => ({
+  reachedSession: launch.requested !== undefined,
+  ...launch,
+});
+
 /** Records a hand-off made during the current run. */
-const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
+const recordLaunch = (queryClient: QueryClient, launch: LaunchInput) =>
   recordConnectChatLaunch(
     queryClient,
     'sc-1',
-    launch,
+    asLaunch(launch),
     getConnectRunToken(queryClient, 'sc-1'),
   );
 
@@ -471,7 +481,11 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-1',
-          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+          asLaunch({
+            launched: true,
+            harness: 'codex_cli',
+            requested: 'codex_cli',
+          }),
           runToken,
         ),
       );
@@ -493,7 +507,11 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-2',
-          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+          asLaunch({
+            launched: true,
+            harness: 'codex_cli',
+            requested: 'codex_cli',
+          }),
           getConnectRunToken(queryClient, 'sc-2'),
         ),
       );
@@ -554,6 +572,45 @@ describe('useConnectSession', () => {
       expect(result.current.errorKind).toBeNull();
       expect(result.current.showAlert).toBe(false);
       expect(result.current.sessionHarness).toBeUndefined();
+    });
+
+    it.each([
+      [
+        'a hand-off',
+        (queryClient: QueryClient) =>
+          recordLaunch(queryClient, {
+            launched: false,
+            reason: 'install_failed',
+            reachedSession: true,
+          }),
+      ],
+    ])(
+      'names no tool when %s to a tool Pearl does not know fails',
+      async (_case, record) => {
+        storeStateValue = { connect: { firstRunCompleted: {} } };
+        const { result, queryClient } = renderConnectSession();
+
+        act(() => record(queryClient));
+
+        await waitFor(() =>
+          expect(result.current.errorKind).toBe('unknown-tool-failed'),
+        );
+      },
+    );
+
+    it('names no tool when the auto-launch of a tool Pearl does not know fails', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: false,
+        requested: 'brand_new_tool',
+        reason: 'install_failed',
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('unknown-tool-failed'),
+      );
     });
 
     it('reads a hand-off that never reached POST /session as a retryable failure', async () => {

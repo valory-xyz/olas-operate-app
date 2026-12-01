@@ -17,13 +17,44 @@ describe('narrowConnectSessionResult', () => {
       }),
     ).toEqual({
       reachable: true,
-      ok: true,
-      launched: false,
+      status: 'not-launched',
       harness: undefined,
       requested: undefined,
+      isRequestedUnknown: true,
       reason: undefined,
       error: 'nope',
     });
+  });
+
+  it.each([
+    [true, true, 'launched'],
+    [true, false, 'not-launched'],
+    [false, false, 'failed'],
+    [false, true, 'failed'],
+  ])('reads ok %s and launched %s as %s', (ok, launched, status) => {
+    expect(
+      narrowConnectSessionResult({ reachable: true, ok, launched }),
+    ).toMatchObject({ status, isRequestedUnknown: false });
+  });
+
+  it('logs a dropped value once per field and value', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = {
+      reachable: true as const,
+      ok: true,
+      launched: false,
+      harness: 'logged_once_tool',
+    };
+
+    narrowConnectSessionResult(result);
+    narrowConnectSessionResult(result);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Dropped Connect's harness:",
+      'logged_once_tool',
+    );
+    warn.mockRestore();
   });
 
   it('keeps a known harness, requested and reason', () => {

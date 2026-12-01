@@ -15,6 +15,7 @@ import {
 import { useConnectSession } from '../../hooks/useConnectSession';
 import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { ChatReply, LoadedFeedPage } from '../../types/AgentChat';
+import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { Maybe } from '../../types/Util';
 import { FeedData } from '../../utils/agentChat';
 import { makeChatReply } from '../helpers/factories';
@@ -57,6 +58,12 @@ const deferred = <T>() => {
     reject = rej;
   });
   return { promise, resolve, reject };
+};
+
+/** A chat reply whose agent line carries a Connect hand-off's launch. */
+const chatReplyWithLaunch = (launch: ConnectChatLaunch): ChatReply => {
+  const reply = makeChatReply(CLIENT_ID);
+  return { ...reply, reply: { ...reply.reply, launch } };
 };
 
 const createQueryClient = () =>
@@ -151,16 +158,14 @@ describe('useAgentChat', () => {
     });
 
     it("records a Connect hand-off's launch as this run's session", async () => {
-      const reply = makeChatReply(CLIENT_ID);
-      const launch = {
-        launched: true,
-        harness: 'codex_cli' as const,
-        requested: 'codex_cli' as const,
-      };
-      mockSendAgentChat.mockResolvedValue({
-        ...reply,
-        reply: { ...reply.reply, launch },
-      });
+      mockSendAgentChat.mockResolvedValue(
+        chatReplyWithLaunch({
+          launched: true,
+          harness: 'codex_cli',
+          requested: 'codex_cli',
+          reachedSession: true,
+        }),
+      );
       const { result, queryClient } = renderChat();
 
       await act(async () => {
@@ -171,27 +176,24 @@ describe('useAgentChat', () => {
         queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
       ).toEqual({
         reachable: true,
-        ok: true,
-        launched: true,
+        status: 'launched',
         harness: 'codex_cli',
         requested: 'codex_cli',
+        isRequestedUnknown: false,
         reason: undefined,
         error: undefined,
       });
     });
 
-    it('records a failed hand-off whose harness Pearl did not know', async () => {
-      const reply = makeChatReply(CLIENT_ID);
-      // As the reply parser leaves it: the unknown harness dropped.
-      const launch = {
-        launched: false,
-        requested: 'claude_code_cli' as const,
-        error: 'not installed',
-      };
-      mockSendAgentChat.mockResolvedValue({
-        ...reply,
-        reply: { ...reply.reply, launch },
-      });
+    it('records a failed hand-off to a tool Pearl did not know as not launched', async () => {
+      // As the reply parser leaves it: the unknown `requested` dropped.
+      mockSendAgentChat.mockResolvedValue(
+        chatReplyWithLaunch({
+          launched: false,
+          error: 'not installed',
+          reachedSession: true,
+        }),
+      );
       const { result, queryClient } = renderChat();
 
       await act(async () => {
@@ -200,11 +202,10 @@ describe('useAgentChat', () => {
 
       expect(
         queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toMatchObject({ reachable: true, ok: true, launched: false });
+      ).toMatchObject({ reachable: true, status: 'not-launched' });
     });
 
     it('records nothing when the reply lands after Connect stopped', async () => {
-      const reply = makeChatReply(CLIENT_ID);
       const pending = deferred<ChatReply>();
       mockSendAgentChat.mockReturnValue(pending.promise);
       const { result, queryClient } = renderChat();
@@ -224,17 +225,14 @@ describe('useAgentChat', () => {
       };
       renderHook(() => useConnectSession(), { wrapper });
       await act(async () => {
-        pending.resolve({
-          ...reply,
-          reply: {
-            ...reply.reply,
-            launch: {
-              launched: true,
-              harness: 'codex_cli',
-              requested: 'codex_cli',
-            },
-          },
-        });
+        pending.resolve(
+          chatReplyWithLaunch({
+            launched: true,
+            harness: 'codex_cli',
+            requested: 'codex_cli',
+            reachedSession: true,
+          }),
+        );
       });
 
       expect(

@@ -51,7 +51,7 @@ const recordOpenedSession = (
   serviceConfigId: string,
   result: ConnectSessionResult,
 ) => {
-  if (!result.reachable || !result.launched) return;
+  if (!result.reachable || result.status !== 'launched') return;
   queryClient.setQueryData<OpenedSession>(
     REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
     { harness: result.harness },
@@ -67,14 +67,16 @@ export const recordConnectChatLaunch = (
 ) => {
   if (runToken !== getConnectRunToken(queryClient, serviceConfigId)) return;
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
-  // A launch that opened reached `POST /session`, whatever its harness; a
-  // failed one without `requested` never did, so it reads as a non-2xx.
   const result: ConnectSessionResult = {
     reachable: true,
-    ok: launch.launched || launch.requested !== undefined,
-    launched: launch.launched,
+    status: launch.launched
+      ? 'launched'
+      : launch.reachedSession
+        ? 'not-launched'
+        : 'failed',
     harness: launch.harness,
     requested: launch.requested,
+    isRequestedUnknown: launch.reachedSession && launch.requested === undefined,
     reason: launch.reason,
     error: launch.error,
   };
@@ -116,9 +118,10 @@ const toErrorKind = (
   // Couldn't reach the server, or a non-2xx (unknown harness / not-ready /
   // malformed body) — ambiguous, so keep it retryable rather than telling the
   // user to install Claude they may already have.
-  if (!res.reachable || !res.ok) return 'launch-failed';
-  // A session launched — nothing to surface.
-  if (res.launched) return null;
+  if (!res.reachable || res.status === 'failed') return 'launch-failed';
+  if (res.status === 'launched') return null;
+  // Connect named a tool Pearl doesn't know: no install advice for it.
+  if (res.isRequestedUnknown) return 'unknown-tool-failed';
   // OCB never falls back, and Connect installs it itself: tell an install
   // failure from a launch failure, and never send the user to download Claude.
   if (res.requested === 'ocb_cli') {

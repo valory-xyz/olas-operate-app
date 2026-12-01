@@ -11,6 +11,7 @@ import {
 } from '@/types/AgentChat';
 import { ConnectChatLaunch } from '@/types/ConnectSession';
 import {
+  LenientErrorSchema,
   LenientHarnessSchema,
   LenientLaunchReasonSchema,
 } from '@/utils/connectBridge';
@@ -31,13 +32,22 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
-const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
-  launched: z.boolean(),
-  harness: LenientHarnessSchema,
-  requested: LenientHarnessSchema,
-  reason: LenientLaunchReasonSchema,
-  error: z.string().optional().catch(undefined),
-});
+const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z
+  .object({
+    launched: z.boolean(),
+    harness: LenientHarnessSchema,
+    requested: z.unknown(),
+    reason: LenientLaunchReasonSchema,
+    error: LenientErrorSchema,
+  })
+  .transform(({ requested, ...launch }) => ({
+    ...launch,
+    requested: LenientHarnessSchema.parse(requested),
+    reachedSession: requested !== undefined,
+  }));
+
+/** A dropped launch is logged once, not on every feed poll. */
+const loggedDroppedLaunches = new Set<string>();
 
 /** Only a launch without a readable `launched` is dropped, never the reply. */
 const parseLaunch = (
@@ -47,6 +57,9 @@ const parseLaunch = (
   if (launch === undefined) return undefined;
   const parsed = ConnectChatLaunchSchema.safeParse(launch);
   if (parsed.success) return parsed.data;
+  const key = `${entryId}:${JSON.stringify(launch)}`;
+  if (loggedDroppedLaunches.has(key)) return undefined;
+  loggedDroppedLaunches.add(key);
   console.error(
     `Dropped the launch on agent feed line ${entryId}:`,
     parsed.error.issues,

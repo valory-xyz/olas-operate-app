@@ -7,9 +7,11 @@ import { ConnectSessionErrorKind } from '@/types';
 
 const { Text } = Typography;
 
-const OCB_ALERT_COPY: Partial<Record<ConnectSessionErrorKind, string>> = {
+// Kinds with their own copy and a Retry button, no download.
+const RETRY_ALERT_COPY: Partial<Record<ConnectSessionErrorKind, string>> = {
   'ocb-install-failed': "Pearl couldn't set up OCB on this machine.",
   'ocb-launch-failed': "Pearl couldn't launch an OCB session.",
+  'unknown-tool-failed': "Pearl couldn't open your coding tool.",
 };
 
 // Built the same way as AgentRunningAlert — centered info alert, default icon,
@@ -93,7 +95,7 @@ export const ConnectSessionAlert = () => {
     );
   }
 
-  const ocbCopy = errorKind ? OCB_ALERT_COPY[errorKind] : undefined;
+  const kindCopy = errorKind ? RETRY_ALERT_COPY[errorKind] : undefined;
 
   return (
     <Alert
@@ -105,7 +107,7 @@ export const ConnectSessionAlert = () => {
       message={
         <Flex justify="space-between" gap={4}>
           <Text className="text-sm">
-            {ocbCopy ??
+            {kindCopy ??
               errorMessage ??
               "Pearl couldn't launch Claude Code session."}
           </Text>

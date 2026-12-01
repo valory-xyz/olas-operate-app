@@ -45,43 +45,24 @@ export const CONNECT_LAUNCH_REASONS = [
 export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
 /**
- * Raw body of a `POST /session` response, mapped by `toConnectSessionResult`
- * (`electron/utils/connect.js`) and narrowed by `narrowConnectSessionResult`.
- * `200` returns `{ launched, harness, requested, reason?, error? }`; FastAPI `HTTPException`s
- * (`400`/`503`) return `{ detail }` instead — hence both keys are optional.
+ * How a launch attempt ended: `failed` never got a usable answer from
+ * `POST /session` (transport, non-2xx, malformed); `not-launched` is a 2xx
+ * whose session did not open.
  */
-export type ConnectSessionResponse = {
-  /** True when an agent session was launched (200 only). */
-  launched?: boolean;
-  /** The harness used; always present on a 200 (not a usable discriminator). */
-  harness?: ConnectHarness;
-  /** The harness the launch aimed for; present on a 200. */
-  requested?: ConnectHarness;
-  /** Present iff a 200 with `launched === false`. */
-  reason?: ConnectLaunchReason;
-  /** Human-readable error on a 200 failure. */
-  error?: string;
-  /** Human-readable error on a 4xx/5xx HTTPException. */
-  detail?: string;
-};
+export type ConnectLaunchStatus = 'launched' | 'not-launched' | 'failed';
 
-/**
- * Normalized outcome of attempting to launch the session.
- *
- * `reachable: false` means the local server couldn't be reached at all
- * (transport error / abort). When reachable, `ok` is the HTTP 2xx flag and
- * `error` is the server's message (from `error` on a 200, or `detail` on a
- * 4xx/5xx).
- */
+/** Outcome of attempting to launch the session; `reachable: false` is a transport error. */
 export type ConnectSessionResult =
   | {
       reachable: true;
-      ok: boolean;
-      launched: boolean;
-      /** The tool that opened, after any fallback; on a 200 only. */
+      status: ConnectLaunchStatus;
+      /** The tool that opened, after any fallback. */
       harness?: ConnectHarness;
       requested?: ConnectHarness;
+      /** Connect named a tool Pearl doesn't know, so `requested` was dropped. */
+      isRequestedUnknown?: boolean;
       reason?: ConnectLaunchReason;
+      /** Connect's message: `error` on a 2xx, `detail` on a 4xx/5xx. */
       error?: string;
     }
   | { reachable: false };
@@ -95,14 +76,17 @@ export type ConnectSessionResult =
  * - `ocb-install-failed` / `ocb-launch-failed`: OCB was selected and Connect
  *   could not install it, or could not open it → retryable; Connect installs
  *   OCB itself, so there is nothing to download.
+ * - `unknown-tool-failed`: a tool Pearl has no name for didn't open →
+ *   retryable, with copy that names no tool.
  */
 export type ConnectSessionErrorKind =
   | 'not-installed'
   | 'launch-failed'
   | 'ocb-install-failed'
-  | 'ocb-launch-failed';
+  | 'ocb-launch-failed'
+  | 'unknown-tool-failed';
 
-/** A field is undefined when the running Connect release doesn't report it. */
+/** A field is undefined when Connect doesn't report it or Pearl can't use it. */
 export type ConnectSettingsResult =
   | {
       reachable: true;
@@ -132,9 +116,13 @@ export type ConnectSettingsBridgeResult =
   | { reachable: true; ok: false }
   | { reachable: false };
 
-/** The agent reply line's `launch`: a hand-off's `POST /session` answer. */
-export type ConnectChatLaunch = Pick<
-  ConnectSessionResponse,
-  'harness' | 'requested' | 'reason' | 'error'
-> &
-  Required<Pick<ConnectSessionResponse, 'launched'>>;
+/** The agent reply line's `launch`, validated: a hand-off's `POST /session` answer. */
+export type ConnectChatLaunch = {
+  launched: boolean;
+  harness?: ConnectHarness;
+  requested?: ConnectHarness;
+  reason?: ConnectLaunchReason;
+  error?: string;
+  /** Connect named the tool it aimed for, so `POST /session` answered. */
+  reachedSession: boolean;
+};
