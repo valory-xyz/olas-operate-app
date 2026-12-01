@@ -102,6 +102,7 @@ describe('useAgentChat', () => {
   );
 
   beforeEach(() => {
+    connectService = {};
     mockSendAgentChat.mockReset();
     jest.spyOn(crypto, 'randomUUID').mockReturnValue(CLIENT_ID);
     jest.spyOn(console, 'error').mockImplementation(() => {});

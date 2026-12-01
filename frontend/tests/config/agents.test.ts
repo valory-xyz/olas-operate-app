@@ -327,6 +327,12 @@ describe('defensive guard: getModiusUsdcConfig throws when USDC config is missin
 });
 
 describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missing', () => {
+  // jest.mock inside isolateModules registers globally; undo it for later tests.
+  afterEach(() => {
+    jest.unmock('../../config/tokens');
+    jest.unmock('../../constants/serviceTemplates/service/connect');
+  });
+
   it('throws "Optimus USDC config not found"', () => {
     expect(() => {
       jest.isolateModules(() => {
@@ -345,6 +351,12 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
 });
 
 describe('defensive guard: getPolystratPusdConfig throws when pUSD config is missing', () => {
+  // jest.mock inside isolateModules registers globally; undo it for later tests.
+  afterEach(() => {
+    jest.unmock('../../config/tokens');
+    jest.unmock('../../constants/serviceTemplates/service/connect');
+  });
+
   it('throws "Polystrat pUSD config not found"', () => {
     expect(() => {
       jest.isolateModules(() => {

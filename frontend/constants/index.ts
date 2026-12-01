@@ -16,6 +16,7 @@ export * from './onramp';
 export * from './pages';
 export * from './providers';
 export * from './reactQueryKeys';
+export * from './serviceRegistry';
 export * from './serviceRegistryL2ServiceState';
 export * from './setupScreen';
 export * from './stakingProgram';

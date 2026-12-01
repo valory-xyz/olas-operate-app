@@ -1,7 +1,6 @@
 import { utils } from 'ethers';
 
-import { EvmChainId } from '@/constants';
-import { SERVICE_REGISTRY_ADDRESSES } from '@/constants/serviceRegistry';
+import { EvmChainId, SERVICE_REGISTRY_ADDRESSES } from '@/constants';
 
 const abi = utils.defaultAbiCoder;
 
