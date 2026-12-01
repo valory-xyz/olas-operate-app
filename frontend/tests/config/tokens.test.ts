@@ -177,11 +177,54 @@ describe('TOKEN_CONFIG — per-chain data integrity', () => {
       EvmChainIdMap.Mode,
       EvmChainIdMap.Optimism,
       EvmChainIdMap.Polygon,
+      EvmChainIdMap.Ethereum,
+      EvmChainIdMap.Arbitrum,
+      EvmChainIdMap.Celo,
     ];
     for (const chainId of chainsWithUsdc) {
       const usdc = TOKEN_CONFIG[chainId][TokenSymbolMap.USDC];
       expect(usdc?.decimals).toBe(6);
     }
+  });
+
+  describe('Celo (chain 42220)', () => {
+    const celo = TOKEN_CONFIG[EvmChainIdMap.Celo];
+
+    it('CELO is the native token', () => {
+      expect(celo[TokenSymbolMap.CELO]?.tokenType).toBe(TokenType.NativeGas);
+    });
+
+    it('lists Circle USDC (6 decimals) and bridged OLAS', () => {
+      expect(celo[TokenSymbolMap.USDC]).toEqual({
+        tokenType: TokenType.Erc20,
+        symbol: TokenSymbolMap.USDC,
+        decimals: 6,
+        address: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C',
+      });
+      expect(celo[TokenSymbolMap.OLAS]?.address).toBe(
+        '0xaCFfAe8e57Ec6E394Eb1b41939A8CF7892DbDc51',
+      );
+    });
+
+    it("never lists CELO's ERC-20 face, which would count CELO twice", () => {
+      const addresses = Object.values(celo).map((token) =>
+        token?.address?.toLowerCase(),
+      );
+      expect(addresses).not.toContain(
+        '0x471ece3750da237f93b8e339c536989b8978a438',
+      );
+    });
+  });
+
+  describe('Arbitrum (chain 42161)', () => {
+    it('lists Circle USDC with 6 decimals', () => {
+      expect(
+        TOKEN_CONFIG[EvmChainIdMap.Arbitrum][TokenSymbolMap.USDC],
+      ).toMatchObject({
+        decimals: 6,
+        address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+      });
+    });
   });
 
   describe('Gnosis (chain 100)', () => {

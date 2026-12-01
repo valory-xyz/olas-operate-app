@@ -1,7 +1,4 @@
-/**
- * Setup's minimum funding for Connect on its native-plus-USDC chains, read
- * from the real template, agent and chain config.
- */
+/** Setup's minimum funding for Connect, read from the real template and config. */
 import { renderHook } from '@testing-library/react';
 
 import { AgentMap } from '../../constants/agent';
@@ -32,12 +29,12 @@ const requirementsOn = (
     .result.current[chainId];
 
 describe('useInitialFundingRequirements for Connect on the new chains', () => {
-  // Agent Safe + 2 × Agent Signer (+ Pearl Safe creation), plus the 2 wei of
-  // protocol bonds, rounded up to 4 decimals as on today's chains.
+  // Agent Safe + 2 × Agent Signer, plus the 2 wei of protocol bonds, rounded
+  // up to 4 decimals as on today's chains.
   it.each([
-    [EvmChainIdMap.Optimism, 'ETH', 0.0009],
-    [EvmChainIdMap.Base, 'ETH', 0.0009],
-    [EvmChainIdMap.Arbitrum, 'ETH', 0.0009],
+    [EvmChainIdMap.Optimism, 'ETH', 0.001],
+    [EvmChainIdMap.Base, 'ETH', 0.001],
+    [EvmChainIdMap.Arbitrum, 'ETH', 0.001],
     [EvmChainIdMap.Celo, 'CELO', 27],
   ])(
     'asks %s for its native amount and 5 USDC when the Pearl Safe exists',
@@ -46,7 +43,7 @@ describe('useInitialFundingRequirements for Connect on the new chains', () => {
 
       const requirements = requirementsOn(chainId);
 
-      expect(requirements[symbol]).toBeCloseTo(native, 3);
+      expect(requirements[symbol]).toBe(native);
       expect(requirements.USDC).toBe(5);
     },
   );
@@ -54,6 +51,6 @@ describe('useInitialFundingRequirements for Connect on the new chains', () => {
   it("adds Celo's Pearl Safe creation amount when there is no Pearl Safe", () => {
     mockGetMasterSafeOf.mockReturnValue(undefined);
 
-    expect(requirementsOn(EvmChainIdMap.Celo).CELO).toBeCloseTo(28.5, 3);
+    expect(requirementsOn(EvmChainIdMap.Celo).CELO).toBe(28.5);
   });
 });

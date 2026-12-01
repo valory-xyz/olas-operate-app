@@ -32,6 +32,21 @@ describe('computeAgentId', () => {
     }
   });
 
+  // Expected values computed independently with eth_abi/eth_utils (Python)
+  // from each chain's ServiceRegistry address.
+  it.each([
+    [
+      EvmChainIdMap.Ethereum,
+      '0x95c733630ee355da61bea2c3888d25613d935061af5f1dc69597924ad5560d3e',
+    ],
+    [
+      EvmChainIdMap.Celo,
+      '0xc147ec675a9353af127cd11d1e61cd2d6e8da192e80148072706f52db23588eb',
+    ],
+  ])('derives service 1 on chain %s from its ServiceRegistry', (chain, id) => {
+    expect(computeAgentId(chain, 1)).toBe(id);
+  });
+
   it('throws for unsupported chain ID', () => {
     expect(() => computeAgentId(INVALID_CHAIN_ID, 1)).toThrow(
       'Unsupported chainId 999',

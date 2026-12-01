@@ -161,6 +161,45 @@ describe('CHAIN_CONFIG', () => {
     });
   });
 
+  // Thresholds mirror the middleware's DEFAULT_EOA_TOPUPS_WITHOUT_SAFE
+  // (2 × DEFAULT_EOA_TOPUPS) for each chain.
+  describe.each([
+    [
+      EvmChainIdMap.Ethereum,
+      'Ethereum',
+      MiddlewareChainMap.ETHEREUM,
+      'ETH',
+      '20000000000000000',
+    ],
+    [
+      EvmChainIdMap.Arbitrum,
+      'Arbitrum',
+      MiddlewareChainMap.ARBITRUM_ONE,
+      'ETH',
+      '5000000000000000',
+    ],
+    [
+      EvmChainIdMap.Celo,
+      'Celo',
+      MiddlewareChainMap.CELO,
+      'CELO',
+      '1500000000000000000',
+    ],
+  ])('%s', (chainId, name, middlewareChain, nativeSymbol, threshold) => {
+    const config = CHAIN_CONFIG[chainId];
+
+    it('has its name, chain ids and native token', () => {
+      expect(config.name).toBe(name);
+      expect(config.evmChainId).toBe(chainId);
+      expect(config.middlewareChain).toBe(middlewareChain);
+      expect(config.nativeToken.symbol).toBe(nativeSymbol);
+    });
+
+    it('safeCreationThreshold matches the middleware in wei', () => {
+      expect(config.safeCreationThreshold).toBe(BigInt(threshold));
+    });
+  });
+
   describe('Robinhood (chain 4663)', () => {
     const config = CHAIN_CONFIG[EvmChainIdMap.Robinhood];
 

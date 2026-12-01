@@ -32,6 +32,22 @@ describe('config/agents defensive guards — throw paths', () => {
     // jest.mock() inside isolateModules registers the factory globally.
     // Restore each mock after the test so it doesn't bleed into subsequent tests.
     jest.unmock('../../config/tokens');
+    jest.unmock('../../constants/serviceTemplates/service/connect');
+  });
+
+  it('throws "Connect: USDC config not found" when a Connect chain has no USDC', () => {
+    jest.isolateModules(() => {
+      jest.mock('../../config/tokens', () => {
+        const actual = jest.requireActual(
+          '../../config/tokens',
+        ) as typeof import('../../config/tokens');
+        return { ...actual, CELO_TOKEN_CONFIG: {} };
+      });
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      expect(() => require('../../config/agents')).toThrow(
+        'Connect: USDC config not found',
+      );
+    });
   });
 
   it('throws "Modius USDC config not found" when USDC is absent from MODE_TOKEN_CONFIG', () => {
@@ -60,10 +76,13 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, OPTIMISM_TOKEN_CONFIG: {} };
       });
+      // Stub Connect's template, which reads the same USDC and loads first.
+      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
+        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
+      }));
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      // Connect's template reads the same USDC and loads first.
       expect(() => require('../../config/agents')).toThrow(
-        'USDC config not found',
+        'Optimus USDC config not found',
       );
     });
   });
@@ -77,10 +96,13 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, BASE_TOKEN_CONFIG: {} };
       });
+      // Stub Connect's template, which reads the same USDC and loads first.
+      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
+        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
+      }));
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      // Connect's template reads the same USDC and loads first.
       expect(() => require('../../config/agents')).toThrow(
-        'USDC config not found',
+        'Basius USDC config not found',
       );
     });
   });

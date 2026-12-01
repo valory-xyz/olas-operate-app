@@ -336,10 +336,13 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
             OPTIMISM_TOKEN_CONFIG: {},
           };
         });
+        // Stub Connect's template, which reads Optimism USDC too and loads first.
+        jest.mock('../../constants/serviceTemplates/service/connect', () => ({
+          CONNECT_SERVICE_TEMPLATE: { configurations: {} },
+        }));
         require('../../config/agents');
       });
-      // Connect's template reads Optimism USDC too, and loads first.
-    }).toThrow('USDC config not found');
+    }).toThrow('Optimus USDC config not found');
   });
 });
 
