@@ -53,7 +53,7 @@ type ChatInputProps = {
   onMessagesOnlyChange: (isOn: boolean) => void;
   isBusyNoticeOpen: boolean;
   onBusyNoticeClose: () => void;
-  /** Shown before the send button, e.g. Connect's settings button. */
+  /** Shown before the send button. */
   extraAction?: ReactNode;
 };
 

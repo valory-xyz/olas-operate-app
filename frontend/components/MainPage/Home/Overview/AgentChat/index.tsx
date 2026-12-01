@@ -64,14 +64,14 @@ const EmptyState = ({ questions, onPick }: EmptyStateProps) => (
   </Flex>
 );
 
-/**
- * The Overview for agents with a chat: a compact header, then one feed of the
- * agent's events and the conversation, the agent's activity, and the input.
- */
 type AgentChatProps = {
   openProfile: () => void;
 };
 
+/**
+ * The Overview for agents with a chat: a compact header, then one feed of the
+ * agent's events and the conversation, the agent's activity, and the input.
+ */
 export const AgentChat = ({ openProfile }: AgentChatProps) => {
   const { selectedService, selectedAgentType } = useServices();
   const { isAgentReachable, isAgentStarting } = useAgentActivity();

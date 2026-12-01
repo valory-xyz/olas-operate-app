@@ -26,6 +26,9 @@ export const EvmChainName = {
 } as const;
 export type EvmChainName = ValueOf<typeof EvmChainName>;
 
+// TODO: every chain is now an agent chain, so `AllEvmChainIdMap`,
+// `ALL_TOKEN_CONFIG`, `asAllEvmChainId` and `asAllMiddlewareChain` alias their
+// `Evm*` counterparts; fold them into those names.
 export const AllEvmChainIdMap = {
   Ethereum: EvmChainIdMap.Ethereum,
   Gnosis: EvmChainIdMap.Gnosis,

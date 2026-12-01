@@ -35,6 +35,10 @@ const GroupHeader = styled(Flex)`
   }
 `;
 
+const InstanceLabel = styled(Flex)`
+  min-width: 0;
+`;
+
 const ClickableInstanceRow = styled(Flex)<{ $isSelected: boolean }>`
   cursor: pointer;
   padding: 6px 12px;
@@ -213,7 +217,7 @@ export const AgentTreeMenu = ({
                           onInstanceSelect(instance.serviceConfigId)
                         }
                       >
-                        <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+                        <InstanceLabel align="center" gap={8}>
                           {instance.chainId && (
                             <Image
                               src={CHAIN_IMAGE_MAP[instance.chainId]}
@@ -229,7 +233,7 @@ export const AgentTreeMenu = ({
                           >
                             {instance.name}
                           </Text>
-                        </Flex>
+                        </InstanceLabel>
                         {isRunning ? (
                           <PulseDot />
                         ) : hasEarnedRewards !== undefined ? (

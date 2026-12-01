@@ -4,6 +4,7 @@ export * from './agent';
 export * from './backupWallet';
 export * from './chains';
 export * from './colors';
+export * from './connect';
 export * from './contract';
 export * from './deployment';
 export * from './env';

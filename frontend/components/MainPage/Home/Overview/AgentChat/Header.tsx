@@ -101,11 +101,7 @@ const PerformanceAlert = () => {
   return null;
 };
 
-/**
- * Compact agent header: name, run button, wallet and (for staking agents)
- * streak shortcuts, the agent's two key metrics, and the Overview's banners
- * at the bottom.
- */
+/** Compact header: name, run button, shortcuts, two key metrics, then banners. */
 export const AgentChatHeader = () => {
   const { goto } = usePageState();
   const {

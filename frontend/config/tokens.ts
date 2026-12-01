@@ -311,10 +311,7 @@ export const ARBITRUM_TOKEN_CONFIG: ChainTokenConfig = {
   },
 };
 
-/**
- * @warning CELO also has an ERC-20 face (`0x471EcE3750Da237f93B8E339c536989b8978a438`)
- * whose balance is the native balance itself, so it is not listed as a token here.
- */
+/** @warning Never list CELO's ERC-20 face (`0x471E…`): its balance is the native one. */
 export const CELO_TOKEN_CONFIG: ChainTokenConfig = {
   [TokenSymbolMap.CELO]: {
     tokenType: TokenType.NativeGas,
