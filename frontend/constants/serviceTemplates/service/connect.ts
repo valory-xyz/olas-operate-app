@@ -9,10 +9,12 @@ import {
   OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
+  TokenConfig,
   TokenSymbolMap,
 } from '@/config/tokens';
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
 import { ServiceTemplate } from '@/types';
+import { Address } from '@/types/Address';
 import { parseEther, parseUnits } from '@/utils';
 
 import { MiddlewareChain, MiddlewareChainMap } from '../../chains';
@@ -32,21 +34,25 @@ const COMMON_CONFIG = {
 
 const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
 
-const usdcOf = (tokens: ChainTokenConfig) => {
+const usdcOf = (
+  tokens: ChainTokenConfig,
+): TokenConfig & { address: Address } => {
   const usdc = tokens[TokenSymbolMap.USDC];
   if (!usdc?.address) throw new Error('Connect: USDC config not found');
-  return usdc;
+  return { ...usdc, address: usdc.address };
 };
 
 /** Agent EOA and Agent Safe amounts, in the chain's native token. */
 type NativeAndUsdcAmounts = { agent: number; safe: number };
 
+type NativeAndUsdcChain = {
+  amounts: NativeAndUsdcAmounts;
+  tokens: ChainTokenConfig;
+};
+
 /** Chains where Connect asks for native gas plus `USDC_SAFE_AMOUNT` USDC on the safe. */
 const NATIVE_AND_USDC_CHAINS: Partial<
-  Record<
-    MiddlewareChain,
-    { amounts: NativeAndUsdcAmounts; tokens: ChainTokenConfig }
-  >
+  Record<MiddlewareChain, NativeAndUsdcChain>
 > = {
   [MiddlewareChainMap.POLYGON]: {
     amounts: { agent: 8, safe: 15 },
@@ -74,7 +80,6 @@ const NATIVE_AND_USDC_CHAINS: Partial<
   },
 };
 
-/** Chains where Connect's safe holds USDC beside the native token. */
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
 ) as MiddlewareChain[];
@@ -102,10 +107,7 @@ type ConnectChainFundRequirements = Record<
 const nativeAndUsdcFundRequirements = ({
   amounts,
   tokens,
-}: {
-  amounts: NativeAndUsdcAmounts;
-  tokens: ChainTokenConfig;
-}): ConnectChainFundRequirements => {
+}: NativeAndUsdcChain): ConnectChainFundRequirements => {
   const usdc = usdcOf(tokens);
   const requirement = (topup: string): ConnectFundRequirement => ({
     threshold: lowBalanceThreshold(topup),
@@ -117,9 +119,7 @@ const nativeAndUsdcFundRequirements = ({
     },
     safe: {
       [ethers.constants.AddressZero]: requirement(parseEther(amounts.safe)),
-      [usdc.address as string]: requirement(
-        parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
-      ),
+      [usdc.address]: requirement(parseUnits(USDC_SAFE_AMOUNT, usdc.decimals)),
     },
   };
 };
@@ -127,10 +127,7 @@ const nativeAndUsdcFundRequirements = ({
 const nativeAndUsdcConfiguration = ({
   amounts,
   tokens,
-}: {
-  amounts: NativeAndUsdcAmounts;
-  tokens: ChainTokenConfig;
-}) => {
+}: NativeAndUsdcChain) => {
   const usdc = usdcOf(tokens);
   return {
     ...COMMON_CONFIG,
@@ -139,7 +136,7 @@ const nativeAndUsdcConfiguration = ({
         agent: parseEther(amounts.agent),
         safe: parseEther(amounts.safe),
       },
-      [usdc.address as string]: {
+      [usdc.address]: {
         agent: '0',
         safe: parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
       },
@@ -148,10 +145,7 @@ const nativeAndUsdcConfiguration = ({
 };
 
 const mapNativeAndUsdcChains = <T>(
-  build: (chain: {
-    amounts: NativeAndUsdcAmounts;
-    tokens: ChainTokenConfig;
-  }) => T,
+  build: (chain: NativeAndUsdcChain) => T,
 ): Partial<Record<MiddlewareChain, T>> =>
   Object.fromEntries(
     Object.entries(NATIVE_AND_USDC_CHAINS).map(([chain, config]) => [

@@ -96,21 +96,45 @@ describe('Connect on the native-plus-USDC chains', () => {
   const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
   const FIVE_USDC = '5000000';
 
+  // [chain, tokens, agent topup, agent threshold, safe topup, safe threshold]
   it.each([
-    [MiddlewareChainMap.POLYGON, POLYGON_TOKEN_CONFIG, '8', '15'],
-    [MiddlewareChainMap.ETHEREUM, ETHEREUM_TOKEN_CONFIG, '0.0015', '0.004'],
-    [MiddlewareChainMap.CELO, CELO_TOKEN_CONFIG, '6', '15'],
+    [MiddlewareChainMap.POLYGON, POLYGON_TOKEN_CONFIG, '8', '1.6', '15', '3'],
+    [
+      MiddlewareChainMap.ETHEREUM,
+      ETHEREUM_TOKEN_CONFIG,
+      '0.0015',
+      '0.0003',
+      '0.004',
+      '0.0008',
+    ],
+    [MiddlewareChainMap.CELO, CELO_TOKEN_CONFIG, '6', '1.2', '15', '3'],
     [
       MiddlewareChainMap.ARBITRUM_ONE,
       ARBITRUM_TOKEN_CONFIG,
       '0.0002',
+      '0.00004',
       '0.0005',
+      '0.0001',
     ],
-    [MiddlewareChainMap.OPTIMISM, OPTIMISM_TOKEN_CONFIG, '0.0002', '0.0005'],
-    [MiddlewareChainMap.BASE, BASE_TOKEN_CONFIG, '0.0002', '0.0005'],
+    [
+      MiddlewareChainMap.OPTIMISM,
+      OPTIMISM_TOKEN_CONFIG,
+      '0.0002',
+      '0.00004',
+      '0.0005',
+      '0.0001',
+    ],
+    [
+      MiddlewareChainMap.BASE,
+      BASE_TOKEN_CONFIG,
+      '0.0002',
+      '0.00004',
+      '0.0005',
+      '0.0001',
+    ],
   ])(
     'asks %s for its native token and 5 USDC, alerting at 1/5',
-    (chain, tokens, agent, safe) => {
+    (chain, tokens, agent, agentThreshold, safe, safeThreshold) => {
       const usdc = tokens[TokenSymbolMap.USDC]?.address as string;
       expect(
         CONNECT_SERVICE_TEMPLATE.configurations[chain]?.fund_requirements,
@@ -120,16 +144,10 @@ describe('Connect on the native-plus-USDC chains', () => {
       });
       expect(CONNECT_FUND_REQUIREMENTS[chain]).toEqual({
         agent: {
-          [NATIVE]: {
-            threshold: (BigInt(wei(agent)) / BigInt(5)).toString(),
-            topup: wei(agent),
-          },
+          [NATIVE]: { threshold: wei(agentThreshold), topup: wei(agent) },
         },
         safe: {
-          [NATIVE]: {
-            threshold: (BigInt(wei(safe)) / BigInt(5)).toString(),
-            topup: wei(safe),
-          },
+          [NATIVE]: { threshold: wei(safeThreshold), topup: wei(safe) },
           [usdc]: { threshold: '1000000', topup: FIVE_USDC },
         },
       });

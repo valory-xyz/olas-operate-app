@@ -95,7 +95,7 @@ describe('FundingRequirementStep — Connect chain select', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('lists the chains in order, without Ethereum', () => {
+  it('lists the supported chains in their configured order', () => {
     render(<FundingRequirementStep agentType={AgentMap.Connect} />);
     openDropdown();
     expect(getOptions().map((el) => el.textContent?.trim())).toEqual([
