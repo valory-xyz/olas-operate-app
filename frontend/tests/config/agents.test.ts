@@ -357,6 +357,10 @@ describe('defensive guard: getPolystratPusdConfig throws when pUSD config is mis
             POLYGON_TOKEN_CONFIG: {},
           };
         });
+        // Stub Connect's template, which reads Polygon's USDC and loads first.
+        jest.mock('../../constants/serviceTemplates/service/connect', () => ({
+          CONNECT_SERVICE_TEMPLATE: { configurations: {} },
+        }));
         require('../../config/agents');
       });
     }).toThrow('Polystrat pUSD config not found');

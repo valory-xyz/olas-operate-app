@@ -30,29 +30,28 @@ const COMMON_CONFIG = {
   cost_of_bond: '1', // Olas ServiceRegistry minting minimum (1 wei)
 } as const;
 
-const POLYGON_USDC = POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC];
 const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
 
-/** The chain's USDC, which every native-plus-USDC chain asks for. */
 const usdcOf = (tokens: ChainTokenConfig) => {
   const usdc = tokens[TokenSymbolMap.USDC];
   if (!usdc?.address) throw new Error('Connect: USDC config not found');
   return usdc;
 };
 
-/** Agent EOA and Agent Safe amounts in the native token, plus 5 USDC on the safe. */
+/** Agent EOA and Agent Safe amounts, in the chain's native token. */
 type NativeAndUsdcAmounts = { agent: number; safe: number };
 
-/**
- * Chains where Connect asks for native gas plus 5 USDC. Thresholds are
- * 1/5 of each amount, as on Polygon and Gnosis.
- */
+/** Chains where Connect asks for native gas plus `USDC_SAFE_AMOUNT` USDC on the safe. */
 const NATIVE_AND_USDC_CHAINS: Partial<
   Record<
     MiddlewareChain,
     { amounts: NativeAndUsdcAmounts; tokens: ChainTokenConfig }
   >
 > = {
+  [MiddlewareChainMap.POLYGON]: {
+    amounts: { agent: 8, safe: 15 },
+    tokens: POLYGON_TOKEN_CONFIG,
+  },
   [MiddlewareChainMap.ETHEREUM]: {
     amounts: { agent: 0.0015, safe: 0.004 },
     tokens: ETHEREUM_TOKEN_CONFIG,
@@ -78,7 +77,7 @@ const NATIVE_AND_USDC_CHAINS: Partial<
 const LOW_BALANCE_FRACTION = BigInt(5);
 const USDC_SAFE_AMOUNT = 5;
 
-/** 1/5 of a wei amount, so the threshold is exact whatever the decimals. */
+// In wei, so the threshold is exact whatever the decimals.
 const lowBalanceThreshold = (topup: string) =>
   (BigInt(topup) / LOW_BALANCE_FRACTION).toString();
 
@@ -164,9 +163,8 @@ const mapNativeAndUsdcChains = <T>(
  * roles, not addresses, since the template can't know the per-user EOA / safe
  * addresses; the agent resolves the roles against the running deployment.
  *
- * `topup` is the initial requirement in `configurations` below. Thresholds are
- * 1/5 of it (product: POL 15/3, USDC 5/1, xDAI 5/1), and the agent-EOA gas
- * budget keeps the same ratio. Robinhood is the exception: only its agent EOA
+ * `topup` is the initial requirement in `configurations` below, and the
+ * threshold is `topup / LOW_BALANCE_FRACTION`. Robinhood is the exception: only its agent EOA
  * carries a threshold, because that balance is gas and running out of it stops
  * the agent. Its safe thresholds are 0 — see the note on that entry.
  *
@@ -186,24 +184,6 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
   Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
   ...mapNativeAndUsdcChains(nativeAndUsdcFundRequirements),
-  [MiddlewareChainMap.POLYGON]: {
-    agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(1.6),
-        topup: parseEther(8),
-      },
-    },
-    safe: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(3),
-        topup: parseEther(15),
-      },
-      [POLYGON_USDC?.address as string]: {
-        threshold: parseUnits(1, POLYGON_USDC?.decimals),
-        topup: parseUnits(5, POLYGON_USDC?.decimals),
-      },
-    },
-  },
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
       [ethers.constants.AddressZero]: {
@@ -260,8 +240,8 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
 /**
  * Connect service template.
  *
- * One `configurations` block per chain Connect can be set up on,
- * each created with `staking_program_id: 'no_staking'`; on the chains in
+ * One `configurations` block per chain in `AgentConfig.supportedChains` (and
+ * Ethereum, ready for when it joins), each created with `staking_program_id: 'no_staking'`; on the chains in
  * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
  * the chain is selected at setup time (see `SelectChain`).
  */
@@ -284,19 +264,6 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   home_chain: MiddlewareChainMap.GNOSIS,
   configurations: {
     ...mapNativeAndUsdcChains(nativeAndUsdcConfiguration),
-    [MiddlewareChainMap.POLYGON]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: parseEther(8),
-          safe: parseEther(15),
-        },
-        [POLYGON_USDC?.address as string]: {
-          agent: '0',
-          safe: parseUnits(5, POLYGON_USDC?.decimals),
-        },
-      },
-    },
     [MiddlewareChainMap.GNOSIS]: {
       ...COMMON_CONFIG,
       fund_requirements: {

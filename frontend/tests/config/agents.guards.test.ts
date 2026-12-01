@@ -116,6 +116,10 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, POLYGON_TOKEN_CONFIG: {} };
       });
+      // Stub Connect's template, which reads Polygon's USDC and loads first.
+      jest.mock('../../constants/serviceTemplates/service/connect', () => ({
+        CONNECT_SERVICE_TEMPLATE: { configurations: {} },
+      }));
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Polystrat pUSD config not found',
