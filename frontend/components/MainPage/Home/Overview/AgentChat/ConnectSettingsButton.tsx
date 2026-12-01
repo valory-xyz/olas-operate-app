@@ -41,7 +41,8 @@ export const ConnectSettingsButton = ({
   openProfile,
 }: ConnectSettingsButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { data, isError, refetch } = useConnectSettings(isAgentReachable);
+  const { data, isError, isLoading, refetch } =
+    useConnectSettings(isAgentReachable);
 
   // A read from before the agent became unreachable is no longer current.
   const settings =
@@ -81,12 +82,14 @@ export const ConnectSettingsButton = ({
             </SettingRow>
           )}
         </Flex>
+      ) : isAgentReachable && isLoading ? (
+        <Text className="text-neutral-tertiary">
+          {CHAT_COPY.settingsLoading}
+        </Text>
       ) : (
-        (!isAgentReachable || isError || data) && (
-          <Text className="text-neutral-tertiary">
-            {CHAT_COPY.settingsUnavailable}
-          </Text>
-        )
+        <Text className="text-neutral-tertiary">
+          {CHAT_COPY.settingsUnavailable}
+        </Text>
       )}
       <Flex justify="flex-end">
         <Button

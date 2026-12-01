@@ -58,6 +58,7 @@ export const CHAT_COPY = {
   minutes: (minutes: number) => `${minutes} min`,
   changeInProfile: 'Change in Profile',
   settingsUnavailable: "Couldn't load the settings.",
+  settingsLoading: 'Loading the settings...',
   activityRewards: 'Activity rewards',
   dailyActivityTarget: 'Daily activity target',
   earned: 'earned',
