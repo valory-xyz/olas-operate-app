@@ -1,4 +1,5 @@
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isNil } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
@@ -13,6 +14,7 @@ import {
   ConnectSessionResult,
   PearlStore,
 } from '@/types';
+import { narrowConnectSessionResult } from '@/utils/connectBridge';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
@@ -72,10 +74,10 @@ export const recordConnectChatLaunch = (
   // No `requested`: it never reached `POST /session`, so it reads as a non-2xx.
   const result: ConnectSessionResult = {
     reachable: true,
-    ok: launch.requested !== undefined,
+    ok: !isNil(launch.requested),
     launched: launch.launched,
-    harness: launch.harness,
-    requested: launch.requested,
+    harness: launch.harness ?? undefined,
+    requested: launch.requested ?? undefined,
     reason: launch.reason,
     error: launch.error,
   };
@@ -202,8 +204,9 @@ export const useConnectSession = () => {
     queryFn: async (): Promise<ConnectSessionResult> => {
       const id = serviceConfigId as string; // `enabled` requires it
       const runToken = getConnectRunToken(queryClient, id);
-      const result: ConnectSessionResult =
-        (await connect?.startSession?.()) ?? { reachable: false };
+      const result = narrowConnectSessionResult(
+        (await connect?.startSession?.()) ?? { reachable: false },
+      );
       if (runToken === getConnectRunToken(queryClient, id)) {
         recordOpenedSession(queryClient, id, result);
       }

@@ -9,7 +9,13 @@ import {
   FeedUserMessageEntry,
   LoadedFeedPage,
 } from '@/types/AgentChat';
-import { CONNECT_HARNESSES } from '@/types/ConnectSession';
+import {
+  CONNECT_HARNESSES,
+  CONNECT_LAUNCH_REASONS,
+} from '@/types/ConnectSession';
+
+/** A schema that may parse wider input than it outputs, e.g. via `.catch`. */
+type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
 
 const FeedLineSchema = z.object({
   id: z.number().int(),
@@ -30,22 +36,21 @@ const ConnectChatLaunchSchema = z.object({
   launched: z.boolean(),
   harness: HarnessSchema.optional(),
   requested: HarnessSchema.optional(),
-  reason: z
-    .enum(['not_installed', 'install_failed', 'launch_failed'])
-    .optional(),
+  reason: z.enum(CONNECT_LAUNCH_REASONS).optional(),
   error: z.string().optional(),
 });
 
-const FeedAgentMessageEntrySchema: z.ZodType<FeedAgentMessageEntry> =
+const FeedAgentMessageEntrySchema: Schema<FeedAgentMessageEntry> =
   FeedLineSchema.extend({
     kind: z.literal('message'),
     role: z.literal('agent'),
     text: z.string(),
     client_id: z.string().optional(),
-    launch: ConnectChatLaunchSchema.optional(),
+    // A launch Pearl can't read loses only the launch, never the reply.
+    launch: ConnectChatLaunchSchema.optional().catch(undefined),
   });
 
-const FeedEntrySchema: z.ZodType<FeedEntry> = z.union([
+const FeedEntrySchema: Schema<FeedEntry> = z.union([
   FeedUserMessageEntrySchema,
   FeedAgentMessageEntrySchema,
   FeedLineSchema.extend({
@@ -67,7 +72,7 @@ const FeedPageSchema = z.object({
   has_more: z.boolean(),
 });
 
-const ChatReplySchema: z.ZodType<ChatReply> = z.object({
+const ChatReplySchema: Schema<ChatReply> = z.object({
   message: FeedUserMessageEntrySchema,
   reply: FeedAgentMessageEntrySchema,
 });

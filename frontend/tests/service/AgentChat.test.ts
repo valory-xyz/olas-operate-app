@@ -216,15 +216,22 @@ describe('AgentChatService', () => {
       expect(reply.reply.launch).toEqual(launch);
     });
 
-    it('rejects a reply whose launch is malformed', async () => {
+    it.each([
+      ['a malformed launch', { launched: 'yes' }],
+      ['an unknown harness', { launched: true, harness: 'new_tool' }],
+      ['an unknown reason', { launched: false, reason: 'new_reason' }],
+    ])('keeps the reply and drops only %s', async (_case, launch) => {
       mockFetch.mockReturnValue(
         mockResponse({
           ...CHAT_REPLY,
-          reply: { ...CHAT_REPLY.reply, launch: { launched: 'yes' } },
+          reply: { ...CHAT_REPLY.reply, launch },
         }),
       );
 
-      await expect(sendHi()).rejects.toBeInstanceOf(AgentChatError);
+      const reply = await sendHi();
+
+      expect(reply.reply.text).toBe(CHAT_REPLY.reply.text);
+      expect(reply.reply.launch).toBeUndefined();
     });
 
     it.each([402, 409, 503, 504, 500])(

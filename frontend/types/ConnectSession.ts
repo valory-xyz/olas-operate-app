@@ -102,10 +102,7 @@ export type ConnectSessionErrorKind =
   | 'ocb-install-failed'
   | 'ocb-launch-failed';
 
-/**
- * Connect's `GET /settings`, read through the Electron main process. A field
- * is undefined when the running Connect release does not report it.
- */
+/** A field is undefined when the running Connect release doesn't report it. */
 export type ConnectSettingsResult =
   | {
       reachable: true;
@@ -115,15 +112,9 @@ export type ConnectSettingsResult =
     }
   | { reachable: false };
 
-/**
- * A chat hand-off's launch, carried on the agent's reply line as `launch`:
- * the `POST /session` answer, or `{ launched: false, error }` when the
- * workspace was not ready.
- */
-export type ConnectChatLaunch = {
-  launched: boolean;
-  harness?: ConnectHarness;
-  requested?: ConnectHarness;
-  reason?: ConnectLaunchReason;
-  error?: string;
-};
+/** The agent reply line's `launch`: a hand-off's `POST /session` answer. */
+export type ConnectChatLaunch = Pick<
+  ConnectSessionResponse,
+  'harness' | 'requested' | 'reason' | 'error'
+> &
+  Required<Pick<ConnectSessionResponse, 'launched'>>;
