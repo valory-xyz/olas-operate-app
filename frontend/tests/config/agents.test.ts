@@ -75,11 +75,15 @@ describe('AGENT_CONFIG', () => {
     }
   });
 
-  it('Connect lists USDC and pUSD on Polygon and USDG on Robinhood, no ERC20s on Gnosis', () => {
+  it('Connect lists USDC and pUSD on Polygon, USDG on Robinhood, USDC on the new chains and no ERC20s on Gnosis', () => {
     const connectErc20Tokens = AGENT_CONFIG[AgentMap.Connect].erc20Tokens;
     expect(connectErc20Tokens).toEqual({
       [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
+      [EvmChainIdMap.Celo]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Arbitrum]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Optimism]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Base]: [TokenSymbolMap.USDC],
     });
   });
 
@@ -87,11 +91,15 @@ describe('AGENT_CONFIG', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].isExcludedFromAutoRun).toBeFalsy();
   });
 
-  it('Connect supports Polygon, Gnosis and Robinhood', () => {
+  it('Connect supports every chain with a chat mech, which excludes Ethereum', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].supportedChains).toEqual([
       EvmChainIdMap.Polygon,
       EvmChainIdMap.Gnosis,
       EvmChainIdMap.Robinhood,
+      EvmChainIdMap.Celo,
+      EvmChainIdMap.Arbitrum,
+      EvmChainIdMap.Optimism,
+      EvmChainIdMap.Base,
     ]);
   });
 
@@ -102,6 +110,14 @@ describe('AGENT_CONFIG', () => {
     );
     expect(requirements?.[EvmChainIdMap.Robinhood]?.[TokenSymbolMap.USDG]).toBe(
       5,
+    );
+    [
+      EvmChainIdMap.Celo,
+      EvmChainIdMap.Arbitrum,
+      EvmChainIdMap.Optimism,
+      EvmChainIdMap.Base,
+    ].forEach((chainId) =>
+      expect(requirements?.[chainId]?.[TokenSymbolMap.USDC]).toBe(5),
     );
   });
 
@@ -321,7 +337,8 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
         });
         require('../../config/agents');
       });
-    }).toThrow('Optimus USDC config not found');
+      // Connect's template reads Optimism USDC too, and loads first.
+    }).toThrow('USDC config not found');
   });
 });
 

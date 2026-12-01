@@ -1,6 +1,12 @@
 import { ethers } from 'ethers';
 
 import {
+  ARBITRUM_TOKEN_CONFIG,
+  BASE_TOKEN_CONFIG,
+  CELO_TOKEN_CONFIG,
+  ChainTokenConfig,
+  ETHEREUM_TOKEN_CONFIG,
+  OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
   TokenSymbolMap,
@@ -26,6 +32,55 @@ const COMMON_CONFIG = {
 
 const POLYGON_USDC = POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC];
 const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
+
+/** The chain's USDC, which every chain added for D45 asks for. */
+const usdcOf = (tokens: ChainTokenConfig) => {
+  const usdc = tokens[TokenSymbolMap.USDC];
+  if (!usdc?.address) throw new Error('Connect: USDC config not found');
+  return usdc;
+};
+
+/** Agent EOA and Agent Safe amounts in the native token, plus 5 USDC on the safe. */
+type NativeAndUsdcAmounts = { agent: number; safe: number };
+
+/**
+ * Chains where Connect asks for native gas plus 5 USDC (D45). Thresholds are
+ * 1/5 of each amount, as on Polygon and Gnosis.
+ */
+const NATIVE_AND_USDC_CHAINS: Partial<
+  Record<
+    MiddlewareChain,
+    { amounts: NativeAndUsdcAmounts; tokens: ChainTokenConfig }
+  >
+> = {
+  [MiddlewareChainMap.ETHEREUM]: {
+    amounts: { agent: 0.0015, safe: 0.004 },
+    tokens: ETHEREUM_TOKEN_CONFIG,
+  },
+  [MiddlewareChainMap.CELO]: {
+    amounts: { agent: 6, safe: 15 },
+    tokens: CELO_TOKEN_CONFIG,
+  },
+  [MiddlewareChainMap.ARBITRUM_ONE]: {
+    amounts: { agent: 0.0002, safe: 0.0005 },
+    tokens: ARBITRUM_TOKEN_CONFIG,
+  },
+  [MiddlewareChainMap.OPTIMISM]: {
+    amounts: { agent: 0.0002, safe: 0.0005 },
+    tokens: OPTIMISM_TOKEN_CONFIG,
+  },
+  [MiddlewareChainMap.BASE]: {
+    amounts: { agent: 0.0002, safe: 0.0005 },
+    tokens: BASE_TOKEN_CONFIG,
+  },
+};
+
+const LOW_BALANCE_FRACTION = BigInt(5);
+const USDC_SAFE_AMOUNT = 5;
+
+/** 1/5 of a wei amount, so the threshold is exact whatever the decimals. */
+const lowBalanceThreshold = (topup: string) =>
+  (BigInt(topup) / LOW_BALANCE_FRACTION).toString();
 
 /**
  * One asset's entry in Connect's `FUND_REQUIREMENTS`, the `funds-manager`
@@ -61,12 +116,76 @@ type ConnectFundRequirement = { threshold: string; topup: string };
  * Connect v0.1.11 and earlier read a bare threshold per asset and fail to
  * start on this shape, so the version pin below moves with it.
  */
+type ConnectChainFundRequirements = Record<
+  'agent' | 'safe',
+  Record<string, ConnectFundRequirement>
+>;
+
+const nativeAndUsdcFundRequirements = ({
+  amounts,
+  tokens,
+}: {
+  amounts: NativeAndUsdcAmounts;
+  tokens: ChainTokenConfig;
+}): ConnectChainFundRequirements => {
+  const usdc = usdcOf(tokens);
+  const requirement = (topup: string): ConnectFundRequirement => ({
+    threshold: lowBalanceThreshold(topup),
+    topup,
+  });
+  return {
+    agent: {
+      [ethers.constants.AddressZero]: requirement(parseEther(amounts.agent)),
+    },
+    safe: {
+      [ethers.constants.AddressZero]: requirement(parseEther(amounts.safe)),
+      [usdc.address as string]: requirement(
+        parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
+      ),
+    },
+  };
+};
+
+const nativeAndUsdcConfiguration = ({
+  amounts,
+  tokens,
+}: {
+  amounts: NativeAndUsdcAmounts;
+  tokens: ChainTokenConfig;
+}) => {
+  const usdc = usdcOf(tokens);
+  return {
+    ...COMMON_CONFIG,
+    fund_requirements: {
+      [ethers.constants.AddressZero]: {
+        agent: parseEther(amounts.agent),
+        safe: parseEther(amounts.safe),
+      },
+      [usdc.address as string]: {
+        agent: '0',
+        safe: parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
+      },
+    },
+  };
+};
+
+const mapNativeAndUsdcChains = <T>(
+  build: (chain: {
+    amounts: NativeAndUsdcAmounts;
+    tokens: ChainTokenConfig;
+  }) => T,
+): Partial<Record<MiddlewareChain, T>> =>
+  Object.fromEntries(
+    Object.entries(NATIVE_AND_USDC_CHAINS).map(([chain, config]) => [
+      chain,
+      build(config),
+    ]),
+  );
+
 export const CONNECT_FUND_REQUIREMENTS: Partial<
-  Record<
-    MiddlewareChain,
-    Record<'agent' | 'safe', Record<string, ConnectFundRequirement>>
-  >
+  Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
+  ...mapNativeAndUsdcChains(nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.POLYGON]: {
     agent: {
       [ethers.constants.AddressZero]: {
@@ -141,7 +260,7 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
 /**
  * Connect service template.
  *
- * One `configurations` block per supported chain (Polygon / Gnosis / Robinhood),
+ * One `configurations` block per chain Connect can be set up on,
  * each created with `staking_program_id: 'no_staking'`; on the chains in
  * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
  * the chain is selected at setup time (see `SelectChain`).
@@ -164,6 +283,7 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   },
   home_chain: MiddlewareChainMap.GNOSIS,
   configurations: {
+    ...mapNativeAndUsdcChains(nativeAndUsdcConfiguration),
     [MiddlewareChainMap.POLYGON]: {
       ...COMMON_CONFIG,
       fund_requirements: {
@@ -227,6 +347,36 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
     },
     ROBINHOOD_LEDGER_RPC: {
       name: 'Robinhood ledger RPC',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    ETHEREUM_LEDGER_RPC: {
+      name: 'Ethereum ledger RPC',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    CELO_LEDGER_RPC: {
+      name: 'Celo ledger RPC',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    ARBITRUM_ONE_LEDGER_RPC: {
+      name: 'Arbitrum ledger RPC',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    OPTIMISM_LEDGER_RPC: {
+      name: 'Optimism ledger RPC',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    BASE_LEDGER_RPC: {
+      name: 'Base ledger RPC',
       description: '',
       value: '',
       provision_type: EnvProvisionType.COMPUTED,

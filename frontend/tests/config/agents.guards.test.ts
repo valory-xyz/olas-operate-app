@@ -61,8 +61,9 @@ describe('config/agents defensive guards — throw paths', () => {
         return { ...actual, OPTIMISM_TOKEN_CONFIG: {} };
       });
       // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // Connect's template reads the same USDC and loads first.
       expect(() => require('../../config/agents')).toThrow(
-        'Optimus USDC config not found',
+        'USDC config not found',
       );
     });
   });
@@ -77,8 +78,9 @@ describe('config/agents defensive guards — throw paths', () => {
         return { ...actual, BASE_TOKEN_CONFIG: {} };
       });
       // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // Connect's template reads the same USDC and loads first.
       expect(() => require('../../config/agents')).toThrow(
-        'Basius USDC config not found',
+        'USDC config not found',
       );
     });
   });

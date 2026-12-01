@@ -6,6 +6,16 @@
  * stops every Connect instance on that chain rather than just one alert.
  */
 
+import { ethers } from 'ethers';
+
+import {
+  ARBITRUM_TOKEN_CONFIG,
+  BASE_TOKEN_CONFIG,
+  CELO_TOKEN_CONFIG,
+  ETHEREUM_TOKEN_CONFIG,
+  OPTIMISM_TOKEN_CONFIG,
+  TokenSymbolMap,
+} from '../../../config/tokens';
 import { EnvProvisionMap, MiddlewareChainMap } from '../../../constants';
 import {
   CONNECT_FUND_REQUIREMENTS,
@@ -77,6 +87,63 @@ describe('CONNECT_FUND_REQUIREMENTS', () => {
       [MiddlewareChainMap.GNOSIS]:
         CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.GNOSIS],
     });
+  });
+});
+
+describe('Connect on the native-plus-USDC chains (D45)', () => {
+  const NATIVE = ethers.constants.AddressZero;
+  const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
+  const FIVE_USDC = '5000000';
+
+  it.each([
+    [MiddlewareChainMap.ETHEREUM, ETHEREUM_TOKEN_CONFIG, '0.0015', '0.004'],
+    [MiddlewareChainMap.CELO, CELO_TOKEN_CONFIG, '6', '15'],
+    [
+      MiddlewareChainMap.ARBITRUM_ONE,
+      ARBITRUM_TOKEN_CONFIG,
+      '0.0002',
+      '0.0005',
+    ],
+    [MiddlewareChainMap.OPTIMISM, OPTIMISM_TOKEN_CONFIG, '0.0002', '0.0005'],
+    [MiddlewareChainMap.BASE, BASE_TOKEN_CONFIG, '0.0002', '0.0005'],
+  ])(
+    'asks %s for its native token and 5 USDC, alerting at 1/5',
+    (chain, tokens, agent, safe) => {
+      const usdc = tokens[TokenSymbolMap.USDC]?.address as string;
+      expect(
+        CONNECT_SERVICE_TEMPLATE.configurations[chain]?.fund_requirements,
+      ).toEqual({
+        [NATIVE]: { agent: wei(agent), safe: wei(safe) },
+        [usdc]: { agent: '0', safe: FIVE_USDC },
+      });
+      expect(CONNECT_FUND_REQUIREMENTS[chain]).toEqual({
+        agent: {
+          [NATIVE]: {
+            threshold: (BigInt(wei(agent)) / BigInt(5)).toString(),
+            topup: wei(agent),
+          },
+        },
+        safe: {
+          [NATIVE]: {
+            threshold: (BigInt(wei(safe)) / BigInt(5)).toString(),
+            topup: wei(safe),
+          },
+          [usdc]: { threshold: '1000000', topup: FIVE_USDC },
+        },
+      });
+    },
+  );
+
+  it.each([
+    'ETHEREUM_LEDGER_RPC',
+    'CELO_LEDGER_RPC',
+    'ARBITRUM_ONE_LEDGER_RPC',
+    'OPTIMISM_LEDGER_RPC',
+    'BASE_LEDGER_RPC',
+  ])('declares %s as computed by the middleware', (key) => {
+    expect(CONNECT_SERVICE_TEMPLATE.env_variables[key]?.provision_type).toBe(
+      EnvProvisionMap.COMPUTED,
+    );
   });
 });
 
