@@ -10,6 +10,7 @@ import {
 import {
   useActivityGoal,
   useAgentActivity,
+  useConnectSession,
   useEpochWorkStatus,
   useRewardContext,
   useServices,
@@ -20,6 +21,7 @@ import { ActivityGoal } from '../../../../../../types/Agent';
 jest.mock('../../../../../../hooks', () => ({
   useActivityGoal: jest.fn(),
   useAgentActivity: jest.fn(),
+  useConnectSession: jest.fn(),
   useEpochWorkStatus: jest.fn(),
   useRewardContext: jest.fn(),
   useServices: jest.fn(),
@@ -57,6 +59,7 @@ const mockUseAgentActivity = useAgentActivity as jest.Mock;
 const mockUseEpochWorkStatus = useEpochWorkStatus as jest.Mock;
 const mockUseRewardContext = useRewardContext as jest.Mock;
 const mockUseActivityGoal = useActivityGoal as jest.Mock;
+const mockUseConnectSession = useConnectSession as jest.Mock;
 
 const TS_CHECKPOINT = 1_760_000_000;
 
@@ -82,6 +85,11 @@ type Setup = {
   isMessagesOnly?: boolean;
   isEpochTargetMet?: boolean;
   activityGoal?: ActivityGoal | null;
+  connect?: {
+    isConnect: boolean;
+    hasSessionThisRun?: boolean;
+    sessionHarness?: string;
+  };
 };
 
 const renderRow = ({
@@ -95,7 +103,9 @@ const renderRow = ({
   isMessagesOnly = false,
   isEpochTargetMet = false,
   activityGoal = makeGoal(),
+  connect = { isConnect: false },
 }: Setup = {}) => {
+  mockUseConnectSession.mockReturnValue(connect);
   mockUseServices.mockReturnValue({
     selectedService: { service_config_id: 'sc-1', deploymentStatus },
   });
@@ -128,6 +138,63 @@ const renderRow = ({
 
 describe('LoaderRow', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  describe('Connect', () => {
+    const CONNECT = { isConnect: true, hasSessionThisRun: false };
+
+    it('says it is ready until a session starts this run', () => {
+      renderRow({ connect: CONNECT });
+
+      expect(
+        screen.getByText('Ready. Start a session from Profile or ask me here.'),
+      ).toBeInTheDocument();
+    });
+
+    it('names the tool a session opened in this run', () => {
+      renderRow({
+        connect: {
+          ...CONNECT,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_desktop',
+        },
+      });
+
+      expect(
+        screen.getByText('Working in Codex Desktop...'),
+      ).toBeInTheDocument();
+    });
+
+    it('says the agent is loading while it starts', () => {
+      renderRow({ connect: CONNECT, isAgentStarting: true });
+
+      expect(screen.getByText('Agent is loading')).toBeInTheDocument();
+    });
+
+    it('says Thinking while a reply is pending, even after a session started', () => {
+      renderRow({
+        connect: { ...CONNECT, hasSessionThisRun: true },
+        isPending: true,
+      });
+
+      expect(screen.getByText('Thinking...')).toBeInTheDocument();
+    });
+
+    it('says the agent is not running once it stops on its own', () => {
+      renderRow({ connect: CONNECT, isAgentActive: false });
+
+      expect(screen.getByText('Agent is not running')).toBeInTheDocument();
+    });
+
+    it('shows no reward badges and opens nothing when clicked', () => {
+      renderRow({ connect: CONNECT });
+
+      expect(screen.queryByTestId('badges-tooltip')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('loader-row'));
+      expect(
+        screen.queryByText('Agent Activity modal'),
+      ).not.toBeInTheDocument();
+    });
+  });
 
   describe('text by state', () => {
     it.each([

@@ -9,11 +9,13 @@ import {
   useAgentActivity,
   useAgentChat,
   useAgentFeed,
+  useConnectSession,
   useServices,
 } from '@/hooks';
 import { buildFeedItems } from '@/utils/agentChat';
 
 import { ChatAvailability, ChatInput } from './ChatInput';
+import { ConnectSettingsButton } from './ConnectSettingsButton';
 import { CHAT_COPY, SUGGESTED_QUESTIONS } from './constants';
 import { DotField } from './DotField';
 import { Feed } from './Feed';
@@ -66,9 +68,14 @@ const EmptyState = ({ questions, onPick }: EmptyStateProps) => (
  * The Overview for agents with a chat: a compact header, then one feed of the
  * agent's events and the conversation, the agent's activity, and the input.
  */
-export const AgentChat = () => {
+type AgentChatProps = {
+  openProfile: () => void;
+};
+
+export const AgentChat = ({ openProfile }: AgentChatProps) => {
   const { selectedService, selectedAgentType } = useServices();
   const { isAgentReachable, isAgentStarting } = useAgentActivity();
+  const { isConnect } = useConnectSession();
   const serviceConfigId = selectedService?.service_config_id;
   const deploymentStatus = selectedService?.deploymentStatus;
 
@@ -136,6 +143,14 @@ export const AgentChat = () => {
               onMessagesOnlyChange={chat.setMessagesOnly}
               isBusyNoticeOpen={chat.isBusyNoticeOpen}
               onBusyNoticeClose={chat.closeBusyNotice}
+              extraAction={
+                isConnect && (
+                  <ConnectSettingsButton
+                    isAgentReachable={isAgentReachable}
+                    openProfile={openProfile}
+                  />
+                )
+              }
             />
           )}
         </Flex>

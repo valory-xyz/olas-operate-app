@@ -112,6 +112,7 @@ const renderHeader = ({
   isServiceActive = true,
   canManageStaking = true,
   arePerformanceMetricsUnavailable = false,
+  hasStaking = true,
 } = {}) => {
   mockUseServices.mockReturnValue({
     selectedAgentType: 'polymarket_trader',
@@ -121,6 +122,7 @@ const renderHeader = ({
       isX402Enabled: true,
       requiresSetup: true,
       arePerformanceMetricsUnavailable,
+      hasStaking,
     },
   });
   mockUseService.mockReturnValue({ isServiceActive });
@@ -185,6 +187,14 @@ describe('AgentChatHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Manage Staking' }),
     ).toHaveTextContent('compact streak');
+  });
+
+  it('shows no streak for an agent without staking, such as Connect', () => {
+    renderHeader({ hasStaking: false });
+
+    expect(
+      screen.queryByRole('button', { name: 'Manage Staking' }),
+    ).not.toBeInTheDocument();
   });
 
   it('does not open Manage Staking when staking cannot be managed', () => {

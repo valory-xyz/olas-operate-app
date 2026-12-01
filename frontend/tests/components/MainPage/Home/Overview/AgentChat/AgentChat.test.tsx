@@ -11,6 +11,7 @@ import {
   useAgentActivity,
   useAgentChat,
   useAgentFeed,
+  useConnectSession,
   useServices,
 } from '../../../../../../hooks';
 import { FeedEntry } from '../../../../../../types/AgentChat';
@@ -26,6 +27,7 @@ jest.mock('../../../../../../hooks', () => ({
   useAgentActivity: jest.fn(),
   useAgentChat: jest.fn(),
   useAgentFeed: jest.fn(),
+  useConnectSession: jest.fn(),
   useServices: jest.fn(),
 }));
 
@@ -43,11 +45,20 @@ jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
   () => ({ LoaderRow: () => null }),
 );
+jest.mock(
+  '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton',
+  () => ({
+    ConnectSettingsButton: ({ openProfile }: { openProfile: () => void }) => (
+      <button onClick={openProfile}>Connect settings</button>
+    ),
+  }),
+);
 
 const mockUseServices = useServices as jest.Mock;
 const mockUseAgentActivity = useAgentActivity as jest.Mock;
 const mockUseAgentFeed = useAgentFeed as jest.Mock;
 const mockUseAgentChat = useAgentChat as jest.Mock;
+const mockUseConnectSession = useConnectSession as jest.Mock;
 
 const SERVICE_CONFIG_ID = 'sc-1';
 const CLIENT_ID = DEFAULT_CHAT_CLIENT_ID;
@@ -87,6 +98,8 @@ type Setup = {
   chatOverrides?: Partial<typeof chat>;
 };
 
+const openProfile = jest.fn();
+
 const renderChat = ({
   agentType = AgentMap.Polystrat,
   deploymentStatus = MiddlewareDeploymentStatusMap.DEPLOYED,
@@ -115,7 +128,10 @@ const renderChat = ({
     fetchOlder: jest.fn(),
   });
   mockUseAgentChat.mockReturnValue({ ...chat, ...chatOverrides });
-  return render(<AgentChat />);
+  mockUseConnectSession.mockReturnValue({
+    isConnect: agentType === AgentMap.Connect,
+  });
+  return render(<AgentChat openProfile={openProfile} />);
 };
 
 const messageInput = () => screen.getByLabelText('Message');
@@ -188,6 +204,38 @@ describe('AgentChat', () => {
       expect(
         screen.getByRole('button', { name: 'Dismiss' }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('Connect', () => {
+    it('shows its own 4 suggested questions', () => {
+      renderChat({ agentType: AgentMap.Connect, entries: [] });
+
+      [
+        'What can you do?',
+        'What did you do today?',
+        "What's in my wallet?",
+        'How long do you run?',
+      ].forEach((question) =>
+        expect(
+          screen.getByRole('button', { name: question }),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('puts its settings button in the input, linked to Profile', () => {
+      renderChat({ agentType: AgentMap.Connect });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Connect settings' }));
+      expect(openProfile).toHaveBeenCalled();
+    });
+
+    it('shows no settings button for other agents', () => {
+      renderChat();
+
+      expect(
+        screen.queryByRole('button', { name: 'Connect settings' }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -292,7 +340,7 @@ describe('AgentChat', () => {
           isAgentStarting: false,
           isAgentReachable: true,
         });
-        rerender(<AgentChat />);
+        rerender(<AgentChat openProfile={jest.fn()} />);
 
         fireEvent.change(messageInput(), { target: { value: 'Hi' } });
 

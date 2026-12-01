@@ -14,7 +14,15 @@ const DEFI_QUESTIONS = [
   "What's my daily activity target?",
 ];
 
+const CONNECT_QUESTIONS = [
+  'What can you do?',
+  'What did you do today?',
+  "What's in my wallet?",
+  'How long do you run?',
+];
+
 export const SUGGESTED_QUESTIONS: Partial<Record<AgentType, string[]>> = {
+  [AgentMap.Connect]: CONNECT_QUESTIONS,
   [AgentMap.PredictTrader]: PREDICTION_QUESTIONS,
   [AgentMap.Polystrat]: PREDICTION_QUESTIONS,
   [AgentMap.Optimus]: DEFI_QUESTIONS,
@@ -41,6 +49,15 @@ export const CHAT_COPY = {
   loading: 'Agent is loading',
   notRunning: 'Agent is not running',
   running: 'Agent is running',
+  connectReady: 'Ready. Start a session from Profile or ask me here.',
+  connectWorkingIn: (tool: string) => `Working in ${tool}...`,
+  connectWorking: 'Working in your coding tool...',
+  agentSettings: 'Agent settings',
+  minutesPerRun: 'Minutes per run',
+  codingTool: 'Coding tool',
+  minutes: (minutes: number) => `${minutes} min`,
+  changeInProfile: 'Change in Profile',
+  settingsUnavailable: "Couldn't load the settings.",
   activityRewards: 'Activity rewards',
   dailyActivityTarget: 'Daily activity target',
   earned: 'earned',

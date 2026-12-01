@@ -331,6 +331,7 @@ export const AGENT_CONFIG: {
     isAgentEnabled: true,
     hasStaking: false,
     hasPerformance: false,
+    hasAgentChat: true,
     isBeta: true,
     requiresSetup: false,
     isX402Enabled: X402_ENABLED_FLAGS[AgentMap.Connect],

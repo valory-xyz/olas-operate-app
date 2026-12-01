@@ -102,8 +102,9 @@ const PerformanceAlert = () => {
 };
 
 /**
- * Compact agent header: name, run button, wallet and streak shortcuts, the
- * agent's two key metrics, and the Overview's banners at the bottom.
+ * Compact agent header: name, run button, wallet and (for staking agents)
+ * streak shortcuts, the agent's two key metrics, and the Overview's banners
+ * at the bottom.
  */
 export const AgentChatHeader = () => {
   const { goto } = usePageState();
@@ -167,16 +168,18 @@ export const AgentChatHeader = () => {
                 <TbWallet fontSize={20} />
               </IconButton>
             </Tooltip>
-            <IconButton
-              align="center"
-              justify="center"
-              role="button"
-              aria-label="Manage Staking"
-              aria-disabled={!canManageStaking}
-              onClick={() => canManageStaking && goto(PAGES.AgentStaking)}
-            >
-              <Streak isCompact />
-            </IconButton>
+            {selectedAgentConfig.hasStaking && (
+              <IconButton
+                align="center"
+                justify="center"
+                role="button"
+                aria-label="Manage Staking"
+                aria-disabled={!canManageStaking}
+                onClick={() => canManageStaking && goto(PAGES.AgentStaking)}
+              >
+                <Streak isCompact />
+              </IconButton>
+            )}
           </Flex>
           <HeaderMetrics />
         </SidePanel>
