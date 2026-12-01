@@ -6,6 +6,7 @@ import { PAGES, SETUP_SCREEN } from '../../../../constants';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   MOCK_SERVICE_CONFIG_ID_2,
+  MOCK_SERVICE_CONFIG_ID_3,
 } from '../../../helpers/factories';
 
 // jsdom does not provide ResizeObserver
@@ -215,6 +216,37 @@ describe('Sidebar chain logos', () => {
     expect(
       screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
     ).toBeNull();
+  });
+});
+
+describe('Sidebar with two Connect instances', () => {
+  beforeEach(() => {
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+  });
+
+  it('gives each instance its own chain', () => {
+    const connectOn = (serviceConfigId: string, home_chain: string) => ({
+      ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),
+      home_chain,
+    });
+    mockUseServices.mockReturnValue({
+      services: [
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'celo'),
+        connectOn(MOCK_SERVICE_CONFIG_ID_3, 'arbitrum_one'),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const chainIds = Array.from(
+      screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
+    ).map((row) => row.getAttribute('data-chain-id'));
+    expect(chainIds.sort()).toEqual(['42161', '42220']);
   });
 });
 

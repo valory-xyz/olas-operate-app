@@ -472,6 +472,25 @@ describe('useConnectSession', () => {
       expect(result.current.hasSessionThisRun).toBe(false);
     });
 
+    it("keeps one instance's session apart from another's", () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() =>
+        recordConnectChatLaunch(
+          queryClient,
+          'sc-2',
+          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+          getConnectRunToken(queryClient, 'sc-2'),
+        ),
+      );
+
+      expect(result.current.hasSessionThisRun).toBe(false);
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-2']),
+      ).toEqual({ harness: 'codex_cli' });
+    });
+
     it('keeps the opened session when a later hand-off fails', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,

@@ -62,6 +62,30 @@ describe('useConnectSettings', () => {
     expect(mockGetSettings).not.toHaveBeenCalled();
   });
 
+  it("caches each instance's settings under its own key", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    mockGetSettings
+      .mockResolvedValueOnce({ reachable: true, ok: true, minutesPerRun: 5 })
+      .mockResolvedValueOnce({ reachable: true, ok: true, minutesPerRun: 30 });
+
+    const first = renderHook(() => useConnectSettings(true), { wrapper });
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    serviceConfigId = 'sc-2';
+    const second = renderHook(() => useConnectSettings(true), { wrapper });
+    await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(['connectSettings', 'sc-1'])).toMatchObject(
+      { minutesPerRun: 5 },
+    );
+    expect(queryClient.getQueryData(['connectSettings', 'sc-2'])).toMatchObject(
+      { minutesPerRun: 30 },
+    );
+  });
+
   it('reads as unreachable without the Electron bridge', async () => {
     connectApi = undefined;
     const { result } = renderSettings(true);
