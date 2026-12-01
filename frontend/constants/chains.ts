@@ -7,6 +7,9 @@ export const EvmChainIdMap = {
   Optimism: 10,
   Polygon: 137,
   Robinhood: 4663,
+  Ethereum: 1,
+  Arbitrum: 42161,
+  Celo: 42220,
 } as const;
 export type EvmChainId = (typeof EvmChainIdMap)[keyof typeof EvmChainIdMap];
 
@@ -17,19 +20,22 @@ export const EvmChainName = {
   [EvmChainIdMap.Optimism]: 'Optimism',
   [EvmChainIdMap.Polygon]: 'Polygon',
   [EvmChainIdMap.Robinhood]: 'Robinhood',
+  [EvmChainIdMap.Ethereum]: 'Ethereum',
+  [EvmChainIdMap.Arbitrum]: 'Arbitrum',
+  [EvmChainIdMap.Celo]: 'Celo',
 } as const;
 export type EvmChainName = ValueOf<typeof EvmChainName>;
 
 export const AllEvmChainIdMap = {
-  Ethereum: 1,
+  Ethereum: EvmChainIdMap.Ethereum,
   Gnosis: EvmChainIdMap.Gnosis,
   Base: EvmChainIdMap.Base,
   Mode: EvmChainIdMap.Mode,
   Optimism: EvmChainIdMap.Optimism,
   Polygon: EvmChainIdMap.Polygon,
   Robinhood: EvmChainIdMap.Robinhood,
-  /** Funding source only: no agent runs here, so it is not in `EvmChainIdMap`. */
-  Arbitrum: 42161,
+  Arbitrum: EvmChainIdMap.Arbitrum,
+  Celo: EvmChainIdMap.Celo,
 } as const;
 export type AllEvmChainId =
   (typeof AllEvmChainIdMap)[keyof typeof AllEvmChainIdMap];
@@ -52,6 +58,7 @@ export const MiddlewareChainMap = {
   POLYGON: 'polygon',
   ROBINHOOD: 'robinhood',
   ARBITRUM_ONE: 'arbitrum_one',
+  CELO: 'celo',
 } as const;
 export type MiddlewareChain = ValueOf<typeof MiddlewareChainMap>;
 
@@ -62,6 +69,9 @@ export const SupportedMiddlewareChainMap = {
   mode: MiddlewareChainMap.MODE,
   polygon: MiddlewareChainMap.POLYGON,
   robinhood: MiddlewareChainMap.ROBINHOOD,
+  ethereum: MiddlewareChainMap.ETHEREUM,
+  arbitrum_one: MiddlewareChainMap.ARBITRUM_ONE,
+  celo: MiddlewareChainMap.CELO,
 } as const;
 export type SupportedMiddlewareChain = ValueOf<
   typeof SupportedMiddlewareChainMap
@@ -77,14 +87,15 @@ export const isSupportedMiddlewareChain = (
   SUPPORTED_MIDDLEWARE_CHAINS.includes(value);
 
 export const CHAIN_IMAGE_MAP = {
-  [AllEvmChainIdMap.Ethereum]: '/chains/ethereum-chain.png',
+  [EvmChainIdMap.Ethereum]: '/chains/ethereum-chain.png',
   [EvmChainIdMap.Gnosis]: '/chains/gnosis-chain.png',
   [EvmChainIdMap.Base]: '/chains/base-chain.png',
   [EvmChainIdMap.Mode]: '/chains/mode-chain.png',
   [EvmChainIdMap.Optimism]: '/chains/optimism-chain.png',
   [EvmChainIdMap.Polygon]: '/chains/polygon-chain.png',
   [EvmChainIdMap.Robinhood]: '/chains/robinhood-chain.png',
-  [AllEvmChainIdMap.Arbitrum]: '/chains/arbitrum-chain.png',
+  [EvmChainIdMap.Arbitrum]: '/chains/arbitrum-chain.png',
+  [EvmChainIdMap.Celo]: '/chains/celo-chain.png',
 } as const;
 
 export type ChainImage = ValueOf<typeof CHAIN_IMAGE_MAP>;

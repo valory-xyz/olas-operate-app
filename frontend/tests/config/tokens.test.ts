@@ -47,8 +47,8 @@ describe('TokenSymbolMap', () => {
     expect(TokenSymbolMap.USDG).toBe('USDG');
   });
 
-  it('covers exactly 9 token symbols', () => {
-    expect(Object.keys(TokenSymbolMap)).toHaveLength(9);
+  it('covers exactly 10 token symbols', () => {
+    expect(Object.keys(TokenSymbolMap)).toHaveLength(10);
   });
 });
 

@@ -83,6 +83,9 @@ const MOCK_STAKING_PROGRAMS: Record<
   [EvmChainIdMap.Base]: {},
   [EvmChainIdMap.Mode]: {},
   [EvmChainIdMap.Optimism]: {},
+  [EvmChainIdMap.Ethereum]: {},
+  [EvmChainIdMap.Arbitrum]: {},
+  [EvmChainIdMap.Celo]: {},
   [EvmChainIdMap.Robinhood]: {
     [STAKING_PROGRAM_IDS.ConnectRobinhoodI]: makeStakingProgramConfig({
       chainId: EvmChainIdMap.Robinhood,

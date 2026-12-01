@@ -71,6 +71,9 @@ const MOCK_STAKING_PROGRAMS: Record<EvmChainId, StakingProgramMap> = {
   [EvmChainIdMap.Mode]: {},
   [EvmChainIdMap.Optimism]: {},
   [EvmChainIdMap.Robinhood]: {},
+  [EvmChainIdMap.Ethereum]: {},
+  [EvmChainIdMap.Arbitrum]: {},
+  [EvmChainIdMap.Celo]: {},
   [EvmChainIdMap.Polygon]: {},
 };
 

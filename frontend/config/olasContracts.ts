@@ -75,6 +75,41 @@ const ROBINHOOD_OLAS_CONTRACTS: ContractsByType = {
   ),
 };
 
+// open-autonomy `autonomy/chain/constants.py`. Ethereum's registry is the L1
+// ServiceRegistry, read through the L2 ABI's shared `getService`/`ownerOf`.
+const ETHEREUM_OLAS_CONTRACTS: ContractsByType = {
+  [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
+    '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',
+    SERVICE_REGISTRY_L2_ABI,
+  ),
+  [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
+    '0x3Fb926116D454b95c669B6Bf2E7c3bad8d19affA',
+    SERVICE_REGISTRY_TOKEN_UTILITY_ABI,
+  ),
+};
+
+const ARBITRUM_OLAS_CONTRACTS: ContractsByType = {
+  [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
+    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_L2_ABI,
+  ),
+  [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
+    '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
+    SERVICE_REGISTRY_TOKEN_UTILITY_ABI,
+  ),
+};
+
+const CELO_OLAS_CONTRACTS: ContractsByType = {
+  [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
+    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_L2_ABI,
+  ),
+  [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
+    '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
+    SERVICE_REGISTRY_TOKEN_UTILITY_ABI,
+  ),
+};
+
 export const OLAS_CONTRACTS: {
   [evmHomeChainId in EvmChainId]: ContractsByType;
 } = {
@@ -84,4 +119,7 @@ export const OLAS_CONTRACTS: {
   [EvmChainIdMap.Optimism]: OPTIMISM_OLAS_CONTRACTS,
   [EvmChainIdMap.Polygon]: POLYGON_OLAS_CONTRACTS,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_OLAS_CONTRACTS,
+  [EvmChainIdMap.Ethereum]: ETHEREUM_OLAS_CONTRACTS,
+  [EvmChainIdMap.Arbitrum]: ARBITRUM_OLAS_CONTRACTS,
+  [EvmChainIdMap.Celo]: CELO_OLAS_CONTRACTS,
 };
