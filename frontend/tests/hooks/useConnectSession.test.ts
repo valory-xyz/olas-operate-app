@@ -4,9 +4,20 @@ import { createElement, type ReactNode } from 'react';
 
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import {
+  getConnectRunToken,
   recordConnectChatLaunch,
   useConnectSession,
 } from '../../hooks/useConnectSession';
+import { ConnectChatLaunch } from '../../types/ConnectSession';
+
+/** Records a hand-off made during the current run. */
+const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
+  recordConnectChatLaunch(
+    queryClient,
+    'sc-1',
+    launch,
+    getConnectRunToken(queryClient, 'sc-1'),
+  );
 
 // The launch goes through the Electron main process (the agent server enables
 // no CORS) — mock the IPC bridge.
@@ -334,7 +345,7 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
 
       act(() => {
-        recordConnectChatLaunch(queryClient, 'sc-1', {
+        recordLaunch(queryClient, {
           launched: true,
           harness: 'codex_cli',
           requested: 'codex_cli',
@@ -361,7 +372,7 @@ describe('useConnectSession', () => {
       expect(result.current.showAlert).toBe(false);
 
       act(() => {
-        recordConnectChatLaunch(queryClient, 'sc-1', {
+        recordLaunch(queryClient, {
           launched: false,
           requested: 'claude_code_cli',
           reason: 'not_installed',
@@ -375,6 +386,8 @@ describe('useConnectSession', () => {
     });
 
     it('re-shows the alert when the same failed hand-off is recorded twice', async () => {
+      // A frozen clock: only the strictly newer timestamp can re-show it.
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
       const failure = {
@@ -384,14 +397,79 @@ describe('useConnectSession', () => {
         error: 'not installed',
       };
 
-      act(() => recordConnectChatLaunch(queryClient, 'sc-1', failure));
+      act(() => recordLaunch(queryClient, failure));
       await waitFor(() => expect(result.current.showAlert).toBe(true));
       act(() => result.current.dismiss());
       expect(result.current.showAlert).toBe(false);
 
-      act(() => recordConnectChatLaunch(queryClient, 'sc-1', { ...failure }));
+      act(() => recordLaunch(queryClient, { ...failure }));
 
       await waitFor(() => expect(result.current.showAlert).toBe(true));
+      now.mockRestore();
+    });
+
+    it('writes nothing when the auto-launch resolves after the agent stopped', async () => {
+      let resolveLaunch!: (value: unknown) => void;
+      mockStartSession.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLaunch = resolve;
+        }),
+      );
+      const { result, rerender, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          ok: true,
+          launched: true,
+          harness: 'claude_code_cli',
+        });
+      });
+
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+      ).toBeNull();
+      expect(result.current.hasSessionThisRun).toBe(false);
+    });
+
+    it('ignores a hand-off from a run that has ended', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, rerender, queryClient } = renderConnectSession();
+      const runToken = getConnectRunToken(queryClient, 'sc-1');
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+      servicesValue = runningConnect();
+      rerender();
+      act(() =>
+        recordConnectChatLaunch(
+          queryClient,
+          'sc-1',
+          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+          runToken,
+        ),
+      );
+
+      expect(
+        queryClient.getQueryData(['connectSession', 'sc-1']),
+      ).toBeUndefined();
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+      ).toBeNull();
+      expect(result.current.hasSessionThisRun).toBe(false);
     });
 
     it('keeps the opened session when a later hand-off fails', async () => {
@@ -405,7 +483,7 @@ describe('useConnectSession', () => {
       await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
 
       act(() =>
-        recordConnectChatLaunch(queryClient, 'sc-1', {
+        recordLaunch(queryClient, {
           launched: false,
           requested: 'codex_cli',
           reason: 'not_installed',
@@ -438,7 +516,7 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
 
       act(() => {
-        recordConnectChatLaunch(queryClient, 'sc-1', {
+        recordLaunch(queryClient, {
           launched: false,
           error: 'workspace not ready',
         });

@@ -1,7 +1,7 @@
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { AgentMap } from '@/constants';
+import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
 import {
   isActiveDeploymentStatus,
   MiddlewareDeploymentStatusMap,
@@ -13,49 +13,62 @@ import {
   ConnectSessionResult,
   PearlStore,
 } from '@/types';
-import { Maybe } from '@/types/Util';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
 import { useServices } from './useServices';
 import { useStore } from './useStore';
 
-/** Latest launch attempt this run, auto-launch or chat hand-off. */
-const CONNECT_SESSION_QUERY_KEY = 'connectSession';
-/** The session that opened this run, kept apart so a later failure can't hide it. */
-const CONNECT_OPENED_SESSION_QUERY_KEY = 'connectOpenedSession';
-
-const connectSessionQueryKey = (serviceConfigId: Maybe<string>) => [
-  CONNECT_SESSION_QUERY_KEY,
-  serviceConfigId,
-];
-
-const connectOpenedSessionQueryKey = (serviceConfigId: Maybe<string>) => [
-  CONNECT_OPENED_SESSION_QUERY_KEY,
-  serviceConfigId,
-];
-
 type OpenedSession = { harness?: ConnectHarness };
+
+/**
+ * Per query client and service, a counter the stop cleanup bumps: a launch
+ * resolving under an older value belongs to a run that has ended.
+ */
+const runTokens = new WeakMap<QueryClient, Map<string, number>>();
+
+const tokensOf = (queryClient: QueryClient) => {
+  let tokens = runTokens.get(queryClient);
+  if (!tokens) {
+    tokens = new Map();
+    runTokens.set(queryClient, tokens);
+  }
+  return tokens;
+};
+
+/** The current run's token, taken when a launch starts. */
+export const getConnectRunToken = (
+  queryClient: QueryClient,
+  serviceConfigId: string,
+) => tokensOf(queryClient).get(serviceConfigId) ?? 0;
+
+const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) =>
+  tokensOf(queryClient).set(
+    serviceConfigId,
+    getConnectRunToken(queryClient, serviceConfigId) + 1,
+  );
 
 const recordOpenedSession = (
   queryClient: QueryClient,
-  serviceConfigId: Maybe<string>,
+  serviceConfigId: string,
   result: ConnectSessionResult,
 ) => {
   if (!result.reachable || !result.launched) return;
   queryClient.setQueryData<OpenedSession>(
-    connectOpenedSessionQueryKey(serviceConfigId),
+    REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
     { harness: result.harness },
   );
 };
 
-/** Records a chat hand-off's launch as this run's latest launch attempt. */
+/** Records a chat hand-off's launch, unless the run it started in has ended. */
 export const recordConnectChatLaunch = (
   queryClient: QueryClient,
   serviceConfigId: string,
   launch: ConnectChatLaunch,
+  runToken: number,
 ) => {
-  const key = connectSessionQueryKey(serviceConfigId);
+  if (runToken !== getConnectRunToken(queryClient, serviceConfigId)) return;
+  const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
   // No `requested`: it never reached `POST /session`, so it reads as a non-2xx.
   const result: ConnectSessionResult = {
     reachable: true,
@@ -182,16 +195,18 @@ export const useConnectSession = () => {
   const enabled = isReady && isFirstRunComplete && !isLaunchSuppressed;
 
   const { data, dataUpdatedAt, isFetching, refetch } = useQuery({
-    queryKey: connectSessionQueryKey(serviceConfigId),
+    queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
     // Launched from the Electron main process: the agent's local server enables
     // no CORS, so a renderer fetch to it is blocked before it is sent. Outside
     // Electron the bridge is absent and the launch is simply unreachable.
     queryFn: async (): Promise<ConnectSessionResult> => {
+      const id = serviceConfigId as string; // `enabled` requires it
+      const runToken = getConnectRunToken(queryClient, id);
       const result: ConnectSessionResult =
-        (await connect?.startSession?.()) ?? {
-          reachable: false,
-        };
-      recordOpenedSession(queryClient, serviceConfigId, result);
+        (await connect?.startSession?.()) ?? { reachable: false };
+      if (runToken === getConnectRunToken(queryClient, id)) {
+        recordOpenedSession(queryClient, id, result);
+      }
       return result;
     },
     enabled,
@@ -211,11 +226,12 @@ export const useConnectSession = () => {
     if (isConnect && isRunning) return;
     setDismissed(false);
     if (!serviceConfigId) return;
+    endConnectRun(queryClient, serviceConfigId);
     queryClient.removeQueries({
-      queryKey: connectSessionQueryKey(serviceConfigId),
+      queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
     });
     queryClient.removeQueries({
-      queryKey: connectOpenedSessionQueryKey(serviceConfigId),
+      queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
     });
     // Lift the first-run suppression too — that is what turns a completed first
     // run into an auto-launching subsequent one.
@@ -238,11 +254,10 @@ export const useConnectSession = () => {
 
   const dismiss = useCallback(() => setDismissed(true), []);
 
-  // Every new launch result, even one equal to the last, is shown again.
   useEffect(() => setDismissed(false), [dataUpdatedAt]);
 
   const { data: openedSession } = useQuery<OpenedSession | null>({
-    queryKey: connectOpenedSessionQueryKey(serviceConfigId),
+    queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
     // Never fetched: written when a launch succeeds.
     queryFn: () => null,
     enabled: false,

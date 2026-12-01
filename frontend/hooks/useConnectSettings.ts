@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { REACT_QUERY_KEYS } from '@/constants';
 import { ConnectSettingsResult } from '@/types';
 
 import { useElectronApi } from './useElectronApi';
 import { useServices } from './useServices';
-
-const CONNECT_SETTINGS_QUERY_KEY = 'connectSettings';
 
 /** Connect's `GET /settings` via the Electron bridge (no CORS), read while `isEnabled`. */
 export const useConnectSettings = (isEnabled: boolean) => {
@@ -14,7 +13,7 @@ export const useConnectSettings = (isEnabled: boolean) => {
   const serviceConfigId = selectedService?.service_config_id;
 
   return useQuery({
-    queryKey: [CONNECT_SETTINGS_QUERY_KEY, serviceConfigId],
+    queryKey: REACT_QUERY_KEYS.CONNECT_SETTINGS_KEY(serviceConfigId),
     queryFn: (): Promise<ConnectSettingsResult> =>
       connect?.getSettings?.() ?? Promise.resolve({ reachable: false }),
     enabled: isEnabled && Boolean(serviceConfigId),

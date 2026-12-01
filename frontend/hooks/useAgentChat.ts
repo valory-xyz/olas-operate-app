@@ -12,7 +12,10 @@ import {
   LocalChatMessage,
 } from '@/utils/agentChat';
 
-import { recordConnectChatLaunch } from './useConnectSession';
+import {
+  getConnectRunToken,
+  recordConnectChatLaunch,
+} from './useConnectSession';
 
 export const BUSY_NOTICE_DURATION_MS = 5_000;
 
@@ -127,6 +130,7 @@ export const useAgentChat = ({
 
   const post = useCallback(
     async (id: string, clientId: string, text: string) => {
+      const runToken = getConnectRunToken(queryClient, id);
       let chatReply: ChatReply;
       try {
         chatReply = await AgentChatService.sendAgentChat(id, {
@@ -146,7 +150,12 @@ export const useAgentChat = ({
       }
 
       if (chatReply.reply.launch) {
-        recordConnectChatLaunch(queryClient, id, chatReply.reply.launch);
+        recordConnectChatLaunch(
+          queryClient,
+          id,
+          chatReply.reply.launch,
+          runToken,
+        );
       }
 
       const feedKey = REACT_QUERY_KEYS.AGENT_FEED_KEY(id);
