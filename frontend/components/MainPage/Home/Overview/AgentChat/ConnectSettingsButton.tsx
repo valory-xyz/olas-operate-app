@@ -4,15 +4,16 @@ import { useState } from 'react';
 import { TbAdjustmentsHorizontal } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { COLOR } from '@/constants';
-import { CONNECT_HARNESS_LABELS } from '@/constants/connect';
+import { COLOR, CONNECT_HARNESS_LABELS } from '@/constants';
 import { useConnectSettings } from '@/hooks';
 
 import { CHAT_COPY } from './constants';
 
 const { Text } = Typography;
 
-const POPOVER_WIDTH = 400;
+const SettingsContent = styled(Flex)`
+  width: 400px;
+`;
 
 const SettingRow = styled(Flex)`
   padding: 8px 12px;
@@ -34,10 +35,7 @@ type ConnectSettingsButtonProps = {
   openProfile: () => void;
 };
 
-/**
- * Names Connect's coding tool in the chat input and opens a read-only view of
- * its settings. Both are changed on Profile, never here.
- */
+/** Read-only: both settings are changed on Profile. */
 export const ConnectSettingsButton = ({
   isAgentReachable,
   openProfile,
@@ -45,7 +43,9 @@ export const ConnectSettingsButton = ({
   const [isOpen, setIsOpen] = useState(false);
   const { data, isError, refetch } = useConnectSettings(isAgentReachable);
 
-  const settings = data?.reachable && data.ok ? data : undefined;
+  // A read from before the agent became unreachable is no longer current.
+  const settings =
+    isAgentReachable && data?.reachable && data.ok ? data : undefined;
   const toolLabel = settings?.harness
     ? CONNECT_HARNESS_LABELS[settings.harness]
     : undefined;
@@ -53,12 +53,11 @@ export const ConnectSettingsButton = ({
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
-    // Pick up a change made on Profile or in the chat since the last read.
     if (open && isAgentReachable) refetch();
   };
 
   const content = (
-    <Flex vertical gap={8} style={{ width: POPOVER_WIDTH }}>
+    <SettingsContent vertical gap={8}>
       <Text strong className="text-lg">
         {CHAT_COPY.agentSettings}
       </Text>
@@ -82,7 +81,7 @@ export const ConnectSettingsButton = ({
           )}
         </Flex>
       ) : (
-        (isError || data) && (
+        (!isAgentReachable || isError || data) && (
           <Text className="text-neutral-tertiary">
             {CHAT_COPY.settingsUnavailable}
           </Text>
@@ -101,7 +100,7 @@ export const ConnectSettingsButton = ({
           {CHAT_COPY.changeInProfile}
         </Button>
       </Flex>
-    </Flex>
+    </SettingsContent>
   );
 
   return (

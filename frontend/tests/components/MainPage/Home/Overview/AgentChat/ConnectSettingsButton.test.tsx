@@ -40,12 +40,12 @@ describe('ConnectSettingsButton', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('names the coding tool and reads settings only while the agent answers', () => {
-    renderButton({ data: SETTINGS }, false);
+    renderButton({ data: SETTINGS });
 
     expect(
       screen.getByRole('button', { name: 'Agent settings' }),
     ).toHaveTextContent('Claude Desktop');
-    expect(mockUseConnectSettings).toHaveBeenCalledWith(false);
+    expect(mockUseConnectSettings).toHaveBeenCalledWith(true);
   });
 
   it('opens a read-only popover with both settings and re-reads them', () => {
@@ -76,6 +76,46 @@ describe('ConnectSettingsButton', () => {
 
     expect(screen.queryByText('Minutes per run')).not.toBeInTheDocument();
     expect(screen.getByText('Coding tool')).toBeInTheDocument();
+  });
+
+  it('shows 0 minutes as a value, not as missing', () => {
+    renderButton({ data: { ...SETTINGS, minutesPerRun: 0 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.getByText('0 min')).toBeInTheDocument();
+  });
+
+  it('shows no values from a read that was not ok', () => {
+    renderButton({ data: { ...SETTINGS, ok: false } });
+
+    expect(
+      screen.getByRole('button', { name: 'Agent settings' }),
+    ).not.toHaveTextContent('Claude Desktop');
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+    expect(screen.queryByText('Minutes per run')).not.toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the settings.")).toBeInTheDocument();
+  });
+
+  it('shows the message on a query error, and nothing while loading', () => {
+    const { unmount } = renderButton({ data: undefined, isError: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+    expect(screen.getByText("Couldn't load the settings.")).toBeInTheDocument();
+    unmount();
+
+    renderButton({ data: undefined, isError: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+    expect(
+      screen.queryByText("Couldn't load the settings."),
+    ).not.toBeInTheDocument();
+  });
+
+  it('ignores an earlier read and does not re-read while the agent is unreachable', () => {
+    renderButton({ data: SETTINGS }, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.queryByText('15 min')).not.toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the settings.")).toBeInTheDocument();
+    expect(refetch).not.toHaveBeenCalled();
   });
 
   it('shows the Profile link without values when settings fail to load', () => {

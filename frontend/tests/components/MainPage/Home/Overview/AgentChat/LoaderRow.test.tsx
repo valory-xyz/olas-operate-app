@@ -164,6 +164,14 @@ describe('LoaderRow', () => {
       ).toBeInTheDocument();
     });
 
+    it('falls back to a generic tool name when the harness is unknown', () => {
+      renderRow({ connect: { ...CONNECT, hasSessionThisRun: true } });
+
+      expect(
+        screen.getByText('Working in your coding tool...'),
+      ).toBeInTheDocument();
+    });
+
     it('says the agent is loading while it starts', () => {
       renderRow({ connect: CONNECT, isAgentStarting: true });
 

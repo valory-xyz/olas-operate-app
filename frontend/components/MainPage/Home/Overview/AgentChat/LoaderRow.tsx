@@ -9,8 +9,7 @@ import styled, { css, keyframes } from 'styled-components';
 import { useBoolean } from 'usehooks-ts';
 
 import { Tooltip } from '@/components/ui';
-import { COLOR } from '@/constants';
-import { CONNECT_HARNESS_LABELS } from '@/constants/connect';
+import { COLOR, CONNECT_HARNESS_LABELS } from '@/constants';
 import { isActiveDeploymentStatus } from '@/constants/deployment';
 import {
   useActivityGoal,
@@ -183,9 +182,10 @@ export const LoaderRow = ({
       if (!hasSessionThisRun) {
         return { text: CHAT_COPY.connectReady, tone: 'still' };
       }
+      const tool = sessionHarness && CONNECT_HARNESS_LABELS[sessionHarness];
       return {
-        text: sessionHarness
-          ? CHAT_COPY.connectWorkingIn(CONNECT_HARNESS_LABELS[sessionHarness])
+        text: tool
+          ? CHAT_COPY.connectWorkingIn(tool)
           : CHAT_COPY.connectWorking,
         tone: 'active',
       };
