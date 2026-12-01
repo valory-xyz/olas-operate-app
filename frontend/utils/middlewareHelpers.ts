@@ -124,7 +124,7 @@ export const asEvmChainDetails = (
  * Converts chain ids to middleware chain enums
  * @example asMiddlewareChain(1) => 'ethereum'
  */
-export const asMiddlewareChain = (chainId?: EvmChainId | EvmChainId) => {
+export const asMiddlewareChain = (chainId?: EvmChainId) => {
   switch (chainId) {
     case EvmChainIdMap.Gnosis:
       return MiddlewareChainMap.GNOSIS;

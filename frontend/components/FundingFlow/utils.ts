@@ -22,7 +22,7 @@ import { STEP_COPY } from './constants';
 
 type TokenMeta = { symbol: string; decimals: number };
 
-export const tryAllEvmChainId = (chain: MiddlewareChain) => {
+export const tryEvmChainId = (chain: MiddlewareChain) => {
   try {
     return asEvmChainId(chain);
   } catch {
@@ -47,7 +47,7 @@ export const getChainNativeSymbol = (chain: MiddlewareChain) => {
 };
 
 export const getChainImage = (chain: MiddlewareChain): string | undefined => {
-  const chainId = tryAllEvmChainId(chain);
+  const chainId = tryEvmChainId(chain);
   return isNil(chainId)
     ? undefined
     : CHAIN_IMAGE_MAP[chainId as keyof typeof CHAIN_IMAGE_MAP];
@@ -65,7 +65,7 @@ export const getTokenMeta = (
   chain: MiddlewareChain,
   token: Address,
 ): TokenMeta | null => {
-  const chainId = tryAllEvmChainId(chain);
+  const chainId = tryEvmChainId(chain);
   if (isNil(chainId)) return null;
   const config = Object.values(TOKEN_CONFIG[chainId] ?? {}).find(
     (tokenConfig) =>
