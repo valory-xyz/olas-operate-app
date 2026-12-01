@@ -46,8 +46,16 @@ jest.mock(
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton',
   () => ({
-    ConnectSettingsButton: ({ openProfile }: { openProfile: () => void }) => (
-      <button onClick={openProfile}>Connect settings</button>
+    ConnectSettingsButton: ({
+      isAgentReachable,
+      openProfile,
+    }: {
+      isAgentReachable: boolean;
+      openProfile: () => void;
+    }) => (
+      <button data-reachable={String(isAgentReachable)} onClick={openProfile}>
+        Connect settings
+      </button>
     ),
   }),
 );
@@ -223,6 +231,21 @@ describe('AgentChat', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Connect settings' }));
       expect(openProfile).toHaveBeenCalled();
     });
+
+    it.each([
+      ['reachable', { isAgentActive: true, isAgentStarting: false }, 'true'],
+      ['starting', { isAgentActive: true, isAgentStarting: true }, 'false'],
+      ['down', { isAgentActive: false, isAgentStarting: false }, 'false'],
+    ])(
+      'tells the settings button whether the agent is reachable (%s)',
+      (_state, activity, reachable) => {
+        renderChat({ agentType: AgentMap.Connect, ...activity });
+
+        expect(
+          screen.getByRole('button', { name: 'Connect settings' }),
+        ).toHaveAttribute('data-reachable', reachable);
+      },
+    );
 
     it('shows no settings button for other agents', () => {
       renderChat();
