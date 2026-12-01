@@ -3,6 +3,7 @@ import { Contract as MulticallContract } from 'ethers-multicall';
 import { SERVICE_REGISTRY_L2_ABI } from '@/abis/serviceRegistryL2';
 import { SERVICE_REGISTRY_TOKEN_UTILITY_ABI } from '@/abis/serviceRegistryTokenUtility';
 import { CONTRACT_TYPE, EvmChainId, EvmChainIdMap } from '@/constants';
+import { SERVICE_REGISTRY_ADDRESSES } from '@/constants/serviceRegistry';
 
 type ContractsByType = {
   [contractType: string]: MulticallContract;
@@ -10,7 +11,7 @@ type ContractsByType = {
 
 const GNOSIS_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0x9338b5153AE39BB89f50468E608eD9d764B755fD',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Gnosis],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -21,7 +22,7 @@ const GNOSIS_OLAS_CONTRACTS: ContractsByType = {
 
 const BASE_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0x3C1fF68f5aa342D296d4DEe4Bb1cACCA912D95fE',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Base],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -32,7 +33,7 @@ const BASE_OLAS_CONTRACTS: ContractsByType = {
 
 const MODE_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0x3C1fF68f5aa342D296d4DEe4Bb1cACCA912D95fE',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Mode],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -43,7 +44,7 @@ const MODE_OLAS_CONTRACTS: ContractsByType = {
 
 const OPTIMISM_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Optimism],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -54,7 +55,7 @@ const OPTIMISM_OLAS_CONTRACTS: ContractsByType = {
 
 const POLYGON_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Polygon],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -66,7 +67,7 @@ const POLYGON_OLAS_CONTRACTS: ContractsByType = {
 // autonolas-registries scripts/deployment/l2/globals_robinhood_mainnet.json (PR #325)
 const ROBINHOOD_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Robinhood],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -78,7 +79,7 @@ const ROBINHOOD_OLAS_CONTRACTS: ContractsByType = {
 // L1 ServiceRegistry, read through the L2 ABI's shared `getService`/`ownerOf`.
 const ETHEREUM_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Ethereum],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -89,7 +90,7 @@ const ETHEREUM_OLAS_CONTRACTS: ContractsByType = {
 
 const ARBITRUM_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Arbitrum],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(
@@ -100,7 +101,7 @@ const ARBITRUM_OLAS_CONTRACTS: ContractsByType = {
 
 const CELO_OLAS_CONTRACTS: ContractsByType = {
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
-    '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+    SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Celo],
     SERVICE_REGISTRY_L2_ABI,
   ),
   [CONTRACT_TYPE.ServiceRegistryTokenUtility]: new MulticallContract(

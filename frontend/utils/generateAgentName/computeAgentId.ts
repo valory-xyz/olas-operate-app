@@ -1,10 +1,9 @@
 import { utils } from 'ethers';
 
-import { OLAS_CONTRACTS } from '@/config/olasContracts';
-import { CONTRACT_TYPE, EvmChainId } from '@/constants';
+import { EvmChainId } from '@/constants';
+import { SERVICE_REGISTRY_ADDRESSES } from '@/constants/serviceRegistry';
 
 const abi = utils.defaultAbiCoder;
-
 
 /**
  * Matches:
@@ -24,8 +23,7 @@ const abi = utils.defaultAbiCoder;
  * NOTE: This is abi.encode (NOT encodePacked), so we use AbiCoder.encode.
  */
 export function computeAgentId(chainId: EvmChainId, tokenId: number): string {
-  const serviceRegistryContract =
-    OLAS_CONTRACTS[chainId]?.[CONTRACT_TYPE.ServiceRegistryL2]?.address;
+  const serviceRegistryContract = SERVICE_REGISTRY_ADDRESSES[chainId];
   if (!serviceRegistryContract) {
     throw new Error(`Unsupported chainId ${chainId} for computeAgentId`);
   }

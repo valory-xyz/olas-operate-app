@@ -401,7 +401,7 @@ describe('useConnectSession', () => {
 
     it('re-shows the alert when the same failed hand-off is recorded twice', async () => {
       // A frozen clock: only the strictly newer timestamp can re-show it.
-      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+      jest.spyOn(Date, 'now').mockReturnValue(1_000);
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
       const failure = {
