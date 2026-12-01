@@ -190,8 +190,12 @@ describe('TOKEN_CONFIG — per-chain data integrity', () => {
   describe('Celo (chain 42220)', () => {
     const celo = TOKEN_CONFIG[EvmChainIdMap.Celo];
 
-    it('CELO is the native token', () => {
-      expect(celo[TokenSymbolMap.CELO]?.tokenType).toBe(TokenType.NativeGas);
+    it('CELO is the native token, with 18 decimals', () => {
+      expect(celo[TokenSymbolMap.CELO]).toEqual({
+        tokenType: TokenType.NativeGas,
+        symbol: TokenSymbolMap.CELO,
+        decimals: 18,
+      });
     });
 
     it('lists Circle USDC (6 decimals) and bridged OLAS', () => {

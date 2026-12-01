@@ -20,29 +20,7 @@ import { areAddressesEqual } from './address';
  */
 export const asEvmChainId = (
   chain?: SupportedMiddlewareChain | string,
-): EvmChainId => {
-  switch (chain) {
-    case MiddlewareChainMap.GNOSIS:
-      return EvmChainIdMap.Gnosis;
-    case MiddlewareChainMap.BASE:
-      return EvmChainIdMap.Base;
-    case MiddlewareChainMap.MODE:
-      return EvmChainIdMap.Mode;
-    case MiddlewareChainMap.OPTIMISM:
-      return EvmChainIdMap.Optimism;
-    case MiddlewareChainMap.POLYGON:
-      return EvmChainIdMap.Polygon;
-    case MiddlewareChainMap.ROBINHOOD:
-      return EvmChainIdMap.Robinhood;
-    case MiddlewareChainMap.ETHEREUM:
-      return EvmChainIdMap.Ethereum;
-    case MiddlewareChainMap.ARBITRUM_ONE:
-      return EvmChainIdMap.Arbitrum;
-    case MiddlewareChainMap.CELO:
-      return EvmChainIdMap.Celo;
-  }
-  throw new Error(`Invalid middleware chain enum: ${chain}`);
-};
+): EvmChainId => asEvmChainDetails(chain).chainId;
 
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
