@@ -91,6 +91,29 @@ describe('CONNECT_FUND_REQUIREMENTS', () => {
   });
 });
 
+describe('Connect on Gnosis and Robinhood', () => {
+  const NATIVE = ethers.constants.AddressZero;
+  const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
+
+  it('alerts on Gnosis at 1/5 of each top-up', () => {
+    expect(CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.GNOSIS]).toEqual({
+      agent: { [NATIVE]: { threshold: wei('0.01'), topup: wei('0.05') } },
+      safe: { [NATIVE]: { threshold: wei('1'), topup: wei('5') } },
+    });
+  });
+
+  it("alerts on Robinhood only for the agent's gas, at 1/5", () => {
+    const requirements =
+      CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.ROBINHOOD];
+    expect(requirements?.agent).toEqual({
+      [NATIVE]: { threshold: wei('0.00004'), topup: wei('0.0002') },
+    });
+    expect(
+      Object.values(requirements?.safe ?? {}).map(({ threshold }) => threshold),
+    ).toEqual(['0', '0']);
+  });
+});
+
 describe('Connect on the native-plus-USDC chains', () => {
   const NATIVE = ethers.constants.AddressZero;
   const wei = (ether: string) => ethers.utils.parseEther(ether).toString();

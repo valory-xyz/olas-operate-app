@@ -1,4 +1,5 @@
 import { ethers } from 'ethers';
+import { mapValues } from 'lodash';
 
 import {
   ARBITRUM_TOKEN_CONFIG,
@@ -84,12 +85,20 @@ export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
 ) as MiddlewareChain[];
 
+// Product's call: alert once a balance falls to 1/5 of its top-up.
 const LOW_BALANCE_DIVISOR = BigInt(5);
 const USDC_SAFE_AMOUNT = 5;
 
 // In wei, so the threshold is exact whatever the decimals.
 const lowBalanceThreshold = (topup: string) =>
   (BigInt(topup) / LOW_BALANCE_DIVISOR).toString();
+
+const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
+const ROBINHOOD_TOPUPS = {
+  agent: parseEther(0.0002),
+  safe: parseEther(0.0005),
+  usdg: parseUnits(5, ROBINHOOD_USDG?.decimals),
+};
 
 /**
  * One asset's entry in Connect's `FUND_REQUIREMENTS`, the `funds-manager`
@@ -144,16 +153,6 @@ const nativeAndUsdcConfiguration = ({
   };
 };
 
-const mapNativeAndUsdcChains = <T>(
-  build: (chain: NativeAndUsdcChain) => T,
-): Partial<Record<MiddlewareChain, T>> =>
-  Object.fromEntries(
-    Object.entries(NATIVE_AND_USDC_CHAINS).map(([chain, config]) => [
-      chain,
-      build(config),
-    ]),
-  );
-
 /**
  * Low-funds rules, consumed by the agent's `/funds-status` endpoint and its
  * Agent Safe → Agent EOA native top-up through the `FUND_REQUIREMENTS` env var.
@@ -162,8 +161,8 @@ const mapNativeAndUsdcChains = <T>(
  * roles, not addresses, since the template can't know the per-user EOA / safe
  * addresses; the agent resolves the roles against the running deployment.
  *
- * `topup` is the initial requirement in `configurations` below, and the
- * threshold is `topup / LOW_BALANCE_DIVISOR`. Robinhood is the exception: only its agent EOA
+ * `topup` is the initial requirement in `configurations` below. Robinhood is
+ * the exception to the 1/5 threshold: only its agent EOA
  * carries a threshold, because that balance is gas and running out of it stops
  * the agent. Its safe thresholds are 0 — see the note on that entry.
  *
@@ -182,26 +181,26 @@ const mapNativeAndUsdcChains = <T>(
 export const CONNECT_FUND_REQUIREMENTS: Partial<
   Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
-  ...mapNativeAndUsdcChains(nativeAndUsdcFundRequirements),
+  ...mapValues(NATIVE_AND_USDC_CHAINS, nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
       [ethers.constants.AddressZero]: {
-        threshold: parseEther(0.01),
-        topup: parseEther(0.05),
+        threshold: lowBalanceThreshold(GNOSIS_TOPUPS.agent),
+        topup: GNOSIS_TOPUPS.agent,
       },
     },
     safe: {
       [ethers.constants.AddressZero]: {
-        threshold: parseEther(1),
-        topup: parseEther(5),
+        threshold: lowBalanceThreshold(GNOSIS_TOPUPS.safe),
+        topup: GNOSIS_TOPUPS.safe,
       },
     },
   },
   [MiddlewareChainMap.ROBINHOOD]: {
     agent: {
       [ethers.constants.AddressZero]: {
-        threshold: parseEther(0.00004),
-        topup: parseEther(0.0002),
+        threshold: lowBalanceThreshold(ROBINHOOD_TOPUPS.agent),
+        topup: ROBINHOOD_TOPUPS.agent,
       },
     },
     // Both safe thresholds are 0, and for the same reason: everything the
@@ -211,11 +210,11 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
     safe: {
       [ethers.constants.AddressZero]: {
         threshold: '0',
-        topup: parseEther(0.0005),
+        topup: ROBINHOOD_TOPUPS.safe,
       },
       [ROBINHOOD_USDG?.address as string]: {
         threshold: '0',
-        topup: parseUnits(5, ROBINHOOD_USDG?.decimals),
+        topup: ROBINHOOD_TOPUPS.usdg,
       },
     },
   },
@@ -262,26 +261,23 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   },
   home_chain: MiddlewareChainMap.GNOSIS,
   configurations: {
-    ...mapNativeAndUsdcChains(nativeAndUsdcConfiguration),
+    ...mapValues(NATIVE_AND_USDC_CHAINS, nativeAndUsdcConfiguration),
     [MiddlewareChainMap.GNOSIS]: {
       ...COMMON_CONFIG,
       fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: parseEther(0.05),
-          safe: parseEther(5),
-        },
+        [ethers.constants.AddressZero]: GNOSIS_TOPUPS,
       },
     },
     [MiddlewareChainMap.ROBINHOOD]: {
       ...COMMON_CONFIG,
       fund_requirements: {
         [ethers.constants.AddressZero]: {
-          agent: parseEther(0.0002),
-          safe: parseEther(0.0005),
+          agent: ROBINHOOD_TOPUPS.agent,
+          safe: ROBINHOOD_TOPUPS.safe,
         },
         [ROBINHOOD_USDG?.address as string]: {
           agent: '0',
-          safe: parseUnits(5, ROBINHOOD_USDG?.decimals),
+          safe: ROBINHOOD_TOPUPS.usdg,
         },
       },
     },
