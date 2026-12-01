@@ -32,12 +32,15 @@ describe('computeAgentId', () => {
     }
   });
 
-  // Expected values computed independently with eth_abi/eth_utils (Python)
-  // from each chain's ServiceRegistry address.
+  // Computed independently, with Python's eth_abi and eth_utils.
   it.each([
     [
       EvmChainIdMap.Ethereum,
       '0x95c733630ee355da61bea2c3888d25613d935061af5f1dc69597924ad5560d3e',
+    ],
+    [
+      EvmChainIdMap.Arbitrum,
+      '0x020669b05410a3f8eda0216a1a16d43c6758f827159879d83513d47b2b8abea8',
     ],
     [
       EvmChainIdMap.Celo,

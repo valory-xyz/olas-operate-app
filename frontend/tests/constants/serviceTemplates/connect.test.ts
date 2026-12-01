@@ -14,6 +14,7 @@ import {
   CELO_TOKEN_CONFIG,
   ETHEREUM_TOKEN_CONFIG,
   OPTIMISM_TOKEN_CONFIG,
+  POLYGON_TOKEN_CONFIG,
   TokenSymbolMap,
 } from '../../../config/tokens';
 import { EnvProvisionMap, MiddlewareChainMap } from '../../../constants';
@@ -96,6 +97,7 @@ describe('Connect on the native-plus-USDC chains', () => {
   const FIVE_USDC = '5000000';
 
   it.each([
+    [MiddlewareChainMap.POLYGON, POLYGON_TOKEN_CONFIG, '8', '15'],
     [MiddlewareChainMap.ETHEREUM, ETHEREUM_TOKEN_CONFIG, '0.0015', '0.004'],
     [MiddlewareChainMap.CELO, CELO_TOKEN_CONFIG, '6', '15'],
     [

@@ -161,8 +161,6 @@ describe('CHAIN_CONFIG', () => {
     });
   });
 
-  // Thresholds mirror the middleware's DEFAULT_EOA_TOPUPS_WITHOUT_SAFE
-  // (2 × DEFAULT_EOA_TOPUPS) for each chain.
   describe.each([
     [
       EvmChainIdMap.Ethereum,
@@ -197,6 +195,47 @@ describe('CHAIN_CONFIG', () => {
 
     it('safeCreationThreshold matches the middleware in wei', () => {
       expect(config.safeCreationThreshold).toBe(BigInt(threshold));
+    });
+  });
+
+  describe.each([
+    [
+      'ARBITRUM_ONE_RPC',
+      EvmChainIdMap.Arbitrum,
+      'https://arb1.arbitrum.io/rpc',
+    ],
+    [
+      'CELO_RPC',
+      EvmChainIdMap.Celo,
+      'https://proxy.autonolas.tech/mech/celo-rpc',
+    ],
+  ])('%s', (envVar, chainId, fallback) => {
+    const original = process.env[envVar];
+    afterEach(() => {
+      if (original === undefined) delete process.env[envVar];
+      else process.env[envVar] = original;
+    });
+
+    const rpcWith = (value: string | undefined) => {
+      if (value === undefined) delete process.env[envVar];
+      else process.env[envVar] = value;
+      let rpc: string | undefined;
+      jest.isolateModules(() => {
+        rpc = (
+          jest.requireActual(
+            '../../config/chains',
+          ) as typeof import('../../config/chains')
+        ).CHAIN_CONFIG[chainId].rpc;
+      });
+      return rpc;
+    };
+
+    it("falls back to the middleware's default when unset", () => {
+      expect(rpcWith(undefined)).toBe(fallback);
+    });
+
+    it('uses the env value when set', () => {
+      expect(rpcWith('https://rpc.example')).toBe('https://rpc.example');
     });
   });
 

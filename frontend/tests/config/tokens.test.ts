@@ -217,12 +217,25 @@ describe('TOKEN_CONFIG — per-chain data integrity', () => {
   });
 
   describe('Arbitrum (chain 42161)', () => {
-    it('lists Circle USDC with 6 decimals', () => {
-      expect(
-        TOKEN_CONFIG[EvmChainIdMap.Arbitrum][TokenSymbolMap.USDC],
-      ).toMatchObject({
-        decimals: 6,
-        address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+    it('lists native ETH, bridged OLAS and Circle USDC', () => {
+      expect(TOKEN_CONFIG[EvmChainIdMap.Arbitrum]).toEqual({
+        [TokenSymbolMap.ETH]: {
+          tokenType: TokenType.NativeGas,
+          symbol: TokenSymbolMap.ETH,
+          decimals: 18,
+        },
+        [TokenSymbolMap.OLAS]: {
+          tokenType: TokenType.Erc20,
+          symbol: TokenSymbolMap.OLAS,
+          decimals: 18,
+          address: '0x064F8B858C2A603e1b106a2039f5446D32dc81c1',
+        },
+        [TokenSymbolMap.USDC]: {
+          tokenType: TokenType.Erc20,
+          symbol: TokenSymbolMap.USDC,
+          decimals: 6,
+          address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+        },
       });
     });
   });

@@ -46,6 +46,33 @@ describe('OLAS_CONTRACTS', () => {
     }
   });
 
+  it.each([
+    [
+      EvmChainIdMap.Ethereum,
+      '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',
+      '0x3Fb926116D454b95c669B6Bf2E7c3bad8d19affA',
+    ],
+    [
+      EvmChainIdMap.Arbitrum,
+      '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+      '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
+    ],
+    [
+      EvmChainIdMap.Celo,
+      '0xE3607b00E75f6405248323A9417ff6b39B244b50',
+      '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
+    ],
+  ])(
+    'chain %s uses its open-autonomy registry addresses',
+    (chainId, registry, utility) => {
+      const contracts = OLAS_CONTRACTS[chainId];
+      expect(contracts[CONTRACT_TYPE.ServiceRegistryL2].address).toBe(registry);
+      expect(contracts[CONTRACT_TYPE.ServiceRegistryTokenUtility].address).toBe(
+        utility,
+      );
+    },
+  );
+
   describe('contract instances are created for each chain', () => {
     it('Gnosis contracts are defined', () => {
       expect(

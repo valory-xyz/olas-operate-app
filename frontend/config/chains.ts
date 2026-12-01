@@ -127,7 +127,9 @@ const CELO_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.CELO
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.CELO,
-  rpc: process.env.CELO_RPC as HttpUrl,
+  // Middleware's default, for builds without CELO_RPC.
+  rpc: (process.env.CELO_RPC ||
+    'https://proxy.autonolas.tech/mech/celo-rpc') as HttpUrl,
   safeCreationThreshold: BigInt(parseEther(1.5)),
 } as const;
 
