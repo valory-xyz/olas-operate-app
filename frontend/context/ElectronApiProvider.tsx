@@ -125,7 +125,7 @@ type ElectronApiContextProps = {
     stop?: () => Promise<void>;
   };
   /**
-   * IPC bridge for the Connect agent's local server. The launch is proxied
+   * IPC bridge for the Connect agent's local server. Its calls are proxied
    * through the main process because that server enables no CORS, so the
    * renderer cannot call it directly.
    */

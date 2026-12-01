@@ -13,7 +13,6 @@ export const SERVICE_REGISTRY_ADDRESSES: Record<EvmChainId, string> = {
   [EvmChainIdMap.Celo]: '0xE3607b00E75f6405248323A9417ff6b39B244b50',
 };
 
-/** Each chain's ServiceRegistryTokenUtility. */
 export const SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES: Record<
   EvmChainId,
   string

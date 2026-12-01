@@ -134,23 +134,7 @@ const toErrorKind = (
   return 'not-installed';
 };
 
-/**
- * Drives the Connect agent's local Claude Code session.
- *
- * The auto-launch is a React Query keyed by `service_config_id`: it runs
- * `POST /session` once the agent is DEPLOYED and its local server is up
- * (healthcheck populated), and its cached result (`staleTime`/`gcTime:
- * Infinity`) is not refetched on navigation. A chat hand-off writes its own
- * launch into the same key mid-run (`recordConnectChatLaunch`). When the agent
- * stops, the cached entries are cleared so the next run launches again.
- *
- * An instance's *first* run launches nothing at all: the first-run modal takes
- * over, and the auto-launch stays suppressed for that entire run (see
- * `CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY`). Auto-launch resumes on the next run.
- *
- * Exposes the failure (if any) plus `retry` / `dismiss` for the alert UI, and
- * whether a session opened this run (`hasSessionThisRun`, `sessionHarness`).
- */
+/** The run's Connect session: auto-launch, chat hand-offs, alerts and first-run gate. */
 export const useConnectSession = () => {
   const { selectedAgentType, selectedService, deploymentDetails } =
     useServices();

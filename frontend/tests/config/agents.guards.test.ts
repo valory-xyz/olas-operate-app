@@ -18,7 +18,10 @@
  * avoid cross-contamination.
  */
 
-import { stubConnectTemplate } from '../helpers/connectTemplate';
+import {
+  stubConnectTemplate,
+  unstubGuardMocks,
+} from '../helpers/connectTemplate';
 
 // The top-level ethers-multicall mock is hoisted and covers all require() calls
 // that transitively load constants/providers.ts.
@@ -30,12 +33,7 @@ jest.mock(
 );
 
 describe('config/agents defensive guards — throw paths', () => {
-  afterEach(() => {
-    // jest.mock() inside isolateModules registers the factory globally.
-    // Restore each mock after the test so it doesn't bleed into subsequent tests.
-    jest.unmock('../../config/tokens');
-    jest.unmock('../../constants/serviceTemplates/service/connect');
-  });
+  afterEach(unstubGuardMocks);
 
   it('throws "Connect: USDC config not found" when a Connect chain has no USDC', () => {
     jest.isolateModules(() => {

@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 // Import after mocks
 import { AgentTreeMenu } from '../../../../components/MainPage/Sidebar/AgentTreeMenu';
-import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
+import {
+  SidebarAgentGroup,
+  SidebarInstance,
+} from '../../../../components/MainPage/Sidebar/types';
 import { AgentMap } from '../../../../constants/agent';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
@@ -37,12 +40,7 @@ jest.mock('react-icons/ri', () => ({
 
 const makeGroup = (
   agentType: string,
-  instances: Array<{
-    serviceConfigId: string;
-    name: string;
-    hasEarnedRewards?: boolean;
-    chainId?: SidebarAgentGroup['instances'][number]['chainId'];
-  }>,
+  instances: SidebarInstance[],
 ): SidebarAgentGroup => ({
   agentType: agentType as SidebarAgentGroup['agentType'],
   instances,

@@ -2,7 +2,7 @@
 import { renderHook } from '@testing-library/react';
 
 import { AgentMap } from '../../constants/agent';
-import { EvmChainIdMap } from '../../constants/chains';
+import { EvmChainId, EvmChainIdMap } from '../../constants/chains';
 import { useInitialFundingRequirements } from '../../hooks/useInitialFundingRequirements';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -22,9 +22,7 @@ jest.mock('../../hooks/useWallet', () => ({
   }),
 }));
 
-const requirementsOn = (
-  chainId: (typeof EvmChainIdMap)[keyof typeof EvmChainIdMap],
-) =>
+const requirementsOn = (chainId: EvmChainId) =>
   renderHook(() => useInitialFundingRequirements(AgentMap.Connect, chainId))
     .result.current[chainId];
 

@@ -14,8 +14,7 @@ type ContractsByType = {
   [contractType: string]: MulticallContract;
 };
 
-// Ethereum's L1 ServiceRegistry is read through the L2 ABI's shared
-// `getService`/`ownerOf`.
+// Ethereum's L1 ServiceRegistry is read through the L2 ABI's shared calls.
 const contractsOn = (chainId: EvmChainId): ContractsByType => ({
   [CONTRACT_TYPE.ServiceRegistryL2]: new MulticallContract(
     SERVICE_REGISTRY_ADDRESSES[chainId],

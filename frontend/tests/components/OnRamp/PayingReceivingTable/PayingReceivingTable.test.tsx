@@ -11,7 +11,7 @@ jest.mock('next/image', () => ({
 const mockUseOnRampContext = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsAllMiddlewareChain = jest.fn((chainId: number) =>
+const mockAsMiddlewareChain = jest.fn((chainId: number) =>
   chainId === EvmChainIdMap.Base ? 'base' : 'gnosis',
 );
 const mockAsEvmChainDetails = jest.fn((chain: string) => {
@@ -45,7 +45,7 @@ jest.mock('../../../../utils', () => ({
 }));
 
 jest.mock('../../../../utils/middlewareHelpers', () => ({
-  asMiddlewareChain: (chainId: number) => mockAsAllMiddlewareChain(chainId),
+  asMiddlewareChain: (chainId: number) => mockAsMiddlewareChain(chainId),
   asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
 }));
 
@@ -267,7 +267,6 @@ describe('PayingReceivingTable', () => {
       }),
     );
 
-    // onRampChainId=Base -> asMiddlewareChain returns 'base' -> asEvmChainDetails returns symbol 'ETH'
     expect(screen.getByText('0 ETH')).toBeInTheDocument();
   });
 

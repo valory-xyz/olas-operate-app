@@ -11,7 +11,10 @@ import {
   NO_STAKING_PROGRAM_ID,
   STAKING_PROGRAM_IDS,
 } from '../../constants/stakingProgram';
-import { stubConnectTemplate } from '../helpers/connectTemplate';
+import {
+  stubConnectTemplate,
+  unstubGuardMocks,
+} from '../helpers/connectTemplate';
 
 describe('AGENT_CONFIG', () => {
   it('has an entry for every agent type', () => {
@@ -327,11 +330,7 @@ describe('defensive guard: getModiusUsdcConfig throws when USDC config is missin
 });
 
 describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missing', () => {
-  // jest.mock inside isolateModules registers globally; undo it for later tests.
-  afterEach(() => {
-    jest.unmock('../../config/tokens');
-    jest.unmock('../../constants/serviceTemplates/service/connect');
-  });
+  afterEach(unstubGuardMocks);
 
   it('throws "Optimus USDC config not found"', () => {
     expect(() => {
@@ -351,11 +350,7 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
 });
 
 describe('defensive guard: getPolystratPusdConfig throws when pUSD config is missing', () => {
-  // jest.mock inside isolateModules registers globally; undo it for later tests.
-  afterEach(() => {
-    jest.unmock('../../config/tokens');
-    jest.unmock('../../constants/serviceTemplates/service/connect');
-  });
+  afterEach(unstubGuardMocks);
 
   it('throws "Polystrat pUSD config not found"', () => {
     expect(() => {

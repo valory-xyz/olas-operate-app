@@ -4,3 +4,9 @@ export const stubConnectTemplate = () =>
     CONNECT_SERVICE_TEMPLATE: { configurations: {} },
     CONNECT_USDC_CHAINS: [],
   }));
+
+/** `jest.mock` inside `isolateModules` registers globally; undo it for later tests. */
+export const unstubGuardMocks = () => {
+  jest.unmock('../../config/tokens');
+  jest.unmock('../../constants/serviceTemplates/service/connect');
+};
