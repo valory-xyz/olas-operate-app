@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
 import { useConnectSettings } from '../../hooks/useConnectSettings';
+import { createTestQueryClient } from '../helpers/queryClient';
 
 const mockGetSettings = jest.fn();
 let connectApi: Record<string, unknown> | undefined;
@@ -19,10 +20,10 @@ jest.mock('../../hooks/useServices', () => ({
   }),
 }));
 
-const renderSettings = (isEnabled: boolean) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+const renderSettings = (
+  isEnabled: boolean,
+  queryClient: QueryClient = createTestQueryClient(),
+) => {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
   return renderHook(() => useConnectSettings(isEnabled), { wrapper });
@@ -82,19 +83,15 @@ describe('useConnectSettings', () => {
   });
 
   it("caches each instance's settings under its own key", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client: queryClient }, children);
+    const queryClient = createTestQueryClient();
     mockGetSettings
       .mockResolvedValueOnce({ reachable: true, ok: true, minutesPerRun: 5 })
       .mockResolvedValueOnce({ reachable: true, ok: true, minutesPerRun: 30 });
 
-    const first = renderHook(() => useConnectSettings(true), { wrapper });
+    const first = renderSettings(true, queryClient);
     await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
     serviceConfigId = 'sc-2';
-    const second = renderHook(() => useConnectSettings(true), { wrapper });
+    const second = renderSettings(true, queryClient);
     await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryData(['connectSettings', 'sc-1'])).toMatchObject(

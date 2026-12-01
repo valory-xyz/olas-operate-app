@@ -49,7 +49,8 @@ export const ConnectSettingsButton = ({
   const toolLabel = settings?.harness
     ? CONNECT_HARNESS_LABELS[settings.harness]
     : undefined;
-  const hasValues = Boolean(toolLabel) || !isNil(settings?.minutesPerRun);
+  const minutesPerRun = settings?.minutesPerRun;
+  const hasValues = Boolean(toolLabel) || !isNil(minutesPerRun);
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -63,12 +64,12 @@ export const ConnectSettingsButton = ({
       </Text>
       {hasValues ? (
         <Flex vertical>
-          {!isNil(settings?.minutesPerRun) && (
+          {!isNil(minutesPerRun) && (
             <SettingRow justify="space-between">
               <Text className="text-neutral-secondary">
                 {CHAT_COPY.minutesPerRun}
               </Text>
-              <Text>{CHAT_COPY.minutes(settings.minutesPerRun)}</Text>
+              <Text>{CHAT_COPY.minutes(minutesPerRun)}</Text>
             </SettingRow>
           )}
           {toolLabel && (

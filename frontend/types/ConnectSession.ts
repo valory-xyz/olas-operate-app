@@ -45,8 +45,8 @@ export const CONNECT_LAUNCH_REASONS = [
 export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
 /**
- * Raw body of a `POST /session` response, as parsed in `electron/main.js`
- * before it is normalized to `ConnectSessionResult`.
+ * Raw body of a `POST /session` response, mapped by `toConnectSessionResult`
+ * (`electron/utils/connect.js`) and narrowed by `narrowConnectSessionResult`.
  * `200` returns `{ launched, harness, requested, reason?, error? }`; FastAPI `HTTPException`s
  * (`400`/`503`) return `{ detail }` instead — hence both keys are optional.
  */

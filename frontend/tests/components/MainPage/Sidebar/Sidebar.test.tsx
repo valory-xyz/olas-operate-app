@@ -217,13 +217,6 @@ describe('Sidebar chain logos', () => {
       screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
     ).toBeNull();
   });
-});
-
-describe('Sidebar with two Connect instances', () => {
-  beforeEach(() => {
-    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
-    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
-  });
 
   it('gives each instance its own chain', () => {
     const connectOn = (serviceConfigId: string, home_chain: string) => ({

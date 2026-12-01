@@ -1,8 +1,4 @@
-/**
- * Stubs Connect's service template inside `jest.isolateModules`: it reads the
- * same token configs as other agents' guards and, loading first, would throw
- * before them.
- */
+/** Stops Connect's template from throwing first when a guard test empties a shared token config. */
 export const stubConnectTemplate = () =>
   jest.mock('../../constants/serviceTemplates/service/connect', () => ({
     CONNECT_SERVICE_TEMPLATE: { configurations: {} },

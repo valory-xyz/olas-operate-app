@@ -29,8 +29,7 @@ const requirementsOn = (
     .result.current[chainId];
 
 describe('useInitialFundingRequirements for Connect on the new chains', () => {
-  // Agent Safe + 2 × Agent Signer, plus the 2 wei of protocol bonds, rounded
-  // up to 4 decimals.
+  // Safe + 2 × agent signer + 2 wei bonds, rounded up to 4 decimals.
   it.each([
     [EvmChainIdMap.Optimism, 'ETH', 0.001],
     [EvmChainIdMap.Base, 'ETH', 0.001],
