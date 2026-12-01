@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AgentMap } from '@/constants';
@@ -7,10 +7,12 @@ import {
   MiddlewareDeploymentStatusMap,
 } from '@/constants/deployment';
 import {
+  ConnectChatLaunch,
   ConnectSessionErrorKind,
   ConnectSessionResult,
   PearlStore,
 } from '@/types';
+import { Maybe } from '@/types/Util';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
@@ -18,6 +20,35 @@ import { useServices } from './useServices';
 import { useStore } from './useStore';
 
 const CONNECT_SESSION_QUERY_KEY = 'connectSession';
+
+const connectSessionQueryKey = (serviceConfigId: Maybe<string>) => [
+  CONNECT_SESSION_QUERY_KEY,
+  serviceConfigId,
+];
+
+/**
+ * Records a launch the Pearl chat's hand-off made as this run's session, so
+ * the loader row names the tool that opened and a failure raises the same
+ * launch alert as the auto-launch. A launch with no `requested` never reached
+ * `POST /session` (the workspace was not ready), so it reads as a non-2xx.
+ */
+export const recordConnectChatLaunch = (
+  queryClient: QueryClient,
+  serviceConfigId: string,
+  launch: ConnectChatLaunch,
+) =>
+  queryClient.setQueryData<ConnectSessionResult>(
+    connectSessionQueryKey(serviceConfigId),
+    {
+      reachable: true,
+      ok: launch.requested !== undefined,
+      launched: launch.launched,
+      harness: launch.harness,
+      requested: launch.requested,
+      reason: launch.reason,
+      error: launch.error,
+    },
+  );
 
 /**
  * Set when the first-run modal's CTA completes the first run, and held for the
@@ -127,7 +158,7 @@ export const useConnectSession = () => {
   const enabled = isReady && isFirstRunComplete && !isLaunchSuppressed;
 
   const { data, isFetching, refetch } = useQuery({
-    queryKey: [CONNECT_SESSION_QUERY_KEY, serviceConfigId],
+    queryKey: connectSessionQueryKey(serviceConfigId),
     // Launched from the Electron main process: the agent's local server enables
     // no CORS, so a renderer fetch to it is blocked before it is sent. Outside
     // Electron the bridge is absent and the launch is simply unreachable.
@@ -151,7 +182,7 @@ export const useConnectSession = () => {
     setDismissed(false);
     if (!serviceConfigId) return;
     queryClient.removeQueries({
-      queryKey: [CONNECT_SESSION_QUERY_KEY, serviceConfigId],
+      queryKey: connectSessionQueryKey(serviceConfigId),
     });
     // Lift the first-run suppression too — that is what turns a completed first
     // run into an auto-launching subsequent one.
@@ -173,6 +204,14 @@ export const useConnectSession = () => {
   }, [refetch]);
 
   const dismiss = useCallback(() => setDismissed(true), []);
+
+  // A new launch result (e.g. a chat hand-off after a dismissed failure) is
+  // shown again.
+  useEffect(() => setDismissed(false), [data]);
+
+  // The tool a session opened in during this run, if one did.
+  const sessionHarness =
+    data?.reachable && data.launched ? data.harness : undefined;
 
   // Gate on `isRunning` too, so a result that resolves right after the agent
   // stops can't surface a stale alert on a stopped agent.
@@ -239,6 +278,8 @@ export const useConnectSession = () => {
     errorKind: error?.kind ?? null,
     errorMessage: error?.message,
     isLaunching: isFetching,
+    hasSessionThisRun: Boolean(data?.reachable && data.launched),
+    sessionHarness,
     showAlert,
     retry,
     dismiss,

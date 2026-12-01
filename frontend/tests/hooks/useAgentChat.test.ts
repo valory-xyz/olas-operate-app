@@ -132,6 +132,49 @@ describe('useAgentChat', () => {
       ]);
     });
 
+    it("records a Connect hand-off's launch as this run's session", async () => {
+      const reply = makeChatReply(CLIENT_ID);
+      const launch = {
+        launched: true,
+        harness: 'codex_cli' as const,
+        requested: 'codex_cli' as const,
+      };
+      mockSendAgentChat.mockResolvedValue({
+        ...reply,
+        reply: { ...reply.reply, launch },
+      });
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Yes');
+      });
+
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toEqual({
+        reachable: true,
+        ok: true,
+        launched: true,
+        harness: 'codex_cli',
+        requested: 'codex_cli',
+        reason: undefined,
+        error: undefined,
+      });
+    });
+
+    it('records no session for a reply without a launch', async () => {
+      mockSendAgentChat.mockResolvedValue(makeChatReply(CLIENT_ID));
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Why?');
+      });
+
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toBeUndefined();
+    });
+
     it('keeps the message, no longer pending, on 200 before the feed has loaded', async () => {
       mockSendAgentChat.mockResolvedValue(makeChatReply(CLIENT_ID));
       const { result, queryClient } = renderChat();

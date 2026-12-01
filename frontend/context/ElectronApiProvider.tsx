@@ -3,7 +3,10 @@ import { createContext, PropsWithChildren, useMemo } from 'react';
 
 import { StoreService } from '@/service/StoreService';
 import { Address } from '@/types/Address';
-import { ConnectSessionResult } from '@/types/ConnectSession';
+import {
+  ConnectSessionResult,
+  ConnectSettingsResult,
+} from '@/types/ConnectSession';
 import {
   ElectronStore,
   ElectronTrayIconStatus,
@@ -128,6 +131,7 @@ type ElectronApiContextProps = {
    */
   connect?: {
     startSession?: () => Promise<ConnectSessionResult>;
+    getSettings?: () => Promise<ConnectSettingsResult>;
   };
   /** IPC bridge for OTA updates — distinct from the electron-updater instance in electron/update.js */
   autoUpdater?: {
@@ -204,6 +208,7 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
   },
   connect: {
     startSession: async () => ({ reachable: false }),
+    getSettings: async () => ({ reachable: false }),
   },
   autoUpdater: {
     checkForUpdates: async () => {},
@@ -263,6 +268,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   const connect = useMemo<ElectronApiContextProps['connect']>(
     () => ({
       startSession: getElectronApiFunction('connect.startSession', true),
+      getSettings: getElectronApiFunction('connect.getSettings', true),
     }),
     [],
   );

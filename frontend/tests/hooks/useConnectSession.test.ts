@@ -3,7 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
-import { useConnectSession } from '../../hooks/useConnectSession';
+import {
+  recordConnectChatLaunch,
+  useConnectSession,
+} from '../../hooks/useConnectSession';
 
 // The launch goes through the Electron main process (the agent server enables
 // no CORS) — mock the IPC bridge.
@@ -50,7 +53,7 @@ const renderConnectSession = () => {
   });
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
-  return renderHook(() => useConnectSession(), { wrapper });
+  return { queryClient, ...renderHook(() => useConnectSession(), { wrapper }) };
 };
 
 describe('useConnectSession', () => {
@@ -304,6 +307,88 @@ describe('useConnectSession', () => {
     });
     rerender();
     expect(result.current.showAlert).toBe(false);
+  });
+
+  describe("this run's session", () => {
+    it('names the tool the auto-launch opened', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: true,
+        harness: 'claude_code_desktop',
+      });
+      const { result } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.sessionHarness).toBe('claude_code_desktop');
+    });
+
+    it('has no session while nothing launched (first run)', () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result } = renderConnectSession();
+      expect(result.current.hasSessionThisRun).toBe(false);
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
+    it("takes a chat hand-off's launch as this run's session", async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() => {
+        recordConnectChatLaunch(queryClient, 'sc-1', {
+          launched: true,
+          harness: 'codex_cli',
+          requested: 'codex_cli',
+        });
+      });
+
+      await waitFor(() =>
+        expect(result.current.sessionHarness).toBe('codex_cli'),
+      );
+      expect(result.current.showAlert).toBe(false);
+    });
+
+    it('raises the launch alert for a failed hand-off, even after a dismissed one', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: false,
+        requested: 'claude_code_cli',
+        error: 'not installed',
+      });
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      act(() => {
+        recordConnectChatLaunch(queryClient, 'sc-1', {
+          launched: false,
+          requested: 'claude_code_cli',
+          reason: 'not_installed',
+          error: 'still not installed',
+        });
+      });
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      expect(result.current.errorKind).toBe('not-installed');
+      expect(result.current.errorMessage).toBe('still not installed');
+    });
+
+    it('reads a hand-off that never reached POST /session as a retryable failure', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() => {
+        recordConnectChatLaunch(queryClient, 'sc-1', {
+          launched: false,
+          error: 'workspace not ready',
+        });
+      });
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('launch-failed'),
+      );
+    });
   });
 
   describe('first-run gate', () => {

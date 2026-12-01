@@ -51,6 +51,7 @@ const wakeLock = {
  */
 const connect = {
   startSession: () => ipcRenderer.invoke('connect-start-session'),
+  getSettings: () => ipcRenderer.invoke('connect-get-settings'),
 };
 
 /** IPC bridge for OTA updates (distinct from the electron-updater instance in electron/update.js) */

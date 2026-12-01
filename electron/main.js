@@ -1077,6 +1077,8 @@ ipcMain.handle('connect-start-session', async () => {
       reachable: true,
       ok: response.ok,
       launched: Boolean(body.launched),
+      // the tool that opened, after any fallback, for the chat's loader row
+      harness: body.harness ?? undefined,
       // which harness a 200 aimed for, and why it failed: the renderer shows
       // OCB's own alerts from these
       requested: body.requested ?? undefined,
@@ -1087,6 +1089,29 @@ ipcMain.handle('connect-start-session', async () => {
   } catch (e) {
     // Network error — the server may still be starting up; retryable.
     logger.electron(`[connect] /session unreachable: ${e}`);
+    return { reachable: false };
+  }
+});
+
+/**
+ * Connect agent — reads its settings (coding tool, minutes per run) for the
+ * chat's read-only settings popover. Main process for the same no-CORS reason
+ * as `connect-start-session`. Never throws: `{ reachable: false }` on a
+ * transport error, `{ reachable: true, ok, settings? }` otherwise.
+ */
+ipcMain.handle('connect-get-settings', async () => {
+  try {
+    const response = await fetch(`${AGENT_SERVER_URL}/settings`);
+    const body = await response.json().catch(() => undefined);
+    return {
+      reachable: true,
+      ok: response.ok,
+      harness: body?.harness,
+      // absent from Connect releases before minutes per run became a setting
+      minutesPerRun: body?.minutes_per_run,
+    };
+  } catch (e) {
+    logger.electron(`[connect] /settings unreachable: ${e}`);
     return { reachable: false };
   }
 });

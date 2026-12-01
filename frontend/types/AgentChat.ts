@@ -1,3 +1,5 @@
+import { ConnectChatLaunch } from './ConnectSession';
+
 /**
  * Agent feed and chat, served by the middleware's
  * `GET /api/v2/service/{id}/feed` and `POST /api/v2/service/{id}/chat`.
@@ -37,6 +39,8 @@ export type FeedAgentMessageEntry = FeedMessageLine & {
   role: 'agent';
   /** The user line it answers; absent when the agent wrote unprompted. */
   client_id?: string;
+  /** Connect only: the session a confirmed hand-off opened, or failed to. */
+  launch?: ConnectChatLaunch;
 };
 
 export type FeedMessageEntry = FeedUserMessageEntry | FeedAgentMessageEntry;

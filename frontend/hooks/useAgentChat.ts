@@ -12,6 +12,8 @@ import {
   LocalChatMessage,
 } from '@/utils/agentChat';
 
+import { recordConnectChatLaunch } from './useConnectSession';
+
 export const BUSY_NOTICE_DURATION_MS = 5_000;
 
 /**
@@ -141,6 +143,10 @@ export const useAgentChat = ({
         if (failure === 'busy') setIsBusyNoticeOpen(true);
         setMessageState(id, clientId, failure === 'busy' ? 'failed' : failure);
         return;
+      }
+
+      if (chatReply.reply.launch) {
+        recordConnectChatLaunch(queryClient, id, chatReply.reply.launch);
       }
 
       const feedKey = REACT_QUERY_KEYS.AGENT_FEED_KEY(id);

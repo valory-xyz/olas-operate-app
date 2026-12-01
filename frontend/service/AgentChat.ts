@@ -23,12 +23,31 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
+const HarnessSchema = z.enum([
+  'claude_code_cli',
+  'codex_desktop',
+  'claude_code_desktop',
+  'codex_cli',
+  'ocb_cli',
+]);
+
+const ConnectChatLaunchSchema = z.object({
+  launched: z.boolean(),
+  harness: HarnessSchema.optional(),
+  requested: HarnessSchema.optional(),
+  reason: z
+    .enum(['not_installed', 'install_failed', 'launch_failed'])
+    .optional(),
+  error: z.string().optional(),
+});
+
 const FeedAgentMessageEntrySchema: z.ZodType<FeedAgentMessageEntry> =
   FeedLineSchema.extend({
     kind: z.literal('message'),
     role: z.literal('agent'),
     text: z.string(),
     client_id: z.string().optional(),
+    launch: ConnectChatLaunchSchema.optional(),
   });
 
 const FeedEntrySchema: z.ZodType<FeedEntry> = z.union([

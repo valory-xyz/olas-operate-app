@@ -196,6 +196,37 @@ describe('AgentChatService', () => {
       expect(reply).toEqual(CHAT_REPLY);
     });
 
+    it("keeps Connect's launch on the reply line", async () => {
+      const launch = {
+        launched: false,
+        harness: 'claude_code_cli',
+        requested: 'claude_code_cli',
+        reason: 'not_installed',
+        error: 'Claude Code is not installed',
+      };
+      mockFetch.mockReturnValue(
+        mockResponse({
+          ...CHAT_REPLY,
+          reply: { ...CHAT_REPLY.reply, launch },
+        }),
+      );
+
+      const reply = await sendHi();
+
+      expect(reply.reply.launch).toEqual(launch);
+    });
+
+    it('rejects a reply whose launch is malformed', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse({
+          ...CHAT_REPLY,
+          reply: { ...CHAT_REPLY.reply, launch: { launched: 'yes' } },
+        }),
+      );
+
+      await expect(sendHi()).rejects.toBeInstanceOf(AgentChatError);
+    });
+
     it.each([402, 409, 503, 504, 500])(
       'throws an AgentChatError carrying the %s status',
       async (status) => {
