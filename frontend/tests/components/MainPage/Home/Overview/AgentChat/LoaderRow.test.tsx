@@ -178,6 +178,37 @@ describe('LoaderRow', () => {
       ).toBeInTheDocument();
     });
 
+    it.each([
+      ['standby', false, 'Ready. Start a session from Profile or ask me here.'],
+      ['standby', true, 'Working in Codex CLI...'],
+      [
+        'no-markets-standby',
+        false,
+        'Ready. Start a session from Profile or ask me here.',
+      ],
+      ['no-markets-standby', true, 'Working in Codex CLI...'],
+    ] as const)(
+      'ignores the epoch %s (session this run: %s)',
+      (workStatus, hasSessionThisRun, text) => {
+        renderRow({
+          workStatus,
+          connect: {
+            ...CONNECT,
+            hasSessionThisRun,
+            sessionHarness: 'codex_cli',
+          },
+        });
+
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(
+          screen.queryByText('Standby until the next epoch'),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('Agent is in standby until the next epoch'),
+        ).not.toBeInTheDocument();
+      },
+    );
+
     it('says the agent is loading while it starts', () => {
       renderRow({ connect: CONNECT, isAgentStarting: true });
 
@@ -383,6 +414,22 @@ describe('LoaderRow', () => {
       'grey no-markets standby',
       { workStatus: 'no-markets-standby' },
       COLOR.NEUTRAL_4,
+    ],
+    [
+      'grey Connect ready',
+      { connect: { isConnect: true, hasSessionThisRun: false } },
+      COLOR.NEUTRAL_4,
+    ],
+    [
+      'purple Connect working',
+      {
+        connect: {
+          isConnect: true,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_cli',
+        },
+      },
+      COLOR.PURPLE,
     ],
   ] as const)(
     'draws the %s dot icon as 5×5 whole dots',

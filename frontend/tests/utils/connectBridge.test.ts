@@ -43,6 +43,17 @@ describe('narrowConnectSessionResult', () => {
     });
   });
 
+  it('drops an error that is not text, which the alert would fail to render', () => {
+    expect(
+      narrowConnectSessionResult({
+        reachable: true,
+        ok: false,
+        launched: false,
+        error: { code: 1 },
+      }),
+    ).toMatchObject({ error: undefined });
+  });
+
   it('leaves an unreachable result as it is', () => {
     expect(narrowConnectSessionResult({ reachable: false })).toEqual({
       reachable: false,

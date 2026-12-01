@@ -220,10 +220,16 @@ describe('AgentChatService', () => {
       ['harness', { harness: 'new_tool', requested: 'claude_code_cli' }],
       ['requested', { harness: 'claude_code_cli', requested: 'new_tool' }],
       ['reason', { harness: 'claude_code_cli', reason: 'new_reason' }],
+      ['error', { harness: 'claude_code_cli', error: 42 }],
     ])(
       'keeps the launch and drops only an unknown %s',
       async (field, extra) => {
-        const launch = { launched: false, error: 'nope', ...extra };
+        const launch = {
+          launched: false,
+          requested: 'claude_code_cli',
+          error: 'nope',
+          ...extra,
+        };
         mockFetch.mockReturnValue(
           mockResponse({
             ...CHAT_REPLY,

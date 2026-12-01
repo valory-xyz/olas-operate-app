@@ -543,6 +543,19 @@ describe('useConnectSession', () => {
       await waitFor(() => expect(result.current.hasSessionThisRun).toBe(false));
     });
 
+    it('takes a hand-off that opened with an unknown harness as opened, not failed', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      // As the reply parser leaves `{launched: true, requested: 'brand_new_tool'}`.
+      act(() => recordLaunch(queryClient, { launched: true }));
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.errorKind).toBeNull();
+      expect(result.current.showAlert).toBe(false);
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
     it('reads a hand-off that never reached POST /session as a retryable failure', async () => {
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();

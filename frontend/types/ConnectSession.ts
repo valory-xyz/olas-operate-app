@@ -122,7 +122,7 @@ export type ConnectSessionBridgeResult =
       harness?: unknown;
       requested?: unknown;
       reason?: unknown;
-      error?: string;
+      error?: unknown;
     }
   | { reachable: false };
 

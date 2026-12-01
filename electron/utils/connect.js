@@ -2,9 +2,10 @@
 const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 
 // Values pass through unchecked: the renderer validates them.
+// A 2xx without a JSON body reads as a failed (retryable) call, not "not installed".
 const toConnectSessionResult = (ok, body) => ({
   reachable: true,
-  ok,
+  ok: ok && body !== undefined,
   launched: Boolean(body?.launched),
   harness: body?.harness,
   // which harness a 200 aimed for, and why it failed: the renderer shows

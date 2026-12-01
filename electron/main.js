@@ -1067,16 +1067,20 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
  * failing), so a renderer `fetch` to it from http://localhost:3000 is blocked
  * before it is even sent. From here there is no origin, no preflight.
  *
- * Never throws: a response that reaches us (2xx or 4xx/503) is reported as
- * `{ reachable: true, ok, launched, error? }`; a transport error becomes
- * `{ reachable: false }` so the UI can offer retry / install.
+ * Never throws; a transport error becomes `{ reachable: false }`.
  */
 ipcMain.handle('connect-start-session', async () => {
   try {
     const response = await fetch(`${AGENT_SERVER_URL}/session`, {
       method: 'POST',
     });
-    const body = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      logger.electron(`[connect] /session answered ${response.status}`);
+    }
+    const body = await response.json().catch((e) => {
+      logger.electron(`[connect] /session body is not JSON: ${e}`);
+      return undefined;
+    });
     return toConnectSessionResult(response.ok, body);
   } catch (e) {
     // Network error — the server may still be starting up; retryable.

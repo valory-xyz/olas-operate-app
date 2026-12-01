@@ -25,13 +25,18 @@ describe('toConnectSessionResult', () => {
     });
   });
 
-  it("reads a 4xx's detail as the error, and a non-JSON body as not launched", () => {
+  it("reads a 4xx's detail as the error, and a non-JSON body as a failed call", () => {
     expect(
       toConnectSessionResult(false, { detail: 'workspace not ready' }),
     ).toMatchObject({
       ok: false,
       launched: false,
       error: 'workspace not ready',
+    });
+    expect(toConnectSessionResult(true, undefined)).toMatchObject({
+      reachable: true,
+      ok: false,
+      launched: false,
     });
     expect(toConnectSessionResult(false, undefined)).toMatchObject({
       reachable: true,

@@ -18,6 +18,7 @@ export const LenientLaunchReasonSchema = z
   .enum(CONNECT_LAUNCH_REASONS)
   .optional()
   .catch(undefined);
+const LenientErrorSchema = z.string().optional().catch(undefined);
 const LenientMinutesSchema = z
   .number()
   .int()
@@ -34,6 +35,7 @@ export const narrowConnectSessionResult = (
         harness: LenientHarnessSchema.parse(result.harness),
         requested: LenientHarnessSchema.parse(result.requested),
         reason: LenientLaunchReasonSchema.parse(result.reason),
+        error: LenientErrorSchema.parse(result.error),
       }
     : result;
 

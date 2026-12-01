@@ -67,10 +67,11 @@ export const recordConnectChatLaunch = (
 ) => {
   if (runToken !== getConnectRunToken(queryClient, serviceConfigId)) return;
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
-  // No `requested`: it never reached `POST /session`, so it reads as a non-2xx.
+  // A launch that opened reached `POST /session`, whatever its harness; a
+  // failed one without `requested` never did, so it reads as a non-2xx.
   const result: ConnectSessionResult = {
     reachable: true,
-    ok: launch.requested !== undefined,
+    ok: launch.launched || launch.requested !== undefined,
     launched: launch.launched,
     harness: launch.harness,
     requested: launch.requested,
@@ -133,19 +134,19 @@ const toErrorKind = (
 /**
  * Drives the Connect agent's local Claude Code session.
  *
- * The launch is modelled as a React Query keyed by `service_config_id`, so it
- * runs `POST /session` exactly once when the agent is DEPLOYED and its local
- * server is up (healthcheck populated). Because the result is cached in the
- * always-mounted `QueryClient` with `staleTime`/`gcTime: Infinity`, navigating
- * away from and back to the page re-reads the cache instead of re-launching —
- * the session is never relaunched for the same run. When the agent stops, the
- * cached entry is cleared so the next run launches again.
+ * The auto-launch is a React Query keyed by `service_config_id`: it runs
+ * `POST /session` once the agent is DEPLOYED and its local server is up
+ * (healthcheck populated), and its cached result (`staleTime`/`gcTime:
+ * Infinity`) is not refetched on navigation. A chat hand-off writes its own
+ * launch into the same key mid-run (`recordConnectChatLaunch`). When the agent
+ * stops, the cached entries are cleared so the next run launches again.
  *
  * An instance's *first* run launches nothing at all: the first-run modal takes
  * over, and the auto-launch stays suppressed for that entire run (see
  * `CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY`). Auto-launch resumes on the next run.
  *
- * Exposes the failure (if any) plus `retry` / `dismiss` for the alert UI.
+ * Exposes the failure (if any) plus `retry` / `dismiss` for the alert UI, and
+ * whether a session opened this run (`hasSessionThisRun`, `sessionHarness`).
  */
 export const useConnectSession = () => {
   const { selectedAgentType, selectedService, deploymentDetails } =
