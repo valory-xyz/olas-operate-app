@@ -1,11 +1,13 @@
 import { Dropdown, Flex, Typography } from 'antd';
+import Image from 'next/image';
 import { useCallback, useState } from 'react';
 import { RiArrowDownSLine, RiArrowRightSLine } from 'react-icons/ri';
 import { TbDots } from 'react-icons/tb';
 import styled, { css } from 'styled-components';
 
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
-import { COLOR } from '@/constants';
+import { CHAIN_CONFIG } from '@/config/chains';
+import { CHAIN_IMAGE_MAP, COLOR } from '@/constants';
 
 import { PulseDot } from './PulseDot';
 import { RewardDot } from './RewardDot';
@@ -211,12 +213,23 @@ export const AgentTreeMenu = ({
                           onInstanceSelect(instance.serviceConfigId)
                         }
                       >
-                        <Text
-                          ellipsis
-                          style={{ fontSize: 14, lineHeight: '20px' }}
-                        >
-                          {instance.name}
-                        </Text>
+                        <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+                          {instance.chainId && (
+                            <Image
+                              src={CHAIN_IMAGE_MAP[instance.chainId]}
+                              alt={`${CHAIN_CONFIG[instance.chainId].name} logo`}
+                              width={16}
+                              height={16}
+                              className="flex-none"
+                            />
+                          )}
+                          <Text
+                            ellipsis
+                            style={{ fontSize: 14, lineHeight: '20px' }}
+                          >
+                            {instance.name}
+                          </Text>
+                        </Flex>
                         {isRunning ? (
                           <PulseDot />
                         ) : hasEarnedRewards !== undefined ? (

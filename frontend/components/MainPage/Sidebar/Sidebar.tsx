@@ -21,6 +21,7 @@ import styled from 'styled-components';
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
 import {
+  AgentMap,
   AgentType,
   ANTD_BREAKPOINTS,
   COLOR,
@@ -193,13 +194,12 @@ export const Sidebar = () => {
         groupMap.set(agentType, { agentType, instances: [] });
       }
 
+      const chainId = getServiceEvmChainId(service, config);
       groupMap.get(agentType)!.instances.push({
         serviceConfigId: service.service_config_id,
-        name: getServiceInstanceName(
-          service,
-          config.displayName,
-          getServiceEvmChainId(service, config),
-        ),
+        name: getServiceInstanceName(service, config.displayName, chainId),
+        // One Connect instance per chain: the logo tells them apart.
+        chainId: agentType === AgentMap.Connect ? chainId : undefined,
         hasEarnedRewards: rewardStatusByConfigId.get(service.service_config_id),
       });
     }

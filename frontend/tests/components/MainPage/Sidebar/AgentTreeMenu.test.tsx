@@ -41,6 +41,7 @@ const makeGroup = (
     serviceConfigId: string;
     name: string;
     hasEarnedRewards?: boolean;
+    chainId?: SidebarAgentGroup['instances'][number]['chainId'];
   }>,
 ): SidebarAgentGroup => ({
   agentType: agentType as SidebarAgentGroup['agentType'],
@@ -74,6 +75,27 @@ describe('AgentTreeMenu', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("shows a chain logo before an instance's name only when it has a chain", () => {
+    render(
+      <AgentTreeMenu
+        {...defaultProps}
+        groups={[
+          makeGroup(AgentMap.Connect, [
+            {
+              serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+              name: 'Connect on Celo',
+              chainId: 42220,
+            },
+          ]),
+          traderGroup,
+        ]}
+      />,
+    );
+
+    expect(screen.getByAltText('Celo logo')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /logo$/ })).toHaveLength(1);
   });
 
   it('renders all group headers', () => {

@@ -3,7 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 // Import after mocks
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
-import { DEFAULT_SERVICE_CONFIG_ID } from '../../../helpers/factories';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  MOCK_SERVICE_CONFIG_ID_2,
+} from '../../../helpers/factories';
 
 // jsdom does not provide ResizeObserver
 beforeAll(() => {
@@ -102,14 +105,20 @@ jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
   AgentTreeMenu: (props: {
     groups: Array<{
       agentType: string;
-      instances: Array<{ serviceConfigId: string; name: string }>;
+      instances: Array<{
+        serviceConfigId: string;
+        name: string;
+        chainId?: number;
+      }>;
     }>;
   }) => (
     <div data-testid="agent-tree-menu">
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>
           {g.instances.map((i) => (
-            <div key={i.serviceConfigId}>{i.name}</div>
+            <div key={i.serviceConfigId} data-chain-id={i.chainId}>
+              {i.name}
+            </div>
           ))}
         </div>
       ))}
@@ -164,6 +173,49 @@ const mockServiceWithConfig = (
   keys: [],
   chain_configs: {},
   env_variables: {},
+});
+
+describe('Sidebar chain logos', () => {
+  beforeEach(() => {
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+  });
+
+  it("passes a Connect instance's chain and no chain for other agents (D54)", () => {
+    mockUseServices.mockReturnValue({
+      services: [
+        mockServiceWithConfig(
+          DEFAULT_SERVICE_CONFIG_ID,
+          'valory/trader_pearl:0.1.0',
+        ),
+        {
+          ...mockServiceWithConfig(
+            MOCK_SERVICE_CONFIG_ID_2,
+            'valory/connect:0.1.0',
+          ),
+          home_chain: 'celo',
+          agent_release: {
+            is_aea: false,
+            repository: { owner: 'valory-xyz', name: 'connect', version: 'v1' },
+          },
+        },
+      ],
+      isLoading: false,
+      selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const connectRow = screen
+      .getByTestId('group-connect')
+      .querySelector('[data-chain-id]');
+    expect(connectRow).toHaveAttribute('data-chain-id', '42220');
+    expect(
+      screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
+    ).toBeNull();
+  });
 });
 
 describe('Sidebar', () => {
