@@ -29,6 +29,7 @@ You can use Tenderly forks, Alchemy, Infura, QuickNode, or your own nodes. For l
    - Mode (id: 34443)
    - Polygon (id: 137)
    - Celo (id: 42220)
+   - Arbitrum One (id: 42161)
 4. Copy the Virtual TestNets RPC URL and set the matching env variable(s), e.g.:
 
 ```env
