@@ -159,7 +159,7 @@ describe('isSupportedMiddlewareChain', () => {
     expect(isSupportedMiddlewareChain('polygon')).toBe(true);
   });
 
-  it('accepts the chains Connect added and rejects an unknown chain, an unknown string and a non-string', () => {
+  it('accepts the chains Connect added and rejects an unsupported chain, an unknown string and a non-string', () => {
     expect(isSupportedMiddlewareChain('arbitrum_one')).toBe(true);
     expect(isSupportedMiddlewareChain('celo')).toBe(true);
     expect(isSupportedMiddlewareChain('solana')).toBe(false);

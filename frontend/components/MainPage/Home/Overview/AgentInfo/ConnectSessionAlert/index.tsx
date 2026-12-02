@@ -31,12 +31,14 @@ const SessionInfoAlert = ({ message }: { message: string }) => (
  * `useConnectSession`). While the agent is idle, an info alert nudges the user
  * to start it; while it runs, the AgentActivity strip below the card carries
  * the "start a new session" notice instead. On a failed launch it shows one
- * of two error states:
+ * of these error states:
  * - `not-installed`: no Claude harness is installed → prompt to install the
  *   Claude Code CLI, which is the harness Connect reaches for first.
  * - `launch-failed`: transient launch failure → a Retry button.
  * - `ocb-install-failed` / `ocb-launch-failed`: OCB's own copy with a Retry
  *   button and no download, since Connect installs OCB itself.
+ * - `unknown-tool-failed`: a tool Pearl has no name for didn't open → copy
+ *   that names no tool, with a Retry button.
  */
 export const ConnectSessionAlert = () => {
   const {

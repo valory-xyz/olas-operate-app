@@ -210,15 +210,15 @@ describe('CHAIN_CONFIG', () => {
       'https://proxy.autonolas.tech/mech/celo-rpc',
     ],
   ])('%s', (envVar, chainId, fallback) => {
-    const original = process.env[envVar];
-    afterEach(() => {
-      if (original === undefined) delete process.env[envVar];
-      else process.env[envVar] = original;
-    });
-
-    const rpcWith = (value: string | undefined) => {
+    const setEnv = (value: string | undefined) => {
       if (value === undefined) delete process.env[envVar];
       else process.env[envVar] = value;
+    };
+    const original = process.env[envVar];
+    afterEach(() => setEnv(original));
+
+    const rpcWith = (value: string | undefined) => {
+      setEnv(value);
       let rpc: string | undefined;
       jest.isolateModules(() => {
         rpc = (
