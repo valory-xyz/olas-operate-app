@@ -6,9 +6,10 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { TbCreditCardFilled } from 'react-icons/tb';
 import styled from 'styled-components';
 
+import { ChainLogo } from '@/components/ui/ChainLogo';
 import { Table } from '@/components/ui/Table';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
-import { CHAIN_IMAGE_MAP, EvmChainId } from '@/constants/chains';
+import { EvmChainId } from '@/constants/chains';
 import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
@@ -99,10 +100,6 @@ const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
       Try again
     </Button>
   </Flex>
-);
-
-const ChainLogo = ({ chainId, alt }: { chainId: EvmChainId; alt: string }) => (
-  <Image width={20} height={20} src={CHAIN_IMAGE_MAP[chainId]} alt={alt} />
 );
 
 type ReceivingTokensProps = {

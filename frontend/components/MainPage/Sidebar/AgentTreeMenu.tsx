@@ -1,12 +1,12 @@
 import { Dropdown, Flex, Typography } from 'antd';
-import Image from 'next/image';
 import { useCallback, useState } from 'react';
 import { RiArrowDownSLine, RiArrowRightSLine } from 'react-icons/ri';
 import { TbDots } from 'react-icons/tb';
 import styled, { css } from 'styled-components';
 
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
-import { CHAIN_IMAGE_MAP, COLOR, EvmChainName } from '@/constants';
+import { ChainLogo } from '@/components/ui/ChainLogo';
+import { COLOR, EvmChainName } from '@/constants';
 
 import { PulseDot } from './PulseDot';
 import { RewardDot } from './RewardDot';
@@ -218,11 +218,10 @@ export const AgentTreeMenu = ({
                       >
                         <InstanceLabel align="center" gap={8}>
                           {instance.logoChainId && (
-                            <Image
-                              src={CHAIN_IMAGE_MAP[instance.logoChainId]}
+                            <ChainLogo
+                              chainId={instance.logoChainId}
                               alt={`${EvmChainName[instance.logoChainId]} logo`}
-                              width={16}
-                              height={16}
+                              size={16}
                               className="flex-none"
                             />
                           )}
