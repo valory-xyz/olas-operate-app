@@ -96,7 +96,7 @@ describe('toConnectSettingsResult', () => {
   it("maps Connect's GET /settings body to the renderer's shape", () => {
     expect(
       toConnectSettingsResult(true, {
-        // the shape connect#128's GET /settings answers
+        // the shape Connect's GET /settings answers
         protected: { mode: 'unrestricted', whitelist: {} },
         harness: 'claude_code_desktop',
         harnesses: [
@@ -343,6 +343,24 @@ describe.each([
       expect(url).toBe(`http://127.0.0.1:8716${path}`);
       expect({ method: init.method }).toEqual(expectedInit);
       expect(result).toMatchObject(mapped);
+    });
+
+    it(`sends to ${path} through the global fetch when given none, as main.js calls it`, async () => {
+      const original = global.fetch;
+      const globalFetch = jest
+        .fn()
+        .mockResolvedValue(jsonResponse(true, 200, answer));
+      global.fetch = globalFetch;
+      try {
+        const result = await endpoint({ log: jest.fn() });
+
+        expect(globalFetch.mock.calls[0][0]).toBe(
+          `http://127.0.0.1:8716${path}`,
+        );
+        expect(result).toMatchObject(mapped);
+      } finally {
+        global.fetch = original;
+      }
     });
 
     it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
