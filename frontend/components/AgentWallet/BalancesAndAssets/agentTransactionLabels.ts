@@ -6,11 +6,7 @@ import {
 
 const EXECUTION_COSTS_LABEL = 'Allocated for execution costs';
 
-/**
- * Row titles for the AGENT wallet view. The subgraph categories are written
- * from the Master Safe's perspective; from the agent's side, Pearl funding it
- * is "Fund agent" and the agent returning funds to Pearl is a "Withdrawal".
- */
+/** Row titles for the Agent Wallet: subgraph categories are Master-Safe-perspective; these flip them to the agent's. */
 export const getAgentTransactionRowLabel = (
   row: TransactionHistoryRow,
 ): string => {

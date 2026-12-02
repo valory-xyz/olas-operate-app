@@ -67,9 +67,7 @@ const FETCH_AGENT_TRANSACTION_HISTORY_QUERY = gql`
   }
 `;
 
-// v2 (subgraph v0.0.7 onwards) variant: no `bondType` on FundsMovement,
-// service refs carry the numeric id in `serviceId`. Unlike v1, it knows
-// AGENT_SAFE_TO_AGENT_EOA.
+// Unlike v1, v2 knows AGENT_SAFE_TO_AGENT_EOA.
 const FETCH_AGENT_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetAgentTransactionHistoryV2(
     $agentSafe: Bytes!
