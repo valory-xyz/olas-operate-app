@@ -114,12 +114,21 @@ describe('ConnectSettingsButton', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('says the settings are unavailable while the agent is unreachable and nothing was read', () => {
-    renderButton({ data: undefined, isError: false }, false);
-    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+  it.each([
+    ['nothing was read', false],
+    ['a read is still loading', true],
+  ])(
+    'says the settings are unavailable, reading nothing, while the agent is unreachable and %s',
+    (_case, isLoading) => {
+      renderButton({ data: undefined, isError: false, isLoading }, false);
+      fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
 
-    expect(screen.getByText("Couldn't load the settings.")).toBeInTheDocument();
-  });
+      expect(
+        screen.getByText("Couldn't load the settings."),
+      ).toBeInTheDocument();
+      expect(mockUseConnectSettings).toHaveBeenCalledWith(false);
+    },
+  );
 
   it('ignores an earlier read and does not re-read while the agent is unreachable', () => {
     renderButton({ data: SETTINGS }, false);

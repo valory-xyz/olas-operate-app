@@ -30,7 +30,6 @@ const ToolButton = styled(Button)`
 `;
 
 type ConnectSettingsButtonProps = {
-  /** Whether Connect's server answers, so its settings can be read. */
   isAgentReachable: boolean;
   openProfile: () => void;
 };
