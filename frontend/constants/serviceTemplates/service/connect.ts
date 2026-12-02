@@ -80,23 +80,42 @@ export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
     isAgentMiddlewareChain(chain) ? [MIDDLEWARE_CHAIN_IDS[chain]] : [],
   );
 
-const perNativeAndUsdcChain = <T>(
-  build: (amounts: NativeAmounts, chain: NativeAndUsdcMiddlewareChain) => T,
-): Record<NativeAndUsdcMiddlewareChain, T> =>
-  mapValues(NATIVE_AND_USDC_AMOUNTS, (amounts, chain) =>
-    build(amounts, chain as NativeAndUsdcMiddlewareChain),
-  );
-
 const LOW_BALANCE_DIVISOR = BigInt(5);
 /** The Safe's stablecoin amount on the chains that hold one: USDC, or Robinhood's USDG. */
 const STABLECOIN_SAFE_AMOUNT = 5;
 
+/** Native top-ups for the agent EOA and the Safe, plus the Safe's stablecoin; amounts in wei. */
+type StablecoinTopups = {
+  agent: string;
+  safe: string;
+  stablecoinAddress: Address;
+  stablecoin: string;
+};
+
 const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
-const ROBINHOOD_TOPUPS = {
+const ROBINHOOD_TOPUPS: StablecoinTopups = {
   agent: parseEther(0.0002),
   safe: parseEther(0.0005),
-  usdg: parseUnits(STABLECOIN_SAFE_AMOUNT, ROBINHOOD_USDG.decimals),
+  stablecoinAddress: ROBINHOOD_USDG.address,
+  stablecoin: parseUnits(STABLECOIN_SAFE_AMOUNT, ROBINHOOD_USDG.decimals),
 };
+const NATIVE_AND_USDC_TOPUPS: Record<
+  NativeAndUsdcMiddlewareChain,
+  StablecoinTopups
+> = mapValues(NATIVE_AND_USDC_AMOUNTS, ({ agent, safe }, chain) => {
+  const chainId = MIDDLEWARE_CHAIN_IDS[chain as NativeAndUsdcMiddlewareChain];
+  const usdc = requiredToken(
+    TOKEN_CONFIG[chainId],
+    TokenSymbolMap.USDC,
+    chainId,
+  );
+  return {
+    agent: parseEther(agent),
+    safe: parseEther(safe),
+    stablecoinAddress: usdc.address,
+    stablecoin: parseUnits(STABLECOIN_SAFE_AMOUNT, usdc.decimals),
+  };
+});
 
 /**
  * One asset's entry in Connect's `FUND_REQUIREMENTS`, the `funds-manager`
@@ -117,56 +136,25 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-const nativeAndUsdcTopups = (
-  { agent, safe }: NativeAmounts,
-  chain: NativeAndUsdcMiddlewareChain,
-) => {
-  const chainId = MIDDLEWARE_CHAIN_IDS[chain];
-  const usdc = requiredToken(
-    TOKEN_CONFIG[chainId],
-    TokenSymbolMap.USDC,
-    chainId,
-  );
-  return {
-    agent: parseEther(agent),
-    safe: parseEther(safe),
-    usdcAddress: usdc.address,
-    usdc: parseUnits(STABLECOIN_SAFE_AMOUNT, usdc.decimals),
-  };
-};
-
 const nativeAndUsdcFundRequirements = (
-  amounts: NativeAmounts,
-  chain: NativeAndUsdcMiddlewareChain,
-): ConnectChainFundRequirements => {
-  const topups = nativeAndUsdcTopups(amounts, chain);
-  return {
-    agent: {
-      [ethers.constants.AddressZero]: lowBalanceRequirement(topups.agent),
-    },
-    safe: {
-      [ethers.constants.AddressZero]: lowBalanceRequirement(topups.safe),
-      [topups.usdcAddress]: lowBalanceRequirement(topups.usdc),
-    },
-  };
-};
+  topups: StablecoinTopups,
+): ConnectChainFundRequirements => ({
+  agent: {
+    [ethers.constants.AddressZero]: lowBalanceRequirement(topups.agent),
+  },
+  safe: {
+    [ethers.constants.AddressZero]: lowBalanceRequirement(topups.safe),
+    [topups.stablecoinAddress]: lowBalanceRequirement(topups.stablecoin),
+  },
+});
 
-const nativeAndUsdcConfiguration = (
-  amounts: NativeAmounts,
-  chain: NativeAndUsdcMiddlewareChain,
-) => {
-  const topups = nativeAndUsdcTopups(amounts, chain);
-  return {
-    ...COMMON_CONFIG,
-    fund_requirements: {
-      [ethers.constants.AddressZero]: {
-        agent: topups.agent,
-        safe: topups.safe,
-      },
-      [topups.usdcAddress]: { agent: '0', safe: topups.usdc },
-    },
-  };
-};
+const stablecoinConfiguration = (topups: StablecoinTopups) => ({
+  ...COMMON_CONFIG,
+  fund_requirements: {
+    [ethers.constants.AddressZero]: { agent: topups.agent, safe: topups.safe },
+    [topups.stablecoinAddress]: { agent: '0', safe: topups.stablecoin },
+  },
+});
 
 /**
  * Low-funds rules, consumed by the agent's `/funds-status` endpoint and its
@@ -196,7 +184,7 @@ const nativeAndUsdcConfiguration = (
 export const CONNECT_FUND_REQUIREMENTS: Partial<
   Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
-  ...perNativeAndUsdcChain(nativeAndUsdcFundRequirements),
+  ...mapValues(NATIVE_AND_USDC_TOPUPS, nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
       [ethers.constants.AddressZero]: lowBalanceRequirement(
@@ -222,9 +210,9 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
         threshold: '0',
         topup: ROBINHOOD_TOPUPS.safe,
       },
-      [ROBINHOOD_USDG.address]: {
+      [ROBINHOOD_TOPUPS.stablecoinAddress]: {
         threshold: '0',
-        topup: ROBINHOOD_TOPUPS.usdg,
+        topup: ROBINHOOD_TOPUPS.stablecoin,
       },
     },
   },
@@ -246,26 +234,14 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
 };
 
 const CONNECT_CONFIGURATIONS = {
-  ...perNativeAndUsdcChain(nativeAndUsdcConfiguration),
+  ...mapValues(NATIVE_AND_USDC_TOPUPS, stablecoinConfiguration),
   [MiddlewareChainMap.GNOSIS]: {
     ...COMMON_CONFIG,
     fund_requirements: {
       [ethers.constants.AddressZero]: GNOSIS_TOPUPS,
     },
   },
-  [MiddlewareChainMap.ROBINHOOD]: {
-    ...COMMON_CONFIG,
-    fund_requirements: {
-      [ethers.constants.AddressZero]: {
-        agent: ROBINHOOD_TOPUPS.agent,
-        safe: ROBINHOOD_TOPUPS.safe,
-      },
-      [ROBINHOOD_USDG.address]: {
-        agent: '0',
-        safe: ROBINHOOD_TOPUPS.usdg,
-      },
-    },
-  },
+  [MiddlewareChainMap.ROBINHOOD]: stablecoinConfiguration(ROBINHOOD_TOPUPS),
 };
 
 /** One `<CHAIN>_LEDGER_RPC` per configured chain, filled by the middleware. */
