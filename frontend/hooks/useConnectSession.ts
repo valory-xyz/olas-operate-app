@@ -129,7 +129,8 @@ const toErrorKind = (
       ? 'ocb-install-failed'
       : 'ocb-launch-failed';
   }
-  // Only a tool that would not open means nothing usable is installed.
+  // No reason (an older Connect), not_installed or none_opened gets install
+  // advice; any other reason is a retryable launch failure.
   const isNotInstalled =
     !res.reason ||
     res.reason === 'not_installed' ||
@@ -172,7 +173,6 @@ export const useConnectSession = () => {
   );
   const isStoreHydrated = storeState !== undefined;
 
-  // Set by the first-run CTA so the auto-launch stays shut that run; cached, so every caller agrees.
   const { data: isLaunchSuppressed } = useQuery<boolean>({
     queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
     // Never fetched — written directly by `markFirstRunComplete`.
