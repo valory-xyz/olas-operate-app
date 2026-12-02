@@ -65,7 +65,6 @@ const parseLaunch = (
   return undefined;
 };
 
-/** The agent line as served, its `launch` not yet read. */
 type RawAgentMessageEntry = Omit<FeedAgentMessageEntry, 'launch'> & {
   launch?: unknown;
 };

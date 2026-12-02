@@ -73,7 +73,6 @@ export type AgentMiddlewareChain = Exclude<
   typeof MiddlewareChainMap.ETHEREUM
 >;
 
-/** Each supported middleware chain's chain id. */
 export const MIDDLEWARE_CHAIN_IDS = {
   [MiddlewareChainMap.ETHEREUM]: EvmChainIdMap.Ethereum,
   [MiddlewareChainMap.GNOSIS]: EvmChainIdMap.Gnosis,

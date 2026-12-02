@@ -29,7 +29,6 @@ const SessionInfoAlert = ({ message }: { message: string }) => (
   />
 );
 
-/** The Connect session's start nudge, or its failed-launch alert. */
 export const ConnectSessionAlert = () => {
   const {
     showAlert,

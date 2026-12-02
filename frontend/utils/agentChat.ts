@@ -174,7 +174,6 @@ export const chatFailureFromStatus = (
   return 'failed';
 };
 
-/** How a failed answer Connect acted on shows in the UI. */
 export const chatFailureFromActed = (acted: ChatActed): ChatFailure =>
   acted.kind === 'declined' ? 'cancelled-unsaved' : 'unsaved';
 

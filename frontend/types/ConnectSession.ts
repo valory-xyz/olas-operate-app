@@ -83,7 +83,7 @@ export type ConnectSessionBridgeResult =
     }
   | { reachable: false };
 
-/** What the Electron bridge returns: Connect's values, not yet validated. */
+/** As {@link ConnectSessionBridgeResult}, for `GET /settings`. */
 export type ConnectSettingsBridgeResult =
   | { reachable: true; ok: true; harness?: unknown; minutesPerRun?: unknown }
   | { reachable: true; ok: false }

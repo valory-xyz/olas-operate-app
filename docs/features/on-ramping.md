@@ -54,9 +54,9 @@ OnRampIframe (Transak widget in Electron window)
 
 ### On-ramp chain mapping (`ON_RAMP_CHAIN_MAP`)
 
-Maps each agent operating chain to its on-ramp source chain. Users buy crypto on the source chain, then bridge to the operating chain:
+Maps each supported chain to its on-ramp source chain. Users buy crypto on the source chain, then bridge to the chain they fund:
 
-| Agent chain | On-ramp chain | Crypto |
+| Supported chain | On-ramp chain | Crypto |
 |---|---|---|
 | Gnosis | Base | ETH |
 | Optimism | Optimism | ETH |
@@ -68,7 +68,7 @@ Maps each agent operating chain to its on-ramp source chain. Users buy crypto on
 | Arbitrum | Arbitrum | ETH |
 | Celo | Base | ETH |
 
-When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo and Robinhood have no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. Robinhood's on-ramp is not usable yet: its USDG has no Base source token (see `TODO(robinhood)` on `ON_RAMP_CHAIN_MAP`).
+When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo and Robinhood have no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. Robinhood's on-ramp is not usable yet (see `TODO(robinhood)` on `ON_RAMP_CHAIN_MAP`).
 
 ### Minimum on-ramp amount
 

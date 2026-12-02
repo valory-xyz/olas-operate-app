@@ -96,7 +96,6 @@ describe('AGENT_CONFIG', () => {
   });
 
   it('Connect supports every chain with a chat mech, which excludes Ethereum', () => {
-    // the chain menu's order (FundingRequirementStepConnect lists them as given)
     expect(AGENT_CONFIG[AgentMap.Connect].supportedChains).toEqual([
       EvmChainIdMap.Polygon,
       EvmChainIdMap.Gnosis,

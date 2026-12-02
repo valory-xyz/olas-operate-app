@@ -401,11 +401,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     if (!config) {
       throw new Error(`Agent config not found for ${selectedAgentType}`);
     }
-    // Multi-chain agents (e.g. Connect) run one instance per chain. Resolve the
-    // config's home chain to the selected instance's `home_chain` so all
-    // downstream chain-dependent hooks (funding requirements, balances, master
-    // safe creation, setup completion, deployment) operate on the correct
-    // chain. Single-chain agents (no `supportedChains`) are unaffected.
+    // every chain-dependent hook downstream reads the instance's chain
     return withServiceHomeChain(config, selectedServiceHomeChain);
   }, [selectedAgentType, selectedServiceHomeChain]);
 

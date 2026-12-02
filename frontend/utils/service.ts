@@ -352,13 +352,7 @@ export const matchesAgentConfig = (
  */
 export const isServiceOfAgent = matchesAgentConfig;
 
-/**
- * Resolves the EVM chain a service instance runs on for a given agent config.
- *
- * Multi-chain agents (`config.supportedChains`) resolve the chain per-instance
- * from `service.home_chain`; single-chain agents use the static
- * `config.evmHomeChainId`, so their behaviour is unchanged.
- */
+/** The EVM chain a service instance runs on; see {@link withServiceHomeChain}. */
 export const getServiceEvmChainId = (
   service: Maybe<Pick<Service, 'home_chain'>>,
   config: AgentConfig,

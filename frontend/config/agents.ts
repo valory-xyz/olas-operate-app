@@ -128,7 +128,7 @@ const getConnectStablecoinConfig = (
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
 
-// In the chain menu's order: Polygon, Gnosis and Robinhood, then the template's other USDC chains.
+// Order is the chain menu's display order.
 const CONNECT_SUPPORTED_CHAINS: AgentEvmChainId[] = [
   EvmChainIdMap.Polygon,
   EvmChainIdMap.Gnosis,
