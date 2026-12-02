@@ -29,7 +29,6 @@ export const asEvmChainId = (
   chain?: SupportedMiddlewareChain | string,
 ): EvmChainId => asEvmChainDetails(chain).chainId;
 
-/** `asEvmChainId` for an agent chain, typed by `MIDDLEWARE_CHAIN_IDS`. */
 export const asAgentEvmChainId = (
   chain: AgentMiddlewareChain,
 ): AgentEvmChainId => MIDDLEWARE_CHAIN_IDS[chain];

@@ -352,7 +352,7 @@ export const matchesAgentConfig = (
  */
 export const isServiceOfAgent = matchesAgentConfig;
 
-/** The EVM chain a service instance runs on; see {@link withServiceHomeChain}. */
+/** See {@link withServiceHomeChain}. */
 export const getServiceEvmChainId = (
   service: Maybe<Pick<Service, 'home_chain'>>,
   config: AgentConfig,

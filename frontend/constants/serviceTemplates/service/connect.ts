@@ -88,7 +88,7 @@ const perNativeAndUsdcChain = <T>(
   );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
-/** Every chain's stablecoin on the Safe: USDC, or Robinhood's USDG. */
+/** The Safe's stablecoin amount on the chains that hold one: USDC, or Robinhood's USDG. */
 const STABLECOIN_SAFE_AMOUNT = 5;
 
 const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
