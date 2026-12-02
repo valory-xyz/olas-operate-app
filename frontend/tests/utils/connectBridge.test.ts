@@ -92,6 +92,27 @@ describe('narrowConnectSessionResult', () => {
     });
   });
 
+  // Every value of Connect's `LaunchReason` (connect/launch_errors.py).
+  it.each([
+    'not_installed',
+    'none_opened',
+    'install_failed',
+    'install_pending',
+    'launch_failed',
+    'not_opened',
+  ])("keeps Connect's %s reason without logging a drop", (reason) => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(
+      narrowConnectSessionResult({
+        reachable: true,
+        status: 'not-launched',
+        reason,
+      }),
+    ).toMatchObject({ reason });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
   it('drops an error that is not text, which the alert would fail to render', () => {
     expect(
       narrowConnectSessionResult({

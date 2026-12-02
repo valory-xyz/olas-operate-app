@@ -118,6 +118,7 @@ describe('ConnectSessionAlert', () => {
 
   it.each([
     ['ocb-install-failed', "Pearl couldn't set up OCB on this machine."],
+    ['ocb-install-pending', 'OCB is still being set up. Retry in a minute.'],
     ['ocb-launch-failed', "Pearl couldn't launch an OCB session."],
     ['unknown-tool-failed', "Pearl couldn't open your coding tool."],
   ])(

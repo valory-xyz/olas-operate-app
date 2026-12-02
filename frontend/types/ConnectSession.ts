@@ -19,8 +19,11 @@ export type ConnectHarness = (typeof CONNECT_HARNESSES)[number];
 /** Why a `200 { launched: false }` launch failed. */
 export const CONNECT_LAUNCH_REASONS = [
   'not_installed',
+  'none_opened',
   'install_failed',
+  'install_pending',
   'launch_failed',
+  'not_opened',
 ] as const;
 export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
@@ -35,7 +38,7 @@ export type ConnectSessionResult =
   | {
       reachable: true;
       status: ConnectLaunchStatus;
-      /** The tool that opened, after any fallback. */
+      /** The tool that opened, or on `not-launched` the one Connect tried. */
       harness?: ConnectHarness;
       requested?: ConnectRequested;
       reason?: ConnectLaunchReason;
@@ -44,22 +47,12 @@ export type ConnectSessionResult =
     }
   | { reachable: false };
 
-/**
- * Which error state to surface for the Connect session:
- * - `not-installed`: the deep link wouldn't open → no Claude installed (or the
- *   wrong harness is selected) → prompt to download / surface the server message.
- * - `launch-failed`: transport error, or a non-2xx (unknown harness / not-ready
- *   / malformed) response → transient, retryable.
- * - `ocb-install-failed` / `ocb-launch-failed`: OCB was selected and Connect
- *   could not install it, or could not open it → retryable; Connect installs
- *   OCB itself, so there is nothing to download.
- * - `unknown-tool-failed`: a tool Pearl has no name for didn't open →
- *   retryable, with copy that names no tool.
- */
+/** The Connect session's alert: `not-installed` offers a download, every other kind a Retry. */
 export type ConnectSessionErrorKind =
   | 'not-installed'
   | 'launch-failed'
   | 'ocb-install-failed'
+  | 'ocb-install-pending'
   | 'ocb-launch-failed'
   | 'unknown-tool-failed';
 

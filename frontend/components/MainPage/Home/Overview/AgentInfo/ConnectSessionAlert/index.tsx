@@ -13,6 +13,7 @@ const RETRY_ALERT_COPY: Record<
   string
 > = {
   'ocb-install-failed': "Pearl couldn't set up OCB on this machine.",
+  'ocb-install-pending': 'OCB is still being set up. Retry in a minute.',
   'ocb-launch-failed': "Pearl couldn't launch an OCB session.",
   'unknown-tool-failed': "Pearl couldn't open your coding tool.",
 };
@@ -29,11 +30,7 @@ const SessionInfoAlert = ({ message }: { message: string }) => (
   />
 );
 
-/**
- * The Connect session's alert (see `useConnectSession`): a start-the-agent
- * nudge while idle, then one alert per `ConnectSessionErrorKind` on a failed
- * launch — a download for `not-installed`, a Retry for every other kind.
- */
+/** The Connect session's start nudge, or its failed-launch alert. */
 export const ConnectSessionAlert = () => {
   const {
     showAlert,

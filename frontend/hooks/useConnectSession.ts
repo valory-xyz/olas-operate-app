@@ -110,6 +110,9 @@ const toErrorKind = (
   // user to install Claude they may already have.
   if (!res.reachable || res.status === 'failed') return 'launch-failed';
   if (res.status === 'launched') return null;
+  if (res.reason === 'install_pending') return 'ocb-install-pending';
+  // Connect refused the hand-off before any tool was tried: a retry may open it.
+  if (res.reason === 'not_opened') return 'launch-failed';
   // Connect named a tool Pearl doesn't know: no install advice for it.
   if (res.requested === 'unknown') return 'unknown-tool-failed';
   // OCB never falls back, and Connect installs it itself: tell an install
@@ -119,9 +122,10 @@ const toErrorKind = (
       ? 'ocb-install-failed'
       : 'ocb-launch-failed';
   }
-  // Well-formed `200 { launched: false }`: the only cause is the deep link not
-  // opening, i.e. Claude isn't installed (or the wrong harness is selected).
-  return 'not-installed';
+  // Only a tool that would not open means nothing usable is installed.
+  const isNotInstalled =
+    !res.reason || res.reason === 'not_installed' || res.reason === 'none_opened';
+  return isNotInstalled ? 'not-installed' : 'launch-failed';
 };
 
 /** The run's Connect session: auto-launch, chat hand-offs, alerts and first-run gate. */

@@ -159,21 +159,30 @@ describe('useConnectSession', () => {
   });
 
   it.each([
-    ['codex_cli', 'not_installed'],
-    ['codex_cli', 'install_failed'],
-    ['claude_code_cli', 'launch_failed'],
+    ['codex_cli', 'not_installed', 'not-installed'],
+    ['claude_code_cli', 'none_opened', 'not-installed'],
+    ['codex_cli', undefined, 'not-installed'],
+    ['codex_cli', 'install_failed', 'launch-failed'],
+    ['claude_code_cli', 'launch_failed', 'launch-failed'],
+    ['claude_code_cli', 'not_opened', 'launch-failed'],
+    ['ocb_cli', 'not_opened', 'launch-failed'],
+    ['ocb_cli', 'install_pending', 'ocb-install-pending'],
   ])(
-    "keeps today's state for %s whatever the reason (%s)",
-    async (requested, reason) => {
+    'surfaces the state for a %s launch that failed with %s',
+    async (requested, reason, kind) => {
       mockStartSession.mockResolvedValue({
         reachable: true,
         status: 'not-launched',
         requested,
         reason,
+        error: 'Could not open a coding tool on this agent right now.',
       });
       const { result } = renderConnectSession();
       await waitFor(() => expect(result.current.showAlert).toBe(true));
-      expect(result.current.errorKind).toBe('not-installed');
+      expect(result.current.errorKind).toBe(kind);
+      expect(result.current.errorMessage).toBe(
+        'Could not open a coding tool on this agent right now.',
+      );
     },
   );
 
