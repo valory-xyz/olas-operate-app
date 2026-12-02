@@ -228,8 +228,6 @@ describe('useAgentChat', () => {
         queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
       ).toMatchObject({ status: 'launched', harness: 'codex_cli' });
 
-      // Connect already cleared the proposal: a resent "Yes" would be a new,
-      // paid question.
       act(() => result.current.retry(CLIENT_ID));
       expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
       expect(result.current.localMessages[0]?.state).toBe('unsaved');

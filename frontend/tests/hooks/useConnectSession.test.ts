@@ -463,8 +463,6 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
-      // The stale answer lands later, so a dismissal keyed on the cache's
-      // timestamp would be undone by it.
       const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
       act(() =>
         recordLaunch(queryClient, {
@@ -751,8 +749,7 @@ describe('useConnectSession', () => {
         });
       });
 
-      // The same answer from POST /session: see "offers the download when a
-      // 2xx names no tool".
+      // POST /session's 2xx naming no tool reads the same.
       await waitFor(() =>
         expect(result.current.errorKind).toBe('not-installed'),
       );

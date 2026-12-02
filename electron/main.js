@@ -1058,7 +1058,7 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
 );
 
 /**
- * Connect agent — launches the local Claude Code session.
+ * Connect agent — its local server's `/session` and `/settings`.
  *
  * Runs in the main process rather than the renderer on purpose: the agent's
  * local server enables no CORS (its auth model relies on cross-origin requests

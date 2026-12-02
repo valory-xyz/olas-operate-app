@@ -176,7 +176,7 @@ const nativeAndUsdcConfiguration = (chain: NativeAndUsdcChain) => {
  * addresses; the agent resolves the roles against the running deployment.
  *
  * `topup` is the initial requirement in `configurations` below. Robinhood is
- * the exception to the 1/5 threshold: only its agent EOA
+ * the exception to the `LOW_BALANCE_DIVISOR` threshold: only its agent EOA
  * carries a threshold, because that balance is gas and running out of it stops
  * the agent. Its safe thresholds are 0 — see the note on that entry.
  *

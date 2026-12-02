@@ -86,7 +86,6 @@ export const recordConnectChatLaunch = (
     reason: launch.reason,
     error: launch.error,
   };
-  // A strictly newer timestamp re-renders even an identical result.
   const previous = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0;
   queryClient.setQueryData<ConnectSessionResult>(key, result, {
     updatedAt: Math.max(Date.now(), previous + 1),
@@ -214,7 +213,6 @@ export const useConnectSession = () => {
     notifyOnChangeProps: ['data', 'dataUpdatedAt', 'isFetching'],
   });
 
-  // Read on every render: each recorded launch re-renders (`notifyOnChangeProps`).
   const attempt = serviceConfigId
     ? countersOf(queryClient, serviceConfigId).attempt
     : 0;

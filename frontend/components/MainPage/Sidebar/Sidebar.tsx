@@ -198,7 +198,6 @@ export const Sidebar = () => {
       groupMap.get(agentType)!.instances.push({
         serviceConfigId: service.service_config_id,
         name: getServiceInstanceName(service, config.displayName, chainId),
-        // One Connect instance per chain: the logo tells them apart.
         logoChainId: agentType === AgentMap.Connect ? chainId : undefined,
         hasEarnedRewards: rewardStatusByConfigId.get(service.service_config_id),
       });

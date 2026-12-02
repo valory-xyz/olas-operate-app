@@ -14,12 +14,7 @@ export type FeedPageParam = number | undefined;
 
 export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 
-/**
- * Why a sent message has no reply. Session-only: the agent writes no failures.
- * `unsaved`: the agent acted on it (e.g. ran a hand-off) but its reply was not
- * saved. Never resent: Connect already cleared the proposal, so a resent "yes"
- * would be a new, paid question.
- */
+/** Why a sent message has no reply; `unsaved` (acted on, reply lost) is never resent, as a resent "yes" would be a new, paid question. */
 export type ChatFailure = 'failed' | 'no-funds' | 'unsaved';
 
 /** A message sent from this session, keyed by the `client_id` Pearl generated. */
