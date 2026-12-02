@@ -7,7 +7,6 @@ import { narrowConnectSettingsResult } from '@/utils/connectBridge';
 import { useElectronApi } from './useElectronApi';
 import { useServices } from './useServices';
 
-/** Connect's `GET /settings` via the Electron bridge (no CORS), read while `isEnabled`. */
 export const useConnectSettings = (isEnabled: boolean) => {
   const { selectedService } = useServices();
   const { connect } = useElectronApi();

@@ -247,7 +247,7 @@ export const LoaderRow = ({
             state.text
           )}
         </RowText>
-        {/* Connect earns no activity rewards from its runs, staked or not. */}
+        {/* Connect earns no activity rewards from its runs. */}
         {!isMessagesOnly && !isConnect && <RewardBadges />}
       </Row>
       <AgentActivityModal
