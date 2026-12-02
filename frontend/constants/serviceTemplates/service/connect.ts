@@ -91,9 +91,6 @@ const NATIVE_AND_USDC_CHAINS: Partial<
   },
 };
 
-const usdcOn = (chainId: EvmChainId) =>
-  requiredToken(TOKEN_CONFIG[chainId], TokenSymbolMap.USDC, chainId);
-
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
 ) as MiddlewareChain[];
@@ -129,7 +126,11 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
 
 /** A native-and-USDC chain's top-ups in wei, as `GNOSIS_TOPUPS` is for Gnosis. */
 const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
-  const usdc = usdcOn(chainId);
+  const usdc = requiredToken(
+    TOKEN_CONFIG[chainId],
+    TokenSymbolMap.USDC,
+    chainId,
+  );
   return {
     agent: parseEther(agent),
     safe: parseEther(safe),

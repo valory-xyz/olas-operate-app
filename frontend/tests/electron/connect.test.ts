@@ -112,12 +112,15 @@ describe('toConnectSettingsResult', () => {
 });
 
 describe('callConnect', () => {
-  const call = (fetchImpl: typeof fetch) => {
+  const call = (
+    fetchImpl: typeof fetch,
+    toResult: typeof toConnectSettingsResult = toConnectSettingsResult,
+  ) => {
     const log = jest.fn();
     const result = callConnect({
       path: '/settings',
       timeoutMs: 1000,
-      toResult: toConnectSettingsResult,
+      toResult,
       log,
       fetchImpl,
     });
@@ -187,16 +190,12 @@ describe('callConnect', () => {
   });
 
   it('does not read a mapper error as unreachable', async () => {
-    const log = jest.fn();
-    const result = callConnect({
-      path: '/settings',
-      timeoutMs: 1000,
-      toResult: () => {
+    const { result, log } = call(
+      jest.fn().mockResolvedValue(jsonResponse(true, 200, {})),
+      () => {
         throw new Error('mapper bug');
       },
-      log,
-      fetchImpl: jest.fn().mockResolvedValue(jsonResponse(true, 200, {})),
-    });
+    );
 
     await expect(result).rejects.toThrow('mapper bug');
     expect(log).not.toHaveBeenCalled();

@@ -6,6 +6,7 @@ import {
   MiddlewareChain,
   MiddlewareChainMap,
   SupportedMiddlewareChain,
+  SupportedMiddlewareChainMap,
 } from '@/constants/chains';
 import { Address } from '@/types/Address';
 
@@ -103,27 +104,12 @@ export const asEvmChainDetails = (
  * @example asMiddlewareChain(1) => 'ethereum'
  */
 export const asMiddlewareChain = (chainId?: EvmChainId) => {
-  switch (chainId) {
-    case EvmChainIdMap.Gnosis:
-      return MiddlewareChainMap.GNOSIS;
-    case EvmChainIdMap.Base:
-      return MiddlewareChainMap.BASE;
-    case EvmChainIdMap.Mode:
-      return MiddlewareChainMap.MODE;
-    case EvmChainIdMap.Optimism:
-      return MiddlewareChainMap.OPTIMISM;
-    case EvmChainIdMap.Polygon:
-      return MiddlewareChainMap.POLYGON;
-    case EvmChainIdMap.Robinhood:
-      return MiddlewareChainMap.ROBINHOOD;
-    case EvmChainIdMap.Ethereum:
-      return MiddlewareChainMap.ETHEREUM;
-    case EvmChainIdMap.Arbitrum:
-      return MiddlewareChainMap.ARBITRUM_ONE;
-    case EvmChainIdMap.Celo:
-      return MiddlewareChainMap.CELO;
-  }
-  throw new Error(`Invalid chain id: ${chainId}`);
+  // The inverse of `asEvmChainDetails`, so each chain's pairing is written once.
+  const chain = Object.values(SupportedMiddlewareChainMap).find(
+    (middlewareChain) => asEvmChainDetails(middlewareChain).chainId === chainId,
+  );
+  if (!chain) throw new Error(`Invalid chain id: ${chainId}`);
+  return chain;
 };
 
 /**

@@ -6,8 +6,7 @@ import { TbDots } from 'react-icons/tb';
 import styled, { css } from 'styled-components';
 
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
-import { CHAIN_CONFIG } from '@/config/chains';
-import { CHAIN_IMAGE_MAP, COLOR } from '@/constants';
+import { CHAIN_IMAGE_MAP, COLOR, EvmChainName } from '@/constants';
 
 import { PulseDot } from './PulseDot';
 import { RewardDot } from './RewardDot';
@@ -221,7 +220,7 @@ export const AgentTreeMenu = ({
                           {instance.logoChainId && (
                             <Image
                               src={CHAIN_IMAGE_MAP[instance.logoChainId]}
-                              alt={`${CHAIN_CONFIG[instance.logoChainId].name} logo`}
+                              alt={`${EvmChainName[instance.logoChainId]} logo`}
                               width={16}
                               height={16}
                               className="flex-none"
