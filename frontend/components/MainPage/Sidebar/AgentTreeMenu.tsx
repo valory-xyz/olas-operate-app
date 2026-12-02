@@ -4,8 +4,8 @@ import { RiArrowDownSLine, RiArrowRightSLine } from 'react-icons/ri';
 import { TbDots } from 'react-icons/tb';
 import styled, { css } from 'styled-components';
 
+import { ChainLogo } from '@/components/ui';
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
-import { ChainLogo } from '@/components/ui/ChainLogo';
 import { COLOR, EvmChainName } from '@/constants';
 
 import { PulseDot } from './PulseDot';
