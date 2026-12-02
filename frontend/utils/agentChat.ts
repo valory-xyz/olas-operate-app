@@ -15,7 +15,7 @@ export type FeedPageParam = number | undefined;
 
 export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 
-/** Why a sent message has no reply; only `failed` may be resent without paying again. */
+/** Why a sent message has no reply; only `failed` may be resent. */
 export type ChatFailure =
   | 'failed'
   | 'no-funds'

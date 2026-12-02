@@ -59,7 +59,7 @@ const ROBINHOOD_USDG = requiredToken(
 
 type NativeAmounts = { agent: number; safe: number };
 
-/** Each native-plus-USDC chain's native amounts; Gnosis and Robinhood fund otherwise. */
+/** Ethereum is listed for funding only: no agent runs on it. */
 const NATIVE_AND_USDC_AMOUNTS = {
   [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
   [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
@@ -266,7 +266,7 @@ const LEDGER_RPC_VARIABLES: ServiceTemplate['env_variables'] =
  * One `configurations` block per chain Connect has amounts for, each created
  * with `staking_program_id: 'no_staking'`; on the chains in
  * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
- * the chain is selected at setup time (see `SelectChain`).
+ * the chain is selected at setup time (see `ConnectChainSelect`).
  */
 export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   agentType: AgentMap.Connect,

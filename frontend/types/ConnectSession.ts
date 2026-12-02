@@ -45,7 +45,7 @@ export type ConnectSessionResult =
       harness?: ConnectHarness;
       requested?: ConnectRequested;
       reason?: ConnectReportedReason;
-      /** Connect's message: `error` on a 2xx, `detail` on a 4xx/5xx. */
+      /** Connect's message: its `detail` when `status` is `failed`, else its `error`. */
       error?: string;
     }
   | { reachable: false };

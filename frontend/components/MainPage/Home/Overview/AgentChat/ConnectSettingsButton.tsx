@@ -34,7 +34,6 @@ type ConnectSettingsButtonProps = {
   openProfile: () => void;
 };
 
-/** Read-only: settings are changed on Profile. */
 export const ConnectSettingsButton = ({
   isAgentReachable,
   openProfile,

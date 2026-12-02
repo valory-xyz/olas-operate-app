@@ -374,7 +374,6 @@ describe('AgentChatService', () => {
 
     it("marks a decline on Connect's 503 for a decline it could not save", async () => {
       mockFetch.mockReturnValue(
-        // Connect's `DECLINED_UNSAVED` words, verbatim.
         mockResponse(
           {
             error: 'Cancelled, but this answer could not be saved to the feed.',
