@@ -31,57 +31,51 @@ type EvmChainDetails = {
 };
 
 /** Every supported chain's details; a chain without an entry does not compile. */
-const EVM_CHAIN_DETAILS: Record<SupportedMiddlewareChain, EvmChainDetails> = {
+const EVM_CHAIN_DETAILS: Record<
+  SupportedMiddlewareChain,
+  Omit<EvmChainDetails, 'name'>
+> = {
   [MiddlewareChainMap.ETHEREUM]: {
-    name: 'ethereum',
     displayName: 'Ethereum',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Ethereum,
   },
   [MiddlewareChainMap.GNOSIS]: {
-    name: 'gnosis',
     displayName: 'Gnosis',
     symbol: TokenSymbolMap.XDAI,
     chainId: EvmChainIdMap.Gnosis,
   },
   [MiddlewareChainMap.BASE]: {
-    name: 'base',
     displayName: 'Base',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Base,
   },
   [MiddlewareChainMap.MODE]: {
-    name: 'mode',
     displayName: 'Mode',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Mode,
   },
   [MiddlewareChainMap.OPTIMISM]: {
-    name: 'optimism',
     displayName: 'Optimism',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Optimism,
   },
   [MiddlewareChainMap.POLYGON]: {
-    name: 'polygon',
     displayName: 'Polygon',
     symbol: TokenSymbolMap.POL,
     chainId: EvmChainIdMap.Polygon,
   },
   [MiddlewareChainMap.ROBINHOOD]: {
-    name: 'robinhood',
     displayName: 'Robinhood',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Robinhood,
   },
   [MiddlewareChainMap.ARBITRUM_ONE]: {
-    name: 'arbitrum_one',
     displayName: 'Arbitrum',
     symbol: TokenSymbolMap.ETH,
     chainId: EvmChainIdMap.Arbitrum,
   },
   [MiddlewareChainMap.CELO]: {
-    name: 'celo',
     displayName: 'Celo',
     symbol: TokenSymbolMap.CELO,
     chainId: EvmChainIdMap.Celo,
@@ -91,7 +85,9 @@ const EVM_CHAIN_DETAILS: Record<SupportedMiddlewareChain, EvmChainDetails> = {
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
 ): EvmChainDetails => {
-  if (isSupportedMiddlewareChain(chain)) return EVM_CHAIN_DETAILS[chain];
+  if (isSupportedMiddlewareChain(chain)) {
+    return { name: chain, ...EVM_CHAIN_DETAILS[chain] };
+  }
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
 

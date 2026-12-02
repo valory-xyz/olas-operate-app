@@ -25,34 +25,27 @@ export const TRANSAK_NETWORKS = {
 } as const;
 
 export type OnRampChainId = keyof typeof TRANSAK_NETWORKS;
+export type TransakNetwork = (typeof TRANSAK_NETWORKS)[OnRampChainId];
 
-/**
- * Map of middleware chains to EVM chain IDs for on-ramp purposes.
- * For example, an agent on Gnosis on-ramps on Base.
- */
+/** The chain each agent chain on-ramps on, buying its native token: Gnosis on-ramps on Base. */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
-  { chain: OnRampChainId; cryptoCurrency: 'ETH' | 'POL' }
+  { chain: OnRampChainId }
 > = {
   [SupportedMiddlewareChainMap.gnosis]: {
     chain: EvmChainIdMap.Base,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.optimism]: {
     chain: EvmChainIdMap.Optimism,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.base]: {
     chain: EvmChainIdMap.Base,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.mode]: {
     chain: EvmChainIdMap.Optimism,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.polygon]: {
     chain: EvmChainIdMap.Polygon,
-    cryptoCurrency: 'POL',
   },
   // Robinhood has no fiat ramp: like Gnosis and Mode, ETH is bought on an
   // on-ramp chain and bridged. The on-ramp only ever buys the native token,
@@ -67,18 +60,14 @@ export const ON_RAMP_CHAIN_MAP: Record<
   // source-token gap has to be closed before re-enabling the ramp here.
   [SupportedMiddlewareChainMap.robinhood]: {
     chain: EvmChainIdMap.Base,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.ethereum]: {
     chain: EvmChainIdMap.Ethereum,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.arbitrum_one]: {
     chain: EvmChainIdMap.Arbitrum,
-    cryptoCurrency: 'ETH',
   },
   [SupportedMiddlewareChainMap.celo]: {
     chain: EvmChainIdMap.Base,
-    cryptoCurrency: 'ETH',
   },
 };

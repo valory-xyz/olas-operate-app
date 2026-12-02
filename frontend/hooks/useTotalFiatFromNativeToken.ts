@@ -6,11 +6,12 @@ import { TokenSymbol } from '@/config/tokens';
 import {
   ON_RAMP_CHAIN_MAP,
   REACT_QUERY_KEYS,
-  SupportedMiddlewareChain,
+  TRANSAK_NETWORKS,
+  TransakNetwork,
 } from '@/constants';
 import { ON_RAMP_GATEWAY_URL } from '@/constants/urls';
 import { ensureRequired, Nullable } from '@/types';
-import { asMiddlewareChain } from '@/utils';
+import { asEvmChainDetails, asMiddlewareChain } from '@/utils';
 
 /**
  * Adds a buffer to the total fiat amount calculated from the native token amount
@@ -62,7 +63,7 @@ type Quote = {
 const transakPriceUrl = `${ON_RAMP_GATEWAY_URL}price-quote`;
 
 type FetchTransakQuoteParams = {
-  network: SupportedMiddlewareChain;
+  network: TransakNetwork;
   amount: number | string;
   cryptoCurrency?: TokenSymbol;
 };
@@ -114,7 +115,7 @@ export const useTotalFiatFromNativeToken = ({
   const selectedChainName = asMiddlewareChain(
     ensureRequired(selectedChainId, "Chain ID can't be empty"),
   );
-  const { chain, cryptoCurrency } = ON_RAMP_CHAIN_MAP[selectedChainName];
+  const { chain } = ON_RAMP_CHAIN_MAP[selectedChainName];
   const fromChain = asMiddlewareChain(chain);
 
   return useQuery({
@@ -123,9 +124,9 @@ export const useTotalFiatFromNativeToken = ({
       try {
         const { response } = await fetchTransakQuote(
           {
-            network: fromChain,
+            network: TRANSAK_NETWORKS[chain],
             amount: nativeTokenAmount!,
-            cryptoCurrency,
+            cryptoCurrency: asEvmChainDetails(fromChain).symbol,
           },
           signal,
         );
