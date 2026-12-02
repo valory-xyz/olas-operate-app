@@ -1,4 +1,5 @@
 import { Flex, Tag, Typography } from 'antd';
+import { ceil } from 'lodash';
 import Image from 'next/image';
 import { Fragment, useMemo } from 'react';
 import { FiArrowUpRight } from 'react-icons/fi';
@@ -19,7 +20,6 @@ import {
   formatAmountNormalized,
   formatBelowPrecision,
   formatUnits,
-  formatUnitsToNumber,
 } from '@/utils/numberFormatters';
 import { truncateAddress } from '@/utils/truncate';
 
@@ -201,18 +201,15 @@ export const TransactionHistoryRow = ({
           // 2-decimal rendering collapses to 0.00 — give ETH up to 5 decimals
           // (the 6th is sub-cent and has no user value).
           const isEth = tokenInfo?.symbol === TokenSymbolMap.ETH;
-          const tokenDecimals = tokenInfo?.decimals ?? 18;
-          const amountNumber = formatUnitsToNumber(
-            transfer.amount,
-            tokenDecimals,
-            isEth ? 5 : 4,
+          const displayDecimals = isEth ? 5 : 2;
+          const rawAmount = parseFloat(
+            formatUnits(transfer.amount, tokenInfo?.decimals ?? 18),
           );
-          // Checked on the unrounded amount: the rounding above is a ceil,
-          // and a dust amount must read "<0.01", not "0.00" or a rounded-up
-          // value.
+          const amountNumber = ceil(rawAmount, Math.max(displayDecimals, 4));
+          // On the unrounded amount: the ceil above would round dust up.
           const belowPrecision = formatBelowPrecision(
-            parseFloat(formatUnits(transfer.amount, tokenDecimals)),
-            isEth ? 5 : 2,
+            rawAmount,
+            displayDecimals,
           );
           const prefix = SIGN_BY_DIRECTION[transfer.direction];
           const className =
@@ -233,8 +230,8 @@ export const TransactionHistoryRow = ({
                 {prefix}
                 {belowPrecision ??
                   (isEth
-                    ? formatAmountNormalized(amountNumber, 5)
-                    : balanceFormat(amountNumber, 2))}
+                    ? formatAmountNormalized(amountNumber, displayDecimals)
+                    : balanceFormat(amountNumber, displayDecimals))}
               </Text>
               <Flex align="center" gap={8}>
                 {iconSrc ? (
