@@ -115,16 +115,16 @@ Directory: `frontend/public/introduction/`
 
 ## Section 10 — New chain (if applicable)
 
-Read the `evmHomeChainId` from the agent config. Check whether it already has staking programs (a non-empty `STAKING_PROGRAMS[chainId]` in `frontend/config/stakingPrograms/index.ts`: today Gnosis=100, Base=8453, Mode=34443, Optimism=10, Polygon=137, Robinhood=4663). Ethereum, Arbitrum and Celo are known chains with no staking programs, so an agent on them still needs every check below.
+Read the `evmHomeChainId` from the agent config. Check whether `STAKING_PROGRAMS[chainId]` in `frontend/config/stakingPrograms/index.ts` is non-empty.
 
-If NOT one of those:
+If it is empty or missing:
 - Check `frontend/constants/chains.ts` for the chain in `EvmChainIdMap`, `MiddlewareChainMap`, `SupportedMiddlewareChainMap`, `MIDDLEWARE_CHAIN_IDS` and `CHAIN_IMAGE_MAP`.
 - Check `frontend/config/chains.ts` for the chain's RPC env var.
 - Check `frontend/config/tokens.ts` for chain-specific token config.
 - Check `frontend/constants/serviceRegistry.ts` for the chain's `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses.
 - Check `frontend/public/chains/` for a chain image asset.
 
-If it IS one of the known chains, mark this section as N/A.
+If it is non-empty, mark this section as N/A.
 
 ---
 
