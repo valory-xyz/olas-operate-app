@@ -41,8 +41,7 @@ export const ConnectSettingsButton = ({
   openProfile,
 }: ConnectSettingsButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { data, isError, isLoading, refetch } =
-    useConnectSettings(isAgentReachable);
+  const { data, isLoading, refetch } = useConnectSettings(isAgentReachable);
 
   // A read from before the agent became unreachable is no longer current.
   const settings =

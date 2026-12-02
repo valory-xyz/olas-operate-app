@@ -38,7 +38,7 @@ describe('narrowConnectSessionResult', () => {
   });
 
   it('logs a dropped value once per field and value', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const result = {
       reachable: true as const,
       ok: true,
@@ -49,12 +49,12 @@ describe('narrowConnectSessionResult', () => {
     narrowConnectSessionResult(result);
     narrowConnectSessionResult(result);
 
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(logError).toHaveBeenCalledWith(
       "Dropped Connect's harness:",
       'logged_once_tool',
     );
-    warn.mockRestore();
+    logError.mockRestore();
   });
 
   it('keeps a known harness, requested and reason', () => {

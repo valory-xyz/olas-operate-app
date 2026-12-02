@@ -21,7 +21,7 @@ const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
     const key = `${field}:${JSON.stringify(input)}`;
     if (!loggedDrops.has(key)) {
       loggedDrops.add(key);
-      console.warn(`Dropped Connect's ${field}:`, input);
+      console.error(`Dropped Connect's ${field}:`, input);
     }
     return undefined;
   });
