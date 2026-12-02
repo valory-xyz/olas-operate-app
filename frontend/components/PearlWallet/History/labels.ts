@@ -34,8 +34,7 @@ export const getTransactionRowLabel = (
     case FUNDS_CATEGORY.SERVICE_BOND_REFUND:
     case FUNDS_CATEGORY.UNSTAKE_REWARD:
       return `${agent} unstake`;
-    // The Pearl Wallet does not tell Agent Signer and Agent Safe funding
-    // apart; the Agent Wallet history does.
+    // Safe vs Signer legs are split only in the Agent Wallet history.
     case FUNDS_CATEGORY.MASTER_TO_AGENT:
       return `Fund ${agent}`;
     default:

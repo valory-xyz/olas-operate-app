@@ -145,8 +145,7 @@ export type AgentTransactionHistoryResponse = z.infer<
  * - v1 — subgraph v0.0.6: `bondType` on FundsMovement, bond rows in
  *   `fundsMovements`, OLAS sweeps categorized AGENT_TO_MASTER.
  * - v2 — subgraph v0.0.7 onwards: bond rows moved to a separate
- *   `bondMovements`
- *   ledger (which carries `bondType`), sweeps split into
+ *   `bondMovements` ledger (which carries `bondType`), sweeps split into
  *   AGENT_OLAS_TO_MASTER, and Service.id reshaped to registry bytes with the
  *   numeric id in `serviceId`.
  * - sqd — the SQD squid port (Polygon, Base, Robinhood). Same entity shape as v2, but
