@@ -167,9 +167,14 @@ describe('AgentChatHeader', () => {
     (agentType) => {
       renderHeader({ agentType });
 
+      const legacyTag = screen.getByText('Legacy');
       expect(screen.getByText('fafon-norlo48').parentElement).toContainElement(
-        screen.getByText('Legacy'),
+        legacyTag,
       );
+      expect(
+        screen.getByText('chain logo').compareDocumentPosition(legacyTag) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     },
   );
 
