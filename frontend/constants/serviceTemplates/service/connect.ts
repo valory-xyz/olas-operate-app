@@ -18,6 +18,7 @@ import {
   AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
+  EvmChainName,
   isAgentMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
@@ -244,6 +245,45 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
   return JSON.stringify(requirements ? { [chain]: requirements } : {});
 };
 
+const CONNECT_CONFIGURATIONS = {
+  ...perNativeAndUsdcChain(nativeAndUsdcConfiguration),
+  [MiddlewareChainMap.GNOSIS]: {
+    ...COMMON_CONFIG,
+    fund_requirements: {
+      [ethers.constants.AddressZero]: GNOSIS_TOPUPS,
+    },
+  },
+  [MiddlewareChainMap.ROBINHOOD]: {
+    ...COMMON_CONFIG,
+    fund_requirements: {
+      [ethers.constants.AddressZero]: {
+        agent: ROBINHOOD_TOPUPS.agent,
+        safe: ROBINHOOD_TOPUPS.safe,
+      },
+      [ROBINHOOD_USDG.address]: {
+        agent: '0',
+        safe: ROBINHOOD_TOPUPS.usdg,
+      },
+    },
+  },
+};
+
+/** One `<CHAIN>_LEDGER_RPC` per configured chain, filled by the middleware. */
+const LEDGER_RPC_VARIABLES: ServiceTemplate['env_variables'] =
+  Object.fromEntries(
+    (Object.keys(CONNECT_CONFIGURATIONS) as SupportedMiddlewareChain[]).map(
+      (chain) => [
+        `${chain.toUpperCase()}_LEDGER_RPC`,
+        {
+          name: `${EvmChainName[MIDDLEWARE_CHAIN_IDS[chain]]} ledger RPC`,
+          description: '',
+          value: '',
+          provision_type: EnvProvisionType.COMPUTED,
+        },
+      ],
+    ),
+  );
+
 /**
  * Connect service template.
  *
@@ -269,29 +309,9 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
-  configurations: {
-    ...perNativeAndUsdcChain(nativeAndUsdcConfiguration),
-    [MiddlewareChainMap.GNOSIS]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: GNOSIS_TOPUPS,
-      },
-    },
-    [MiddlewareChainMap.ROBINHOOD]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: ROBINHOOD_TOPUPS.agent,
-          safe: ROBINHOOD_TOPUPS.safe,
-        },
-        [ROBINHOOD_USDG.address]: {
-          agent: '0',
-          safe: ROBINHOOD_TOPUPS.usdg,
-        },
-      },
-    },
-  },
+  configurations: CONNECT_CONFIGURATIONS,
   env_variables: {
+    ...LEDGER_RPC_VARIABLES,
     SAFE_CONTRACT_ADDRESSES: {
       name: 'Safe contract addresses',
       description: '',
@@ -303,54 +323,6 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
       description: '',
       value: JSON.stringify(CONNECT_FUND_REQUIREMENTS),
       provision_type: EnvProvisionType.FIXED,
-    },
-    POLYGON_LEDGER_RPC: {
-      name: 'Polygon ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    GNOSIS_LEDGER_RPC: {
-      name: 'Gnosis ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    ROBINHOOD_LEDGER_RPC: {
-      name: 'Robinhood ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    ETHEREUM_LEDGER_RPC: {
-      name: 'Ethereum ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    CELO_LEDGER_RPC: {
-      name: 'Celo ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    ARBITRUM_ONE_LEDGER_RPC: {
-      name: 'Arbitrum ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    OPTIMISM_LEDGER_RPC: {
-      name: 'Optimism ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    BASE_LEDGER_RPC: {
-      name: 'Base ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
     },
     // Set by the middleware per chain; zero address while no_staking.
     STAKING_CONTRACT_ADDRESS: {

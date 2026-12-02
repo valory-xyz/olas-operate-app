@@ -201,6 +201,24 @@ describe('Connect on the native-plus-USDC chains', () => {
     },
   );
 
+  it('gives every configured chain its own ledger RPC, named for the chain', () => {
+    const { configurations, env_variables } = CONNECT_SERVICE_TEMPLATE;
+    const ledgers = Object.entries(env_variables)
+      .filter(([key]) => key.endsWith('_LEDGER_RPC'))
+      .map(([key, variable]) => [key, variable.name]);
+    expect(Object.fromEntries(ledgers)).toEqual({
+      POLYGON_LEDGER_RPC: 'Polygon ledger RPC',
+      ETHEREUM_LEDGER_RPC: 'Ethereum ledger RPC',
+      CELO_LEDGER_RPC: 'Celo ledger RPC',
+      ARBITRUM_ONE_LEDGER_RPC: 'Arbitrum ledger RPC',
+      OPTIMISM_LEDGER_RPC: 'Optimism ledger RPC',
+      BASE_LEDGER_RPC: 'Base ledger RPC',
+      GNOSIS_LEDGER_RPC: 'Gnosis ledger RPC',
+      ROBINHOOD_LEDGER_RPC: 'Robinhood ledger RPC',
+    });
+    expect(ledgers).toHaveLength(Object.keys(configurations).length);
+  });
+
   it.each([
     'ETHEREUM_LEDGER_RPC',
     'CELO_LEDGER_RPC',
