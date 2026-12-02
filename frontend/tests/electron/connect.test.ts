@@ -210,6 +210,8 @@ describe.each([
     5_000,
     'a GET',
     { method: undefined },
+    { harness: 'codex_cli', minutes_per_run: 15 },
+    { reachable: true, ok: true, harness: 'codex_cli', minutesPerRun: 15 },
   ],
   [
     'startConnectSession',
@@ -218,64 +220,72 @@ describe.each([
     300_000,
     'a POST',
     { method: 'POST' },
+    { launched: true, harness: 'codex_cli' },
+    { reachable: true, ok: true, launched: true, harness: 'codex_cli' },
   ],
-] as const)('%s', (_name, endpoint, path, timeoutMs, verb, expectedInit) => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-    neverAnswers.mockClear();
-  });
-  afterEach(() => jest.useRealTimers());
+] as const)(
+  '%s',
+  (_name, endpoint, path, timeoutMs, verb, expectedInit, answer, mapped) => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      neverAnswers.mockClear();
+    });
+    afterEach(() => jest.useRealTimers());
 
-  it(`sends ${verb} to ${path}`, async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(true, 200, {}));
+    it(`sends ${verb} to ${path} and maps its answer`, async () => {
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValue(jsonResponse(true, 200, answer));
 
-    await endpoint({ log: jest.fn(), fetchImpl });
+      const result = await endpoint({ log: jest.fn(), fetchImpl });
 
-    const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toBe(`http://127.0.0.1:8716${path}`);
-    expect({ method: init.method }).toEqual(expectedInit);
-  });
-
-  it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
-    let settled = false;
-    const result = endpoint({
-      log: jest.fn(),
-      fetchImpl: neverAnswers as unknown as typeof fetch,
-    }).then((value) => {
-      settled = true;
-      return value;
+      const [url, init] = fetchImpl.mock.calls[0];
+      expect(url).toBe(`http://127.0.0.1:8716${path}`);
+      expect({ method: init.method }).toEqual(expectedInit);
+      expect(result).toMatchObject(mapped);
     });
 
-    await jest.advanceTimersByTimeAsync(timeoutMs - 1);
-    expect(settled).toBe(false);
+    it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
+      let settled = false;
+      const result = endpoint({
+        log: jest.fn(),
+        fetchImpl: neverAnswers as unknown as typeof fetch,
+      }).then((value) => {
+        settled = true;
+        return value;
+      });
 
-    await jest.advanceTimersByTimeAsync(1);
-    expect(await result).toEqual({ reachable: false });
-  });
+      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
+      expect(settled).toBe(false);
 
-  it(`reads a body that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
-    const log = jest.fn();
-    const stalledBody = {
-      ok: true,
-      status: 200,
-      json: () => new Promise(() => {}),
-    } as unknown as Response;
-    let settled = false;
-    const result = endpoint({
-      log,
-      fetchImpl: jest.fn().mockResolvedValue(stalledBody),
-    }).then((value) => {
-      settled = true;
-      return value;
+      await jest.advanceTimersByTimeAsync(1);
+      expect(await result).toEqual({ reachable: false });
     });
 
-    await jest.advanceTimersByTimeAsync(timeoutMs - 1);
-    expect(settled).toBe(false);
+    it(`reads a body that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
+      const log = jest.fn();
+      const stalledBody = {
+        ok: true,
+        status: 200,
+        json: () => new Promise(() => {}),
+      } as unknown as Response;
+      let settled = false;
+      const result = endpoint({
+        log,
+        fetchImpl: jest.fn().mockResolvedValue(stalledBody),
+      }).then((value) => {
+        settled = true;
+        return value;
+      });
 
-    await jest.advanceTimersByTimeAsync(1);
-    expect(await result).toEqual({ reachable: false });
-    expect(log).toHaveBeenCalledWith(
-      `[connect] ${path} unreachable: Error: no answer within ${timeoutMs} ms`,
-    );
-  });
-});
+      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
+      expect(settled).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(1);
+      expect(await result).toEqual({ reachable: false });
+      expect(log).toHaveBeenCalledWith(
+        `[connect] ${path} unreachable: Error: no answer within ${timeoutMs} ms`,
+      );
+    });
+  },
+);
