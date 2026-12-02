@@ -110,19 +110,20 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
   // A funding-only chain runs no agent, so it has no rewards to read.
   const agentChainId = isAgentEvmChainId(chainId) ? chainId : null;
   const servicesRewardsDetailsQueries = useQueries({
-    queries: (agentChainId ? serviceDetailsWithStakingProgram : []).map(
-      (serviceDetail) =>
-        createStakingRewardsQuery({
-          chainId: agentChainId!,
-          serviceNftTokenId: serviceDetail.serviceNftTokenId,
-          stakingProgramId: serviceDetail.selectedStakingProgramId,
-          agentConfig: serviceDetail.agentConfig,
-          isOnline,
-          serviceConfigId: serviceDetail.serviceConfigId,
-          multisig: serviceDetail.multisig,
-          refetchInterval,
-        }),
-    ),
+    queries: agentChainId
+      ? serviceDetailsWithStakingProgram.map((serviceDetail) =>
+          createStakingRewardsQuery({
+            chainId: agentChainId,
+            serviceNftTokenId: serviceDetail.serviceNftTokenId,
+            stakingProgramId: serviceDetail.selectedStakingProgramId,
+            agentConfig: serviceDetail.agentConfig,
+            isOnline,
+            serviceConfigId: serviceDetail.serviceConfigId,
+            multisig: serviceDetail.multisig,
+            refetchInterval,
+          }),
+        )
+      : [],
   });
 
   const isLoading = useMemo(() => {
