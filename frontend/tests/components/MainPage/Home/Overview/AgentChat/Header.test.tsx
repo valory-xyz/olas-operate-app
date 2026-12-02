@@ -12,6 +12,7 @@ import {
 } from '../../../../../../hooks';
 
 const mockGoto = jest.fn();
+const mockUseContentTransitionValue = jest.fn(<T,>(value: T) => value);
 
 jest.mock('../../../../../../hooks', () => ({
   useAgentPerformance: jest.fn(),
@@ -31,8 +32,10 @@ jest.mock('../../../../../../components/ui', () => ({
   InfoTooltip: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="metric-info">{children}</div>
   ),
+  LegacyTag: () => <span>Legacy</span>,
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useContentTransitionValue: <T,>(value: T) => value,
+  useContentTransitionValue: <T,>(value: T) =>
+    mockUseContentTransitionValue(value),
 }));
 
 jest.mock(
@@ -107,6 +110,7 @@ const METRICS = [
 ];
 
 const renderHeader = ({
+  agentType = 'polymarket_trader',
   metrics = METRICS,
   timestamp = null as number | null,
   isServiceActive = true,
@@ -114,7 +118,7 @@ const renderHeader = ({
   arePerformanceMetricsUnavailable = false,
 } = {}) => {
   mockUseServices.mockReturnValue({
-    selectedAgentType: 'polymarket_trader',
+    selectedAgentType: agentType,
     selectedAgentNameOrFallback: 'fafon-norlo48',
     selectedService: { service_config_id: 'sc-1' },
     selectedAgentConfig: {
@@ -134,7 +138,10 @@ const renderHeader = ({
 };
 
 describe('AgentChatHeader', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseContentTransitionValue.mockImplementation(<T,>(value: T) => value);
+  });
 
   it('shows the agent name and run button', () => {
     renderHeader();
@@ -149,6 +156,35 @@ describe('AgentChatHeader', () => {
     expect(screen.getByText('fafon-norlo48').parentElement).toContainElement(
       screen.getByText('chain logo'),
     );
+  });
+
+  it.each(['trader', 'optimus', 'basius'])(
+    'shows the Legacy tag beside the name of a %s instance',
+    (agentType) => {
+      renderHeader({ agentType });
+
+      expect(screen.getByText('fafon-norlo48').parentElement).toContainElement(
+        screen.getByText('Legacy'),
+      );
+    },
+  );
+
+  it.each(['polymarket_trader', 'connect', 'modius'])(
+    'shows no Legacy tag for a %s instance',
+    (agentType) => {
+      renderHeader({ agentType });
+
+      expect(screen.queryByText('Legacy')).toBeNull();
+    },
+  );
+
+  it('follows the agent still shown during the content transition', () => {
+    mockUseContentTransitionValue.mockImplementation(
+      <T,>(value: T) => (value === 'polymarket_trader' ? 'trader' : value) as T,
+    );
+    renderHeader({ agentType: 'polymarket_trader' });
+
+    expect(screen.getByText('Legacy')).toBeInTheDocument();
   });
 
   it("shows the agent's two key metrics, primary first, with its tooltip", () => {

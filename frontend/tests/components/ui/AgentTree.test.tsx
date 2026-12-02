@@ -65,6 +65,11 @@ describe('AgentGroupHeader', () => {
     expect(screen.getByText('trailing content')).toBeInTheDocument();
   });
 
+  it('shows no Legacy tag for a legacy agent in the sidebar', () => {
+    render(<AgentGroupHeader agentType={AgentMap.PredictTrader} />);
+    expect(screen.queryByText('Legacy')).toBeNull();
+  });
+
   it('renders without children', () => {
     render(<AgentGroupHeader agentType={AgentMap.PredictTrader} />);
     expect(screen.getByText('Omenstrat')).toBeInTheDocument();
