@@ -506,6 +506,20 @@ describe('useAgentChat', () => {
       expect(result.current.isBusyNoticeOpen).toBe(true);
     });
 
+    it('never resends a message the agent had no funds for', async () => {
+      failWith(402);
+      const { result } = renderChat();
+      await act(async () => {
+        result.current.send('Why?');
+      });
+      expect(result.current.localMessages[0]?.state).toBe('no-funds');
+
+      act(() => result.current.retry(CLIENT_ID));
+
+      expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
+      expect(result.current.localMessages[0]?.state).toBe('no-funds');
+    });
+
     it('drops the session message on Dismiss, so the next send starts clean', async () => {
       failWith(402);
       const { result } = renderChat();
