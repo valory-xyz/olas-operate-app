@@ -1,9 +1,6 @@
 import { get } from 'lodash';
 
-/**
- * A function off `window.electronAPI` by its dotted path (e.g. `store.set`).
- * When it is missing: `undefined` if `silent`, else a throw.
- */
+/** A function off `window.electronAPI` by its dotted path (e.g. `store.set`). */
 export const getElectronApiFunction = (path: string, silent = false) => {
   if (typeof window === 'undefined') return;
 

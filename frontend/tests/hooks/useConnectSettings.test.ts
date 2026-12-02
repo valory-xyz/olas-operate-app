@@ -43,8 +43,6 @@ describe('useConnectSettings', () => {
   });
 
   it('re-reads on every mount, even with a cached answer', async () => {
-    // The client caches and never goes stale on its own, so only the hook's
-    // options can make a remount read again.
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false, gcTime: Infinity, staleTime: Infinity },

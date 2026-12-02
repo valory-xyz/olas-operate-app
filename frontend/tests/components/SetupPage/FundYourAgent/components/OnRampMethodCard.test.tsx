@@ -7,8 +7,7 @@ import { EvmChainIdMap } from '../../../../../constants/chains';
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../../config/providers', () => ({ providers: [] }));
 
-// IS_TRANSAK_UNAVAILABLE is true in production; the network config is set
-// either way, but the card is tested as it renders once Transak is back.
+// Rendered as it will be once Transak is back.
 jest.mock('../../../../../constants/onramp', () => ({
   ...jest.requireActual('../../../../../constants/onramp'),
   IS_TRANSAK_UNAVAILABLE: false,

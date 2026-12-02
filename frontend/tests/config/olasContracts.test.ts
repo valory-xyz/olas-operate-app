@@ -20,7 +20,7 @@ jest.mock(
 );
 
 describe('OLAS_CONTRACTS', () => {
-  it('has entries for all 5 supported EVM chains', () => {
+  it('has entries for every EVM chain', () => {
     for (const chainId of Object.values(EvmChainIdMap)) {
       expect(OLAS_CONTRACTS[chainId]).toBeDefined();
     }

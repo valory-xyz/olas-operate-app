@@ -1,24 +1,4 @@
-/**
- * Tests for the defensive guards that run when config/agents.ts loads.
- *
- * Connect's template (`requiredToken` in
- * constants/serviceTemplates/service/connect.ts) throws when a chain's USDC
- * (or Robinhood's USDG) is missing. Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig,
- * and getPolystratPusdConfig — have two guarded paths each:
- *
- * 1. Throw path: if the token config is missing entirely (USDC removed from
- *    TOKEN_CONFIG), throw with a descriptive message instead of computing NaN.
- *
- * 2. Zero fallback (|| 0): if `fund_requirements[address]?.safe` is undefined
- *    (e.g. the service template has no fund_requirements for the chain), the
- *    expression falls back to 0 rather than undefined. This ensures
- *    additionalRequirements always contains a finite number.
- *
- * These are module-initialization guards (they run when the module loads),
- * so they can only be triggered by loading the module with mocked dependencies.
- * We use jest.isolateModules to reset the module registry for each test and
- * avoid cross-contamination.
- */
+/** The guards `config/agents.ts` runs as it loads, triggered by loading it with mocked dependencies. */
 
 import { EvmChainIdMap } from '../../constants/chains';
 import {

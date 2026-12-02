@@ -14,11 +14,7 @@ export type FeedPageParam = number | undefined;
 
 export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 
-/**
- * Why a sent message has no reply. Only `failed` is resent: after `unsaved` or
- * `cancelled-unsaved` (acted on, reply lost) the proposal is gone, so a resent
- * "yes" would be a new, paid question; `no-funds` would fail again.
- */
+/** Why a sent message has no reply; only `failed` may be resent without paying again. */
 export type ChatFailure =
   | 'failed'
   | 'no-funds'

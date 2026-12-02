@@ -26,7 +26,6 @@ const contractsOn = (chainId: EvmChainId): ContractsByType => ({
   ),
 });
 
-// One entry per chain in SERVICE_REGISTRY_ADDRESSES (a new chain also needs SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES).
 export const OLAS_CONTRACTS: Record<EvmChainId, ContractsByType> = mapValues(
   SERVICE_REGISTRY_ADDRESSES,
   (_, chainId) => contractsOn(Number(chainId) as EvmChainId),

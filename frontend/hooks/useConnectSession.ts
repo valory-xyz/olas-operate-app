@@ -124,7 +124,9 @@ const toErrorKind = (
   }
   // Only a tool that would not open means nothing usable is installed.
   const isNotInstalled =
-    !res.reason || res.reason === 'not_installed' || res.reason === 'none_opened';
+    !res.reason ||
+    res.reason === 'not_installed' ||
+    res.reason === 'none_opened';
   return isNotInstalled ? 'not-installed' : 'launch-failed';
 };
 

@@ -353,7 +353,9 @@ describe('AgentChatService', () => {
       mockFetch.mockReturnValue(
         // Connect's `DECLINED_UNSAVED` words, verbatim.
         mockResponse(
-          { error: 'Cancelled, but this answer could not be saved to the feed.' },
+          {
+            error: 'Cancelled, but this answer could not be saved to the feed.',
+          },
           503,
         ),
       );
