@@ -7,8 +7,11 @@ import { ConnectSessionErrorKind } from '@/types';
 
 const { Text } = Typography;
 
-// Kinds with their own copy and a Retry button, no download.
-const RETRY_ALERT_COPY: Partial<Record<ConnectSessionErrorKind, string>> = {
+// Every other retryable kind has its own copy: a missing one fails to compile.
+const RETRY_ALERT_COPY: Record<
+  Exclude<ConnectSessionErrorKind, 'not-installed' | 'launch-failed'>,
+  string
+> = {
   'ocb-install-failed': "Pearl couldn't set up OCB on this machine.",
   'ocb-launch-failed': "Pearl couldn't launch an OCB session.",
   'unknown-tool-failed': "Pearl couldn't open your coding tool.",
@@ -27,18 +30,9 @@ const SessionInfoAlert = ({ message }: { message: string }) => (
 );
 
 /**
- * Surfaces the state of the Connect agent's local Claude Code session (see
- * `useConnectSession`). While the agent is idle, an info alert nudges the user
- * to start it; while it runs, the AgentActivity strip below the card carries
- * the "start a new session" notice instead. On a failed launch it shows one
- * of these error states:
- * - `not-installed`: no Claude harness is installed → prompt to install the
- *   Claude Code CLI, which is the harness Connect reaches for first.
- * - `launch-failed`: transient launch failure → a Retry button.
- * - `ocb-install-failed` / `ocb-launch-failed`: OCB's own copy with a Retry
- *   button and no download, since Connect installs OCB itself.
- * - `unknown-tool-failed`: a tool Pearl has no name for didn't open → copy
- *   that names no tool, with a Retry button.
+ * The Connect session's alert (see `useConnectSession`): a start-the-agent
+ * nudge while idle, then one alert per `ConnectSessionErrorKind` on a failed
+ * launch — a download for `not-installed`, a Retry for every other kind.
  */
 export const ConnectSessionAlert = () => {
   const {
@@ -97,7 +91,10 @@ export const ConnectSessionAlert = () => {
     );
   }
 
-  const kindCopy = errorKind ? RETRY_ALERT_COPY[errorKind] : undefined;
+  const kindCopy =
+    errorKind && errorKind !== 'launch-failed'
+      ? RETRY_ALERT_COPY[errorKind]
+      : undefined;
 
   return (
     <Alert

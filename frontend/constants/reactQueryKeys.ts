@@ -106,6 +106,8 @@ export const REACT_QUERY_KEYS = {
     ['connectOpenedSession', serviceConfigId] as const,
   CONNECT_SETTINGS_KEY: (serviceConfigId: Maybe<string>) =>
     ['connectSettings', serviceConfigId] as const,
+  CONNECT_LAUNCH_SUPPRESSED_KEY: (serviceConfigId: Maybe<string>) =>
+    ['connectLaunchSuppressed', serviceConfigId] as const,
 
   // balances and funding requirements
   BALANCES_AND_REFILL_REQUIREMENTS_KEY: (serviceConfigId: string) =>

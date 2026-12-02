@@ -95,21 +95,6 @@ export const recordConnectChatLaunch = (
 };
 
 /**
- * Set when the first-run modal's CTA completes the first run, and held for the
- * remainder of that run.
- *
- * Completing the first run writes `firstRunCompleted`, which on its own would
- * immediately satisfy the auto-launch gate and fire the very session the first
- * run exists to defer. This keeps the run suppressed regardless, so an
- * instance's first run launches nothing at all; the agent-stopped cleanup
- * clears it, and the next run auto-launches normally.
- *
- * Lives in the query cache rather than component state because
- * `useConnectSession` has several independent call sites that must agree on it.
- */
-const CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY = 'connectLaunchSuppressed';
-
-/**
  * Whether the instance's first-run modal flow is complete. A store not yet
  * loaded, or an instance with no entry, is still on its first run.
  */
@@ -175,8 +160,11 @@ export const useConnectSession = () => {
   );
   const isStoreHydrated = storeState !== undefined;
 
+  // Set by the first-run CTA and held for the rest of that run: writing
+  // `firstRunCompleted` would otherwise open the auto-launch gate at once. In
+  // the query cache because several call sites of this hook must agree on it.
   const { data: isLaunchSuppressed } = useQuery<boolean>({
-    queryKey: [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
+    queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
     // Never fetched — written directly by `markFirstRunComplete`.
     queryFn: () => false,
     enabled: false,
@@ -193,7 +181,9 @@ export const useConnectSession = () => {
     // no CORS, so a renderer fetch to it is blocked before it is sent. Outside
     // Electron the bridge is absent and the launch is simply unreachable.
     queryFn: async (): Promise<ConnectSessionResult> => {
-      const id = serviceConfigId as string; // `enabled` requires it
+      // `retry` refetches, which runs even a disabled query.
+      if (!serviceConfigId) return { reachable: false };
+      const id = serviceConfigId;
       const started = { ...countersOf(queryClient, id) };
       const result = narrowConnectSessionResult(
         (await connect?.startSession?.()) ?? { reachable: false },
@@ -246,7 +236,7 @@ export const useConnectSession = () => {
     // Lift the first-run suppression too — that is what turns a completed first
     // run into an auto-launching subsequent one.
     queryClient.removeQueries({
-      queryKey: [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
+      queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
     });
   }, [isConnect, isRunning, serviceConfigId, queryClient]);
 
@@ -314,7 +304,7 @@ export const useConnectSession = () => {
     // Suppress before persisting: the store write lands back in `storeState`,
     // which would otherwise open the auto-launch gate for the rest of this run.
     queryClient.setQueryData<boolean>(
-      [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
+      REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
       true,
     );
     const existing = storeState?.connect?.firstRunCompleted ?? {};
