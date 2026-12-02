@@ -2,14 +2,9 @@ import { ethers } from 'ethers';
 import { mapValues } from 'lodash';
 
 import {
-  ARBITRUM_TOKEN_CONFIG,
-  BASE_TOKEN_CONFIG,
-  CELO_TOKEN_CONFIG,
   ChainTokenConfig,
-  ETHEREUM_TOKEN_CONFIG,
-  OPTIMISM_TOKEN_CONFIG,
-  POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenConfig,
   TokenSymbol,
   TokenSymbolMap,
@@ -17,7 +12,7 @@ import {
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
 import { ServiceTemplate } from '@/types';
 import { Address } from '@/types/Address';
-import { parseEther, parseUnits } from '@/utils';
+import { asEvmChainId, parseEther, parseUnits } from '@/utils';
 
 import { MiddlewareChain, MiddlewareChainMap } from '../../chains';
 import { KPI_DESC_PREFIX } from '../constants';
@@ -49,41 +44,23 @@ const ROBINHOOD_USDG = requiredToken(
 );
 
 /** Agent EOA and Agent Safe amounts, in the chain's native token. */
-type NativeAndUsdcAmounts = { agent: number; safe: number };
+type AgentAndSafeAmounts = { agent: number; safe: number };
 
-type NativeAndUsdcChain = {
-  amounts: NativeAndUsdcAmounts;
-  tokens: ChainTokenConfig;
-};
-
+/** Chains where Connect is funded with the native token plus USDC on the Safe. */
 const NATIVE_AND_USDC_CHAINS: Partial<
-  Record<MiddlewareChain, NativeAndUsdcChain>
+  Record<MiddlewareChain, AgentAndSafeAmounts>
 > = {
-  [MiddlewareChainMap.POLYGON]: {
-    amounts: { agent: 8, safe: 15 },
-    tokens: POLYGON_TOKEN_CONFIG,
-  },
-  [MiddlewareChainMap.ETHEREUM]: {
-    amounts: { agent: 0.0015, safe: 0.004 },
-    tokens: ETHEREUM_TOKEN_CONFIG,
-  },
-  [MiddlewareChainMap.CELO]: {
-    amounts: { agent: 6, safe: 15 },
-    tokens: CELO_TOKEN_CONFIG,
-  },
-  [MiddlewareChainMap.ARBITRUM_ONE]: {
-    amounts: { agent: 0.0002, safe: 0.0005 },
-    tokens: ARBITRUM_TOKEN_CONFIG,
-  },
-  [MiddlewareChainMap.OPTIMISM]: {
-    amounts: { agent: 0.0002, safe: 0.0005 },
-    tokens: OPTIMISM_TOKEN_CONFIG,
-  },
-  [MiddlewareChainMap.BASE]: {
-    amounts: { agent: 0.0002, safe: 0.0005 },
-    tokens: BASE_TOKEN_CONFIG,
-  },
+  [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
+  [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
+  [MiddlewareChainMap.CELO]: { agent: 6, safe: 15 },
+  [MiddlewareChainMap.ARBITRUM_ONE]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.OPTIMISM]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.BASE]: { agent: 0.0002, safe: 0.0005 },
 };
+
+// lodash `mapValues` hands each key over as a string.
+const usdcOn = (chain: string) =>
+  requiredToken(TOKEN_CONFIG[asEvmChainId(chain)], TokenSymbolMap.USDC);
 
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
@@ -91,10 +68,6 @@ export const CONNECT_USDC_CHAINS = Object.keys(
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
 const USDC_SAFE_AMOUNT = 5;
-
-// In wei, so the threshold is exact whatever the decimals.
-const lowBalanceThreshold = (topup: string) =>
-  (BigInt(topup) / LOW_BALANCE_DIVISOR).toString();
 
 const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
 const ROBINHOOD_TOPUPS = {
@@ -117,15 +90,16 @@ type ConnectChainFundRequirements = Record<
 >;
 
 const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
-  threshold: lowBalanceThreshold(topup),
+  // In wei, so the threshold is exact whatever the decimals.
+  threshold: (BigInt(topup) / LOW_BALANCE_DIVISOR).toString(),
   topup,
 });
 
-const nativeAndUsdcFundRequirements = ({
-  amounts,
-  tokens,
-}: NativeAndUsdcChain): ConnectChainFundRequirements => {
-  const usdc = requiredToken(tokens, TokenSymbolMap.USDC);
+const nativeAndUsdcFundRequirements = (
+  amounts: AgentAndSafeAmounts,
+  chain: string,
+): ConnectChainFundRequirements => {
+  const usdc = usdcOn(chain);
   return {
     agent: {
       [ethers.constants.AddressZero]: lowBalanceRequirement(
@@ -143,11 +117,11 @@ const nativeAndUsdcFundRequirements = ({
   };
 };
 
-const nativeAndUsdcConfiguration = ({
-  amounts,
-  tokens,
-}: NativeAndUsdcChain) => {
-  const usdc = requiredToken(tokens, TokenSymbolMap.USDC);
+const nativeAndUsdcConfiguration = (
+  amounts: AgentAndSafeAmounts,
+  chain: string,
+) => {
+  const usdc = usdcOn(chain);
   return {
     ...COMMON_CONFIG,
     fund_requirements: {
