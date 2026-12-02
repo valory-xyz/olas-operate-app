@@ -3,7 +3,12 @@ import {
   isRetiredStakingProgram,
   STAKING_PROGRAMS,
 } from '../../../config/stakingPrograms';
-import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
+import { stakingProgramsOn } from '../../../config/stakingPrograms/byChain';
+import {
+  AgentEvmChainId,
+  EvmChainId,
+  EvmChainIdMap,
+} from '../../../constants/chains';
 import { STAKING_PROGRAM_IDS } from '../../../constants/stakingProgram';
 
 // Contracts keep their address, so the activity checkers can be pinned.
@@ -157,7 +162,7 @@ describe('retired staking programs', () => {
     'chain %s retires exactly the middleware list',
     (chainId, expected) => {
       const retired = Object.entries(
-        STAKING_PROGRAMS[Number(chainId) as EvmChainId],
+        STAKING_PROGRAMS[Number(chainId) as AgentEvmChainId],
       )
         .filter(([, program]) => program.retired)
         .map(([id]) => id);
@@ -190,6 +195,18 @@ describe('retired staking programs', () => {
       expect(program.mechType).toBe(MechType.MarketplaceV2);
     },
   );
+});
+
+describe('stakingProgramsOn', () => {
+  it("returns an agent chain's programmes, and none for funding-only Ethereum", () => {
+    expect(Object.keys(STAKING_PROGRAMS)).not.toContain(
+      String(EvmChainIdMap.Ethereum),
+    );
+    expect(stakingProgramsOn(EvmChainIdMap.Gnosis)).toBe(
+      STAKING_PROGRAMS[EvmChainIdMap.Gnosis],
+    );
+    expect(stakingProgramsOn(EvmChainIdMap.Ethereum)).toBeUndefined();
+  });
 });
 
 describe('isRetiredStakingProgram', () => {

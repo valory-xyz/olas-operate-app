@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
 import { CHAIN_CONFIG } from '@/config/chains';
-import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import {
   getNativeTokenSymbol,
   NATIVE_TOKEN_CONFIG,
@@ -123,7 +123,7 @@ export const useInitialFundingRequirements = (
 
         // OLAS staking requirements
         const minimumStakedAmountRequired =
-          STAKING_PROGRAMS[evmChainId]?.[stakingProgramId]
+          stakingProgramsOn(evmChainId)?.[stakingProgramId]
             ?.stakingRequirements?.[TokenSymbolMap.OLAS] || 0;
 
         // Additional tokens requirements

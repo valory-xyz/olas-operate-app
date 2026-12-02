@@ -1,5 +1,5 @@
-import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
-import { EvmChainId, StakingProgramId } from '@/constants';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
+import { AgentEvmChainId, EvmChainId, StakingProgramId } from '@/constants';
 import { Address, Nullable } from '@/types';
 import { AgentConfig } from '@/types/Agent';
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/types/Autonolas';
 
 type FetchAgentStakingRewardsInfoParams = {
-  chainId: EvmChainId;
+  chainId: AgentEvmChainId;
   stakingProgramId: Nullable<StakingProgramId>;
   multisig: string;
   serviceNftTokenId: number;
@@ -50,7 +50,7 @@ export const getStakingProgramActivityTarget = (
   stakingProgramId: Nullable<StakingProgramId>,
 ): number | undefined => {
   if (!stakingProgramId) return undefined;
-  return STAKING_PROGRAMS[chainId]?.[stakingProgramId]?.activityTarget;
+  return stakingProgramsOn(chainId)?.[stakingProgramId]?.activityTarget;
 };
 
 /**

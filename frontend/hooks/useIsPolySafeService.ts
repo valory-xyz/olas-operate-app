@@ -6,10 +6,8 @@ import {
 } from '@tanstack/react-query';
 import { ethers } from 'ethers';
 
-import {
-  isRetiredStakingProgram,
-  STAKING_PROGRAMS,
-} from '@/config/stakingPrograms';
+import { isRetiredStakingProgram } from '@/config/stakingPrograms';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import {
   EvmChainId,
   POLY_SAFE_PROXY_CODEHASH,
@@ -63,7 +61,8 @@ export const fetchIsPolySafeService = async (
   evmChainId: EvmChainId,
   multisig?: Address,
 ): Promise<boolean> => {
-  if (!chainHasPolySafePrograms(STAKING_PROGRAMS[evmChainId])) return false;
+  if (!chainHasPolySafePrograms(stakingProgramsOn(evmChainId) ?? {}))
+    return false;
   if (!multisig) return false;
   return queryClient.fetchQuery(polySafeMultisigQuery(evmChainId, multisig));
 };
@@ -82,7 +81,7 @@ export const useIsPolySafeService = () => {
   const evmChainId = selectedService
     ? asEvmChainId(selectedService.home_chain)
     : selectedAgentConfig.evmHomeChainId;
-  const programs = STAKING_PROGRAMS[evmChainId];
+  const programs = stakingProgramsOn(evmChainId) ?? {};
   const hasPolySafePrograms = chainHasPolySafePrograms(programs);
 
   const multisig =

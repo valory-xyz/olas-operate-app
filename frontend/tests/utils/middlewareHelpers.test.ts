@@ -1,8 +1,14 @@
 import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../config/tokens';
 import { AddressZero } from '../../constants/address';
-import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
+import {
+  EvmChainIdMap,
+  isAgentMiddlewareChain,
+  MiddlewareChainMap,
+  SupportedMiddlewareChainMap,
+} from '../../constants/chains';
 import { Address } from '../../types';
 import {
+  asAgentEvmChainId,
   asEvmChainDetails,
   asEvmChainId,
   asMiddlewareChain,
@@ -193,5 +199,17 @@ describe('getTokenDetailsFromAddress', () => {
         UNKNOWN_TOKEN_ADDRESS,
       ),
     ).toThrow('Token details not found');
+  });
+});
+
+describe('asAgentEvmChainId', () => {
+  it('converts every agent chain, so both agent-chain rules agree', () => {
+    const agentChains = Object.values(SupportedMiddlewareChainMap).filter(
+      isAgentMiddlewareChain,
+    );
+    expect(agentChains).not.toContain(MiddlewareChainMap.ETHEREUM);
+    for (const chain of agentChains) {
+      expect(asAgentEvmChainId(chain)).toBe(asEvmChainId(chain));
+    }
   });
 });

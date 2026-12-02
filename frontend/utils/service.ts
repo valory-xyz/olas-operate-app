@@ -1,13 +1,14 @@
 import { isEmpty, isEqual } from 'lodash';
 
 import {
+  AgentEvmChainId,
   AgentMap,
   AgentType,
   EvmChainId,
   NO_STAKING_PROGRAM_ID,
   StakingProgramId,
 } from '@/constants';
-import { MiddlewareChain } from '@/constants/chains';
+import { isAgentMiddlewareChain, MiddlewareChain } from '@/constants/chains';
 import { EnvProvisionMap } from '@/constants/envVariables';
 import {
   KPI_DESC_PREFIX,
@@ -25,7 +26,7 @@ import {
 } from '@/types';
 
 import { generateAgentName } from './generateAgentName';
-import { asEvmChainId, asMiddlewareChain } from './middlewareHelpers';
+import { asAgentEvmChainId, asMiddlewareChain } from './middlewareHelpers';
 import { isNoStakingProgram } from './stakingProgram';
 
 /**
@@ -361,9 +362,9 @@ export const isServiceOfAgent = matchesAgentConfig;
 export const getServiceEvmChainId = (
   service: Maybe<Service | MiddlewareServiceResponse>,
   config: AgentConfig,
-): EvmChainId => {
-  if (config.supportedChains && service?.home_chain) {
-    return asEvmChainId(service.home_chain);
+): AgentEvmChainId => {
+  if (config.supportedChains && isAgentMiddlewareChain(service?.home_chain)) {
+    return asAgentEvmChainId(service.home_chain);
   }
   return config.evmHomeChainId;
 };

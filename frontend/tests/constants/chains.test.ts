@@ -10,6 +10,7 @@ import {
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
+  isAgentEvmChainId,
   isAgentMiddlewareChain,
   isSupportedMiddlewareChain,
   MiddlewareChainMap,
@@ -196,5 +197,12 @@ describe('isAgentMiddlewareChain', () => {
     expect(isAgentMiddlewareChain('celo')).toBe(true);
     expect(isAgentMiddlewareChain('ethereum')).toBe(false);
     expect(isAgentMiddlewareChain('solana')).toBe(false);
+  });
+});
+
+describe('isAgentEvmChainId', () => {
+  it('accepts an agent chain, but not Ethereum', () => {
+    expect(isAgentEvmChainId(EvmChainIdMap.Celo)).toBe(true);
+    expect(isAgentEvmChainId(EvmChainIdMap.Ethereum)).toBe(false);
   });
 });

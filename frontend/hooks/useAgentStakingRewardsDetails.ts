@@ -3,7 +3,11 @@ import { isNil } from 'lodash';
 import { useContext } from 'react';
 
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
-import { EvmChainId, REACT_QUERY_KEYS, StakingProgramId } from '@/constants';
+import {
+  AgentEvmChainId,
+  REACT_QUERY_KEYS,
+  StakingProgramId,
+} from '@/constants';
 import { FIVE_SECONDS_INTERVAL } from '@/constants/intervals';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { useServices } from '@/hooks/useServices';
@@ -17,7 +21,7 @@ import { fetchAgentStakingRewardsInfo } from '@/utils/stakingRewards';
 import { useDynamicRefetchInterval } from './useDynamicRefetchInterval';
 
 type CreateStakingRewardsQueryParams = {
-  chainId: EvmChainId;
+  chainId: AgentEvmChainId;
   serviceConfigId: Maybe<string>;
   stakingProgramId: Nullable<StakingProgramId>;
   multisig: Maybe<string>;
@@ -74,7 +78,7 @@ export const createStakingRewardsQuery = ({
  * Hook to fetch staking rewards details of a service on a given chain.
  */
 export const useAgentStakingRewardsDetails = (
-  chainId: EvmChainId,
+  chainId: AgentEvmChainId,
   stakingProgramId: Nullable<StakingProgramId>,
   agentConfig: AgentConfig,
 ) => {

@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { StakingProgramMap } from '../../config/stakingPrograms';
 import {
+  AgentEvmChainId,
   AgentType,
   EvmChainId,
   EvmChainIdMap,
@@ -12,6 +13,7 @@ import { useServices } from '../../hooks/useServices';
 import { useStakingProgram } from '../../hooks/useStakingProgram';
 import { createStakingProgramContextWrapper } from '../helpers/contextDefaults';
 import {
+  makeEmptyStakingPrograms,
   makeStakingProgramConfig,
   SECOND_STAKING_CONTRACT_ADDRESS,
 } from '../helpers/factories';
@@ -60,21 +62,14 @@ const OPTIMUS_ALPHA_2_CONFIG = makeStakingProgramConfig({
   agentsSupported: [AgentMap.Optimus],
 });
 
-const MOCK_STAKING_PROGRAMS: Record<EvmChainId, StakingProgramMap> = {
+const MOCK_STAKING_PROGRAMS: Record<AgentEvmChainId, StakingProgramMap> = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [MARKETPLACE_3_ID]: MARKETPLACE_3_CONFIG,
     [MARKETPLACE_4_ID]: MARKETPLACE_4_CONFIG,
     [BETA_5_ID]: BETA_5_CONFIG,
     [OPTIMUS_ALPHA_2_ID]: OPTIMUS_ALPHA_2_CONFIG,
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
-  [EvmChainIdMap.Ethereum]: {},
-  [EvmChainIdMap.Arbitrum]: {},
-  [EvmChainIdMap.Celo]: {},
-  [EvmChainIdMap.Polygon]: {},
 };
 
 // Mock the STAKING_PROGRAMS export from config

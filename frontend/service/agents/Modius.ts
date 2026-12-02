@@ -4,7 +4,7 @@ import { formatEther } from 'ethers/lib/utils';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import { MODE_STAKING_PROGRAMS } from '@/config/stakingPrograms/mode';
 import {
-  EvmChainId,
+  AgentEvmChainId,
   EvmChainIdMap,
   ModeStakingProgramId,
   PROVIDERS,
@@ -36,7 +36,7 @@ export abstract class ModiusService extends StakedAgentService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId;
-    chainId?: EvmChainId;
+    chainId?: AgentEvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!agentMultisigAddress) return;
     if (!serviceId) return;
@@ -132,7 +132,7 @@ export abstract class ModiusService extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId = EvmChainIdMap.Mode,
+    chainId: AgentEvmChainId = EvmChainIdMap.Mode,
   ): Promise<bigint | undefined> => {
     const stakingTokenProxy =
       STAKING_PROGRAMS[chainId][stakingProgramId]?.contract;
@@ -164,7 +164,7 @@ export abstract class ModiusService extends StakedAgentService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId = EvmChainIdMap.Mode,
+    chainId: AgentEvmChainId = EvmChainIdMap.Mode,
   ): Promise<ServiceStakingDetails> => {
     const { multicallProvider } = PROVIDERS[chainId];
 
@@ -191,7 +191,7 @@ export abstract class ModiusService extends StakedAgentService {
    */
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<StakingContractDetails | undefined> => {
     const { multicallProvider } = PROVIDERS[chainId];
 

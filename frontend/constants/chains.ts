@@ -67,7 +67,7 @@ export const SupportedMiddlewareChainMap = {
 export type SupportedMiddlewareChain = ValueOf<
   typeof SupportedMiddlewareChainMap
 >;
-/** A chain an agent may run on: Ethereum is a funding chain only. */
+/** `AgentEvmChainId`'s middleware name. */
 export type AgentMiddlewareChain = Exclude<
   SupportedMiddlewareChain,
   typeof MiddlewareChainMap.ETHEREUM
@@ -81,6 +81,10 @@ export const isSupportedMiddlewareChain = (
   value: unknown,
 ): value is SupportedMiddlewareChain =>
   SUPPORTED_MIDDLEWARE_CHAINS.includes(value);
+
+export const isAgentEvmChainId = (
+  chainId: EvmChainId,
+): chainId is AgentEvmChainId => chainId !== EvmChainIdMap.Ethereum;
 
 export const isAgentMiddlewareChain = (
   value: unknown,

@@ -6,6 +6,7 @@ import { createElement, PropsWithChildren } from 'react';
 import { StakingProgramConfig } from '../../config/stakingPrograms';
 import { AgentMap } from '../../constants/agent';
 import {
+  AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
@@ -25,6 +26,7 @@ import { useStakingProgram } from '../../hooks/useStakingProgram';
 import { Address } from '../../types/Address';
 import {
   makeChainConfig,
+  makeEmptyStakingPrograms,
   makeService,
   makeStakingProgramConfig,
 } from '../helpers/factories';
@@ -63,19 +65,13 @@ const POLY_SAFE_PROGRAM = STAKING_PROGRAM_IDS.PolystratI;
 const STANDARD_SAFE_PROGRAM = STAKING_PROGRAM_IDS.PolystratIV;
 
 const MOCK_STAKING_PROGRAMS: Record<
-  EvmChainId,
+  AgentEvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [STAKING_PROGRAM_IDS.PearlBetaMechMarketplace3]: makeStakingProgramConfig(),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
-  [EvmChainIdMap.Ethereum]: {},
-  [EvmChainIdMap.Arbitrum]: {},
-  [EvmChainIdMap.Celo]: {},
   [EvmChainIdMap.Polygon]: {
     [POLY_SAFE_PROGRAM]: makeStakingProgramConfig({
       chainId: EvmChainIdMap.Polygon,

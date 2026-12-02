@@ -1,7 +1,7 @@
 import { ethers } from 'ethers';
 import { formatEther } from 'ethers/lib/utils';
 
-import { EvmChainId, EvmChainIdMap } from '../../../../constants/chains';
+import { AgentEvmChainId, EvmChainIdMap } from '../../../../constants/chains';
 import {
   STAKING_PROGRAM_IDS,
   StakingProgramId,
@@ -185,7 +185,7 @@ describe('AgentsFunService.getAgentStakingRewardsInfo', () => {
 
   it('throws when chainId is falsy', async () => {
     await expect(
-      callWith({ chainId: 0 as unknown as EvmChainId }),
+      callWith({ chainId: 0 as unknown as AgentEvmChainId }),
     ).rejects.toThrow('ChainId is required');
   });
 
@@ -414,7 +414,7 @@ describe('AgentsFunService.getAvailableRewardsForEpoch', () => {
     await expect(
       AgentsFunService.getAvailableRewardsForEpoch(
         PROGRAM_WITH_MECH,
-        0 as unknown as EvmChainId,
+        0 as unknown as AgentEvmChainId,
       ),
     ).rejects.toThrow('ChainId is required');
   });
@@ -462,7 +462,7 @@ describe('AgentsFunService.getServiceStakingDetails', () => {
       AgentsFunService.getServiceStakingDetails(
         DEFAULT_SERVICE_NFT_TOKEN_ID,
         PROGRAM_WITH_MECH,
-        0 as unknown as EvmChainId,
+        0 as unknown as AgentEvmChainId,
       ),
     ).rejects.toThrow('ChainId is required');
   });
@@ -497,7 +497,7 @@ describe('AgentsFunService.getStakingContractDetails', () => {
     await expect(
       AgentsFunService.getStakingContractDetails(
         PROGRAM_WITH_MECH,
-        0 as unknown as EvmChainId,
+        0 as unknown as AgentEvmChainId,
       ),
     ).rejects.toThrow('ChainId is required');
   });

@@ -14,7 +14,6 @@ import {
 
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
 import {
-  AgentEvmChainId,
   AgentMap,
   AgentType,
   AgentWallet,
@@ -50,6 +49,7 @@ import {
   ServiceValidationResponse,
 } from '@/types';
 import {
+  asAgentEvmChainId,
   asEvmChainId,
   getServiceEvmChainId,
   getServiceInstanceName,
@@ -413,9 +413,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     ) {
       return {
         ...config,
-        evmHomeChainId: asEvmChainId(
-          selectedServiceHomeChain,
-        ) as AgentEvmChainId,
+        evmHomeChainId: asAgentEvmChainId(selectedServiceHomeChain),
         middlewareHomeChainId: selectedServiceHomeChain,
       };
     }

@@ -1,9 +1,11 @@
 import { Contract as MulticallContract } from 'ethers-multicall';
 
 import {
+  AgentEvmChainId,
   AgentType,
   EvmChainId,
   EvmChainIdMap,
+  isAgentEvmChainId,
   StakingProgramId,
 } from '@/constants';
 import { Address, Nullable } from '@/types';
@@ -20,7 +22,7 @@ import { ROBINHOOD_STAKING_PROGRAMS } from './robinhood';
  * Single non-chain specific staking program configuration
  */
 export type StakingProgramConfig = {
-  chainId: EvmChainId;
+  chainId: AgentEvmChainId;
   deprecated?: boolean; // hides program from UI unless user is already staked in this program
   /** No longer staked on or run; must hold the same ids as the middleware's `RETIRED_STAKING_PROGRAMS`. */
   retired?: boolean;
@@ -67,7 +69,7 @@ export type StakingProgramMap = {
 };
 
 export const STAKING_PROGRAMS: {
-  [chainId in EvmChainId]: StakingProgramMap;
+  [chainId in AgentEvmChainId]: StakingProgramMap;
 } = {
   [EvmChainIdMap.Gnosis]: GNOSIS_STAKING_PROGRAMS,
   [EvmChainIdMap.Base]: BASE_STAKING_PROGRAMS,
@@ -75,7 +77,6 @@ export const STAKING_PROGRAMS: {
   [EvmChainIdMap.Optimism]: OPTIMISM_STAKING_PROGRAMS,
   [EvmChainIdMap.Polygon]: POLYGON_STAKING_PROGRAMS,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_STAKING_PROGRAMS,
-  [EvmChainIdMap.Ethereum]: {},
   [EvmChainIdMap.Arbitrum]: {},
   [EvmChainIdMap.Celo]: {},
 };
@@ -83,4 +84,9 @@ export const STAKING_PROGRAMS: {
 export const isRetiredStakingProgram = (
   chainId: EvmChainId,
   programId: Nullable<StakingProgramId> | undefined,
-): boolean => !!programId && !!STAKING_PROGRAMS[chainId]?.[programId]?.retired;
+): boolean =>
+  !!programId &&
+  !!(
+    isAgentEvmChainId(chainId) &&
+    STAKING_PROGRAMS[chainId]?.[programId]?.retired
+  );

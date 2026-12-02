@@ -1086,4 +1086,11 @@ describe('getServiceEvmChainId', () => {
       EvmChainIdMap.Gnosis,
     );
   });
+
+  it('keeps the config chain for an instance on Ethereum, which no agent runs on', () => {
+    const service = { home_chain: MiddlewareChainMap.ETHEREUM } as Service;
+    expect(getServiceEvmChainId(service, multiChainConfig)).toBe(
+      EvmChainIdMap.Gnosis,
+    );
+  });
 });

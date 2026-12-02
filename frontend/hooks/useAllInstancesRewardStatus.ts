@@ -3,10 +3,14 @@ import { isNil } from 'lodash';
 import { useContext, useMemo } from 'react';
 
 import { ACTIVE_AGENTS } from '@/config/agents';
+import { isAgentMiddlewareChain } from '@/constants/chains';
 import { FIFTEEN_SECONDS_INTERVAL } from '@/constants/intervals';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { StakingProgramContext } from '@/context/StakingProgramProvider';
-import { asEvmChainId, asMiddlewareChain } from '@/utils/middlewareHelpers';
+import {
+  asAgentEvmChainId,
+  asMiddlewareChain,
+} from '@/utils/middlewareHelpers';
 import { isServiceOfAgent } from '@/utils/service';
 import {
   deriveIsEpochTargetMet,
@@ -39,13 +43,9 @@ export const useAllInstancesRewardStatus = (): Map<
 
       const [, agentConfig] = agentEntry;
 
-      let chainId;
-      try {
-        chainId = asEvmChainId(service.home_chain);
-      } catch {
-        // Skip services on chains not yet recognized by the frontend.
-        return [];
-      }
+      // Skip services on chains no agent runs on, or the frontend doesn't know.
+      if (!isAgentMiddlewareChain(service.home_chain)) return [];
+      const chainId = asAgentEvmChainId(service.home_chain);
       const chainDetails = isNil(service.chain_configs)
         ? null
         : service.chain_configs[asMiddlewareChain(chainId)]?.chain_data;

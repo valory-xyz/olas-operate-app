@@ -1,7 +1,7 @@
 import { formatEther } from 'ethers/lib/utils';
 
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
-import { EvmChainId, PROVIDERS, StakingProgramId } from '@/constants';
+import { AgentEvmChainId, PROVIDERS, StakingProgramId } from '@/constants';
 import {
   Address,
   ServiceStakingDetails,
@@ -37,7 +37,7 @@ export abstract class ConnectService extends StakedAgentService {
     serviceId: number;
     stakingProgramId: StakingProgramId;
     // required: Connect's program ids repeat across its chains
-    chainId: EvmChainId;
+    chainId: AgentEvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!agentMultisigAddress) return;
     if (!isValidServiceId(serviceId)) return;
@@ -116,14 +116,14 @@ export abstract class ConnectService extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<bigint | undefined> =>
     PredictTraderService.getAvailableRewardsForEpoch(stakingProgramId, chainId);
 
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<ServiceStakingDetails> =>
     PredictTraderService.getServiceStakingDetails(
       serviceNftTokenId,
@@ -133,7 +133,7 @@ export abstract class ConnectService extends StakedAgentService {
 
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<StakingContractDetails | undefined> =>
     PredictTraderService.getStakingContractDetails(stakingProgramId, chainId);
 

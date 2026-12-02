@@ -1,8 +1,11 @@
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero } from '@/constants/address';
 import {
+  AgentEvmChainId,
+  AgentMiddlewareChain,
   EvmChainId,
   EvmChainIdMap,
+  isAgentEvmChainId,
   isSupportedMiddlewareChain,
   MiddlewareChain,
   MiddlewareChainMap,
@@ -22,6 +25,17 @@ import { areAddressesEqual } from './address';
 export const asEvmChainId = (
   chain?: SupportedMiddlewareChain | string,
 ): EvmChainId => asEvmChainDetails(chain).chainId;
+
+/** `asEvmChainId` for an agent chain; throws if the two agent-chain rules disagree. */
+export const asAgentEvmChainId = (
+  chain: AgentMiddlewareChain,
+): AgentEvmChainId => {
+  const chainId = asEvmChainId(chain);
+  if (!isAgentEvmChainId(chainId)) {
+    throw new Error(`Not an agent chain: ${chain}`);
+  }
+  return chainId;
+};
 
 type EvmChainDetails = {
   name: string;

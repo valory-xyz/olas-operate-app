@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { StakingProgramConfig } from '../../config/stakingPrograms';
 import { AgentMap, AgentType } from '../../constants/agent';
 import {
+  AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
@@ -17,6 +18,7 @@ import { useStakingContracts } from '../../hooks/useStakingContracts';
 import { useStakingProgram } from '../../hooks/useStakingProgram';
 import {
   makeChainConfig,
+  makeEmptyStakingPrograms,
   makeService,
   makeStakingProgramConfig,
 } from '../helpers/factories';
@@ -58,9 +60,10 @@ const POLY_SAFE_PROGRAM = STAKING_PROGRAM_IDS.PolystratI;
 const STANDARD_SAFE_PROGRAM = 'polystrat_standard_safe' as StakingProgramId;
 
 const MOCK_STAKING_PROGRAMS: Record<
-  EvmChainId,
+  AgentEvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [MARKETPLACE_3]: makeStakingProgramConfig({
       name: 'Pearl Beta Mech Marketplace III',
@@ -80,12 +83,6 @@ const MOCK_STAKING_PROGRAMS: Record<
       agentsSupported: [AgentMap.Modius],
     }),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Ethereum]: {},
-  [EvmChainIdMap.Arbitrum]: {},
-  [EvmChainIdMap.Celo]: {},
   [EvmChainIdMap.Robinhood]: {
     [STAKING_PROGRAM_IDS.ConnectRobinhoodI]: makeStakingProgramConfig({
       chainId: EvmChainIdMap.Robinhood,

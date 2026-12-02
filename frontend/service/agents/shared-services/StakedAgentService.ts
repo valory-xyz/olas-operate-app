@@ -20,7 +20,9 @@ import {
   STAKING_PROGRAMS,
   StakingProgramConfig,
 } from '@/config/stakingPrograms';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import {
+  AgentEvmChainId,
   CONTRACT_TYPE,
   EvmChainId,
   PROVIDERS,
@@ -51,20 +53,20 @@ export abstract class StakedAgentService {
     agentMultisigAddress: Address,
     serviceId: number,
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<unknown>;
   abstract getAvailableRewardsForEpoch(
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<unknown>;
   abstract getServiceStakingDetails(
     serviceId: number,
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<unknown>;
   abstract getStakingContractDetails(
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<unknown>;
   abstract getInstance(): StakedAgentService;
 
@@ -113,7 +115,7 @@ export abstract class StakedAgentService {
 
     // filter out staking programs that are not on the chain
     const stakingProgramEntries = Object.entries(
-      STAKING_PROGRAMS[evmChainId],
+      stakingProgramsOn(evmChainId) ?? {},
     ).filter((entry) => {
       const [, program] = entry;
       return program.chainId === evmChainId;
@@ -222,7 +224,7 @@ export abstract class StakedAgentService {
    * @example getStakingProgramIdByAddress('0x3052451e1eAee78e62E169AfdF6288F8791F2918') // StakingProgramId.Beta4
    */
   static getStakingProgramIdByAddress = (
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
     contractAddress: Address,
   ): Nullable<StakingProgramId> => {
     const stakingPrograms = STAKING_PROGRAMS[chainId];

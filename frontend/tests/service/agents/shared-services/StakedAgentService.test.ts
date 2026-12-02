@@ -2,7 +2,11 @@ import { ethers } from 'ethers';
 import { ContractCall, Provider as MulticallProvider } from 'ethers-multicall';
 
 import { StakingProgramConfig } from '../../../../config/stakingPrograms';
-import { EvmChainId, EvmChainIdMap } from '../../../../constants/chains';
+import {
+  AgentEvmChainId,
+  EvmChainId,
+  EvmChainIdMap,
+} from '../../../../constants/chains';
 import { CONTRACT_TYPE } from '../../../../constants/contract';
 import { SERVICE_REGISTRY_L2_SERVICE_STATE } from '../../../../constants/serviceRegistryL2ServiceState';
 import { StakingProgramId } from '../../../../constants/stakingProgram';
@@ -14,6 +18,7 @@ import {
   DEFAULT_SAFE_ADDRESS,
   DEFAULT_SERVICE_NFT_TOKEN_ID,
   DEFAULT_STAKING_CONTRACT_ADDRESS,
+  makeEmptyStakingPrograms,
   SECOND_STAKING_CONTRACT_ADDRESS,
 } from '../../../helpers/factories';
 
@@ -48,9 +53,10 @@ const makeStubConfig = (
   }) as unknown as StakingProgramConfig;
 
 const MOCK_STAKING_PROGRAMS: Record<
-  EvmChainId,
+  AgentEvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [PROGRAM_A]: makeStubConfig({
       name: 'Program A',
@@ -70,14 +76,6 @@ const MOCK_STAKING_PROGRAMS: Record<
       contract: { getStakingState: jest.fn() },
     }),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
-  [EvmChainIdMap.Ethereum]: {},
-  [EvmChainIdMap.Arbitrum]: {},
-  [EvmChainIdMap.Celo]: {},
-  [EvmChainIdMap.Polygon]: {},
 };
 
 jest.mock('../../../../config/stakingPrograms', () => ({

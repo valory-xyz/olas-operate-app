@@ -38,6 +38,14 @@ describe('providers', () => {
     ).toBe(true);
   });
 
+  it('polls no funding-only chain, and the chains only Connect runs on', () => {
+    const chainIds = providers.map(([chainId]) => +chainId);
+    expect(chainIds).not.toContain(EvmChainIdMap.Ethereum);
+    expect(chainIds).toEqual(
+      expect.arrayContaining([EvmChainIdMap.Celo, EvmChainIdMap.Arbitrum]),
+    );
+  });
+
   it('keeps provider/multicallProvider objects for each chain', () => {
     for (const [, providerConfig] of providers) {
       expect(providerConfig.provider).toBeDefined();

@@ -5,7 +5,7 @@ import { MechType } from '@/config/mechs';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import { OPTIMISM_STAKING_PROGRAMS } from '@/config/stakingPrograms/optimism';
 import {
-  EvmChainId,
+  AgentEvmChainId,
   EvmChainIdMap,
   OptimismStakingProgramId,
   PROVIDERS,
@@ -37,7 +37,7 @@ export abstract class OptimismService extends StakedAgentService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId; // TODO: should infer type OptimismStakingProgramId
-    chainId?: EvmChainId;
+    chainId?: AgentEvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!agentMultisigAddress) return;
     if (!isValidServiceId(serviceId)) return;
@@ -145,7 +145,7 @@ export abstract class OptimismService extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId = EvmChainIdMap.Optimism,
+    chainId: AgentEvmChainId = EvmChainIdMap.Optimism,
   ): Promise<bigint | undefined> => {
     const stakingTokenProxy =
       STAKING_PROGRAMS[chainId][stakingProgramId]?.contract;
@@ -173,7 +173,7 @@ export abstract class OptimismService extends StakedAgentService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId = EvmChainIdMap.Optimism,
+    chainId: AgentEvmChainId = EvmChainIdMap.Optimism,
   ): Promise<ServiceStakingDetails> => {
     const { multicallProvider } = PROVIDERS[chainId];
 
@@ -199,7 +199,7 @@ export abstract class OptimismService extends StakedAgentService {
    */
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: EvmChainId,
+    chainId: AgentEvmChainId,
   ): Promise<StakingContractDetails | undefined> => {
     const { multicallProvider } = PROVIDERS[chainId];
 
