@@ -24,6 +24,8 @@ import {
   useMasterWalletContext,
   usePageState,
   usePrestartCheck,
+  useRetiredProgramStatus,
+  useRunsInsideEvictionWindow,
   useServices,
   useStakingProgram,
 } from '@/hooks';
@@ -37,6 +39,10 @@ import { ContractDeprecatedAlert } from './ContractDeprecatedAlert';
 import { EvictedAlert } from './EvictedAlert';
 import { MasterEoaLowBalanceAlert } from './MasterEoaLowBalanceAlert';
 import { NoSlotsAvailableAlert } from './NoSlotsAvailableAlert';
+import {
+  RetiredContractAlert,
+  RetiredContractAlertState,
+} from './RetiredContractAlert';
 import { UnderConstructionAlert } from './UnderConstructionAlert';
 import { UnfinishedSetupAlert } from './UnfinishedSetupAlert';
 
@@ -59,10 +65,17 @@ export const AgentDisabledAlert = () => {
     isSelectedStakingContractDetailsLoading,
     isAgentEvicted,
     isEligibleForStaking,
+    evictionExpiresAt,
     hasEnoughServiceSlots,
     isServiceStaked,
     selectedStakingContractDetails,
   } = useActiveStakingContractDetails();
+  const {
+    status: retiredStatus,
+    stakingProgramName: retiredProgramName,
+    safeTypeRetry,
+    stakingDetailsRetry,
+  } = useRetiredProgramStatus();
   const { isInitialFunded } = useIsInitiallyFunded();
   const { getMasterSafeOf, masterWallets } = useMasterWalletContext();
   const { isAnotherAgentRunning } = useAgentRunning();
@@ -87,6 +100,12 @@ export const AgentDisabledAlert = () => {
   const { isAgentGeoRestricted } = useIsAgentGeoRestricted({
     agentType: selectedAgentType,
     agentConfig: selectedAgentConfig,
+  });
+
+  const runsEvicted = useRunsInsideEvictionWindow({
+    isAgentEvicted,
+    canRunWhileEvicted: selectedAgentConfig.canRunWhileEvicted,
+    evictionExpiresAt,
   });
 
   const isServiceRunning =
@@ -161,6 +180,31 @@ export const AgentDisabledAlert = () => {
       return { key: 'another-running', content: <AgentRunningAlert /> };
     }
 
+    if (retiredStatus) {
+      const state = ((): RetiredContractAlertState => {
+        switch (retiredStatus.kind) {
+          case 'safeTypeUnknown':
+            return { kind: retiredStatus.kind, ...safeTypeRetry };
+          case 'stakingDetailsUnknown':
+            return { kind: retiredStatus.kind, ...stakingDetailsRetry };
+          default:
+            return retiredStatus;
+        }
+      })();
+      return {
+        key: 'contract-retired',
+        content: (
+          <>
+            <RetiredContractAlert
+              stakingProgramName={retiredProgramName}
+              state={state}
+            />
+            <MasterEoaLowBalanceAlert />
+          </>
+        ),
+      };
+    }
+
     if (selectedStakingProgramMeta && selectedStakingProgramMeta.deprecated) {
       return {
         key: 'contract-deprecated',
@@ -175,7 +219,8 @@ export const AgentDisabledAlert = () => {
     if (
       !isSelectedStakingContractDetailsLoading &&
       isServiceStaked === false &&
-      hasEnoughServiceSlots === false
+      hasEnoughServiceSlots === false &&
+      !runsEvicted
     ) {
       return { key: 'no-slots', content: <NoSlotsAvailableAlert /> };
     }
@@ -184,11 +229,12 @@ export const AgentDisabledAlert = () => {
     // load, `hasEnoughRewardsAndSlots` can be nil, which forces
     // `isEligibleForStaking` false and would flash the un-recoverable eviction
     // copy (with a date) at someone whose agent can actually re-stake now.
-    if (
+    const isEvictionLocked =
       !isSelectedStakingContractDetailsLoading &&
       isAgentEvicted &&
-      !isEligibleForStaking
-    ) {
+      !isEligibleForStaking;
+    // An agent that can run evicted keeps its funding alerts under the banner.
+    if (isEvictionLocked && !selectedAgentConfig.canRunWhileEvicted) {
       return { key: 'evicted', content: <EvictedAlert /> };
     }
 
@@ -201,10 +247,11 @@ export const AgentDisabledAlert = () => {
 
     // NOTE: Low-balance alerts, each component controls its own visibility.
     return {
-      key: 'low-balance',
+      key: isEvictionLocked ? 'evicted' : 'low-balance',
       content: (
         <>
-          {hasNoStakingRewards && (
+          {isEvictionLocked && <EvictedAlert />}
+          {!isEvictionLocked && hasNoStakingRewards && (
             <NoStakingRewardsAlert
               className="mt-16"
               onSwitch={() => goto(PAGES.SelectStaking)}
@@ -238,6 +285,11 @@ export const AgentDisabledAlert = () => {
     isSelectedStakingContractDetailsLoading,
     isServiceRunning,
     isServiceStaked,
+    retiredStatus,
+    retiredProgramName,
+    safeTypeRetry,
+    stakingDetailsRetry,
+    runsEvicted,
     prestartCheck,
     runningAgentIssues,
     selectedAgentConfig,

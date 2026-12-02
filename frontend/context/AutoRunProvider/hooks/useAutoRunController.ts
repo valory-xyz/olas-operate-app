@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
@@ -12,7 +13,7 @@ import {
 import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
 import { useIsAgentGeoRestricted } from '@/hooks/useIsAgentGeoRestricted';
 import { useIsInitiallyFunded } from '@/hooks/useIsInitiallyFunded';
-import { isNoStakingProgram } from '@/utils/stakingProgram';
+import { fetchIsPolySafeService } from '@/hooks/useIsPolySafeService';
 
 import {
   AUTO_RUN_VERBOSE_LOGS,
@@ -25,6 +26,7 @@ import {
   fetchDeployabilityForAgent,
   getUsableRewardStatus,
   isStakingEpochExpired,
+  runsOnMinutesPerRun,
 } from '../utils/autoRunHelpers';
 import { useAutoRunLifecycle } from './useAutoRunLifecycle';
 import { useAutoRunOperations } from './useAutoRunOperations';
@@ -95,12 +97,6 @@ export const useAutoRunController = ({
     activityGoal: selectedActivityGoal,
     dataUpdatedAt: selectedActivityGoalReadAt,
   } = useActivityGoal(selectedServiceConfigId);
-  const selectedRewardReadAt = isEpochTargetMet
-    ? Math.min(
-        stakingRewardsDataUpdatedAt ?? 0,
-        selectedActivityGoalReadAt ?? 0,
-      )
-    : (stakingRewardsDataUpdatedAt ?? 0);
   const selectedMeta = useMemo(
     () =>
       configuredAgents.find(
@@ -108,8 +104,19 @@ export const useAutoRunController = ({
       ),
     [configuredAgents, selectedServiceConfigId],
   );
-  const isSelectedNoStakingAgent =
-    !!selectedMeta && isNoStakingProgram(selectedMeta.stakingProgramId);
+  // The goal is half of done once the KPI is met; for an agent that can report
+  // no markets left it can decide done before the KPI too. Then the snapshot
+  // is as old as the older read, and nothing is written while the goal is
+  // unread.
+  const selectedRewardReadAt =
+    isEpochTargetMet || selectedMeta?.agentConfig.canReportNoMarketsLeft
+      ? Math.min(
+          stakingRewardsDataUpdatedAt ?? 0,
+          selectedActivityGoalReadAt ?? 0,
+        )
+      : (stakingRewardsDataUpdatedAt ?? 0);
+  const isSelectedOnMinutesPerRun =
+    !!selectedMeta && runsOnMinutesPerRun(selectedMeta);
   const selectedRewardsEpoch = useMemo(
     () =>
       stakingRewardsDetails
@@ -153,6 +160,17 @@ export const useAutoRunController = ({
       return false;
     },
     [isPolystratGeoRestricted],
+  );
+
+  const queryClient = useQueryClient();
+  const isPolySafeService = useCallback(
+    (agentMeta: AgentMeta) =>
+      fetchIsPolySafeService(
+        queryClient,
+        agentMeta.chainId,
+        agentMeta.multisig,
+      ),
+    [queryClient],
   );
 
   const healthStatsRef = useRef({
@@ -215,6 +233,7 @@ export const useAutoRunController = ({
     setRewardSnapshot,
     getObservedGoal,
     isStalled,
+    isNoMarketsStandby,
     restartStallClock,
     deferStalled,
     clearStallDeferral,
@@ -226,7 +245,7 @@ export const useAutoRunController = ({
     runningServiceConfigId,
     isSelectedAgentDetailsLoading,
     isSelectedDoneForEpoch,
-    isSelectedNoStakingAgent,
+    isSelectedOnMinutesPerRun,
     isEpochExpired,
     selectedStakingProgramId: selectedMeta?.stakingProgramId,
     selectedRewardsEpoch,
@@ -264,6 +283,7 @@ export const useAutoRunController = ({
         hasBalancesForServiceConfigId,
         isInstanceInitiallyFunded,
         isGeoRestrictedForAgent,
+        isPolySafeService,
         logMessage,
         ...contextOptions,
       });
@@ -275,6 +295,7 @@ export const useAutoRunController = ({
       hasBalancesForServiceConfigId,
       isInstanceInitiallyFunded,
       isGeoRestrictedForAgent,
+      isPolySafeService,
       logMessage,
     ],
   );
@@ -399,6 +420,7 @@ export const useAutoRunController = ({
     hasScheduledScan,
     refreshRewardsEligibility,
     isStalled,
+    isNoMarketsStandby,
     restartStallClock,
     deferStalled,
     isStallDeferred,

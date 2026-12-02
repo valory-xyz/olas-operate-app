@@ -49,6 +49,14 @@ jest.mock('../../../../hooks/useIsAgentGeoRestricted', () => ({
     .fn()
     .mockReturnValue({ isAgentGeoRestricted: false }),
 }));
+const mockQueryClient = {};
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => mockQueryClient,
+}));
+jest.mock('../../../../hooks/useIsPolySafeService', () => ({
+  fetchIsPolySafeService: jest.fn().mockResolvedValue(true),
+}));
 jest.mock('../../../../hooks/useIsInitiallyFunded', () => ({
   useIsInitiallyFunded: jest.fn().mockReturnValue({
     isInstanceInitiallyFunded: jest.fn().mockReturnValue(true),
@@ -58,6 +66,9 @@ jest.mock('../../../../context/AutoRunProvider/utils/autoRunHelpers', () => ({
   fetchDeployabilityForAgent: jest.fn().mockResolvedValue({ canRun: true }),
   getUsableRewardStatus: jest.fn().mockReturnValue(undefined),
   isStakingEpochExpired: jest.fn().mockReturnValue(false),
+  runsOnMinutesPerRun: jest.requireActual(
+    '../../../../context/AutoRunProvider/utils/autoRunHelpers',
+  ).runsOnMinutesPerRun,
 }));
 jest.mock(
   '../../../../context/AutoRunProvider/hooks/useLogAutoRunEvent',
@@ -149,6 +160,9 @@ const { useActivityGoal, useEpochWorkStatus, useRewardContext } =
     useEpochWorkStatus: jest.Mock;
     useRewardContext: jest.Mock;
   };
+const { fetchIsPolySafeService } = jest.requireMock(
+  '../../../../hooks/useIsPolySafeService',
+) as { fetchIsPolySafeService: jest.Mock };
 const { fetchDeployabilityForAgent, getUsableRewardStatus } = jest.requireMock(
   '../../../../context/AutoRunProvider/utils/autoRunHelpers',
 ) as {
@@ -339,11 +353,11 @@ describe('useAutoRunController', () => {
       );
       const signalsArgs = lastCallArgs(useAutoRunSignals);
       expect(signalsArgs.isSelectedDoneForEpoch).toBe(true);
-      expect(signalsArgs.isSelectedNoStakingAgent).toBe(false);
+      expect(signalsArgs.isSelectedOnMinutesPerRun).toBe(false);
       expect(signalsArgs).not.toHaveProperty('isEpochTargetMet');
     });
 
-    it('flags a selected Connect instance as no-staking', () => {
+    it('flags a selected Connect instance as on minutes per run', () => {
       renderHook(() =>
         useAutoRunController(
           makeHookParams({
@@ -352,7 +366,25 @@ describe('useAutoRunController', () => {
           }),
         ),
       );
-      expect(lastCallArgs(useAutoRunSignals).isSelectedNoStakingAgent).toBe(
+      expect(lastCallArgs(useAutoRunSignals).isSelectedOnMinutesPerRun).toBe(
+        true,
+      );
+    });
+
+    it('flags a selected Connect instance as on minutes per run while it is staked', () => {
+      const stakedConnectMeta = {
+        ...connectMeta,
+        stakingProgramId: 'connect_i' as const,
+      };
+      renderHook(() =>
+        useAutoRunController(
+          makeHookParams({
+            configuredAgents: [traderMeta, stakedConnectMeta],
+            selectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+          }),
+        ),
+      );
+      expect(lastCallArgs(useAutoRunSignals).isSelectedOnMinutesPerRun).toBe(
         true,
       );
     });
@@ -385,6 +417,26 @@ describe('useAutoRunController', () => {
       expect(fetchDeployabilityForAgent).toHaveBeenCalledWith(
         traderMeta,
         expect.objectContaining({ ignoreRunningAgent: true }),
+      );
+    });
+
+    it("reads each instance's Safe type through the shared PolySafe query", async () => {
+      renderHook(() =>
+        useAutoRunController(
+          makeHookParams({ configuredAgents: [traderMeta] }),
+        ),
+      );
+      const { getHandOverDeployability } = lastCallArgs(useAutoRunLifecycle);
+      await act(async () => {
+        await getHandOverDeployability(DEFAULT_SERVICE_CONFIG_ID);
+      });
+      const [, ctx] = fetchDeployabilityForAgent.mock.calls[0];
+
+      await expect(ctx.isPolySafeService(traderMeta)).resolves.toBe(true);
+      expect(fetchIsPolySafeService).toHaveBeenCalledWith(
+        mockQueryClient,
+        traderMeta.chainId,
+        traderMeta.multisig,
       );
     });
 
@@ -518,7 +570,7 @@ describe('useAutoRunController', () => {
       useAutoRunSignals.mock.calls[useAutoRunSignals.mock.calls.length - 1][0];
 
     it.each([
-      [false, 200_000, 100_000, 200_000],
+      [false, 200_000, 100_000, 100_000],
       [true, 200_000, 100_000, 100_000],
       [true, 100_000, 200_000, 100_000],
       [true, 200_000, 0, 0],
@@ -546,6 +598,52 @@ describe('useAutoRunController', () => {
         );
         expect(lastSignalsArgs().selectedRewardReadAt).toBe(expectedReadAt);
         expect(lastSignalsArgs().selectedActivityGoalReadAt).toBe(goalReadAt);
+      },
+    );
+
+    it('writes nothing while the goal is unread, so a loading goal cannot overwrite a no-markets done', () => {
+      useRewardContext.mockReturnValue({
+        stakingRewardsDetails: makeStakingRewardsInfo(),
+        isEpochTargetMet: false,
+        stakingRewardsDataUpdatedAt: 200_000,
+      });
+      useActivityGoal.mockReturnValue({
+        activityGoal: undefined,
+        dataUpdatedAt: 0,
+      });
+      renderHook(() =>
+        useAutoRunController(
+          makeHookParams({ configuredAgents: [traderMeta] }),
+        ),
+      );
+      expect(lastSignalsArgs().selectedRewardReadAt).toBe(0);
+    });
+
+    it.each([
+      ['older than the staking read', 100_000],
+      ['unread', 0],
+    ])(
+      'keeps the staking read time before the KPI for an agent that cannot report no markets left, goal %s',
+      (_, goalReadAt) => {
+        const polystratMeta = makeAutoRunAgentMeta(
+          AgentMap.Polystrat,
+          AGENT_CONFIG[AgentMap.Polystrat],
+        ) as AgentMeta;
+        useRewardContext.mockReturnValue({
+          stakingRewardsDetails: makeStakingRewardsInfo(),
+          isEpochTargetMet: false,
+          stakingRewardsDataUpdatedAt: 200_000,
+        });
+        useActivityGoal.mockReturnValue({
+          activityGoal: goalReadAt ? makeActivityGoal() : undefined,
+          dataUpdatedAt: goalReadAt,
+        });
+        renderHook(() =>
+          useAutoRunController(
+            makeHookParams({ configuredAgents: [polystratMeta] }),
+          ),
+        );
+        expect(lastSignalsArgs().selectedRewardReadAt).toBe(200_000);
       },
     );
 

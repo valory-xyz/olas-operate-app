@@ -175,6 +175,12 @@ describe('static URL constants', () => {
     );
   });
 
+  it('WEB3AUTH_STATUS_URL points to the pearl-api status route', () => {
+    expect(urls.WEB3AUTH_STATUS_URL).toBe(
+      'https://pearl-api.olas.network/api/web3auth/status',
+    );
+  });
+
   it('PREDICT_WEBSITE_URL points to predict.olas.network', () => {
     expect(urls.PREDICT_WEBSITE_URL).toBe('https://predict.olas.network');
   });
@@ -239,6 +245,40 @@ describe('REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN', () => {
     expect(urls.REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[8453]).toContain(
       'base',
     );
+  });
+
+  it.each([
+    ['Base', EvmChainIdMap.Base],
+    ['Polygon', EvmChainIdMap.Polygon],
+  ] as const)('%s points at the staking squid', (name, chainId) => {
+    expect(urls.REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[chainId]).toBe(
+      `https://subgraph.autonolas.tech/squid/staking-${name.toLowerCase()}/graphql`,
+    );
+  });
+});
+
+describe('getRewardsHistorySchemaRevision', () => {
+  let urls: typeof import('../../constants/urls');
+
+  beforeAll(async () => {
+    urls = await import('../../constants/urls');
+  });
+
+  it.each([
+    ['Base', EvmChainIdMap.Base],
+    ['Polygon', EvmChainIdMap.Polygon],
+  ] as const)('%s is served by a squid', (_name, chainId) => {
+    expect(urls.getRewardsHistorySchemaRevision(chainId)).toBe('sqd');
+  });
+
+  it('every other chain stays on graph', () => {
+    for (const chainId of [
+      EvmChainIdMap.Gnosis,
+      EvmChainIdMap.Mode,
+      EvmChainIdMap.Optimism,
+    ]) {
+      expect(urls.getRewardsHistorySchemaRevision(chainId)).toBe('graph');
+    }
   });
 });
 
@@ -369,5 +409,45 @@ describe('TRANSACTION_HISTORY_SUBGRAPH_*_BY_EVM_CHAIN — Gnosis and Optimism', 
       url,
     );
     expect(urls.getTransactionHistorySchemaRevision(chainId)).toBe('v2');
+  });
+});
+
+describe('TRANSACTION_HISTORY_SUBGRAPH_*_BY_EVM_CHAIN — Robinhood', () => {
+  let urls: typeof import('../../constants/urls');
+
+  beforeAll(async () => {
+    urls = await import('../../constants/urls');
+  });
+
+  it('points Robinhood at the transactions-robinhood squid', () => {
+    expect(
+      urls.TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[
+        EvmChainIdMap.Robinhood
+      ],
+    ).toBe(
+      'https://subgraph.autonolas.tech/squid/transactions-robinhood/graphql',
+    );
+  });
+
+  it('reads Robinhood with the sqd schema revision', () => {
+    expect(
+      urls.getTransactionHistorySchemaRevision(EvmChainIdMap.Robinhood),
+    ).toBe('sqd');
+  });
+});
+
+describe('TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN — Mode', () => {
+  let urls: typeof import('../../constants/urls');
+
+  beforeAll(async () => {
+    urls = await import('../../constants/urls');
+  });
+
+  // Mode is deprecated and has no indexer, so it must keep the not-available
+  // state while other chains gain endpoints.
+  it('leaves Mode without an endpoint', () => {
+    expect(
+      urls.TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode],
+    ).toBeUndefined();
   });
 });

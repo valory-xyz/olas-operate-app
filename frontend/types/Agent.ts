@@ -89,6 +89,8 @@ export type AgentConfig = {
   isFullyRetired?: boolean;
   /** Renders a "Beta" tag next to the agent name (agent selection + sidebar) */
   isBeta?: boolean;
+  /** Renders a "Legacy" tag next to the agent name (agent selection + agent page header) */
+  isLegacy?: boolean;
   /**
    * Keeps the agent's instances out of the auto-run rotation (never
    * auto-included; the include button is disabled). Manual start still works.
@@ -137,12 +139,20 @@ export type AgentConfig = {
    * on Gnosis, which also defines USDC in its token config.
    */
   erc20Tokens?: TokenSymbol[] | Partial<Record<EvmChainId, TokenSymbol[]>>;
-  /** Whether the agent has on-chain staking (shows the main-page Staking section). */
+  /** Always stakes. Use isStakingAvailable to ask whether an instance can. */
   hasStaking: boolean;
   /** Whether the agent has performance metrics (shows the main-page Performance section). */
   hasPerformance: boolean;
   /** Shows the agent chat Overview (header, feed, chat input) instead of today's sections. */
   hasAgentChat?: boolean;
+  /** Can be started while evicted inside its minimum staking period. */
+  canRunWhileEvicted?: boolean;
+  /** Chains where an agent defaulting to no_staking may stake. */
+  stakingChains?: EvmChainId[];
+  /** Auto-Run gives it minutes per run and skips staking checks, even when staked. */
+  runsOnMinutesPerRun?: boolean;
+  /** Its activity goal can report `no_markets_left`, which decides done before the KPI. */
+  canReportNoMarketsLeft?: boolean;
 } & needsOpenProfileEachAgentRun;
 
 type AgentPerformanceMetric = {
@@ -165,6 +175,8 @@ export type ActivityGoal = {
   period_start: number;
   last_met_at: number | null;
   updated_at: number;
+  /** Omenstrat found nothing left to try or redeem in this epoch; absent on older builds. */
+  no_markets_left?: boolean;
 };
 
 export type AgentPerformance = {
@@ -226,6 +238,7 @@ type AgentHealthCheck = {
  */
 export type AgentLivenessReason =
   | 'agent_process_exited'
+  | 'agent_reported_unhealthy'
   | 'agent_unresponsive'
   | 'evicted_cannot_restake'
   | 'not_monitored';
@@ -236,7 +249,7 @@ export type AgentLivenessReason =
  * crash-looping agent stays `DEPLOYED` while its process is dead.
  *
  * Narrowed to the fields Pearl reads. The response also carries
- * `last_checked_at`, `last_healthy_at` and `restarts_since_last_healthy`, and
+ * `last_checked_at` and `restarts_since_last_healthy`, and
  * `healthcheck` gains `age_seconds` — deliberately omitted until something
  * renders them, so the type cannot drift on fields nobody checks. Re-verify
  * the shape on every `olas-operate-middleware` pin bump in `pyproject.toml`.
@@ -254,6 +267,14 @@ export type AgentLiveness = {
    * dead agent.
    */
   consecutive_failures: number;
+  /**
+   * Unix seconds of the last healthy probe; null until the first one since
+   * this start. A user or API start or stop drops the record (the health
+   * checker's forced restart keeps it), and failed probes never clear it. An
+   * agent that answers `is_healthy: false` leaves it null too; see
+   * `context/agentAnsweredLatch.ts`.
+   */
+  last_healthy_at: number | null;
 };
 
 export type ServiceDeployment = {

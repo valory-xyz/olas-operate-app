@@ -11,14 +11,14 @@ import { MECH_FACILITATOR_ENABLED_FLAGS, X402_ENABLED_FLAGS } from '../../x402';
 import { KPI_DESC_PREFIX } from '../constants';
 
 export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
-  hash: 'bafybeiehe2y67kphcn6fx6lgdbcnthjegbuwkdwulkaeibso52cz6fqh5e',
-  service_version: 'v0.41.11',
+  hash: 'bafybeihuqeumiiw6s4zorrrw6u2vsgm6ado3awy4o4ujnrdgeqxezqhhia',
+  service_version: 'v0.42.0',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.41.11',
+      version: 'v0.42.0',
     },
   },
   agentType: AgentMap.PredictTrader,
@@ -176,18 +176,25 @@ export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
       value: 'https://mech-analytics-api.autonolas.tech',
       provision_type: EnvProvisionType.FIXED,
     },
+    DELIVERY_RATE_CAPS: {
+      name: 'Delivery rate caps',
+      description:
+        'The most the agent signs per mech request, per payment asset, in base units (0.08 xDAI). The agent offers each mech a rate from its published cost, up to this.',
+      value: '{"native":80000000000000000}',
+      provision_type: EnvProvisionType.FIXED,
+    },
   },
 } as const;
 
 export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
-  hash: 'bafybeica3m3t5arkim5x2qu6zxa6sd7ixs73r4dwiss4a7q7oclv25rfgm',
-  service_version: 'v0.41.11',
+  hash: 'bafybeidzyoaqbgziyys3hqhkaqawcyd3ryah66m6ly5eu75n363cxkre3y',
+  service_version: 'v0.42.1',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.41.11',
+      version: 'v0.42.1',
     },
   },
   agentType: AgentMap.Polystrat,
@@ -317,6 +324,15 @@ export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
       value: MECH_FACILITATOR_ENABLED_FLAGS[AgentMap.Polystrat].toString(),
       provision_type: EnvProvisionType.FIXED,
     },
+    // USER, not FIXED: withdrawal-only mode sets it to "true", and a FIXED
+    // variable is reset to the template on every start.
+    DISABLE_TRADING: {
+      name: 'Disable trading',
+      description:
+        'Stops placing trades; the agent only redeems. Set for withdrawal-only mode.',
+      value: 'false',
+      provision_type: EnvProvisionType.USER,
+    },
     USE_OFFCHAIN: {
       name: 'Use offchain mech dispatch',
       description:
@@ -343,6 +359,13 @@ export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
       description:
         'Base URL of the mech-analytics HTTP service. Required when USE_MECH_ANALYTICS is true.',
       value: 'https://mech-analytics-api.autonolas.tech',
+      provision_type: EnvProvisionType.FIXED,
+    },
+    DELIVERY_RATE_CAPS: {
+      name: 'Delivery rate caps',
+      description:
+        'The most the agent signs per mech request, per payment asset, in base units (0.08 USDC). The agent offers each mech a rate from its published cost, up to this.',
+      value: '{"token_usdc":80000}',
       provision_type: EnvProvisionType.FIXED,
     },
   },

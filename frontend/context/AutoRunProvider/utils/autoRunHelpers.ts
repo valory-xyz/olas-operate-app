@@ -2,18 +2,36 @@ import { BigNumber } from 'ethers';
 import { isNil } from 'lodash';
 import { MutableRefObject } from 'react';
 
-import { AgentType, EvmChainId, StakingProgramId } from '@/constants';
+import { isRetiredStakingProgram } from '@/config/stakingPrograms';
+import {
+  AgentType,
+  EvmChainId,
+  RETIRED_STAKING_PROGRAM_COPY,
+  StakingProgramId,
+} from '@/constants';
 import { ServicesService } from '@/service/Services';
 import { ActivityGoal, StakingRewardsInfo, StakingState } from '@/types';
 import {
   deriveIsActivityGoalMet,
   deriveIsDoneForEpoch,
+  deriveIsNoMarketsLeft,
+  deriveIsNoMarketsStandby,
   isActivityGoalCurrent,
   parseActivityGoal,
 } from '@/utils/activityGoal';
 import { sleepAwareDelay } from '@/utils/delay';
-import { isValidServiceId } from '@/utils/service';
-import { isNoStakingProgram } from '@/utils/stakingProgram';
+import { isInWithdrawalOnlyMode, isValidServiceId } from '@/utils/service';
+import {
+  getLoadedRetiredProgramStakingDetails,
+  getRetiredProgramReason,
+  getRetiredProgramStatus,
+  hasFreeServiceSlot,
+  isNoStakingProgram,
+  RetiredProgramStakingDetails,
+  RetiredSafeState,
+  runsInsideEvictionWindow,
+  toRetiredSafeState,
+} from '@/utils/stakingProgram';
 import {
   deriveIsEpochTargetMet,
   fetchAgentStakingRewardsInfo,
@@ -33,6 +51,10 @@ import {
   STALL_CLOCK_MAX_READ_GAP_SECONDS,
 } from '../constants';
 import { AgentMeta, ObservedGoal, RewardSnapshot, StallClock } from '../types';
+
+/** See `AgentConfig.runsOnMinutesPerRun`. */
+export const runsOnMinutesPerRun = (meta: Pick<AgentMeta, 'agentConfig'>) =>
+  !!meta.agentConfig.runsOnMinutesPerRun;
 
 /**
  * Returns true when the staking epoch has expired but no on-chain checkpoint
@@ -58,10 +80,34 @@ export const isStakingEpochExpired = ({
   }
 };
 
+/** The goal fields of a `RewardSnapshot`, for every writer and `isSnapshotGoal`. */
+export const snapshotGoalFields = (
+  goal: ActivityGoal | null,
+  tsCheckpoint: number,
+): Pick<
+  RewardSnapshot,
+  | 'goalUnit'
+  | 'goalTarget'
+  | 'goalPeriodStart'
+  | 'noMarketsLeft'
+  | 'noMarketsStandby'
+> => ({
+  goalUnit: goal?.unit ?? null,
+  goalTarget: goal?.target ?? null,
+  goalPeriodStart: goal?.period_start ?? null,
+  ...(deriveIsNoMarketsLeft(goal, tsCheckpoint) ? { noMarketsLeft: true } : {}),
+  ...(deriveIsNoMarketsStandby(goal, tsCheckpoint)
+    ? { noMarketsStandby: true }
+    : {}),
+});
+
 const isSnapshotGoal = (snapshot: RewardSnapshot, goal: ActivityGoal | null) =>
   snapshot.goalUnit === (goal?.unit ?? null) &&
   snapshot.goalTarget === (goal?.target ?? null) &&
-  snapshot.goalPeriodStart === (goal?.period_start ?? null);
+  snapshot.goalPeriodStart === (goal?.period_start ?? null) &&
+  // any change in no markets left changes done, with or without the KPI
+  !!snapshot.noMarketsLeft ===
+    deriveIsNoMarketsLeft(goal, snapshot.tsCheckpoint);
 
 /**
  * A working agent may finish at any time, so a stored `false` goes stale far
@@ -123,10 +169,11 @@ const formatGoalForLog = (
   if (!read) return 'goal=unread';
   if (!read.ok) return 'goal=unavailable';
   if (!read.goal) return 'goal=none';
-  const { progress, target, is_met } = read.goal;
+  const { progress, target, is_met, no_markets_left } = read.goal;
   return (
     `goal=${progress}/${target} goalMet=${is_met} ` +
-    `goalCurrent=${isActivityGoalCurrent(read.goal, periodStartFloor)}`
+    `goalCurrent=${isActivityGoalCurrent(read.goal, periodStartFloor)}` +
+    (no_markets_left ? ' noMarketsLeft=true' : '')
   );
 };
 
@@ -220,7 +267,8 @@ const NO_EPOCH: Pick<RewardSnapshot, 'tsCheckpoint' | 'livenessPeriod'> = {
  * Fetch whether an instance is done for the epoch, throttled per serviceConfigId.
  *
  * "Done" is the same rule for every agent: the staking KPI is met (or the
- * agent has no staking), and its activity goal block is current and met. An
+ * agent has no staking), and its activity goal block is current and met; or
+ * a current block reports no market left to try, with or without the KPI. An
  * unreadable goal leaves a staking agent whose KPI is met unknown, and Connect
  * not done. Only the freshness of the block differs:
  * a staking agent's must belong to the current epoch, Connect's must come from
@@ -302,17 +350,16 @@ export const refreshRewardsEligibility = async ({
       readAt: Date.now(),
       stakingProgramId,
       ...epoch,
-      goalUnit: goal?.unit ?? null,
-      goalTarget: goal?.target ?? null,
-      goalPeriodStart: goal?.period_start ?? null,
+      ...snapshotGoalFields(goal, epoch.tsCheckpoint),
       ...(stalled ? { stalled: true } : {}),
     });
     return done;
   };
 
-  // A no-staking agent that is not running is never done: no fetch needed,
-  // so it bypasses the throttle and the scanner never waits on its snapshot.
-  if (meta && isNoStakingProgram(meta.stakingProgramId) && !isRunning) {
+  // An agent on minutes per run that is not running is never done: no fetch
+  // needed, so it bypasses the throttle and the scanner never waits on its
+  // snapshot.
+  if (meta && runsOnMinutesPerRun(meta) && !isRunning) {
     return store(meta.stakingProgramId, false, NO_EPOCH);
   }
 
@@ -340,7 +387,7 @@ export const refreshRewardsEligibility = async ({
   lastRewardsFetchRef.current[serviceConfigId] = now;
   if (!meta) return;
 
-  if (isNoStakingProgram(meta.stakingProgramId)) {
+  if (runsOnMinutesPerRun(meta)) {
     const read = await readActivityGoal(
       serviceConfigId,
       logMessage,
@@ -358,7 +405,7 @@ export const refreshRewardsEligibility = async ({
     const doneForRun =
       deriveIsActivityGoalMet(read.goal, periodStartFloor) ?? false;
     logMessage(
-      `${serviceConfigId}: no staking, ` +
+      `${serviceConfigId}: minutes per run (${meta.stakingProgramId}), ` +
         `${formatGoalForLog(read, periodStartFloor)} → done=${doneForRun}`,
     );
     return store(meta.stakingProgramId, doneForRun, NO_EPOCH, read.goal);
@@ -429,39 +476,44 @@ export const refreshRewardsEligibility = async ({
 
   const epochExpired = isStakingEpochExpired(response);
 
-  // The agent's own activity goal is the second half of "done", so it is only
-  // read once the staking KPI is met. An unreadable report leaves "done"
-  // unknown: a failure must neither override a met goal nor fake a
-  // false → true rotation.
-  let goalRead: ActivityGoalRead | undefined;
-  let doneForEpoch: boolean | undefined = false;
-  let isStalled = false;
-  if (epochTargetMet) {
-    goalRead = await readActivityGoal(
-      serviceConfigId,
-      logMessage,
-      onRewardsFetchError,
-    );
-    if (goalRead.ok) {
-      isStalled = updateStallClock(stallClockRef.current, serviceConfigId, {
-        isRunning,
-        epochTargetMet,
-        goal: goalRead.goal,
-        tsCheckpoint: response.tsCheckpoint,
-        nowMs: Date.now(),
-      });
-    }
-    doneForEpoch = goalRead.ok
-      ? deriveIsDoneForEpoch(
-          epochTargetMet,
-          goalRead.goal,
-          response.tsCheckpoint,
-          isStalled,
-        )
+  // The goal is read once the staking KPI is met, and before it only for an
+  // agent that can report no markets left, which decides done without the KPI.
+  // Once the KPI is met, an unreadable report leaves "done" unknown: a failure
+  // must neither override a met goal nor fake a false → true rotation. Before
+  // it, a failed read leaves the agent working, unless it was already done in
+  // this epoch, which only no markets left can make it; then that verdict is
+  // kept.
+  const readsGoalBeforeKpi = !!meta.agentConfig.canReportNoMarketsLeft;
+  const goalRead =
+    epochTargetMet || readsGoalBeforeKpi
+      ? await readActivityGoal(serviceConfigId, logMessage, onRewardsFetchError)
       : undefined;
-  } else {
+  let isStalled = false;
+  if (epochTargetMet && goalRead?.ok) {
+    isStalled = updateStallClock(stallClockRef.current, serviceConfigId, {
+      isRunning,
+      epochTargetMet,
+      goal: goalRead.goal,
+      tsCheckpoint: response.tsCheckpoint,
+      nowMs: Date.now(),
+    });
+  } else if (!epochTargetMet) {
     // Time before the staking KPI is met never counts toward a stall.
     delete stallClockRef.current[serviceConfigId];
+  }
+  const wasDoneThisEpoch =
+    !!snapshot?.done && snapshot.tsCheckpoint === response.tsCheckpoint;
+  let doneForEpoch: boolean | undefined =
+    epochTargetMet || (readsGoalBeforeKpi && wasDoneThisEpoch)
+      ? undefined
+      : false;
+  if (goalRead?.ok) {
+    doneForEpoch = deriveIsDoneForEpoch(
+      epochTargetMet,
+      goalRead.goal,
+      response.tsCheckpoint,
+      isStalled,
+    );
   }
 
   // Decision inputs — one line per evaluation (throttled to REWARDS_POLL_SECONDS),
@@ -590,6 +642,8 @@ export type FetchDeployabilityContext = {
     agentType: AgentType,
   ) => boolean;
   isGeoRestrictedForAgent: (agentType: AgentType) => boolean;
+  /** The instance's Safe type, from `fetchIsPolySafeService`. Rejects when unreadable. */
+  isPolySafeService: (agentMeta: AgentMeta) => Promise<boolean>;
   logMessage: (message: string) => void;
   /**
    * Skip the "Another agent running" gate, to ask whether an agent could take
@@ -625,6 +679,11 @@ export type DeployabilityCheckResult = {
   isAgentEvicted?: boolean;
   /** true → the eviction can be cleared by re-staking, i.e. past `minimumStakingDuration`. */
   isEligibleAfterEviction?: boolean;
+  /**
+   * true → the only thing blocking this agent is an eviction it cannot clear
+   * yet, and its config lets it run evicted (see the scanner's fallbacks).
+   */
+  isEvictedRunnable?: boolean;
 };
 
 /**
@@ -657,6 +716,138 @@ type EvictionFacts = Pick<
   'isAgentEvicted' | 'isEligibleAfterEviction'
 >;
 
+/** The on-chain program while staked, else the stored one; rejects when the on-chain read fails. */
+const getCurrentStakingProgramId = async (
+  agentMeta: AgentMeta,
+): Promise<StakingProgramId> => {
+  if (
+    !isValidServiceId(agentMeta.serviceNftTokenId) ||
+    isNoStakingProgram(agentMeta.stakingProgramId)
+  ) {
+    return agentMeta.stakingProgramId;
+  }
+  const onChainProgramId =
+    await agentMeta.agentConfig.serviceApi.getCurrentStakingProgramByServiceIdOrThrow(
+      agentMeta.serviceNftTokenId,
+      agentMeta.chainId,
+    );
+  return onChainProgramId ?? agentMeta.stakingProgramId;
+};
+
+/** One read of a service's place in a staking program, for the retired check and step 4. */
+const readServiceStakingFacts = async (
+  agentMeta: AgentMeta,
+  serviceNftTokenId: number,
+  stakingProgramId: StakingProgramId,
+) => {
+  const { serviceApi } = agentMeta.agentConfig;
+  const [contractDetails, stakingDetails] = await Promise.all([
+    serviceApi.getStakingContractDetails(stakingProgramId, agentMeta.chainId),
+    serviceApi.getServiceStakingDetails(
+      serviceNftTokenId,
+      stakingProgramId,
+      agentMeta.chainId,
+    ),
+  ]);
+  const { serviceStakingState, serviceStakingStartTime } = stakingDetails;
+  const minimumStakingDuration = contractDetails?.minimumStakingDuration;
+  const evictionExpiresAt =
+    isNil(serviceStakingStartTime) || isNil(minimumStakingDuration)
+      ? undefined
+      : serviceStakingStartTime + minimumStakingDuration;
+  return {
+    contractDetails,
+    isAgentEvicted: serviceStakingState === StakingState.Evicted,
+    isServiceStaked:
+      !!serviceStakingStartTime && serviceStakingState === StakingState.Staked,
+    isServiceStakedForMinimumDuration:
+      !isNil(evictionExpiresAt) &&
+      Math.round(Date.now() / 1000) >= evictionExpiresAt,
+    evictionExpiresAt: evictionExpiresAt ?? 0,
+  };
+};
+
+/** The instance's place in its retired program; rejects on missing contract details, as the provider does. */
+const readRetiredProgramStakingDetails = async (
+  agentMeta: AgentMeta,
+  stakingProgramId: StakingProgramId,
+): Promise<{
+  stakingDetails: RetiredProgramStakingDetails;
+  isAgentEvicted: boolean;
+}> => {
+  if (!isValidServiceId(agentMeta.serviceNftTokenId)) {
+    return {
+      stakingDetails: { state: 'loaded', placement: 'outOfContract' },
+      isAgentEvicted: false,
+    };
+  }
+  const facts = await readServiceStakingFacts(
+    agentMeta,
+    agentMeta.serviceNftTokenId,
+    stakingProgramId,
+  );
+  if (!facts.contractDetails) {
+    throw new Error(
+      `getStakingContractDetails returned undefined for program ${stakingProgramId}`,
+    );
+  }
+  return {
+    stakingDetails: getLoadedRetiredProgramStakingDetails({
+      isServiceInContract: facts.isAgentEvicted || facts.isServiceStaked,
+      isServiceStakedForMinimumDuration:
+        facts.isServiceStakedForMinimumDuration,
+      cooldownEndsAt: facts.evictionExpiresAt,
+    }),
+    isAgentEvicted: facts.isAgentEvicted,
+  };
+};
+
+/** The retired-contract alert's copy for this instance, as the skip reason. */
+const getRetiredProgramSkip = async (
+  agentMeta: AgentMeta,
+  ctx: FetchDeployabilityContext,
+  stakingProgramId: StakingProgramId,
+  evictionFacts: EvictionFacts,
+): Promise<DeployabilityCheckResult> => {
+  let safeState: RetiredSafeState;
+  try {
+    const isPolySafeService = await ctx.isPolySafeService(agentMeta);
+    safeState = toRetiredSafeState(isPolySafeService ? 'polySafe' : 'standard');
+  } catch (error) {
+    // The read's own log is renderer-only; this one reaches the saved logs.
+    ctx.logMessage(
+      `fetchDeployabilityForAgent: Safe type read failed for ${agentMeta.serviceConfigId} (multisig ${agentMeta.multisig} on chain ${agentMeta.chainId}): ${error}`,
+    );
+    safeState = 'error';
+  }
+  // Read even for a PolySafe: its copy ignores the details, but the watchdog needs the eviction.
+  let stakingDetails: RetiredProgramStakingDetails;
+  try {
+    const read = await readRetiredProgramStakingDetails(
+      agentMeta,
+      stakingProgramId,
+    );
+    stakingDetails = read.stakingDetails;
+    evictionFacts.isAgentEvicted = read.isAgentEvicted;
+    // Start is blocked on a retired program, so the watchdog rotates it rather than restarting it.
+    if (read.isAgentEvicted) evictionFacts.isEligibleAfterEviction = false;
+  } catch (error) {
+    ctx.logMessage(
+      `fetchDeployabilityForAgent: retired-program staking details read failed for ${agentMeta.serviceConfigId}: ${error}`,
+    );
+    stakingDetails = { state: 'error' };
+  }
+  const status = getRetiredProgramStatus({ safeState, stakingDetails });
+  return {
+    canRun: false,
+    reason:
+      getRetiredProgramReason(status) ?? RETIRED_STAKING_PROGRAM_COPY.SWITCH,
+    // Both unknowns clear once the read works.
+    ...((status.kind === 'safeTypeUnknown' ||
+      status.kind === 'stakingDetailsUnknown') && { isTransient: true }),
+  };
+};
+
 const runDeployabilityChecks = async (
   agentMeta: AgentMeta,
   ctx: FetchDeployabilityContext,
@@ -677,6 +868,14 @@ const runDeployabilityChecks = async (
   // 2. Static agent-config flags (no API needed).
   if (agentMeta.agentConfig.isPhasedOut) {
     return { canRun: false, reason: 'Phased out' };
+  }
+
+  // Withdrawal-only instances run only when the user starts them.
+  if (isInWithdrawalOnlyMode(agentMeta.service)) {
+    return {
+      canRun: false,
+      reason: RETIRED_STAKING_PROGRAM_COPY.WITHDRAWAL_ONLY,
+    };
   }
 
   if (agentMeta.agentConfig.isUnderConstruction) {
@@ -703,72 +902,87 @@ const runDeployabilityChecks = async (
     };
   }
 
+  // A service whose current (on-chain, else stored) program is retired skips before the staking reads below.
+  let currentStakingProgramId: StakingProgramId;
+  try {
+    currentStakingProgramId = await getCurrentStakingProgramId(agentMeta);
+  } catch (error) {
+    ctx.logMessage(
+      `fetchDeployabilityForAgent: current staking program read failed for ${agentMeta.serviceConfigId}: ${error}`,
+    );
+    return {
+      canRun: false,
+      reason: 'Staking data unavailable',
+      isTransient: true,
+    };
+  }
+  if (isRetiredStakingProgram(agentMeta.chainId, currentStakingProgramId)) {
+    return getRetiredProgramSkip(
+      agentMeta,
+      ctx,
+      currentStakingProgramId,
+      evictionFacts,
+    );
+  }
+
   // Reward-pool balance of the staking contract, read in step 4 but evaluated
   // last (step 7). Deferring it means an `EMPTY_REWARD_POOL_REASON` result
   // guarantees every other gate passed — which is what lets the scanner start
   // such an agent in degraded mode without re-running the remaining checks.
   let availableRewards: number | undefined;
+  // An agent that can run evicted is still held to the setup and balance gates.
+  let isEvictedRunnable = false;
 
   // 4. On-chain staking state via direct API calls (same endpoints as
   //    StakingContractDetailsProvider, but for any service, not just selected).
   //    Skip if the service hasn't been deployed yet (no NFT token ID or staking
-  //    program), or has no staking contract at all (`no_staking`).
+  //    program), has no staking contract at all (`no_staking`), or runs on
+  //    minutes per run, which no staking state stops.
   if (
     isValidServiceId(agentMeta.serviceNftTokenId) &&
     agentMeta.stakingProgramId &&
-    !isNoStakingProgram(agentMeta.stakingProgramId)
+    !isNoStakingProgram(agentMeta.stakingProgramId) &&
+    !runsOnMinutesPerRun(agentMeta)
   ) {
     try {
-      const [contractDetails, stakingDetails] = await Promise.all([
-        agentMeta.agentConfig.serviceApi.getStakingContractDetails(
-          agentMeta.stakingProgramId,
-          agentMeta.chainId,
-        ),
-        agentMeta.agentConfig.serviceApi.getServiceStakingDetails(
-          agentMeta.serviceNftTokenId,
-          agentMeta.stakingProgramId,
-          agentMeta.chainId,
-        ),
-      ]);
-
-      const { serviceStakingState, serviceStakingStartTime } = stakingDetails;
-      const isAgentEvicted = serviceStakingState === StakingState.Evicted;
-      const isServiceStaked =
-        !!serviceStakingStartTime &&
-        serviceStakingState === StakingState.Staked;
-
       const {
-        serviceIds,
-        maxNumServices,
-        minimumStakingDuration,
-        availableRewards: contractAvailableRewards,
-      } = contractDetails ?? {};
-      availableRewards = contractAvailableRewards;
-      const hasEnoughServiceSlots =
-        isNil(serviceIds) || isNil(maxNumServices)
-          ? null
-          : serviceIds.length < maxNumServices;
+        contractDetails,
+        isAgentEvicted,
+        isServiceStaked,
+        isServiceStakedForMinimumDuration: isEligibleAfterEviction,
+        evictionExpiresAt,
+      } = await readServiceStakingFacts(
+        agentMeta,
+        agentMeta.serviceNftTokenId,
+        agentMeta.stakingProgramId,
+      );
 
-      if (hasEnoughServiceSlots === false && !isServiceStaked) {
+      const { availableRewards: contractAvailableRewards } =
+        contractDetails ?? {};
+      availableRewards = contractAvailableRewards;
+      const hasEnoughServiceSlots = hasFreeServiceSlot(contractDetails);
+
+      isEvictedRunnable =
+        isAgentEvicted &&
+        !isEligibleAfterEviction &&
+        !!agentMeta.agentConfig.canRunWhileEvicted;
+      const runsEvicted = runsInsideEvictionWindow({
+        isAgentEvicted,
+        canRunWhileEvicted: agentMeta.agentConfig.canRunWhileEvicted,
+        evictionExpiresAt,
+        nowSeconds: Math.round(Date.now() / 1000),
+      });
+
+      if (hasEnoughServiceSlots === false && !isServiceStaked && !runsEvicted) {
         return { canRun: false, reason: 'No available slots' };
       }
 
+      evictionFacts.isAgentEvicted = isAgentEvicted;
       if (isAgentEvicted) {
-        const isEligibleAfterEviction = (() => {
-          if (isNil(serviceStakingStartTime) || isNil(minimumStakingDuration))
-            return false;
-          return (
-            Math.round(Date.now() / 1000) - serviceStakingStartTime >=
-            minimumStakingDuration
-          );
-        })();
-        evictionFacts.isAgentEvicted = true;
         evictionFacts.isEligibleAfterEviction = isEligibleAfterEviction;
-        if (!isEligibleAfterEviction) {
+        if (!isEligibleAfterEviction && !isEvictedRunnable) {
           return { canRun: false, reason: 'Evicted' };
         }
-      } else {
-        evictionFacts.isAgentEvicted = false;
       }
     } catch (error) {
       ctx.logMessage(
@@ -799,6 +1013,11 @@ const runDeployabilityChecks = async (
   }
   if (!ctx.allowStartAgentByServiceConfigId(agentMeta.serviceConfigId)) {
     return { canRun: false, reason: 'Low balance' };
+  }
+
+  // An evicted agent earns nothing, so an empty pool does not matter to it.
+  if (isEvictedRunnable) {
+    return { canRun: false, reason: 'Evicted', isEvictedRunnable: true };
   }
 
   // 7. Empty staking reward pool — evaluated last so this reason is only ever

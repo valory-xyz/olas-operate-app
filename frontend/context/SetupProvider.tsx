@@ -6,8 +6,8 @@ import {
   useState,
 } from 'react';
 
-import { SETUP_SCREEN, SetupScreen } from '@/constants';
-import { Address, BackupWalletType, Maybe } from '@/types';
+import { AgentType, SETUP_SCREEN, SetupScreen } from '@/constants';
+import { Address, BackupWalletType, Maybe, Nullable } from '@/types';
 
 type SetupObjectType = {
   state: SetupScreen;
@@ -21,11 +21,21 @@ type SetupObjectType = {
 type SetupContextType = {
   setupObject: SetupObjectType;
   setSetupObject: Dispatch<SetStateAction<SetupObjectType>>;
-  // Password captured in SetupPassword and consumed by the backup-wallet
-  // eager-write call (useApplyBackupDuringSetup). Held only for the duration
-  // of onboarding; cleared as soon as it's used.
+  // Password captured in SetupPassword (new account) or SetupWelcomeLogin (when
+  // replacing an ignored Google/Apple pick), and consumed by the backup-wallet
+  // eager-write call (useApplyBackupDuringSetup). Cleared once used, or once
+  // nothing will use it.
   password: string | null;
   setPassword: (password: string | null) => void;
+  // The backup step is replacing a backup whose canonical owner is already set,
+  // so the apply must succeed before onboarding moves on.
+  isReplacingBackup: boolean;
+  setIsReplacingBackup: (isReplacingBackup: boolean) => void;
+  // An agent an entry point outside Setup asks AgentOnboarding to open on
+  // (the Connect staking announcement). Consumed when AgentOnboarding mounts,
+  // so a Back inside Setup opens with nothing selected.
+  preselectedAgentType: Nullable<AgentType>;
+  setPreselectedAgentType: (agentType: Nullable<AgentType>) => void;
 };
 
 export const SetupContext = createContext<SetupContextType>({
@@ -37,6 +47,10 @@ export const SetupContext = createContext<SetupContextType>({
   setSetupObject: () => {},
   password: null,
   setPassword: () => {},
+  isReplacingBackup: false,
+  setIsReplacingBackup: () => {},
+  preselectedAgentType: null,
+  setPreselectedAgentType: () => {},
 });
 
 export const SetupProvider = ({ children }: PropsWithChildren) => {
@@ -46,10 +60,22 @@ export const SetupProvider = ({ children }: PropsWithChildren) => {
     backupSigner: undefined,
   });
   const [password, setPassword] = useState<string | null>(null);
+  const [isReplacingBackup, setIsReplacingBackup] = useState(false);
+  const [preselectedAgentType, setPreselectedAgentType] =
+    useState<Nullable<AgentType>>(null);
 
   return (
     <SetupContext.Provider
-      value={{ setupObject, setSetupObject, password, setPassword }}
+      value={{
+        setupObject,
+        setSetupObject,
+        password,
+        setPassword,
+        isReplacingBackup,
+        setIsReplacingBackup,
+        preselectedAgentType,
+        setPreselectedAgentType,
+      }}
     >
       {children}
     </SetupContext.Provider>

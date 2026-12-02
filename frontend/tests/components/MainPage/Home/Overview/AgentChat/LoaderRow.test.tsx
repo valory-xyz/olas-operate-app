@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { LoaderRow } from '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow';
+import { COLOR } from '../../../../../../constants/colors';
 import {
   MiddlewareDeploymentStatus,
   MiddlewareDeploymentStatusMap,
@@ -73,6 +74,7 @@ const makeGoal = (overrides: Partial<ActivityGoal> = {}): ActivityGoal => ({
 type Setup = {
   deploymentStatus?: MiddlewareDeploymentStatus;
   isAgentActive?: boolean;
+  isAgentStarting?: boolean;
   workStatus?: EpochWorkStatus;
   rounds?: string[];
   isPending?: boolean;
@@ -85,6 +87,7 @@ type Setup = {
 const renderRow = ({
   deploymentStatus = MiddlewareDeploymentStatusMap.DEPLOYED,
   isAgentActive = true,
+  isAgentStarting = false,
   workStatus = 'working',
   rounds = ['sampling_round'],
   isPending = false,
@@ -98,6 +101,7 @@ const renderRow = ({
   });
   mockUseAgentActivity.mockReturnValue({
     isAgentActive,
+    isAgentStarting,
     isServiceDeploying:
       deploymentStatus === MiddlewareDeploymentStatusMap.DEPLOYING,
     deploymentDetails: {
@@ -147,6 +151,48 @@ describe('LoaderRow', () => {
       expect(screen.getByText('Agent is loading')).toBeInTheDocument();
     });
 
+    it('says the agent is loading while deployed but not answering yet', () => {
+      renderRow({ isAgentStarting: true });
+
+      expect(screen.getByText('Agent is loading')).toBeInTheDocument();
+      expect(screen.queryByText('Sampling a trade...')).toBeNull();
+    });
+
+    it('says loading rather than standby while the agent is starting', () => {
+      renderRow({ isAgentStarting: true, workStatus: 'standby' });
+
+      expect(screen.getByText('Agent is loading')).toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        'loading while it starts',
+        { isAgentStarting: true },
+        'Agent is loading',
+      ],
+      [
+        'not running once stopped',
+        { isAgentActive: false },
+        'Agent is not running',
+      ],
+    ] as const)(
+      'says %s rather than the no-markets standby',
+      (_, setup, text) => {
+        renderRow({ ...setup, workStatus: 'no-markets-standby' });
+
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(
+          screen.queryByText('Agent is in standby until the next epoch'),
+        ).toBeNull();
+      },
+    );
+
+    it('shows Thinking... over the starting state while a reply is pending', () => {
+      renderRow({ isAgentStarting: true, isPending: true });
+
+      expect(screen.getByText('Thinking...')).toBeInTheDocument();
+    });
+
     it('shows the current step while working', () => {
       renderRow();
 
@@ -171,7 +217,33 @@ describe('LoaderRow', () => {
       expect(
         screen.getByText('Standby until the next epoch'),
       ).toBeInTheDocument();
+      expect(screen.getAllByTestId('badges-tooltip')).toHaveLength(1);
     });
+
+    it.each([
+      ['after earning the rewards', true],
+      ['with no market from the epoch start', false],
+    ])(
+      'explains the standby when no market is left to trade, %s',
+      (_, isEpochTargetMet) => {
+        renderRow({ workStatus: 'no-markets-standby', isEpochTargetMet });
+
+        expect(
+          screen.getByText('Agent is in standby until the next epoch'),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            'No markets are left to trade in this epoch. If you keep the agent running, it collects winnings and tries again at the start of the next epoch.',
+          ),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Standby until the next epoch')).toBeNull();
+        const badges = screen.getAllByTestId(/badge-/);
+        expect(badges.map((badge) => badge.dataset.testid)).toEqual([
+          isEpochTargetMet ? 'badge-done' : 'badge-pending',
+          'badge-pending',
+        ]);
+      },
+    );
 
     it('says the agent is not running when it stopped on its own', () => {
       renderRow({ isAgentActive: false });
@@ -187,6 +259,12 @@ describe('LoaderRow', () => {
 
     it('is hidden in Messages only while no reply is pending', () => {
       renderRow({ isMessagesOnly: true });
+
+      expect(screen.queryByTestId('loader-row')).toBeNull();
+    });
+
+    it('stays hidden in Messages only while the agent is starting', () => {
+      renderRow({ isMessagesOnly: true, isAgentStarting: true });
 
       expect(screen.queryByTestId('loader-row')).toBeNull();
     });
@@ -207,6 +285,49 @@ describe('LoaderRow', () => {
 
     expect(screen.getByText('Agent Activity modal')).toBeInTheDocument();
   });
+
+  it('opens the Agent Activity modal while the agent is starting', () => {
+    renderRow({ isAgentStarting: true });
+
+    fireEvent.click(screen.getByTestId('loader-row'));
+
+    expect(screen.getByText('Agent Activity modal')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['grey', { isAgentActive: false }, COLOR.NEUTRAL_4],
+    ['purple', {}, COLOR.PURPLE],
+    ['purple starting', { isAgentStarting: true }, COLOR.PURPLE],
+    [
+      'grey no-markets standby',
+      { workStatus: 'no-markets-standby' },
+      COLOR.NEUTRAL_4,
+    ],
+  ] as const)(
+    'draws the %s dot icon as 5×5 whole dots',
+    (_, setup, dotColor) => {
+      renderRow(setup);
+
+      const dots = screen.getByTestId('loader-row').firstElementChild!;
+      expect(dots).toHaveStyle({
+        width: '20px',
+        height: '20px',
+        backgroundSize: '4px 4px',
+      });
+      // jsdom drops gradients from computed style, so read the injected rule.
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('')
+        .replace(/\s*,\s*/g, ', ');
+      const rules = Array.from(dots.classList).flatMap(
+        (className) =>
+          css.match(new RegExp(`\\.${className}\\{[^}]*\\}`, 'g')) ?? [],
+      );
+      expect(rules.join('').toLowerCase()).toContain(
+        `${dotColor.toLowerCase()} 1.4px, transparent 1.6px`,
+      );
+    },
+  );
 
   it('does not open the Agent Activity modal while a reply is pending', () => {
     renderRow({ isPending: true });

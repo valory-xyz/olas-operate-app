@@ -8,7 +8,11 @@
  * @warning DO NOT STORE STATE IN THESE CLASSES. THEY ARE SINGLETONS AND WILL BE SHARED ACROSS THE APPLICATION.
  */
 import { ethers } from 'ethers';
-import { Contract as MulticallContract } from 'ethers-multicall';
+import {
+  Contract as MulticallContract,
+  ContractCall,
+  Provider as MulticallProvider,
+} from 'ethers-multicall';
 import { entries } from 'lodash';
 
 import { OLAS_CONTRACTS } from '@/config/olasContracts';
@@ -64,49 +68,95 @@ export abstract class StakedAgentService {
   ): Promise<unknown>;
   abstract getInstance(): StakedAgentService;
 
-  static getCurrentStakingProgramByServiceId = async (
+  /** Throws on a failed or malformed baseline read rather than treating it as false. */
+  static readWithBaseline = async (
+    provider: MulticallProvider,
+    stakingProgramConfig: StakingProgramConfig,
+    serviceId: number,
+    calls: ContractCall[],
+  ) => {
+    const { address, contract, stakingVersion } = stakingProgramConfig;
+    const baselineCalls: ContractCall[] =
+      stakingVersion === '0.4'
+        ? [
+            contract.rebaselinePending(),
+            contract.mapServiceIdBaselineMissing(serviceId),
+          ]
+        : [];
+
+    const response = await provider.all([...calls, ...baselineCalls]);
+    const baselineReads = response.slice(calls.length);
+
+    if (
+      baselineReads.length !== baselineCalls.length ||
+      baselineReads.some((read) => typeof read !== 'boolean')
+    ) {
+      throw new Error(
+        `Unexpected StakingToken baseline reads for ${address} service ${serviceId}: ${JSON.stringify(baselineReads)}`,
+      );
+    }
+
+    return {
+      reads: response.slice(0, calls.length),
+      isAwaitingBaseline: baselineReads.some(Boolean),
+    };
+  };
+
+  /** The staked program: `null` when on none, `undefined` for an invalid token or chain; rejects on a failed read. */
+  static getCurrentStakingProgramByServiceIdOrThrow = async (
     serviceNftTokenId: number,
     evmChainId: EvmChainId,
   ): Promise<Maybe<StakingProgramId>> => {
     if (!serviceNftTokenId || !evmChainId) return;
     if (serviceNftTokenId <= 0) return;
+    const { multicallProvider } = PROVIDERS[evmChainId];
+
+    // filter out staking programs that are not on the chain
+    const stakingProgramEntries = Object.entries(
+      STAKING_PROGRAMS[evmChainId],
+    ).filter((entry) => {
+      const [, program] = entry;
+      return program.chainId === evmChainId;
+    });
+
+    // create contract calls
+    const contractCalls = stakingProgramEntries.map((entry) => {
+      const [, stakingProgram] = entry;
+      return stakingProgram.contract.getStakingState(serviceNftTokenId);
+    });
+
+    // get multicall response
+    const multicallResponse = await multicallProvider.all(
+      Object.values(contractCalls),
+    );
+
+    // find the first staking program that is active
+    const activeStakingProgramIndex = multicallResponse.findIndex(Boolean);
+
+    // if no staking program is active, return null
+    if (activeStakingProgramIndex === -1) {
+      return null;
+    }
+
+    // return the staking program id
+    const activeStakingProgramId =
+      stakingProgramEntries[activeStakingProgramIndex]?.[0];
+
+    return activeStakingProgramId
+      ? (activeStakingProgramId as StakingProgramId)
+      : null;
+  };
+
+  /** As `getCurrentStakingProgramByServiceIdOrThrow`, but a failed read is logged and returns `null`. */
+  static getCurrentStakingProgramByServiceIdOrNull = async (
+    serviceNftTokenId: number,
+    evmChainId: EvmChainId,
+  ): Promise<Maybe<StakingProgramId>> => {
     try {
-      const { multicallProvider } = PROVIDERS[evmChainId];
-
-      // filter out staking programs that are not on the chain
-      const stakingProgramEntries = Object.entries(
-        STAKING_PROGRAMS[evmChainId],
-      ).filter((entry) => {
-        const [, program] = entry;
-        return program.chainId === evmChainId;
-      });
-
-      // create contract calls
-      const contractCalls = stakingProgramEntries.map((entry) => {
-        const [, stakingProgram] = entry;
-        return stakingProgram.contract.getStakingState(serviceNftTokenId);
-      });
-
-      // get multicall response
-      const multicallResponse = await multicallProvider.all(
-        Object.values(contractCalls),
+      return await StakedAgentService.getCurrentStakingProgramByServiceIdOrThrow(
+        serviceNftTokenId,
+        evmChainId,
       );
-
-      // find the first staking program that is active
-      const activeStakingProgramIndex = multicallResponse.findIndex(Boolean);
-
-      // if no staking program is active, return null
-      if (activeStakingProgramIndex === -1) {
-        return null;
-      }
-
-      // return the staking program id
-      const activeStakingProgramId =
-        stakingProgramEntries[activeStakingProgramIndex]?.[0];
-
-      return activeStakingProgramId
-        ? (activeStakingProgramId as StakingProgramId)
-        : null;
     } catch (error) {
       console.error('Error while getting current staking program', error);
       return null;

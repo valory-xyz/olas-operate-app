@@ -142,7 +142,8 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
  * Connect service template.
  *
  * One `configurations` block per supported chain (Polygon / Gnosis / Robinhood),
- * each with `staking_program_id: 'no_staking'`. The same `name` is shared across chains;
+ * each created with `staking_program_id: 'no_staking'`; on the chains in
+ * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
  * the chain is selected at setup time (see `SelectChain`).
  */
 export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
@@ -151,14 +152,14 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   description: `${KPI_DESC_PREFIX} An agent that provides on-chain wallet and agent capabilities for your AI agent`,
   image:
     'https://gateway.autonolas.tech/ipfs/bafybeidldvcrd7exlqwutoa5fj7nh6mjrkh7w6tuuwofwdifavvezj6g2e',
-  hash: 'bafybeihvqzsr5xilmulq2fskibgqtql2wc4qal3kyxgbowzejlaw5i4dse',
-  service_version: 'v0.1.13',
+  hash: 'bafybeid2cbheg4esc4bz4w57l3ruxtdmxdfacormrt3sdx5rgjshyeyms4',
+  service_version: 'v0.1.22',
   agent_release: {
     is_aea: false,
     repository: {
       owner: 'valory-xyz',
       name: 'connect',
-      version: 'v0.1.13',
+      version: 'v0.1.22',
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
@@ -230,11 +231,66 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
       value: '',
       provision_type: EnvProvisionType.COMPUTED,
     },
+    // Set by the middleware per chain; zero address while no_staking.
+    STAKING_CONTRACT_ADDRESS: {
+      name: 'Staking contract address',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
+      name: 'Activity checker contract address',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
+    SERVICE_ID: {
+      name: 'Service ID',
+      description: '',
+      value: '',
+      provision_type: EnvProvisionType.COMPUTED,
+    },
     STORE_PATH: {
       name: 'Store path',
       description: '',
       value: 'persistent_data/',
       provision_type: EnvProvisionType.COMPUTED,
+    },
+    MECHX_MARKETPLACE_POLYGON_SQUID_URL: {
+      name: 'Polygon mech marketplace squid URL',
+      description: '',
+      value:
+        'https://subgraph.autonolas.tech/squid/marketplace-polygon/graphql',
+      provision_type: EnvProvisionType.FIXED,
+    },
+    MECHX_REGISTRY_POLYGON_SQUID_URL: {
+      name: 'Polygon service registry squid URL',
+      description: '',
+      value:
+        'https://subgraph.autonolas.tech/squid/service-registry-polygon/graphql',
+      provision_type: EnvProvisionType.FIXED,
+    },
+    MECHX_MARKETPLACE_BASE_SQUID_URL: {
+      name: 'Base mech marketplace squid URL',
+      description: '',
+      value: 'https://subgraph.autonolas.tech/squid/marketplace-base/graphql',
+      provision_type: EnvProvisionType.FIXED,
+    },
+    MECHX_REGISTRY_BASE_SQUID_URL: {
+      name: 'Base service registry squid URL',
+      description: '',
+      value:
+        'https://subgraph.autonolas.tech/squid/service-registry-base/graphql',
+      provision_type: EnvProvisionType.FIXED,
+    },
+    // Seconds a delivered mech request may stay unsettled before the nonce
+    // queue retries at the chain nonce; stays below the 21600s
+    // MECH_HARD_CANCEL_AFTER.
+    MECH_SETTLE_TIMEOUT: {
+      name: 'Mech settle timeout (s)',
+      description: '',
+      value: '300',
+      provision_type: EnvProvisionType.FIXED,
     },
   },
 } as const;

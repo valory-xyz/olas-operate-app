@@ -2,7 +2,6 @@ import { MutableRefObject, useCallback, useEffect, useRef } from 'react';
 
 import { AgentType, isActiveDeploymentStatus } from '@/constants';
 import { sleepAwareDelay } from '@/utils/delay';
-import { isNoStakingProgram } from '@/utils/stakingProgram';
 
 import {
   AUTO_RUN_HEALTH_METRIC,
@@ -11,6 +10,7 @@ import {
   AutoRunLifecycleMetric,
   AutoRunStartResult,
   COOLDOWN_SECONDS,
+  NO_MARKETS_LEFT_HAND_OVER_BODY,
   REWARDS_POLL_SECONDS,
   RUNNING_AGENT_ELIGIBILITY_CHECK_SECONDS,
   RUNNING_AGENT_MAX_RUNTIME_SECONDS,
@@ -20,7 +20,10 @@ import {
   SCAN_LOADING_RETRY_SECONDS,
 } from '../constants';
 import { AgentMeta } from '../types';
-import { DeployabilityCheckResult } from '../utils/autoRunHelpers';
+import {
+  DeployabilityCheckResult,
+  runsOnMinutesPerRun,
+} from '../utils/autoRunHelpers';
 import { probeAllDeploymentStatuses } from '../utils/probeDeployment';
 import { ScanOptions, ScanResult } from './useAutoRunScanner';
 import { useAutoRunVerboseLogger } from './useAutoRunVerboseLogger';
@@ -46,6 +49,8 @@ type UseAutoRunLifecycleParams = {
   ) => Promise<boolean | undefined>;
   /** Whether the running instance has gone an hour without goal progress. */
   isStalled: (serviceConfigId: string) => boolean;
+  /** Whether the instance's last rewards read found it idle for lack of markets before its goal. */
+  isNoMarketsStandby: (serviceConfigId: string) => boolean;
   /** Starts the stall hour again, for a stalled instance kept running. */
   restartStallClock: (serviceConfigId: string) => void;
   /** Sends a stalled instance to the back of the queue for this epoch. */
@@ -73,8 +78,8 @@ type UseAutoRunLifecycleParams = {
   getHandOverDeployability: (
     serviceConfigId: string,
   ) => Promise<DeployabilityCheckResult | null>;
-  /** Goal-reached notification for a Connect hand-over. */
-  notifyGoalReachedOnHandOver: (serviceConfigId: string) => void;
+  /** Notification for a hand-over that finished a run. */
+  notifyGoalReachedOnHandOver: (serviceConfigId: string, body?: string) => void;
   stopRetryBackoffUntilRef: MutableRefObject<Partial<Record<string, number>>>;
   recordMetric: (metric: AutoRunLifecycleMetric) => void;
   logMessage: (message: string) => void;
@@ -104,6 +109,7 @@ export const useAutoRunLifecycle = ({
   hasScheduledScan,
   refreshRewardsEligibility,
   isStalled,
+  isNoMarketsStandby,
   restartStallClock,
   deferStalled,
   isStallDeferred,
@@ -325,9 +331,9 @@ export const useAutoRunLifecycle = ({
       const currentMeta = configuredAgents.find(
         (agent) => agent.serviceConfigId === currentServiceConfigId,
       );
-      const isNoStakingAgent =
-        !!currentMeta && isNoStakingProgram(currentMeta.stakingProgramId);
-      const stalled = !isNoStakingAgent && isStalled(currentServiceConfigId);
+      const isOnMinutesPerRun =
+        !!currentMeta && runsOnMinutesPerRun(currentMeta);
+      const stalled = !isOnMinutesPerRun && isStalled(currentServiceConfigId);
       const trigger =
         stalled && options?.trigger === 'rewards'
           ? 'stall'
@@ -351,7 +357,7 @@ export const useAutoRunLifecycle = ({
         if (stalled) restartStallClock(currentServiceConfigId);
         // Connect's `is_met` never goes back to false within a process, so the
         // reset is what lets the next rewards poll check again.
-        if (isNoStakingAgent) {
+        if (isOnMinutesPerRun) {
           lastRewardsEligibilityRef.current[currentServiceConfigId] = undefined;
         }
         // A forced rotation (watchdog, eviction), or an alternate whose rewards
@@ -378,14 +384,21 @@ export const useAutoRunLifecycle = ({
       logVerbose(
         `cycle=${cycleId} trigger=${trigger} phase=hand_over current=${currentServiceConfigId} next=${next}`,
       );
-      // Only Connect finishing its minutes means its goal was reached: a
-      // watchdog, eviction or stall hand-over does not.
-      const notifyGoalReached = isNoStakingAgent && !options?.force;
+      // Only Connect finishing its minutes, or an agent with no market left
+      // to try, finished its run: a watchdog, eviction or stall hand-over
+      // does not.
+      const noMarketsStandby =
+        !isOnMinutesPerRun && isNoMarketsStandby(currentServiceConfigId);
+      const notifyGoalReached =
+        (isOnMinutesPerRun || noMarketsStandby) && !options?.force;
       // Deferred only once stopped: after a stop timeout it is still running.
       const onStopped = () => {
         if (stalled) deferStalled(currentServiceConfigId);
         if (notifyGoalReached) {
-          notifyGoalReachedOnHandOver(currentServiceConfigId);
+          notifyGoalReachedOnHandOver(
+            currentServiceConfigId,
+            noMarketsStandby ? NO_MARKETS_LEFT_HAND_OVER_BODY : undefined,
+          );
         }
       };
       await stopAndScanFrom(currentServiceConfigId, cycleId, trigger, {
@@ -398,6 +411,7 @@ export const useAutoRunLifecycle = ({
       deferStalled,
       enabledRef,
       findRunnableAlternate,
+      isNoMarketsStandby,
       isStalled,
       lastRewardsEligibilityRef,
       logVerbose,

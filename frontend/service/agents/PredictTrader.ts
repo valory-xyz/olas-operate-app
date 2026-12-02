@@ -15,6 +15,7 @@ import {
   StakingContractDetails,
   StakingRewardsInfo,
 } from '@/types';
+import { getNowInSeconds } from '@/utils/time';
 
 import {
   ONE_YEAR,
@@ -63,7 +64,13 @@ export abstract class PredictTraderService extends StakedAgentService {
       stakingTokenProxyContract.minStakingDeposit(),
       stakingTokenProxyContract.tsCheckpoint(),
     ];
-    const multicallResponse = await provider.all(contractCalls);
+    const { reads: multicallResponse, isAwaitingBaseline } =
+      await StakedAgentService.readWithBaseline(
+        provider,
+        stakingProgramConfig,
+        serviceId,
+        contractCalls,
+      );
 
     const [
       mechRequestCount,
@@ -76,7 +83,7 @@ export abstract class PredictTraderService extends StakedAgentService {
       tsCheckpoint,
     ] = multicallResponse;
 
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     const livenessWeightedRequestThreshold =
       Math.ceil(Math.max(livenessPeriod, nowInSeconds - tsCheckpoint)) *
@@ -88,7 +95,8 @@ export abstract class PredictTraderService extends StakedAgentService {
     const eligibleRequests =
       mechRequestCount - mechRequestCountOnLastCheckpoint;
 
-    const isEligibleForRewards = eligibleRequests >= requiredMechRequests;
+    const isEligibleForRewards =
+      !isAwaitingBaseline && eligibleRequests >= requiredMechRequests;
 
     const availableRewardsForEpoch = Math.max(
       rewardsPerSecond * livenessPeriod, // expected rewards for the epoch
@@ -106,6 +114,7 @@ export abstract class PredictTraderService extends StakedAgentService {
       livenessRatio,
       rewardsPerSecond,
       isEligibleForRewards,
+      isAwaitingBaseline,
       activityThisEpoch: eligibleRequests,
       availableRewardsForEpoch,
       accruedServiceStakingRewards: parseFloat(
@@ -134,7 +143,7 @@ export abstract class PredictTraderService extends StakedAgentService {
 
     const multicallResponse = await multicallProvider.all(contractCalls);
     const [rewardsPerSecond, livenessPeriod, tsCheckpoint] = multicallResponse;
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     return BigInt(
       Math.max(

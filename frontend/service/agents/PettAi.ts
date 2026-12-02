@@ -16,6 +16,7 @@ import {
   StakingRewardsInfo,
 } from '@/types/Autonolas';
 import { isValidServiceId } from '@/utils';
+import { getNowInSeconds } from '@/utils/time';
 
 import {
   ONE_YEAR,
@@ -62,7 +63,13 @@ export abstract class PettAiService extends StakedAgentService {
       activityChecker.livenessRatio(),
       activityChecker.getMultisigNonces(agentMultisigAddress),
     ];
-    const multicallResponse = await provider.all(contractCalls);
+    const { reads: multicallResponse, isAwaitingBaseline } =
+      await StakedAgentService.readWithBaseline(
+        provider,
+        stakingProgramConfig,
+        serviceId,
+        contractCalls,
+      );
 
     const [
       serviceInfo,
@@ -76,7 +83,7 @@ export abstract class PettAiService extends StakedAgentService {
     ] = multicallResponse;
 
     const lastMultisigNonces = serviceInfo[2];
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     const isServiceStaked = serviceInfo[2].length > 0;
 
@@ -90,7 +97,8 @@ export abstract class PettAiService extends StakedAgentService {
       ? currentMultisigNonces[0] - lastMultisigNonces[0]
       : 0;
 
-    const isEligibleForRewards = eligibleRequests >= requiredRequests;
+    const isEligibleForRewards =
+      !isAwaitingBaseline && eligibleRequests >= requiredRequests;
 
     const availableRewardsForEpoch = Math.max(
       rewardsPerSecond * livenessPeriod, // expected rewards for the epoch
@@ -108,6 +116,7 @@ export abstract class PettAiService extends StakedAgentService {
       livenessRatio,
       rewardsPerSecond,
       isEligibleForRewards,
+      isAwaitingBaseline,
       activityThisEpoch: eligibleRequests,
       availableRewardsForEpoch,
       accruedServiceStakingRewards: parseFloat(
@@ -136,7 +145,7 @@ export abstract class PettAiService extends StakedAgentService {
 
     const multicallResponse = await multicallProvider.all(contractCalls);
     const [rewardsPerSecond, livenessPeriod, tsCheckpoint] = multicallResponse;
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     return BigInt(
       Math.max(

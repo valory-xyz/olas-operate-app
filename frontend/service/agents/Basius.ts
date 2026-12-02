@@ -17,6 +17,7 @@ import {
   StakingRewardsInfo,
 } from '@/types';
 import { isValidServiceId } from '@/utils';
+import { getNowInSeconds } from '@/utils/time';
 
 import {
   ONE_YEAR,
@@ -24,8 +25,6 @@ import {
 } from './shared-services/StakedAgentService';
 
 const REQUESTS_SAFETY_MARGIN = 1;
-
-const getNowInSeconds = () => Math.floor(Date.now() / 1000);
 
 export abstract class BasiusService extends StakedAgentService {
   static getAgentStakingRewardsInfo = async ({
@@ -72,7 +71,13 @@ export abstract class BasiusService extends StakedAgentService {
         ? mechContract!.mapRequestCounts(agentMultisigAddress)
         : activityChecker.getMultisigNonces(agentMultisigAddress),
     ];
-    const multicallResponse = await provider.all(contractCalls);
+    const { reads: multicallResponse, isAwaitingBaseline } =
+      await StakedAgentService.readWithBaseline(
+        provider,
+        stakingProgramConfig,
+        serviceId,
+        contractCalls,
+      );
 
     const [
       serviceInfo,
@@ -103,7 +108,8 @@ export abstract class BasiusService extends StakedAgentService {
         : activityRead[0] - lastNonces[0]
       : 0;
 
-    const isEligibleForRewards = eligibleRequests >= requiredRequests;
+    const isEligibleForRewards =
+      !isAwaitingBaseline && eligibleRequests >= requiredRequests;
 
     const expectedEpochRewards = rewardsPerSecond * livenessPeriod;
     const lateCheckpointRewards = rewardsPerSecond * secondsSinceCheckpoint;
@@ -121,6 +127,7 @@ export abstract class BasiusService extends StakedAgentService {
       livenessRatio,
       rewardsPerSecond,
       isEligibleForRewards,
+      isAwaitingBaseline,
       activityThisEpoch: eligibleRequests,
       availableRewardsForEpoch,
       accruedServiceStakingRewards: parseFloat(

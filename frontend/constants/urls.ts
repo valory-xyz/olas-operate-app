@@ -31,24 +31,47 @@ export const TERMS_AND_CONDITIONS_URL: Url = 'https://olas.network/pearl-terms';
 // Pearl Terms section covering the risks specific to Pearl Connect
 export const PEARL_CONNECT_RISKS_TERMS_URL: Url = `${TERMS_AND_CONDITIONS_URL}#section-6-1-2`;
 
-// thegraph
-// Absent for chains with no staking programmes (Robinhood): `useRewardsHistory`
-// does not query there.
+// Staking history
+// Absent for chains with no staking subgraph (Robinhood): `useRewardsHistory`
+// does not query there. Base and Polygon use SQD squids, served path-style under
+// the shared host; the rest are graph-node subgraph proxies (host-style).
+// Rollback: restore the chain's https://staking-{chain}.subgraph.autonolas.tech
+// URL and remove its REWARDS_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN entry.
 export const REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, Url>
 > = {
   [EvmChainIdMap.Gnosis]: 'https://staking-gnosis.subgraph.autonolas.tech',
-  [EvmChainIdMap.Base]: 'https://staking-base.subgraph.autonolas.tech',
+  [EvmChainIdMap.Base]:
+    'https://subgraph.autonolas.tech/squid/staking-base/graphql',
   [EvmChainIdMap.Mode]: 'https://staking-mode.subgraph.autonolas.tech',
   [EvmChainIdMap.Optimism]: 'https://staking-optimism.subgraph.autonolas.tech',
-  [EvmChainIdMap.Polygon]: 'https://staking-polygon.subgraph.autonolas.tech',
+  [EvmChainIdMap.Polygon]:
+    'https://subgraph.autonolas.tech/squid/staking-polygon/graphql',
 };
+
+export type RewardsHistorySchemaRevision = 'graph' | 'sqd';
+
+// Which query dialect each chain's staking indexer speaks: graph-node, or
+// OpenReader on SQD squids. When a chain's backend changes, flip its entry
+// here; absent entries default to graph.
+export const REWARDS_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN: Partial<
+  Record<EvmChainId, RewardsHistorySchemaRevision>
+> = {
+  [EvmChainIdMap.Base]: 'sqd',
+  [EvmChainIdMap.Polygon]: 'sqd',
+};
+
+export const getRewardsHistorySchemaRevision = (
+  chainId: EvmChainId,
+): RewardsHistorySchemaRevision =>
+  REWARDS_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[chainId] ?? 'graph';
 
 // pearl-transactions endpoints, one entry per shipped network (Mode is
 // deprecated). An undefined/absent entry surfaces the "not available on this
 // network yet" state instead of fetching. Gnosis/Optimism are graph-node
-// subgraph proxies (host-style); Polygon and Base are SQD squids, which are
-// served path-style under the shared host — the two URL shapes are deliberate.
+// subgraph proxies (host-style); Polygon, Base and Robinhood are SQD squids,
+// which are served path-style under the shared host — the two URL shapes are
+// deliberate.
 // Gnosis/Optimism rollback: 'https://transactions-{gnosis,optimism}.subgraph.autonolas.tech/' + 'v1'.
 // Base rollback: 'https://transactions-base.subgraph.autonolas.tech/' + 'v2'.
 export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
@@ -62,6 +85,8 @@ export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
     'https://transactions-v2-optimism.subgraph.autonolas.tech/',
   [EvmChainIdMap.Base]:
     'https://subgraph.autonolas.tech/squid/transactions-base/graphql',
+  [EvmChainIdMap.Robinhood]:
+    'https://subgraph.autonolas.tech/squid/transactions-robinhood/graphql',
 };
 
 // Which pearl-transactions schema each chain's deployment serves (see
@@ -74,6 +99,7 @@ export const TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN: Partial<
   [EvmChainIdMap.Optimism]: 'v2',
   [EvmChainIdMap.Base]: 'sqd',
   [EvmChainIdMap.Polygon]: 'sqd',
+  [EvmChainIdMap.Robinhood]: 'sqd',
 };
 
 export const getTransactionHistorySchemaRevision = (
@@ -153,6 +179,7 @@ export const PEARL_API_URL = 'https://pearl-api.olas.network';
 const WEB3AUTH_GATEWAY_URL = `${PEARL_API_URL}/web3auth`;
 export const WEB3AUTH_LOGIN_URL = `${WEB3AUTH_GATEWAY_URL}/login`;
 export const WEB3AUTH_SWAP_OWNER_URL = `${WEB3AUTH_GATEWAY_URL}/swap-owner-session`;
+export const WEB3AUTH_STATUS_URL = `${PEARL_API_URL}/api/web3auth/status`;
 
 // support API
 export const SUPPORT_API_URL = `${PEARL_API_URL}/api/zendesk`;

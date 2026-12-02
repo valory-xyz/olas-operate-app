@@ -16,6 +16,7 @@ import {
   StakingRewardsInfo,
 } from '@/types/Autonolas';
 import { isValidServiceId } from '@/utils';
+import { getNowInSeconds } from '@/utils/time';
 
 import { ONE_YEAR, StakedAgentService } from './StakedAgentService';
 
@@ -58,7 +59,13 @@ export abstract class AgentsFunService extends StakedAgentService {
       stakingTokenProxyContract.tsCheckpoint(),
       activityChecker.livenessRatio(),
     ];
-    const multicallResponse = await provider.all(contractCalls);
+    const { reads: multicallResponse, isAwaitingBaseline } =
+      await StakedAgentService.readWithBaseline(
+        provider,
+        stakingProgramConfig,
+        serviceId,
+        contractCalls,
+      );
 
     const [
       serviceInfo,
@@ -70,7 +77,7 @@ export abstract class AgentsFunService extends StakedAgentService {
       livenessRatio,
     ] = multicallResponse;
 
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     const isServiceStaked = serviceInfo[2].length > 0;
 
@@ -80,7 +87,6 @@ export abstract class AgentsFunService extends StakedAgentService {
     const requiredRequests =
       (effectivePeriod * livenessRatio) / 1e18 + REQUESTS_SAFETY_MARGIN;
 
-    let isEligibleForRewards = false;
     let eligibleRequests = 0;
 
     if (mechContract) {
@@ -93,8 +99,6 @@ export abstract class AgentsFunService extends StakedAgentService {
         ? serviceInfo[2][1]
         : 0;
       eligibleRequests = mechRequestCount - mechRequestCountOnLastCheckpoint;
-
-      isEligibleForRewards = eligibleRequests >= requiredRequests;
     } else {
       // Define eligibility for rewards in legacy staking contracts
       // by checking the multisig nonces on the activity checker
@@ -104,9 +108,10 @@ export abstract class AgentsFunService extends StakedAgentService {
       eligibleRequests = isServiceStaked
         ? currentMultisigNonces[0] - lastMultisigNonces[0]
         : 0;
-
-      isEligibleForRewards = eligibleRequests >= requiredRequests;
     }
+
+    const isEligibleForRewards =
+      !isAwaitingBaseline && eligibleRequests >= requiredRequests;
 
     const availableRewardsForEpoch = Math.max(
       rewardsPerSecond * livenessPeriod, // expected rewards for the epoch
@@ -124,6 +129,7 @@ export abstract class AgentsFunService extends StakedAgentService {
       livenessRatio,
       rewardsPerSecond,
       isEligibleForRewards,
+      isAwaitingBaseline,
       activityThisEpoch: eligibleRequests,
       availableRewardsForEpoch,
       accruedServiceStakingRewards: parseFloat(
@@ -154,7 +160,7 @@ export abstract class AgentsFunService extends StakedAgentService {
 
     const multicallResponse = await multicallProvider.all(contractCalls);
     const [rewardsPerSecond, livenessPeriod, tsCheckpoint] = multicallResponse;
-    const nowInSeconds = Math.floor(Date.now() / 1000);
+    const nowInSeconds = getNowInSeconds();
 
     return BigInt(
       Math.max(

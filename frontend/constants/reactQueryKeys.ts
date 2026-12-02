@@ -145,9 +145,11 @@ export const REACT_QUERY_KEYS = {
   // achievements
   ACHIEVEMENTS_KEY: (serviceConfigId: Maybe<string>) =>
     ['achievements', serviceConfigId] as const,
+  ACHIEVEMENT_PENDING_KEY: ['achievementPending'] as const,
 
   // backup owner
   BACKUP_OWNER_STATUS_KEY: ['backupOwnerStatus'] as const,
+  WEB3AUTH_STATUS_KEY: ['web3AuthStatus'] as const,
 
   FUNDING_RUN_ACTIVE_KEY: ['fundingRunActive'] as const,
   FUNDING_RUN_SOURCES_KEY: ['fundingRunSources'] as const,

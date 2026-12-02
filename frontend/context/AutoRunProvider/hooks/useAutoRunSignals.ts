@@ -17,6 +17,7 @@ import { ObservedGoal, RewardSnapshot, StallClock } from '../types';
 import {
   isStakingEpochExpired,
   isStallClockExpired,
+  snapshotGoalFields,
 } from '../utils/autoRunHelpers';
 import { probeDeploymentStatus } from '../utils/probeDeployment';
 
@@ -34,10 +35,11 @@ type UseAutoRunSignalsParams = {
    */
   isSelectedDoneForEpoch: boolean | undefined;
   /**
-   * Selected instance has no staking (Connect). Its done signal comes only
-   * from `refreshRewardsEligibility`, so the selection must not overwrite it.
+   * Selected instance runs on minutes per run (Connect). Its done signal comes
+   * only from `refreshRewardsEligibility`, so the selection must not overwrite
+   * it.
    */
-  isSelectedNoStakingAgent: boolean;
+  isSelectedOnMinutesPerRun: boolean;
   /** Whether the staking epoch has expired without a checkpoint being called. */
   isEpochExpired: boolean;
   /** Selected instance's staking program, stored with its snapshot. */
@@ -72,7 +74,7 @@ export const useAutoRunSignals = ({
   runningServiceConfigId,
   isSelectedAgentDetailsLoading,
   isSelectedDoneForEpoch,
-  isSelectedNoStakingAgent,
+  isSelectedOnMinutesPerRun,
   isEpochExpired,
   selectedStakingProgramId,
   selectedRewardsEpoch,
@@ -192,7 +194,7 @@ export const useAutoRunSignals = ({
   // An unknown value is not written: the last read stays, and is checked when used.
   useEffect(() => {
     if (!selectedServiceConfigId) return;
-    if (isSelectedNoStakingAgent) return;
+    if (isSelectedOnMinutesPerRun) return;
     if (isSelectedDoneForEpoch === undefined) return;
     if (!selectedStakingProgramId || !selectedRewardsEpoch) return;
     if (!selectedRewardReadAt) return;
@@ -204,15 +206,16 @@ export const useAutoRunSignals = ({
       stakingProgramId: selectedStakingProgramId,
       tsCheckpoint: selectedRewardsEpoch.tsCheckpoint,
       livenessPeriod: selectedRewardsEpoch.livenessPeriod,
-      goalUnit: selectedActivityGoal?.unit ?? null,
-      goalTarget: selectedActivityGoal?.target ?? null,
-      goalPeriodStart: selectedActivityGoal?.period_start ?? null,
+      ...snapshotGoalFields(
+        selectedActivityGoal ?? null,
+        selectedRewardsEpoch.tsCheckpoint,
+      ),
     };
     setRewardsTick((value) => value + 1);
   }, [
     isSelectedDoneForEpoch,
     isEpochExpired,
-    isSelectedNoStakingAgent,
+    isSelectedOnMinutesPerRun,
     selectedActivityGoal,
     selectedRewardsEpoch,
     selectedRewardReadAt,
@@ -345,6 +348,12 @@ export const useAutoRunSignals = ({
     [],
   );
 
+  const isNoMarketsStandby = useCallback(
+    (serviceConfigId: string) =>
+      !!rewardSnapshotRef.current[serviceConfigId]?.noMarketsStandby,
+    [],
+  );
+
   const restartStallClock = useCallback((serviceConfigId: string) => {
     const clock = stallClockRef.current[serviceConfigId];
     if (clock) clock.since = Date.now();
@@ -450,6 +459,7 @@ export const useAutoRunSignals = ({
     setRewardSnapshot,
     getObservedGoal,
     isStalled,
+    isNoMarketsStandby,
     restartStallClock,
     deferStalled,
     clearStallDeferral,

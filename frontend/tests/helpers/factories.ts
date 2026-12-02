@@ -375,12 +375,16 @@ export const makeServiceDeployment = (
   ...overrides,
 });
 
+/** Unix seconds of a healthy probe: the agent has answered since this start. */
+export const LAST_HEALTHY_AT = 1_760_000_100;
+
 export const makeAgentLiveness = (
   overrides: Partial<AgentLiveness> = {},
 ): AgentLiveness => ({
   is_alive: true,
   reason: null,
   consecutive_failures: 0,
+  last_healthy_at: LAST_HEALTHY_AT,
   ...overrides,
 });
 
@@ -425,6 +429,7 @@ type RawStakingRewardsInfo = {
   livenessRatio: RawBigNumber;
   rewardsPerSecond: RawBigNumber;
   isEligibleForRewards: boolean;
+  isAwaitingBaseline: boolean;
   activityThisEpoch: number;
   availableRewardsForEpoch: number;
   accruedServiceStakingRewards: number;
@@ -440,6 +445,7 @@ export const makeRawStakingRewardsInfo = (
   livenessRatio: toHexBigNumber(1),
   rewardsPerSecond: toHexBigNumber(1),
   isEligibleForRewards: true,
+  isAwaitingBaseline: false,
   activityThisEpoch: 1,
   availableRewardsForEpoch: 1,
   accruedServiceStakingRewards: 0.5,
@@ -456,6 +462,7 @@ export const makeStakingRewardsInfo = (
   livenessRatio: toHexBigNumber(1),
   rewardsPerSecond: toHexBigNumber(1),
   isEligibleForRewards: true,
+  isAwaitingBaseline: false,
   activityThisEpoch: 1,
   availableRewardsForEpoch: 1,
   accruedServiceStakingRewards: 0.5,

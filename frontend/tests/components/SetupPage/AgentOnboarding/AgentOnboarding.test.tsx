@@ -36,6 +36,8 @@ jest.mock('../../../../config/agents', () => ({
       isGeoLocationRestricted: false,
       isAddingNewBlocked: false,
     },
+    optimus: jest.requireActual('../../../../config/agents').AGENT_CONFIG
+      .optimus,
     connect: {
       displayName: 'Connect',
       servicePublicId: 'valory/connect:0.1.0',
@@ -135,6 +137,12 @@ jest.mock(
               Mock Select Trader
             </button>
             <button
+              data-testid="mock-select-optimus"
+              onClick={() => onSelectYourAgent('optimus')}
+            >
+              Mock Select Optimus
+            </button>
+            <button
               data-testid="mock-select-connect"
               onClick={() => onSelectYourAgent('connect')}
             >
@@ -147,11 +155,17 @@ jest.mock(
   }),
 );
 
+const mockSetPreselectedAgentType = jest.fn();
+
 describe('AgentOnboarding', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    mockUseSetup.mockReturnValue({ goto: jest.fn() });
+    mockUseSetup.mockReturnValue({
+      goto: jest.fn(),
+      preselectedAgentType: null,
+      setPreselectedAgentType: mockSetPreselectedAgentType,
+    });
     mockUsePageState.mockReturnValue({ goto: jest.fn() });
     mockUseServices.mockReturnValue({
       services: [
@@ -176,6 +190,35 @@ describe('AgentOnboarding', () => {
     });
   });
 
+  it('opens with nothing selected when no agent was asked for', () => {
+    render(<AgentOnboarding />);
+    // the funding step renders only for a selected agent
+    expect(screen.queryByTestId('mock-has-accepted')).not.toBeInTheDocument();
+    expect(mockSetPreselectedAgentType).not.toHaveBeenCalled();
+  });
+
+  it('opens with nothing selected after a Back inside Setup, as on staging', () => {
+    // a pick left over in ServicesProvider is no preselection
+    mockUseServices.mockReturnValue({
+      ...mockUseServices(),
+      pendingAgentType: 'trader',
+    });
+    render(<AgentOnboarding />);
+    // the funding step renders only for a selected agent
+    expect(screen.queryByTestId('mock-has-accepted')).not.toBeInTheDocument();
+  });
+
+  it('opens once on the agent an entry point asked for, then forgets it', () => {
+    mockUseSetup.mockReturnValue({
+      ...mockUseSetup(),
+      preselectedAgentType: 'connect',
+    });
+    render(<AgentOnboarding />);
+    // Connect's own funding step, with no chain chosen yet
+    expect(screen.getByTestId('mock-has-accepted')).toHaveTextContent('false');
+    expect(mockSetPreselectedAgentType).toHaveBeenCalledWith(null);
+  });
+
   it('keeps the new agents tab selected by default when archived instances exist', () => {
     render(<AgentOnboarding />);
 
@@ -197,6 +240,13 @@ describe('AgentOnboarding', () => {
     ).not.toBeInTheDocument();
 
     AGENT_CONFIG.trader.isAddingNewBlocked = false;
+  });
+
+  it('shows an enabled "Select Agent" button for Optimus', () => {
+    render(<AgentOnboarding />);
+    fireEvent.click(screen.getByTestId('mock-select-optimus'));
+
+    expect(screen.getByRole('button', { name: 'Select Agent' })).toBeEnabled();
   });
 
   describe('Connect — connectAllChainsOccupied', () => {
