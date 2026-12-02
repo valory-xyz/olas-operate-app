@@ -247,7 +247,7 @@ export const LoaderRow = ({
             state.text
           )}
         </RowText>
-        {/* An agent that is not staked earns no activity rewards. */}
+        {/* An agent type without staking earns no activity rewards. */}
         {!isMessagesOnly && selectedAgentConfig.hasStaking && <RewardBadges />}
       </Row>
       <AgentActivityModal

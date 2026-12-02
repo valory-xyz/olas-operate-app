@@ -77,7 +77,6 @@ export const ON_RAMP_CHAIN_MAP: Record<
     chain: EvmChainIdMap.Arbitrum,
     cryptoCurrency: 'ETH',
   },
-  // Celo has no fiat ramp: ETH is bought on Base and bridged, as for Gnosis.
   [SupportedMiddlewareChainMap.celo]: {
     chain: EvmChainIdMap.Base,
     cryptoCurrency: 'ETH',

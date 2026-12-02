@@ -1057,14 +1057,7 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
   handleTermsAndConditionsWindowShow(hash),
 );
 
-/**
- * Connect agent — its local server's `/session` and `/settings`.
- *
- * Runs in the main process rather than the renderer on purpose: the agent's
- * local server enables no CORS (its auth model relies on cross-origin requests
- * failing), so a renderer `fetch` to it from http://localhost:3000 is blocked
- * before it is even sent. From here there is no origin, no preflight.
- */
+/** Connect's `/session`, from the main process: its server enables no CORS, so a renderer fetch is blocked. */
 ipcMain.handle('connect-start-session', () =>
   startConnectSession({ log: (message) => logger.electron(message) }),
 );

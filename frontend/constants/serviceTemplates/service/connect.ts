@@ -124,7 +124,7 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-/** A native-and-USDC chain's top-ups in wei, as `GNOSIS_TOPUPS` is for Gnosis. */
+/** In wei; the template and `FUND_REQUIREMENTS` both read it. */
 const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
   const usdc = requiredToken(
     TOKEN_CONFIG[chainId],

@@ -124,11 +124,7 @@ type ElectronApiContextProps = {
     start?: () => Promise<void>;
     stop?: () => Promise<void>;
   };
-  /**
-   * IPC bridge for the Connect agent's local server. Its calls are proxied
-   * through the main process because that server enables no CORS, so the
-   * renderer cannot call it directly.
-   */
+  /** IPC bridge for the Connect agent's local server (why: `electron/main.js`). */
   connect?: {
     startSession?: () => Promise<ConnectSessionBridgeResult>;
     getSettings?: () => Promise<ConnectSettingsBridgeResult>;

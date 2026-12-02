@@ -749,7 +749,6 @@ describe('useConnectSession', () => {
         });
       });
 
-      // POST /session's 2xx naming no tool reads the same.
       await waitFor(() =>
         expect(result.current.errorKind).toBe('not-installed'),
       );
