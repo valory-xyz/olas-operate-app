@@ -16,6 +16,7 @@ import {
   TransferDirection,
 } from '@/types/TransactionHistory';
 import { computeIsDataDelayed, isOlasAgentToMaster } from '@/utils';
+import { areAddressesEqual } from '@/utils/address';
 
 type UseAgentTransactionHistoryArgs = {
   chainId: EvmChainId | undefined;
@@ -40,14 +41,12 @@ const toTransfer = (movement: FundsMovement): TransactionHistoryTransfer => ({
 // Which Agent Wallet address a Pearl Safe funding leg landed on.
 type RecipientSide = 'safe' | 'signer';
 
-const recipientSide = (movement: FundsMovement): RecipientSide => {
-  const agentSafeId = movement.agentSafe?.id.toLowerCase();
-  return movement.category === FUNDS_CATEGORY.MASTER_TO_AGENT &&
-    !!agentSafeId &&
-    movement.to.toLowerCase() !== agentSafeId
+const recipientSide = (movement: FundsMovement): RecipientSide =>
+  movement.category === FUNDS_CATEGORY.MASTER_TO_AGENT &&
+  !!movement.agentSafe?.id &&
+  !areAddressesEqual(movement.to, movement.agentSafe.id)
     ? 'signer'
     : 'safe';
-};
 
 // A multi-token movement in one tx renders as one row with several transfers.
 const groupMovementsByTxCategoryAndSide = (
