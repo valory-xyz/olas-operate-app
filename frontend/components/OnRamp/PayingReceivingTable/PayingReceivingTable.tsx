@@ -6,7 +6,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { TbCreditCardFilled } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { ChainLogo } from '@/components/ui';
+import { ChainLogo } from '@/components/ui/ChainLogo';
 import { Table } from '@/components/ui/Table';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
 import { EvmChainId } from '@/constants/chains';
