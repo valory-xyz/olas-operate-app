@@ -34,20 +34,27 @@ const HarnessSchema = z.enum(CONNECT_HARNESSES);
 export const LenientHarnessSchema = lenient(HarnessSchema, 'harness');
 const LaunchReasonSchema = z.enum(CONNECT_LAUNCH_REASONS);
 
+/** A known value, `unknown` for one Pearl has no name for, absent for nil; `log` names an unknown one. */
+const knownOrUnknown =
+  <T extends string>(
+    schema: z.ZodType<T>,
+    log?: { key: string; label: string },
+  ) =>
+  (raw: unknown): T | 'unknown' | undefined => {
+    if (isNil(raw)) return undefined;
+    const parsed = schema.safeParse(raw);
+    if (parsed.success) return parsed.data;
+    if (log) logErrorOnce(`${log.key}:${JSON.stringify(raw)}`, log.label, raw);
+    return 'unknown';
+  };
+
 /** An unknown reason stays `unknown`, never absent: only an older Connect sends none. */
-export const toLaunchReason = (
+export const toLaunchReason: (
   raw: unknown,
-): ConnectReportedReason | undefined => {
-  if (isNil(raw)) return undefined;
-  const parsed = LaunchReasonSchema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  logErrorOnce(
-    `connect:reason:${JSON.stringify(raw)}`,
-    'Unknown Connect reason:',
-    raw,
-  );
-  return 'unknown';
-};
+) => ConnectReportedReason | undefined = knownOrUnknown(LaunchReasonSchema, {
+  key: 'connect:reason',
+  label: 'Unknown Connect reason:',
+});
 export const LenientErrorSchema = lenient(z.string(), 'error');
 const LenientMinutesSchema = lenient(
   z.number().int().min(0),
@@ -58,12 +65,9 @@ const LenientMinutesSchema = lenient(
 export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
   launched ? 'launched' : 'not-launched';
 
-export const toRequested = (raw: unknown): ConnectRequested | undefined => {
-  if (isNil(raw)) return undefined;
-  // Not a drop: `unknown` already says Pearl has no name for it.
-  const parsed = HarnessSchema.safeParse(raw);
-  return parsed.success ? parsed.data : 'unknown';
-};
+/** Not logged: `unknown` already says Pearl has no name for the tool. */
+export const toRequested: (raw: unknown) => ConnectRequested | undefined =
+  knownOrUnknown(HarnessSchema);
 
 export const narrowConnectSessionResult = (
   result: ConnectSessionBridgeResult,
