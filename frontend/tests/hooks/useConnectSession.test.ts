@@ -11,13 +11,19 @@ import {
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { makeConnectChatLaunch } from '../helpers/factories';
 
-/** Records a hand-off made during the current run. */
 const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
   recordConnectChatLaunch(
     queryClient,
     launch,
     getConnectRunToken(queryClient, 'sc-1'),
   );
+
+const NOT_INSTALLED_HAND_OFF: ConnectChatLaunch = {
+  launched: false,
+  requested: 'claude_code_cli',
+  reason: 'not_installed',
+  error: 'not installed',
+};
 
 // The launch goes through the Electron main process (the agent server enables
 // no CORS) — mock the IPC bridge.
@@ -439,19 +445,12 @@ describe('useConnectSession', () => {
       jest.spyOn(Date, 'now').mockReturnValue(1_000);
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
-      const failure = {
-        launched: false,
-        requested: 'claude_code_cli' as const,
-        reason: 'not_installed' as const,
-        error: 'not installed',
-      };
-
-      act(() => recordLaunch(queryClient, failure));
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
       await waitFor(() => expect(result.current.showAlert).toBe(true));
       act(() => result.current.dismiss());
       expect(result.current.showAlert).toBe(false);
 
-      act(() => recordLaunch(queryClient, { ...failure }));
+      act(() => recordLaunch(queryClient, { ...NOT_INSTALLED_HAND_OFF }));
 
       await waitFor(() => expect(result.current.showAlert).toBe(true));
     });
@@ -462,14 +461,7 @@ describe('useConnectSession', () => {
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
       const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
-      act(() =>
-        recordLaunch(queryClient, {
-          launched: false,
-          requested: 'claude_code_cli',
-          reason: 'not_installed',
-          error: 'not installed',
-        }),
-      );
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
       await waitFor(() => expect(result.current.showAlert).toBe(true));
       act(() => result.current.dismiss());
       expect(result.current.showAlert).toBe(false);
@@ -660,14 +652,7 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
-      act(() =>
-        recordLaunch(queryClient, {
-          launched: false,
-          requested: 'claude_code_cli',
-          reason: 'not_installed',
-          error: 'not installed',
-        }),
-      );
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
       await act(async () => {
         resolveLaunch({
           reachable: true,

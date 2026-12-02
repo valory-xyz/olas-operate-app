@@ -99,6 +99,11 @@ const feedEntries = (queryClient: QueryClient, serviceConfigId: string) =>
     REACT_QUERY_KEYS.AGENT_FEED_KEY(serviceConfigId),
   )?.pages[0].entries;
 
+const connectSessionOf = (queryClient: QueryClient) =>
+  queryClient.getQueryData(
+    REACT_QUERY_KEYS.CONNECT_SESSION_KEY(SERVICE_CONFIG_ID),
+  );
+
 const failWith = (status?: number) =>
   mockSendAgentChat.mockRejectedValueOnce(new AgentChatError('nope', status));
 
@@ -168,9 +173,7 @@ describe('useAgentChat', () => {
         result.current.send('Yes');
       });
 
-      expect(
-        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toEqual({
+      expect(connectSessionOf(queryClient)).toEqual({
         reachable: true,
         status: 'launched',
         harness: 'codex_cli',
@@ -195,9 +198,10 @@ describe('useAgentChat', () => {
         result.current.send('Yes');
       });
 
-      expect(
-        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toMatchObject({ reachable: true, status: 'not-launched' });
+      expect(connectSessionOf(queryClient)).toMatchObject({
+        reachable: true,
+        status: 'not-launched',
+      });
     });
 
     it("records the launch of a hand-off whose answer failed to save (Connect's 503)", async () => {
@@ -218,9 +222,10 @@ describe('useAgentChat', () => {
       });
 
       expect(result.current.localMessages[0]?.state).toBe('unsaved');
-      expect(
-        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toMatchObject({ status: 'launched', harness: 'codex_cli' });
+      expect(connectSessionOf(queryClient)).toMatchObject({
+        status: 'launched',
+        harness: 'codex_cli',
+      });
 
       act(() => result.current.retry(CLIENT_ID));
       expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
@@ -238,9 +243,7 @@ describe('useAgentChat', () => {
       });
 
       expect(result.current.localMessages[0]?.state).toBe('unsaved');
-      expect(
-        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toBeUndefined();
+      expect(connectSessionOf(queryClient)).toBeUndefined();
       act(() => result.current.retry(CLIENT_ID));
       expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
     });
@@ -261,9 +264,7 @@ describe('useAgentChat', () => {
         });
 
         expect(result.current.localMessages[0]?.state).toBe(state);
-        expect(
-          queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-        ).toBeUndefined();
+        expect(connectSessionOf(queryClient)).toBeUndefined();
         act(() => result.current.retry(CLIENT_ID));
         expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
       },
@@ -312,9 +313,7 @@ describe('useAgentChat', () => {
           land(pending);
         });
 
-        expect(
-          queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-        ).toBeUndefined();
+        expect(connectSessionOf(queryClient)).toBeUndefined();
         // Connect's own observer keeps the key at its empty value.
         expect(
           queryClient.getQueryData(['connectOpenedSession', SERVICE_CONFIG_ID]),
@@ -330,9 +329,7 @@ describe('useAgentChat', () => {
         result.current.send('Why?');
       });
 
-      expect(
-        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
-      ).toBeUndefined();
+      expect(connectSessionOf(queryClient)).toBeUndefined();
     });
 
     it('keeps the message, no longer pending, on 200 before the feed has loaded', async () => {
