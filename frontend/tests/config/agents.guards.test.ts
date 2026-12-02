@@ -1,8 +1,9 @@
 /**
  * Tests for the defensive guards in config/agents.ts.
  *
- * Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig, and
- * getPolystratPusdConfig — have two guarded paths each:
+ * Connect's template throws when a chain's USDC (or Robinhood's USDG) is
+ * missing. Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig,
+ * and getPolystratPusdConfig — have two guarded paths each:
  *
  * 1. Throw path: if the token config is missing entirely (USDC removed from
  *    TOKEN_CONFIG), throw with a descriptive message instead of computing NaN.

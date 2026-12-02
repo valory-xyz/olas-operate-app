@@ -16,14 +16,17 @@ import {
   OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenSymbolMap,
 } from '../../../config/tokens';
 import { EnvProvisionMap, MiddlewareChainMap } from '../../../constants';
 import {
   CONNECT_FUND_REQUIREMENTS,
   CONNECT_SERVICE_TEMPLATE,
+  CONNECT_USDC_CHAINS,
   connectFundRequirementsFor,
 } from '../../../constants/serviceTemplates/service/connect';
+import { asEvmChainId } from '../../../utils/middlewareHelpers';
 
 type Requirement = Record<string, unknown>;
 
@@ -119,6 +122,21 @@ describe('Connect on Gnosis and Robinhood', () => {
 });
 
 describe('Connect on the native-plus-USDC chains', () => {
+  it.each(CONNECT_USDC_CHAINS)(
+    "funds the Safe on %s with that chain's own USDC",
+    (chain) => {
+      const usdc = TOKEN_CONFIG[asEvmChainId(chain)][TokenSymbolMap.USDC];
+      const configurations: Partial<
+        Record<string, { fund_requirements?: object }>
+      > = CONNECT_SERVICE_TEMPLATE.configurations;
+
+      expect(Object.keys(sent[chain].safe)).toContain(usdc?.address);
+      expect(
+        Object.keys(configurations[chain]?.fund_requirements ?? {}),
+      ).toContain(usdc?.address);
+    },
+  );
+
   const FIVE_USDC = '5000000';
 
   // [chain, tokens, agent topup, agent threshold, safe topup, safe threshold]

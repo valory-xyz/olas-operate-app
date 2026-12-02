@@ -37,22 +37,22 @@ const COMMON_CONFIG = {
 const requiredToken = (
   tokens: ChainTokenConfig,
   symbol: TokenSymbol,
+  chainId: EvmChainId,
 ): TokenConfig & { address: Address } => {
   const token = tokens[symbol];
-  if (!token?.address) throw new Error(`Connect: ${symbol} config not found`);
+  if (!token?.address) {
+    throw new Error(`Connect: ${symbol} config not found on ${chainId}`);
+  }
   return { ...token, address: token.address };
 };
 
 const ROBINHOOD_USDG = requiredToken(
   ROBINHOOD_TOKEN_CONFIG,
   TokenSymbolMap.USDG,
+  EvmChainIdMap.Robinhood,
 );
 
-/**
- * A chain where Connect is funded with the native token plus USDC on the Safe:
- * its id, which picks its USDC from `TOKEN_CONFIG`, and the Agent EOA and
- * Agent Safe amounts in the native token.
- */
+/** Funded with native plus USDC on the Safe; native amounts per role. */
 type NativeAndUsdcChain = { chainId: EvmChainId; agent: number; safe: number };
 
 // Keyed by middleware chain, as the template is. `@/utils`' converter is not
@@ -93,7 +93,7 @@ const NATIVE_AND_USDC_CHAINS: Partial<
 };
 
 const usdcOn = (chainId: EvmChainId) =>
-  requiredToken(TOKEN_CONFIG[chainId], TokenSymbolMap.USDC);
+  requiredToken(TOKEN_CONFIG[chainId], TokenSymbolMap.USDC, chainId);
 
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
@@ -128,44 +128,42 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-const nativeAndUsdcFundRequirements = ({
-  chainId,
-  ...amounts
-}: NativeAndUsdcChain): ConnectChainFundRequirements => {
+/** A native-and-USDC chain's top-ups in wei, as `GNOSIS_TOPUPS` is for Gnosis. */
+const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
   const usdc = usdcOn(chainId);
   return {
+    agent: parseEther(agent),
+    safe: parseEther(safe),
+    usdcAddress: usdc.address,
+    usdc: parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
+  };
+};
+
+const nativeAndUsdcFundRequirements = (
+  chain: NativeAndUsdcChain,
+): ConnectChainFundRequirements => {
+  const topups = nativeAndUsdcTopups(chain);
+  return {
     agent: {
-      [ethers.constants.AddressZero]: lowBalanceRequirement(
-        parseEther(amounts.agent),
-      ),
+      [ethers.constants.AddressZero]: lowBalanceRequirement(topups.agent),
     },
     safe: {
-      [ethers.constants.AddressZero]: lowBalanceRequirement(
-        parseEther(amounts.safe),
-      ),
-      [usdc.address]: lowBalanceRequirement(
-        parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
-      ),
+      [ethers.constants.AddressZero]: lowBalanceRequirement(topups.safe),
+      [topups.usdcAddress]: lowBalanceRequirement(topups.usdc),
     },
   };
 };
 
-const nativeAndUsdcConfiguration = ({
-  chainId,
-  ...amounts
-}: NativeAndUsdcChain) => {
-  const usdc = usdcOn(chainId);
+const nativeAndUsdcConfiguration = (chain: NativeAndUsdcChain) => {
+  const topups = nativeAndUsdcTopups(chain);
   return {
     ...COMMON_CONFIG,
     fund_requirements: {
       [ethers.constants.AddressZero]: {
-        agent: parseEther(amounts.agent),
-        safe: parseEther(amounts.safe),
+        agent: topups.agent,
+        safe: topups.safe,
       },
-      [usdc.address]: {
-        agent: '0',
-        safe: parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
-      },
+      [topups.usdcAddress]: { agent: '0', safe: topups.usdc },
     },
   };
 };
