@@ -2,15 +2,13 @@ import { Button, Typography } from 'antd';
 import { useEffect, useMemo } from 'react';
 import styled from 'styled-components';
 
-import { getNativeTokenSymbol } from '@/config/tokens';
 import {
   AddressZero,
   COLOR,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
-  ON_RAMP_CHAIN_MAP,
+  onRampTargetOf,
   SETUP_SCREEN,
-  TRANSAK_NETWORKS,
 } from '@/constants';
 import {
   useGetBridgeRequirementsParams,
@@ -45,13 +43,14 @@ const useOnRampNetworkConfig = () => {
   const { selectedChainId, onRampChainId, networkName, cryptoCurrencyCode } =
     useMemo(() => {
       const selectedChainId = selectedAgentConfig.evmHomeChainId;
-      const homeChainName = asMiddlewareChain(selectedChainId);
-      const onRampChainId = ON_RAMP_CHAIN_MAP[homeChainName];
+      const { chainId, networkName, cryptoCurrencyCode } = onRampTargetOf(
+        asMiddlewareChain(selectedChainId),
+      );
       return {
         selectedChainId,
-        onRampChainId,
-        networkName: TRANSAK_NETWORKS[onRampChainId],
-        cryptoCurrencyCode: getNativeTokenSymbol(onRampChainId),
+        onRampChainId: chainId,
+        networkName,
+        cryptoCurrencyCode,
       };
     }, [selectedAgentConfig]);
 

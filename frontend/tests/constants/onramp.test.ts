@@ -7,6 +7,7 @@ import {
 import {
   MIN_ONRAMP_AMOUNT,
   ON_RAMP_CHAIN_MAP,
+  onRampTargetOf,
   TRANSAK_NETWORKS,
 } from '../../constants/onramp';
 
@@ -42,4 +43,25 @@ describe('ON_RAMP_CHAIN_MAP', () => {
       [SupportedMiddlewareChainMap.celo]: EvmChainIdMap.Base,
     });
   });
+});
+
+describe('onRampTargetOf', () => {
+  it.each([
+    [SupportedMiddlewareChainMap.gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
+    [
+      SupportedMiddlewareChainMap.polygon,
+      EvmChainIdMap.Polygon,
+      'polygon',
+      'POL',
+    ],
+  ] as const)(
+    "buys a %s agent the on-ramp chain's native token on its Transak network",
+    (homeChain, chainId, networkName, cryptoCurrencyCode) => {
+      expect(onRampTargetOf(homeChain)).toEqual({
+        chainId,
+        networkName,
+        cryptoCurrencyCode,
+      });
+    },
+  );
 });

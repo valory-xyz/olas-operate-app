@@ -2,13 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { round } from 'lodash';
 
 import { OnRampNetworkConfig } from '@/components/OnRamp';
-import { getNativeTokenSymbol, TokenSymbol } from '@/config/tokens';
-import {
-  ON_RAMP_CHAIN_MAP,
-  REACT_QUERY_KEYS,
-  TRANSAK_NETWORKS,
-  TransakNetwork,
-} from '@/constants';
+import { TokenSymbol } from '@/config/tokens';
+import { onRampTargetOf, REACT_QUERY_KEYS, TransakNetwork } from '@/constants';
 import { ON_RAMP_GATEWAY_URL } from '@/constants/urls';
 import { ensureRequired, Nullable } from '@/types';
 import { asMiddlewareChain } from '@/utils';
@@ -65,11 +60,11 @@ const transakPriceUrl = `${ON_RAMP_GATEWAY_URL}price-quote`;
 type FetchTransakQuoteParams = {
   network: TransakNetwork;
   amount: number | string;
-  cryptoCurrency?: TokenSymbol;
+  cryptoCurrency: TokenSymbol;
 };
 
 const fetchTransakQuote = async (
-  { network, amount, cryptoCurrency = 'ETH' }: FetchTransakQuoteParams,
+  { network, amount, cryptoCurrency }: FetchTransakQuoteParams,
   signal: AbortSignal,
 ): Promise<{ response: Quote }> => {
   const options = {
@@ -115,8 +110,9 @@ export const useTotalFiatFromNativeToken = ({
   const selectedChainName = asMiddlewareChain(
     ensureRequired(selectedChainId, "Chain ID can't be empty"),
   );
-  const chain = ON_RAMP_CHAIN_MAP[selectedChainName];
-  const fromChain = asMiddlewareChain(chain);
+  const { chainId, networkName, cryptoCurrencyCode } =
+    onRampTargetOf(selectedChainName);
+  const fromChain = asMiddlewareChain(chainId);
 
   return useQuery({
     queryKey: REACT_QUERY_KEYS.ON_RAMP_QUOTE_KEY(fromChain, nativeTokenAmount!),
@@ -124,9 +120,9 @@ export const useTotalFiatFromNativeToken = ({
       try {
         const { response } = await fetchTransakQuote(
           {
-            network: TRANSAK_NETWORKS[chain],
+            network: networkName,
             amount: nativeTokenAmount!,
-            cryptoCurrency: getNativeTokenSymbol(chain),
+            cryptoCurrency: cryptoCurrencyCode,
           },
           signal,
         );

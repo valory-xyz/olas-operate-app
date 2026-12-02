@@ -7,7 +7,6 @@ import { styled } from 'styled-components';
 import { YouPayContainer } from '@/components/PearlWallet';
 import { Alert, BackButton, CardFlex, CardTitle } from '@/components/ui';
 import {
-  getNativeTokenSymbol,
   TOKEN_CONFIG,
   TokenSymbol,
   TokenSymbolConfigMap,
@@ -19,7 +18,7 @@ import {
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
   ON_RAMP_CHAIN_MAP,
-  TRANSAK_NETWORKS,
+  onRampTargetOf,
 } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import {
@@ -146,18 +145,27 @@ type OnRampMethodProps = {
 const OnRampMethod = ({ chainId, onSelect }: OnRampMethodProps) => {
   const { amountsToDeposit } = usePearlWallet();
   const { updateNetworkConfig } = useOnRampContext();
-  const chainName = asMiddlewareChain(chainId);
-  const onRampChainId = ON_RAMP_CHAIN_MAP[chainName];
+  const {
+    chainId: onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+  } = onRampTargetOf(asMiddlewareChain(chainId));
 
   // Set network config early so that getBridgeParamsExceptNativeToken works correctly
   useEffect(() => {
     updateNetworkConfig({
       networkId: onRampChainId,
-      networkName: TRANSAK_NETWORKS[onRampChainId],
-      cryptoCurrencyCode: getNativeTokenSymbol(onRampChainId),
+      networkName,
+      cryptoCurrencyCode,
       selectedChainId: chainId,
     });
-  }, [chainId, onRampChainId, updateNetworkConfig]);
+  }, [
+    chainId,
+    onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+    updateNetworkConfig,
+  ]);
 
   // Get on-ramp requirements params based on user-provided amounts
   const getOnRampRequirementsParams =
