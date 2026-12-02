@@ -27,6 +27,9 @@ export const CONNECT_LAUNCH_REASONS = [
 ] as const;
 export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
+/** Connect's reason, or `unknown` for one Pearl has no name for. */
+export type ConnectReportedReason = ConnectLaunchReason | 'unknown';
+
 /** The tool a launch aimed for, or `unknown` for one Pearl has no name for. */
 export type ConnectRequested = ConnectHarness | 'unknown';
 
@@ -41,7 +44,7 @@ export type ConnectSessionResult =
       /** The tool that opened, or on `not-launched` the one Connect tried. */
       harness?: ConnectHarness;
       requested?: ConnectRequested;
-      reason?: ConnectLaunchReason;
+      reason?: ConnectReportedReason;
       /** Connect's message: `error` on a 2xx, `detail` on a 4xx/5xx. */
       error?: string;
     }
@@ -92,6 +95,6 @@ export type ConnectChatLaunch = {
   harness?: ConnectHarness;
   /** Absent when Connect does not name one. */
   requested?: ConnectRequested;
-  reason?: ConnectLaunchReason;
+  reason?: ConnectReportedReason;
   error?: string;
 };

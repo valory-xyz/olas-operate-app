@@ -23,7 +23,7 @@ describe('narrowConnectSessionResult', () => {
       status: 'not-launched',
       harness: undefined,
       requested: 'unknown',
-      reason: undefined,
+      reason: 'unknown',
       error: 'nope',
     });
   });
@@ -54,7 +54,7 @@ describe('narrowConnectSessionResult', () => {
     expect(logError.mock.calls).toEqual([
       ["Dropped Connect's harness:", 'logged_once_tool'],
       ["Dropped Connect's harness:", 'another_tool'],
-      ["Dropped Connect's reason:", 'logged_once_tool'],
+      ['Unknown Connect reason:', 'logged_once_tool'],
     ]);
     logError.mockRestore();
   });
@@ -92,7 +92,7 @@ describe('narrowConnectSessionResult', () => {
     });
   });
 
-  // Every value of Connect's `LaunchReason` (connect/launch_errors.py).
+  // Every value of Connect's LaunchReason.
   it.each([
     'not_installed',
     'none_opened',

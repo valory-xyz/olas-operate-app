@@ -14,7 +14,7 @@ import { ConnectChatLaunch } from '@/types/ConnectSession';
 import {
   LenientErrorSchema,
   LenientHarnessSchema,
-  LenientLaunchReasonSchema,
+  toLaunchReason,
   toRequested,
 } from '@/utils/connectBridge';
 import { logErrorOnce } from '@/utils/logOnce';
@@ -39,7 +39,7 @@ const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
   launched: z.boolean(),
   harness: LenientHarnessSchema,
   requested: z.unknown().transform(toRequested),
-  reason: LenientLaunchReasonSchema,
+  reason: z.unknown().transform(toLaunchReason),
   error: LenientErrorSchema,
 });
 

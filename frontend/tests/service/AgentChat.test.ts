@@ -262,7 +262,7 @@ describe('AgentChatService', () => {
       [
         'reason',
         { harness: 'claude_code_cli', reason: 'new_reason' },
-        undefined,
+        'unknown',
       ],
       ['error', { harness: 'claude_code_cli', error: 42 }, undefined],
     ])(
