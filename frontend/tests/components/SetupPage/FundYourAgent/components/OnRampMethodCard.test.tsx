@@ -48,12 +48,26 @@ describe('OnRampMethodCard', () => {
 
     render(createElement(OnRampMethodCard));
 
-    expect(mockUpdateNetworkConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        networkId: EvmChainIdMap.Arbitrum,
-        networkName: 'arbitrum',
-        selectedChainId: EvmChainIdMap.Arbitrum,
-      }),
-    );
+    expect(mockUpdateNetworkConfig).toHaveBeenCalledWith({
+      networkId: EvmChainIdMap.Arbitrum,
+      networkName: 'arbitrum',
+      cryptoCurrencyCode: 'ETH',
+      selectedChainId: EvmChainIdMap.Arbitrum,
+    });
+  });
+
+  it("buys the on-ramp chain's native token for a chain without its own ramp: ETH on Base for Gnosis", () => {
+    mockUseServices.mockReturnValue({
+      selectedAgentConfig: { evmHomeChainId: EvmChainIdMap.Gnosis },
+    });
+
+    render(createElement(OnRampMethodCard));
+
+    expect(mockUpdateNetworkConfig).toHaveBeenCalledWith({
+      networkId: EvmChainIdMap.Base,
+      networkName: 'base',
+      cryptoCurrencyCode: 'ETH',
+      selectedChainId: EvmChainIdMap.Gnosis,
+    });
   });
 });
