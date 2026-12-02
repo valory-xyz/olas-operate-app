@@ -384,10 +384,7 @@ describe('AgentChatService', () => {
         client_id: 'client-1',
       });
 
-      const drops = (console.error as jest.Mock).mock.calls
-        .map(([message]) => String(message))
-        .filter((message) => message.startsWith('Dropped the launch'));
-      expect(drops).toEqual([
+      expect(droppedLaunchLogs().map(([message]) => message)).toEqual([
         `Dropped the launch on ${SERVICE_CONFIG_ID} feed line ${CHAT_REPLY.reply.id}:`,
         `Dropped the launch on sc-other feed line ${CHAT_REPLY.reply.id}:`,
       ]);

@@ -400,10 +400,12 @@ export const AGENT_CONFIG: {
       ...Object.fromEntries(
         CONNECT_USDC_SUPPORTED_CHAINS.map((evmChainId) => [
           evmChainId,
-          [TokenSymbolMap.USDC],
+          // Polymarket, on Polygon, settles in pUSD.
+          evmChainId === EvmChainIdMap.Polygon
+            ? [TokenSymbolMap.USDC, TokenSymbolMap.pUSD]
+            : [TokenSymbolMap.USDC],
         ]),
       ),
-      [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
     },
   },

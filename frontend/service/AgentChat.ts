@@ -1,3 +1,4 @@
+import { isNil } from 'lodash';
 import { z } from 'zod';
 
 import { BACKEND_URL_V2, CONTENT_TYPE_JSON_UTF8 } from '@/constants';
@@ -47,15 +48,12 @@ const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z
     requested: toRequested(requested),
   }));
 
-/** Whether an answer carried a launch at all (Connect ran a hand-off). */
-const hasLaunch = (launch: unknown) => launch !== undefined && launch !== null;
-
 /** Only a launch without a readable `launched` is dropped, never the reply. */
 const parseLaunch = (
   where: string,
   launch: unknown,
 ): ConnectChatLaunch | undefined => {
-  if (!hasLaunch(launch)) return undefined;
+  if (isNil(launch)) return undefined;
   const parsed = ConnectChatLaunchSchema.safeParse(launch);
   if (parsed.success) return parsed.data;
   logErrorOnce(
@@ -92,7 +90,7 @@ type RawFeedEntry =
   | Exclude<FeedEntry, FeedAgentMessageEntry>
   | RawAgentMessageEntry;
 
-const FeedEntrySchema: Schema<RawFeedEntry> = z.union([
+const RawFeedEntrySchema: Schema<RawFeedEntry> = z.union([
   FeedUserMessageEntrySchema,
   RawAgentMessageEntrySchema,
   FeedLineSchema.extend({
@@ -114,7 +112,7 @@ const FeedPageSchema = z.object({
   has_more: z.boolean(),
 });
 
-const ChatReplySchema = z.object({
+const RawChatReplySchema = z.object({
   message: FeedUserMessageEntrySchema,
   reply: RawAgentMessageEntrySchema,
 });
@@ -137,7 +135,8 @@ export class AgentChatError extends Error {
 }
 
 const handoffOn = (where: string, launch: unknown): ChatHandoff | undefined => {
-  if (!hasLaunch(launch)) return undefined;
+  // A launch at all means Connect ran a hand-off.
+  if (isNil(launch)) return undefined;
   const parsed = parseLaunch(where, launch);
   return parsed ? { kind: 'read', launch: parsed } : { kind: 'unreadable' };
 };
@@ -193,7 +192,7 @@ const getAgentFeed = async (
   }
 
   const entries = page.data.entries.flatMap((entry) => {
-    const parsed = FeedEntrySchema.safeParse(entry);
+    const parsed = RawFeedEntrySchema.safeParse(entry);
     if (parsed.success) {
       const line = parsed.data;
       return [
@@ -240,21 +239,19 @@ const sendAgentChat = async (
     throw new AgentChatError('Failed to reach the agent chat');
   }
 
+  const answerLabel = `${serviceConfigId} chat answer ${response.status}`;
   if (!response.ok) {
     const text = await response.text();
     const failure = parseJson(text);
     throw new AgentChatError(
       errorMessageOf(failure, text, 'Failed to chat with the agent'),
       response.status,
-      handoffOn(
-        `${serviceConfigId} chat answer ${response.status}`,
-        isRecord(failure) ? failure.launch : undefined,
-      ),
+      handoffOn(answerLabel, isRecord(failure) ? failure.launch : undefined),
     );
   }
 
   const answer: unknown = await response.json();
-  const reply = ChatReplySchema.safeParse(answer);
+  const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
     console.error('Unexpected agent chat reply:', reply.error.issues);
     const replyLine = isRecord(answer) ? answer.reply : undefined;
@@ -262,7 +259,7 @@ const sendAgentChat = async (
       'Unexpected agent chat reply',
       response.status,
       handoffOn(
-        `${serviceConfigId} chat answer ${response.status}`,
+        answerLabel,
         isRecord(replyLine) ? replyLine.launch : undefined,
       ),
     );
