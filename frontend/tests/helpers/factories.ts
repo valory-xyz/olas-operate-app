@@ -980,6 +980,10 @@ export const makeElectronApiMock = () => ({
     close: jest.fn(),
     authSuccess: jest.fn(),
   },
+  connect: {
+    startSession: jest.fn(),
+    getSettings: jest.fn(),
+  },
   web3AuthSwapOwnerWindow: {
     show: jest.fn(),
     close: jest.fn(),
