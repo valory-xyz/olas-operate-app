@@ -17,8 +17,7 @@ import {
   REACT_QUERY_KEYS,
 } from '@/constants';
 import { Address } from '@/types';
-import { asEvmChainId } from '@/utils/middlewareHelpers';
-import { isInWithdrawalOnlyMode } from '@/utils/service';
+import { getServiceEvmChainId, isInWithdrawalOnlyMode } from '@/utils/service';
 import {
   chainHasPolySafePrograms,
   RetiredSafeState,
@@ -79,9 +78,7 @@ export const useIsPolySafeService = () => {
 
   // The multisig lives on the service's home chain, which for multi-chain
   // agents can differ from the agent config's `evmHomeChainId`.
-  const evmChainId = selectedService
-    ? asEvmChainId(selectedService.home_chain)
-    : selectedAgentConfig.evmHomeChainId;
+  const evmChainId = getServiceEvmChainId(selectedService, selectedAgentConfig);
   const programs = stakingProgramsOn(evmChainId);
   const hasPolySafePrograms = chainHasPolySafePrograms(programs);
 

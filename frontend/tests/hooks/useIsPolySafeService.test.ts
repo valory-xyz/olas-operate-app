@@ -121,8 +121,10 @@ const setupMocks = ({
   activeStakingProgramId = null as StakingProgramId | null,
   isActiveStakingProgramLoaded = true,
   isRetired = false,
+  supportedChains,
 }: {
   evmHomeChainId?: EvmChainId;
+  supportedChains?: EvmChainId[];
   serviceHomeChain?: SupportedMiddlewareChain;
   hasService?: boolean;
   hasMultisig?: boolean;
@@ -132,7 +134,7 @@ const setupMocks = ({
   isRetired?: boolean;
 } = {}) => {
   mockUseServices.mockReturnValue({
-    selectedAgentConfig: { evmHomeChainId },
+    selectedAgentConfig: { evmHomeChainId, supportedChains },
     selectedService: hasService
       ? makeService({
           home_chain: serviceHomeChain,
@@ -282,6 +284,7 @@ describe('useIsPolySafeService', () => {
     // Multi-chain agent configured on Gnosis, instance living on Polygon.
     setupMocks({
       evmHomeChainId: EvmChainIdMap.Gnosis,
+      supportedChains: [EvmChainIdMap.Gnosis, EvmChainIdMap.Polygon],
       serviceHomeChain: MiddlewareChainMap.POLYGON,
     });
 
