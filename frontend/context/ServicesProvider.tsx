@@ -14,6 +14,7 @@ import {
 
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
 import {
+  AgentEvmChainId,
   AgentMap,
   AgentType,
   AgentWallet,
@@ -21,6 +22,7 @@ import {
   FIFTEEN_SECONDS_INTERVAL,
   FIVE_SECONDS_INTERVAL,
   isActiveDeploymentStatus,
+  isAgentMiddlewareChain,
   MESSAGE_WIDTH,
   MiddlewareDeploymentStatus,
   MiddlewareDeploymentStatusMap,
@@ -405,10 +407,15 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     // downstream chain-dependent hooks (funding requirements, balances, master
     // safe creation, setup completion, deployment) operate on the correct
     // chain. Single-chain agents (no `supportedChains`) are unaffected.
-    if (config.supportedChains && selectedServiceHomeChain) {
+    if (
+      config.supportedChains &&
+      isAgentMiddlewareChain(selectedServiceHomeChain)
+    ) {
       return {
         ...config,
-        evmHomeChainId: asEvmChainId(selectedServiceHomeChain),
+        evmHomeChainId: asEvmChainId(
+          selectedServiceHomeChain,
+        ) as AgentEvmChainId,
         middlewareHomeChainId: selectedServiceHomeChain,
       };
     }

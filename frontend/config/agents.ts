@@ -2,7 +2,7 @@ import { formatUnits } from 'ethers/lib/utils';
 import { entries } from 'lodash';
 
 import {
-  EvmChainId,
+  AgentEvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
   NO_STAKING_PROGRAM_ID,
@@ -129,7 +129,7 @@ const getConnectStablecoinConfig = (
 };
 
 // Ethereum joins once a Connect release names a chat mech there.
-const CONNECT_SUPPORTED_CHAINS: EvmChainId[] = [
+const CONNECT_SUPPORTED_CHAINS: AgentEvmChainId[] = [
   EvmChainIdMap.Polygon,
   EvmChainIdMap.Gnosis,
   EvmChainIdMap.Robinhood,

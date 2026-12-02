@@ -10,6 +10,7 @@ import {
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
+  isAgentMiddlewareChain,
   isSupportedMiddlewareChain,
   MiddlewareChainMap,
   SupportedMiddlewareChainMap,
@@ -187,5 +188,13 @@ describe('CHAIN_IMAGE_MAP', () => {
     const paths = Object.values(CHAIN_IMAGE_MAP);
     const unique = new Set(paths);
     expect(unique.size).toBe(paths.length);
+  });
+});
+
+describe('isAgentMiddlewareChain', () => {
+  it('accepts an agent chain, but not Ethereum, a funding chain only', () => {
+    expect(isAgentMiddlewareChain('celo')).toBe(true);
+    expect(isAgentMiddlewareChain('ethereum')).toBe(false);
+    expect(isAgentMiddlewareChain('solana')).toBe(false);
   });
 });

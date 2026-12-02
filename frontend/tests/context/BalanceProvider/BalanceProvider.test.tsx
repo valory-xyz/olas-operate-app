@@ -5,7 +5,7 @@ import { act, PropsWithChildren, useContext } from 'react';
 import { AGENT_CONFIG } from '../../../config/agents';
 import { TokenSymbolMap } from '../../../config/tokens';
 import { AgentMap } from '../../../constants/agent';
-import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
+import { AgentEvmChainId, EvmChainIdMap } from '../../../constants/chains';
 import { AgentWallet, MasterWallet } from '../../../constants/wallet';
 import {
   BalanceContext,
@@ -507,7 +507,7 @@ describe('BalanceProvider', () => {
           wrapper: createWrapper({
             selectedAgentConfig: {
               ...defaultAgentConfig,
-              evmHomeChainId: undefined as unknown as EvmChainId,
+              evmHomeChainId: undefined as unknown as AgentEvmChainId,
             },
           }),
         });

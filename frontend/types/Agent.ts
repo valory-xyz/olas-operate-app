@@ -1,10 +1,11 @@
 import { TokenSymbol } from '@/config/tokens';
 import {
+  AgentEvmChainId,
+  AgentMiddlewareChain,
   AgentType,
   EvmChainId,
   MiddlewareDeploymentStatus,
   StakingProgramId,
-  SupportedMiddlewareChain,
 } from '@/constants';
 import { AgentsFunBaseService } from '@/service/agents/AgentsFunBase';
 import { BasiusService } from '@/service/agents/Basius';
@@ -42,15 +43,15 @@ type needsOpenProfileEachAgentRun =
 
 export type AgentConfig = {
   name: string;
-  evmHomeChainId: EvmChainId;
-  middlewareHomeChainId: SupportedMiddlewareChain;
+  evmHomeChainId: AgentEvmChainId;
+  middlewareHomeChainId: AgentMiddlewareChain;
   /**
    * Chains this agent can run on. Present only for multi-chain agents (e.g.
    * Connect, one instance per chain). When set, service grouping matches any
    * instance whose `home_chain` is in this list (see `matchesAgentConfig`);
    * when absent, the agent is single-chain and matches `middlewareHomeChainId`.
    */
-  supportedChains?: EvmChainId[];
+  supportedChains?: AgentEvmChainId[];
   agentIds: number[];
   defaultStakingProgramId: StakingProgramId;
   additionalRequirements?: Partial<
