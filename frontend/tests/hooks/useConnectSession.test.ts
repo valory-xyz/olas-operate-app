@@ -869,6 +869,55 @@ describe('useEndStoppedConnectRuns', () => {
     ).toBeUndefined();
   });
 
+  const renderWatcher = (services: unknown[] = [connectService]) => {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
+      harness: 'codex_cli',
+    });
+    servicesValue = {
+      services,
+      allDeployments: { 'sc-1': { status: DEPLOYED } },
+    };
+    const { rerender } = renderHook(() => useEndStoppedConnectRuns(), {
+      wrapper,
+    });
+    return { queryClient, rerender };
+  };
+
+  it.each([
+    ['its deployments entry is missing', { 'sc-1': undefined }],
+    ['no deployments are loaded', undefined],
+    [
+      'it is stopping',
+      { 'sc-1': { status: MiddlewareDeploymentStatusMap.STOPPING } },
+    ],
+  ])("keeps a running instance's run when %s", (_, allDeployments) => {
+    const { queryClient, rerender } = renderWatcher();
+    servicesValue = { services: [connectService], allDeployments };
+    rerender();
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
+    });
+  });
+
+  it("ends nothing when another agent's service stops", () => {
+    const traderService = {
+      ...connectService,
+      service_public_id: AGENT_CONFIG[AgentMap.PredictTrader].servicePublicId,
+    };
+    const { queryClient, rerender } = renderWatcher([traderService]);
+    servicesValue = {
+      services: [traderService],
+      allDeployments: { 'sc-1': { status: STOPPED } },
+    };
+    rerender();
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
+    });
+  });
+
   it('ends nothing for an instance it never saw running', () => {
     const queryClient = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) =>

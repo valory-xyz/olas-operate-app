@@ -77,8 +77,9 @@ const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
 };
 
 /**
- * Ends each Connect instance's run when its deployment stops, whatever page is
- * open; mounted once, app-wide, as `useConnectSession` is only under Home.
+ * Ends each Connect instance's run when its deployment goes from `DEPLOYED` to
+ * a status that is no longer active. A missing entry or a transitional status
+ * is not a stop, so neither ends a run.
  */
 export const useEndStoppedConnectRuns = () => {
   const queryClient = useQueryClient();
@@ -89,11 +90,11 @@ export const useEndStoppedConnectRuns = () => {
     (services ?? []).forEach((service) => {
       if (!isServiceOfAgent(service, connect)) return;
       const id = service.service_config_id;
-      const isDeployed =
-        allDeployments?.[id]?.status === MiddlewareDeploymentStatusMap.DEPLOYED;
-      if (isDeployed) {
+      const status = allDeployments?.[id]?.status;
+      if (status === undefined) return;
+      if (status === MiddlewareDeploymentStatusMap.DEPLOYED) {
         deployed.add(id);
-      } else if (deployed.delete(id)) {
+      } else if (!isActiveDeploymentStatus(status) && deployed.delete(id)) {
         endConnectRun(queryClient, id);
       }
     });
