@@ -1,4 +1,4 @@
-import { getElectronApiFunction } from './electronWindow';
+import { findElectronApiFunction } from './electronWindow';
 
 const loggedKeys = new Set<string>();
 
@@ -10,10 +10,9 @@ export const logErrorOnce = (key: string, ...args: unknown[]) => {
   if (loggedKeys.has(key)) return;
   loggedKeys.add(key);
   console.error(...args);
-  const logEvent = getElectronApiFunction('logEvent', true) as
-    | ((message: string) => void)
-    | undefined;
-  logEvent?.(args.map(asText).join(' '));
+  findElectronApiFunction<(message: string) => void>('logEvent')?.(
+    args.map(asText).join(' '),
+  );
 };
 
 /** Forgets every logged key; for tests, so each starts unlogged. */

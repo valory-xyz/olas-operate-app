@@ -12,3 +12,7 @@ export const getElectronApiFunction = (path: string, silent = false) => {
 
   return fn;
 };
+
+/** `getElectronApiFunction`, typed, and `undefined` when missing. */
+export const findElectronApiFunction = <T>(path: string) =>
+  getElectronApiFunction(path, true) as T | undefined;

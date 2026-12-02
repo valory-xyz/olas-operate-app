@@ -1,5 +1,5 @@
 import { StoreService } from '@/service/StoreService';
-import { getElectronApiFunction } from '@/utils/electronWindow';
+import { findElectronApiFunction } from '@/utils/electronWindow';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -30,10 +30,9 @@ type RawStoreSet = (key: string, value: unknown) => Promise<void>;
 
 /** Append to the Pearl log (electron.log) for support diagnostics. */
 export const logStoreEvent = (msg: string) => {
-  const logEvent = getElectronApiFunction('logEvent', true) as
-    | ((m: string) => void)
-    | undefined;
-  logEvent?.(`pearl_store: ${msg}`);
+  findElectronApiFunction<(m: string) => void>('logEvent')?.(
+    `pearl_store: ${msg}`,
+  );
 };
 
 let queue: PendingStoreWrite[] = [];
@@ -57,9 +56,7 @@ let flushInFlight: Promise<void> | null = null;
  * bridge is unavailable, which callers report as memory-only queueing.
  */
 const persist = (): Promise<void> | undefined => {
-  const rawStoreSet = getElectronApiFunction('store.set', true) as
-    | RawStoreSet
-    | undefined;
+  const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
   if (!rawStoreSet) return undefined;
 
   return rawStoreSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
