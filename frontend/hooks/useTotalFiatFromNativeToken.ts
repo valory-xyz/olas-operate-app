@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { round } from 'lodash';
 
 import { OnRampNetworkConfig } from '@/components/OnRamp';
-import { TokenSymbol } from '@/config/tokens';
+import { getNativeTokenSymbol, TokenSymbol } from '@/config/tokens';
 import {
   ON_RAMP_CHAIN_MAP,
   REACT_QUERY_KEYS,
@@ -11,7 +11,7 @@ import {
 } from '@/constants';
 import { ON_RAMP_GATEWAY_URL } from '@/constants/urls';
 import { ensureRequired, Nullable } from '@/types';
-import { asEvmChainDetails, asMiddlewareChain } from '@/utils';
+import { asMiddlewareChain } from '@/utils';
 
 /**
  * Adds a buffer to the total fiat amount calculated from the native token amount
@@ -126,7 +126,7 @@ export const useTotalFiatFromNativeToken = ({
           {
             network: TRANSAK_NETWORKS[chain],
             amount: nativeTokenAmount!,
-            cryptoCurrency: asEvmChainDetails(fromChain).symbol,
+            cryptoCurrency: getNativeTokenSymbol(chain),
           },
           signal,
         );
