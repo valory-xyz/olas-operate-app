@@ -1,5 +1,6 @@
 export * from './abi';
 export * from './address';
+export * from './agentStatus';
 export * from './backoff';
 export * from './calculations';
 export * from './copyToClipboard';

@@ -4,11 +4,11 @@ import { useMemo } from 'react';
 import { LuConstruction } from 'react-icons/lu';
 import styled from 'styled-components';
 
-import { BetaTag } from '@/components/ui';
+import { BetaTag, LegacyTag } from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
-import { AgentMap, AgentType, COLOR } from '@/constants';
+import { AgentType, COLOR } from '@/constants';
 import { useServices } from '@/hooks';
-import { AgentConfig } from '@/types';
+import { getAgentListRank, isLegacyTagShown } from '@/utils';
 
 import { ArchivedAgentsList } from './ArchivedAgentsList';
 
@@ -72,31 +72,17 @@ const SelectYourAgentList = ({
 }: SelectYourAgentListProps) => {
   const { getInstancesOfAgentType } = useServices();
 
-  const agents = useMemo(() => {
-    const isBlocked = (config: AgentConfig) =>
-      !!config.isUnderConstruction || !!config.isAddingNewBlocked;
-    return (
+  const agents = useMemo(
+    () =>
       [...ACTIVE_AGENTS]
         // Fully retired agents are hidden from selection entirely.
         .filter(([, config]) => !config.isFullyRetired)
-        // Connect pinned to the top; under-construction / adding-blocked agents
-        // pushed to the end; existing config order preserved otherwise.
         .sort(
-          (
-            [typeA, agentA]: [string, AgentConfig],
-            [typeB, agentB]: [string, AgentConfig],
-          ) => {
-            if (isBlocked(agentA) !== isBlocked(agentB)) {
-              return isBlocked(agentA) ? 1 : -1;
-            }
-            const isConnectA = typeA === AgentMap.Connect;
-            const isConnectB = typeB === AgentMap.Connect;
-            if (isConnectA !== isConnectB) return isConnectA ? -1 : 1;
-            return 0;
-          },
-        )
-    );
-  }, []);
+          ([typeA, configA], [typeB, configB]) =>
+            getAgentListRank(typeA, configA) - getAgentListRank(typeB, configB),
+        ),
+    [],
+  );
 
   return (
     <>
@@ -121,6 +107,7 @@ const SelectYourAgentList = ({
             <Flex align="center" gap={8} style={{ flex: 1 }}>
               <Text>{agentConfig.displayName}</Text>
               {agentConfig.isBeta && <BetaTag />}
+              {isLegacyTagShown(agentConfig) && <LegacyTag />}
             </Flex>
             <InstanceCount count={instanceCount} />
             {(agentConfig.isUnderConstruction ||

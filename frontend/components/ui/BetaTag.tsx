@@ -1,7 +1,7 @@
 import { Tag } from 'antd';
 import styled from 'styled-components';
 
-const NoShrinkTag = styled(Tag)`
+export const NoShrinkTag = styled(Tag)`
   flex-shrink: 0;
 `;
 
