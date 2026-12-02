@@ -42,6 +42,34 @@ describe('useConnectSettings', () => {
     });
   });
 
+  it('re-reads on every mount, even with a cached answer', async () => {
+    // The client caches and never goes stale on its own, so only the hook's
+    // options can make a remount read again.
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, gcTime: Infinity, staleTime: Infinity },
+      },
+    });
+    const first = renderSettings(true, queryClient);
+    await waitFor(() =>
+      expect(first.result.current.data).toMatchObject({ minutesPerRun: 0 }),
+    );
+    first.unmount();
+    mockGetSettings.mockResolvedValue({
+      reachable: true,
+      ok: true,
+      harness: 'codex_cli',
+      minutesPerRun: 30,
+    });
+
+    const second = renderSettings(true, queryClient);
+
+    await waitFor(() =>
+      expect(second.result.current.data).toMatchObject({ minutesPerRun: 30 }),
+    );
+    expect(mockGetSettings).toHaveBeenCalledTimes(2);
+  });
+
   it("reads Connect's settings through the Electron bridge", async () => {
     const { result } = renderSettings(true);
 
