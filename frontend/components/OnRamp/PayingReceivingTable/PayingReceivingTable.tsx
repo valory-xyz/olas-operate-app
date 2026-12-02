@@ -8,7 +8,7 @@ import styled from 'styled-components';
 
 import { Table } from '@/components/ui/Table';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
-import { EvmChainId } from '@/constants/chains';
+import { CHAIN_IMAGE_MAP, EvmChainId } from '@/constants/chains';
 import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
@@ -54,7 +54,7 @@ type PaymentTableDataType = {
 };
 
 const getColumns = (
-  toChainName: string,
+  toChainId: EvmChainId,
   toChainDisplayName: string,
 ): TableProps<PaymentTableDataType>['columns'] => [
   {
@@ -72,7 +72,7 @@ const getColumns = (
   {
     title: (
       <Flex align="center" gap={8}>
-        <ChainLogo chainName={toChainName} alt={toChainDisplayName} />
+        <ChainLogo chainId={toChainId} alt={toChainDisplayName} />
         <Text className="text-sm">Receiving</Text>
       </Flex>
     ),
@@ -101,13 +101,8 @@ const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
   </Flex>
 );
 
-const ChainLogo = ({ chainName, alt }: { chainName: string; alt: string }) => (
-  <Image
-    width={20}
-    height={20}
-    src={`/chains/${chainName}-chain.png`}
-    alt={alt}
-  />
+const ChainLogo = ({ chainId, alt }: { chainId: EvmChainId; alt: string }) => (
+  <Image width={20} height={20} src={CHAIN_IMAGE_MAP[chainId]} alt={alt} />
 );
 
 type ReceivingTokensProps = {
@@ -257,7 +252,7 @@ export const PayingReceivingTable = ({
                     </Text>
                     <Flex align="center" gap={6}>
                       <ChainLogo
-                        chainName={fromChain.name}
+                        chainId={onRampChainId}
                         alt={fromChain.displayName}
                       />
                       <Text>{totalEthAmountToDisplay}</Text>
@@ -282,6 +277,7 @@ export const PayingReceivingTable = ({
       isReceivingAmountLoading,
       totalEthAmountToDisplay,
       fromChain,
+      onRampChainId,
     ],
   );
 
@@ -290,7 +286,7 @@ export const PayingReceivingTable = ({
   return (
     <TableWrapper>
       <Table<PaymentTableDataType>
-        columns={getColumns(toChain.name, toChain.displayName)}
+        columns={getColumns(selectedChainId, toChain.displayName)}
         dataSource={payingReceivingDataSource}
         pagination={false}
         bordered

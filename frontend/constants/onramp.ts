@@ -1,5 +1,4 @@
 import {
-  EvmChainId,
   EvmChainIdMap,
   SupportedMiddlewareChain,
   SupportedMiddlewareChainMap,
@@ -16,13 +15,24 @@ export const MIN_ONRAMP_AMOUNT = 5;
  */
 export const IS_TRANSAK_UNAVAILABLE = true;
 
+/** Transak's network name for each chain the on-ramp buys on. */
+export const TRANSAK_NETWORKS = {
+  [EvmChainIdMap.Ethereum]: 'ethereum',
+  [EvmChainIdMap.Base]: 'base',
+  [EvmChainIdMap.Optimism]: 'optimism',
+  [EvmChainIdMap.Polygon]: 'polygon',
+  [EvmChainIdMap.Arbitrum]: 'arbitrum',
+} as const;
+
+export type OnRampChainId = keyof typeof TRANSAK_NETWORKS;
+
 /**
  * Map of middleware chains to EVM chain IDs for on-ramp purposes.
  * For example, If the agent is on Gnosis, the on-ramp will be done on Optimism.
  */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
-  { chain: EvmChainId; cryptoCurrency: 'ETH' | 'POL' }
+  { chain: OnRampChainId; cryptoCurrency: 'ETH' | 'POL' }
 > = {
   [SupportedMiddlewareChainMap.gnosis]: {
     chain: EvmChainIdMap.Base,

@@ -18,6 +18,7 @@ import {
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
   ON_RAMP_CHAIN_MAP,
+  TRANSAK_NETWORKS,
 } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import {
@@ -154,7 +155,7 @@ const OnRampMethod = ({ chainId, onSelect }: OnRampMethodProps) => {
 
     updateNetworkConfig({
       networkId: onRampChainId,
-      networkName: chainDetails.name,
+      networkName: TRANSAK_NETWORKS[onRampChainId],
       cryptoCurrencyCode: chainDetails.symbol,
       selectedChainId: chainId,
     });

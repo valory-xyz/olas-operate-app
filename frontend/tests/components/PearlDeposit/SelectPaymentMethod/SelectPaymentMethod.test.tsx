@@ -32,11 +32,17 @@ const mockAsEvmChainDetails = jest.fn((chain: string) => {
   if (chain === MiddlewareChainMap.GNOSIS) {
     return { displayName: 'Gnosis', name: 'gnosis', symbol: 'XDAI' };
   }
+  if (chain === MiddlewareChainMap.ARBITRUM_ONE) {
+    return { displayName: 'Arbitrum', name: 'arbitrum_one', symbol: 'ETH' };
+  }
 
   return { displayName: 'Base', name: 'base', symbol: 'ETH' };
 });
 const mockAsMiddlewareChain = jest.fn((chainId: number) => {
   if (chainId === EvmChainIdMap.Gnosis) return MiddlewareChainMap.GNOSIS;
+  if (chainId === EvmChainIdMap.Arbitrum) {
+    return MiddlewareChainMap.ARBITRUM_ONE;
+  }
   return MiddlewareChainMap.BASE;
 });
 const mockFormatNumber = jest.fn((value: number, digits?: number) => {
@@ -229,6 +235,19 @@ describe('SelectPaymentMethod', () => {
       cryptoCurrencyCode: 'ETH',
       selectedChainId: EvmChainIdMap.Gnosis,
     });
+  });
+
+  it("names the on-ramp network as Transak does, not by Pearl's chain name", () => {
+    setupMocks({ walletChainId: EvmChainIdMap.Arbitrum });
+
+    render(createElement(SelectPaymentMethod, { onBack: mockOnBack }));
+
+    expect(mockUpdateNetworkConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        networkId: EvmChainIdMap.Arbitrum,
+        networkName: 'arbitrum',
+      }),
+    );
   });
 
   it('hides the bridge option when the feature flag is disabled', () => {

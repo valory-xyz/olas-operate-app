@@ -9,6 +9,7 @@ import {
   MIN_ONRAMP_AMOUNT,
   ON_RAMP_CHAIN_MAP,
   SETUP_SCREEN,
+  TRANSAK_NETWORKS,
 } from '@/constants';
 import {
   useGetBridgeRequirementsParams,
@@ -54,7 +55,7 @@ const useOnRampNetworkConfig = () => {
       return {
         selectedChainId,
         networkId,
-        networkName: chainDetails.name,
+        networkName: TRANSAK_NETWORKS[networkId.chain],
         cryptoCurrencyCode: chainDetails.symbol,
       };
     }, [selectedAgentConfig]);

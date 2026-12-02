@@ -11,12 +11,17 @@ jest.mock('next/image', () => ({
 const mockUseOnRampContext = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsMiddlewareChain = jest.fn((chainId: number) =>
-  chainId === EvmChainIdMap.Base ? 'base' : 'gnosis',
-);
+const mockAsMiddlewareChain = jest.fn((chainId: number) => {
+  if (chainId === EvmChainIdMap.Base) return 'base';
+  if (chainId === EvmChainIdMap.Arbitrum) return 'arbitrum_one';
+  return 'gnosis';
+});
 const mockAsEvmChainDetails = jest.fn((chain: string) => {
   if (chain === 'base') {
     return { name: 'base', displayName: 'Base', symbol: 'ETH' };
+  }
+  if (chain === 'arbitrum_one') {
+    return { name: 'arbitrum_one', displayName: 'Arbitrum', symbol: 'ETH' };
   }
 
   return { name: 'gnosis', displayName: 'Gnosis', symbol: 'XDAI' };
@@ -178,6 +183,24 @@ describe('PayingReceivingTable', () => {
     }).toThrow('Selected chain ID is not set in the on-ramp context');
 
     consoleErrorSpy.mockRestore();
+  });
+
+  it("shows each chain's own logo, whatever its middleware name", () => {
+    setupMocks({ selectedChainId: EvmChainIdMap.Arbitrum });
+
+    render(
+      createElement(PayingReceivingTable, {
+        onRampChainId: EvmChainIdMap.Arbitrum,
+        mode: 'deposit',
+        getOnRampRequirementsParams: mockGetOnRampRequirementsParams,
+      }),
+    );
+
+    const logos = screen.getAllByAltText('Arbitrum');
+    expect(logos).toHaveLength(2);
+    for (const logo of logos) {
+      expect(logo).toHaveAttribute('src', '/chains/arbitrum-chain.png');
+    }
   });
 
   it('renders the payment quote and updates the USD amount in context', () => {
