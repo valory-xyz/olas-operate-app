@@ -178,26 +178,37 @@ describe('callConnect', () => {
 });
 
 describe.each([
-  ['getConnectSettings', getConnectSettings, '/settings', 5_000, undefined],
-  ['startConnectSession', startConnectSession, '/session', 300_000, 'POST'],
-] as const)('%s', (_name, endpoint, path, timeoutMs, method) => {
+  [
+    'getConnectSettings',
+    getConnectSettings,
+    '/settings',
+    5_000,
+    'a GET',
+    { method: undefined },
+  ],
+  [
+    'startConnectSession',
+    startConnectSession,
+    '/session',
+    300_000,
+    'a POST',
+    { method: 'POST' },
+  ],
+] as const)('%s', (_name, endpoint, path, timeoutMs, verb, expectedInit) => {
   beforeEach(() => {
     jest.useFakeTimers();
     neverAnswers.mockClear();
   });
   afterEach(() => jest.useRealTimers());
 
-  it(`calls ${path}${method ? ` with ${method}` : ''}`, async () => {
+  it(`sends ${verb} to ${path}`, async () => {
     const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(true, 200, {}));
 
     await endpoint({ log: jest.fn(), fetchImpl });
 
-    expect(fetchImpl).toHaveBeenCalledWith(
-      `http://127.0.0.1:8716${path}`,
-      method
-        ? expect.objectContaining({ method })
-        : expect.not.objectContaining({ method: expect.anything() }),
-    );
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe(`http://127.0.0.1:8716${path}`);
+    expect({ method: init.method }).toEqual(expectedInit);
   });
 
   it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
