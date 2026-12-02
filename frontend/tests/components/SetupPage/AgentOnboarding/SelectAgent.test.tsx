@@ -22,43 +22,32 @@ jest.mock('../../../../hooks', () => ({
 
 jest.mock('../../../../config/agents', () => ({
   ACTIVE_AGENTS: [
+    ['trader', { displayName: 'Omenstrat', isLegacy: true }],
+    ['polymarket_trader', { displayName: 'Polystrat' }],
     [
-      'trader',
-      {
-        displayName: 'Omenstrat',
-        servicePublicId: 'sp-1',
-        middlewareHomeChainId: 100,
-        isUnderConstruction: false,
-      },
+      'optimus',
+      { displayName: 'Optimus', isLegacy: true, isAddingNewBlocked: false },
     ],
+    ['basius', { displayName: 'Basius', isLegacy: true }],
     [
       'memeooorr',
       {
         displayName: 'Agents.fun',
-        servicePublicId: 'sp-2',
-        middlewareHomeChainId: 8453,
-        isUnderConstruction: false,
+        isAddingNewBlocked: true,
+        isPhasedOut: true,
       },
     ],
-    [
-      'connect',
-      {
-        displayName: 'Connect',
-        servicePublicId: 'sp-3',
-        middlewareHomeChainId: 100,
-        isUnderConstruction: false,
-        isBeta: true,
-      },
-    ],
+    ['modius', { displayName: 'Modius', isUnderConstruction: true }],
     [
       'pett_ai',
       {
         displayName: 'PettBro by Pett.ai',
-        servicePublicId: 'sp-4',
-        middlewareHomeChainId: 8453,
+        isAddingNewBlocked: true,
+        isPhasedOut: true,
         isFullyRetired: true,
       },
     ],
+    ['connect', { displayName: 'Connect', isBeta: true }],
   ],
 }));
 
@@ -89,6 +78,8 @@ const defaultProps = {
 };
 
 describe('SelectAgent', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseServices.mockReturnValue({
@@ -154,5 +145,51 @@ describe('SelectAgent', () => {
     });
     render(<SelectAgent {...defaultProps} activeTab="new" />);
     expect(screen.queryByText('PettBro by Pett.ai')).not.toBeInTheDocument();
+  });
+
+  it('lists Connect, current agents, legacy agents, then blocked agents', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    const names = screen
+      .getAllByRole('img')
+      .map((img) => img.getAttribute('alt'));
+    expect(names).toEqual([
+      'Connect icon',
+      'Polystrat icon',
+      'Omenstrat icon',
+      'Optimus icon',
+      'Basius icon',
+      'Agents.fun icon',
+      'Modius icon',
+    ]);
+  });
+
+  it('renders a Legacy tag beside exactly the legacy agents', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    const legacyRows = screen
+      .getAllByText('Legacy')
+      .map((tag) => tag.parentElement?.textContent);
+    expect(legacyRows).toEqual([
+      'OmenstratLegacy',
+      'OptimusLegacy',
+      'BasiusLegacy',
+    ]);
+  });
+
+  it('replaces the Legacy tag when a legacy agent becomes blocked', () => {
+    const { ACTIVE_AGENTS } = jest.requireMock('../../../../config/agents');
+    const [, optimusConfig] = ACTIVE_AGENTS.find(
+      ([agentType]: [string]) => agentType === 'optimus',
+    );
+    jest.replaceProperty(optimusConfig, 'isAddingNewBlocked', true);
+
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+
+    expect(screen.getAllByText('Legacy')).toHaveLength(2);
+    const names = screen
+      .getAllByRole('img')
+      .map((img) => img.getAttribute('alt'));
+    expect(names.indexOf('Optimus icon')).toBeGreaterThan(
+      names.indexOf('Basius icon'),
+    );
   });
 });
