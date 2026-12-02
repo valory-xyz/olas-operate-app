@@ -1,5 +1,4 @@
 import { ethers } from 'ethers';
-import { mapValues } from 'lodash';
 
 import {
   ChainTokenConfig,
@@ -56,46 +55,47 @@ const ROBINHOOD_USDG = requiredToken(
   EvmChainIdMap.Robinhood,
 );
 
-/** Funded with native plus USDC on the Safe; native amounts per role. */
 type NativeAndUsdcChain = { agent: number; safe: number };
 
-const NATIVE_AND_USDC_CHAINS: Partial<
-  Record<SupportedMiddlewareChain, NativeAndUsdcChain>
-> = {
-  [MiddlewareChainMap.POLYGON]: {
-    agent: 8,
-    safe: 15,
-  },
-  [MiddlewareChainMap.ETHEREUM]: {
-    agent: 0.0015,
-    safe: 0.004,
-  },
-  [MiddlewareChainMap.CELO]: {
-    agent: 6,
-    safe: 15,
-  },
-  [MiddlewareChainMap.ARBITRUM_ONE]: {
-    agent: 0.0002,
-    safe: 0.0005,
-  },
-  [MiddlewareChainMap.OPTIMISM]: {
-    agent: 0.0002,
-    safe: 0.0005,
-  },
-  [MiddlewareChainMap.BASE]: {
-    agent: 0.0002,
-    safe: 0.0005,
-  },
-};
+/** Gnosis funds native only and Robinhood USDG: neither is a native-plus-USDC chain. */
+type NativeAndUsdcMiddlewareChain = Exclude<
+  SupportedMiddlewareChain,
+  typeof MiddlewareChainMap.GNOSIS | typeof MiddlewareChainMap.ROBINHOOD
+>;
 
-export const CONNECT_USDC_CHAINS = Object.keys(
-  NATIVE_AND_USDC_CHAINS,
-) as SupportedMiddlewareChain[];
+const NATIVE_AND_USDC_CHAINS: [
+  NativeAndUsdcMiddlewareChain,
+  NativeAndUsdcChain,
+][] = [
+  [MiddlewareChainMap.POLYGON, { agent: 8, safe: 15 }],
+  [MiddlewareChainMap.ETHEREUM, { agent: 0.0015, safe: 0.004 }],
+  [MiddlewareChainMap.CELO, { agent: 6, safe: 15 }],
+  [MiddlewareChainMap.ARBITRUM_ONE, { agent: 0.0002, safe: 0.0005 }],
+  [MiddlewareChainMap.OPTIMISM, { agent: 0.0002, safe: 0.0005 }],
+  [MiddlewareChainMap.BASE, { agent: 0.0002, safe: 0.0005 }],
+];
+
+export const CONNECT_USDC_CHAINS: NativeAndUsdcMiddlewareChain[] =
+  NATIVE_AND_USDC_CHAINS.map(([chain]) => chain);
 
 /** The native-plus-USDC chains Connect runs on: every one but a funding-only chain. */
 export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
-  CONNECT_USDC_CHAINS.filter(isAgentMiddlewareChain).map(
-    (chain) => MIDDLEWARE_CHAIN_IDS[chain],
+  CONNECT_USDC_CHAINS.flatMap((chain) =>
+    isAgentMiddlewareChain(chain) ? [MIDDLEWARE_CHAIN_IDS[chain]] : [],
+  );
+
+/** One value per native-plus-USDC chain, built from its amounts. */
+const perNativeAndUsdcChain = <T>(
+  build: (
+    amounts: NativeAndUsdcChain,
+    chain: NativeAndUsdcMiddlewareChain,
+  ) => T,
+): Partial<Record<NativeAndUsdcMiddlewareChain, T>> =>
+  Object.fromEntries(
+    NATIVE_AND_USDC_CHAINS.map(([chain, amounts]) => [
+      chain,
+      build(amounts, chain),
+    ]),
   );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
@@ -130,9 +130,9 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
 
 const nativeAndUsdcTopups = (
   { agent, safe }: NativeAndUsdcChain,
-  chain: string,
+  chain: NativeAndUsdcMiddlewareChain,
 ) => {
-  const chainId = MIDDLEWARE_CHAIN_IDS[chain as SupportedMiddlewareChain];
+  const chainId = MIDDLEWARE_CHAIN_IDS[chain];
   const usdc = requiredToken(
     TOKEN_CONFIG[chainId],
     TokenSymbolMap.USDC,
@@ -148,7 +148,7 @@ const nativeAndUsdcTopups = (
 
 const nativeAndUsdcFundRequirements = (
   amounts: NativeAndUsdcChain,
-  chain: string,
+  chain: NativeAndUsdcMiddlewareChain,
 ): ConnectChainFundRequirements => {
   const topups = nativeAndUsdcTopups(amounts, chain);
   return {
@@ -164,7 +164,7 @@ const nativeAndUsdcFundRequirements = (
 
 const nativeAndUsdcConfiguration = (
   amounts: NativeAndUsdcChain,
-  chain: string,
+  chain: NativeAndUsdcMiddlewareChain,
 ) => {
   const topups = nativeAndUsdcTopups(amounts, chain);
   return {
@@ -207,7 +207,7 @@ const nativeAndUsdcConfiguration = (
 export const CONNECT_FUND_REQUIREMENTS: Partial<
   Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
-  ...mapValues(NATIVE_AND_USDC_CHAINS, nativeAndUsdcFundRequirements),
+  ...perNativeAndUsdcChain(nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
       [ethers.constants.AddressZero]: lowBalanceRequirement(
@@ -282,7 +282,7 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   },
   home_chain: MiddlewareChainMap.GNOSIS,
   configurations: {
-    ...mapValues(NATIVE_AND_USDC_CHAINS, nativeAndUsdcConfiguration),
+    ...perNativeAndUsdcChain(nativeAndUsdcConfiguration),
     [MiddlewareChainMap.GNOSIS]: {
       ...COMMON_CONFIG,
       fund_requirements: {
