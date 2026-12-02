@@ -217,6 +217,29 @@ describe('AgentChatService', () => {
     });
   });
 
+  describe('sendAgentChat, a body cut mid-stream', () => {
+    it.each([200, 503])(
+      'is an AgentChatError with the status (%i), never a raw TypeError',
+      async (status) => {
+        mockFetch.mockReturnValue(
+          Promise.resolve({
+            ok: status < 300,
+            status,
+            text: () => Promise.reject(new TypeError('network error')),
+          } as Response),
+        );
+
+        const error = await AgentChatService.sendAgentChat(SERVICE_CONFIG_ID, {
+          text: 'hi',
+          client_id: 'c1',
+        }).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(AgentChatError);
+        expect((error as AgentChatError).status).toBe(status);
+      },
+    );
+  });
+
   describe('sendAgentChat', () => {
     it('posts the text and client_id and returns the written lines', async () => {
       mockFetch.mockReturnValue(mockResponse(CHAT_REPLY));

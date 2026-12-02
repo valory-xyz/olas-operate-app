@@ -129,7 +129,7 @@ export class AgentChatError extends Error {
   }
 }
 
-/** Connect's `DECLINED_UNSAVED` words: its 503 for an unsaved decline carries no other marker. */
+/** Connect's `DECLINED_UNSAVED` words: an unsaved decline carries no other marker. */
 const CONNECT_DECLINED_UNSAVED =
   'Cancelled, but this answer could not be saved to the feed.';
 
@@ -249,24 +249,31 @@ const sendAgentChat = async (
   }
 
   const answerLabel = `${serviceConfigId} chat answer ${response.status}`;
+  // Read once for both outcomes; a stream cut mid-body is still a chat error.
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new AgentChatError(
+      'Failed to read the agent chat answer',
+      response.status,
+    );
+  }
+  // A non-JSON body fails the schema below rather than throwing a raw SyntaxError.
+  const answer = parseJson(text);
   if (!response.ok) {
-    const text = await response.text();
-    const failure = parseJson(text);
     const message = errorMessageOf(
-      failure,
+      answer,
       text,
       'Failed to chat with the agent',
     );
     throw new AgentChatError(
       message,
       response.status,
-      actedOn(answerLabel, failure, message),
+      actedOn(answerLabel, answer, message),
     );
   }
 
-  // A non-JSON 200 fails the schema below rather than throwing a raw SyntaxError.
-  const text = await response.text();
-  const answer = parseJson(text);
   const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
     // a proxy page or a cut stream says more than "expected object"
