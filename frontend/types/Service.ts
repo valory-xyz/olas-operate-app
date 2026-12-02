@@ -1,4 +1,5 @@
 import {
+  AgentMiddlewareChain,
   AgentType,
   MiddlewareChain,
   MiddlewareDeploymentStatus,
@@ -100,7 +101,7 @@ export type ServiceTemplate = {
    */
   service_version: string;
   agent_release: AgentRelease;
-  home_chain: SupportedMiddlewareChain;
+  home_chain: AgentMiddlewareChain;
   configurations: Partial<
     Record<SupportedMiddlewareChain, ConfigurationTemplate>
   >;

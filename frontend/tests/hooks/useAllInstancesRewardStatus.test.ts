@@ -346,26 +346,29 @@ describe('useAllInstancesRewardStatus', () => {
     });
   });
 
-  it('skips service and does not crash when asEvmChainId throws for unknown chain', () => {
-    const badService = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
-      service_config_id: DEFAULT_SERVICE_CONFIG_ID,
-      service_public_id: traderConfig.servicePublicId,
-      home_chain: 'unknown_chain' as typeof MiddlewareChainMap.GNOSIS,
-      chain_configs: {},
-    });
+  it.each(['unknown_chain', MiddlewareChainMap.ETHEREUM])(
+    'skips a service on %s, a chain no agent runs on',
+    (homeChain) => {
+      const badService = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
+        service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+        service_public_id: traderConfig.servicePublicId,
+        home_chain: homeChain as typeof MiddlewareChainMap.GNOSIS,
+        chain_configs: {},
+      });
 
-    mockUseServices.mockReturnValue({ services: [badService] });
-    mockUseQueries.mockReturnValue([]);
+      mockUseServices.mockReturnValue({ services: [badService] });
+      mockUseQueries.mockReturnValue([]);
 
-    const { result } = renderHook(() => useAllInstancesRewardStatus(), {
-      wrapper: ({ children }: { children: React.ReactNode }) =>
-        React.createElement(
-          StakingProgramContext.Provider,
-          { value: baseContextValue },
-          children,
-        ),
-    });
+      const { result } = renderHook(() => useAllInstancesRewardStatus(), {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            StakingProgramContext.Provider,
+            { value: baseContextValue },
+            children,
+          ),
+      });
 
-    expect(result.current.size).toBe(0);
-  });
+      expect(result.current.size).toBe(0);
+    },
+  );
 });

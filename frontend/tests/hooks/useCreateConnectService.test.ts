@@ -193,6 +193,15 @@ describe('useCreateConnectService', () => {
     );
   });
 
+  it('refuses Ethereum, configured for funding but no agent chain', async () => {
+    const { result } = renderHook(() => useCreateConnectService());
+
+    await expect(result.current(EvmChainIdMap.Ethereum)).rejects.toThrow(
+      'No Connect configuration',
+    );
+    expect(mockOnDummyServiceCreation).not.toHaveBeenCalled();
+  });
+
   it('prunes configurations to the Polygon chain when Polygon is chosen', async () => {
     const { result } = renderHook(() => useCreateConnectService());
 
