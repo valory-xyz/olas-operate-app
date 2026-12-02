@@ -3,7 +3,11 @@ import { AgentType, EvmChainId } from '@/constants';
 export type SidebarInstance = {
   name: string;
   serviceConfigId: string;
-  chainId?: EvmChainId;
+  /**
+   * The chain whose logo shows before the name. Set only for an agent whose
+   * instances are told apart by chain (Connect); not "this instance's chain".
+   */
+  logoChainId?: EvmChainId;
   hasEarnedRewards?: boolean;
 };
 

@@ -218,10 +218,10 @@ export const AgentTreeMenu = ({
                         }
                       >
                         <InstanceLabel align="center" gap={8}>
-                          {instance.chainId && (
+                          {instance.logoChainId && (
                             <Image
-                              src={CHAIN_IMAGE_MAP[instance.chainId]}
-                              alt={`${CHAIN_CONFIG[instance.chainId].name} logo`}
+                              src={CHAIN_IMAGE_MAP[instance.logoChainId]}
+                              alt={`${CHAIN_CONFIG[instance.logoChainId].name} logo`}
                               width={16}
                               height={16}
                               className="flex-none"

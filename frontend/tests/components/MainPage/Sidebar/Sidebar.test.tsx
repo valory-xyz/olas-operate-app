@@ -109,7 +109,7 @@ jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>
           {g.instances.map((i) => (
-            <div key={i.serviceConfigId} data-chain-id={i.chainId}>
+            <div key={i.serviceConfigId} data-chain-id={i.logoChainId}>
               {i.name}
             </div>
           ))}
@@ -169,6 +169,11 @@ const mockServiceWithConfig = (
 });
 
 describe('Sidebar chain logos', () => {
+  const connectOn = (serviceConfigId: string, home_chain: string) => ({
+    ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),
+    home_chain,
+  });
+
   beforeEach(() => {
     mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
     mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
@@ -220,13 +225,7 @@ describe('Sidebar chain logos', () => {
           ),
           home_chain: 'polygon',
         },
-        {
-          ...mockServiceWithConfig(
-            MOCK_SERVICE_CONFIG_ID_2,
-            'valory/connect:0.1.0',
-          ),
-          home_chain: 'polygon',
-        },
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'polygon'),
       ],
       isLoading: false,
       selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
@@ -247,10 +246,6 @@ describe('Sidebar chain logos', () => {
   });
 
   it('gives each instance its own chain', () => {
-    const connectOn = (serviceConfigId: string, home_chain: string) => ({
-      ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),
-      home_chain,
-    });
     mockUseServices.mockReturnValue({
       services: [
         connectOn(MOCK_SERVICE_CONFIG_ID_2, 'celo'),

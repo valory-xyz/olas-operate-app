@@ -199,7 +199,7 @@ export const Sidebar = () => {
         serviceConfigId: service.service_config_id,
         name: getServiceInstanceName(service, config.displayName, chainId),
         // One Connect instance per chain: the logo tells them apart.
-        chainId: agentType === AgentMap.Connect ? chainId : undefined,
+        logoChainId: agentType === AgentMap.Connect ? chainId : undefined,
         hasEarnedRewards: rewardStatusByConfigId.get(service.service_config_id),
       });
     }

@@ -85,7 +85,7 @@ describe('AgentTreeMenu', () => {
             {
               serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
               name: 'Connect on Celo',
-              chainId: EvmChainIdMap.Celo,
+              logoChainId: EvmChainIdMap.Celo,
             },
           ]),
           traderGroup,
