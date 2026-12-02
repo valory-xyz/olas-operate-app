@@ -10,7 +10,12 @@
  */
 
 import { CHAIN_CONFIG } from '../../config/chains';
-import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
+import {
+  EvmChainIdMap,
+  EvmChainName,
+  MIDDLEWARE_CHAIN_IDS,
+  MiddlewareChainMap,
+} from '../../constants/chains';
 
 jest.mock(
   'ethers-multicall',
@@ -23,6 +28,20 @@ jest.mock(
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 describe('CHAIN_CONFIG', () => {
+  it.each(Object.values(EvmChainIdMap))(
+    'pairs chain %i with the middleware chain and name the central tables give it',
+    (chainId) => {
+      const config = CHAIN_CONFIG[chainId];
+      expect(config.evmChainId).toBe(chainId);
+      expect(
+        MIDDLEWARE_CHAIN_IDS[
+          config.middlewareChain as keyof typeof MIDDLEWARE_CHAIN_IDS
+        ],
+      ).toBe(chainId);
+      expect(config.name).toBe(EvmChainName[chainId]);
+    },
+  );
+
   it('has an entry for every supported EVM chain', () => {
     const supportedChainIds = Object.values(EvmChainIdMap);
     expect(Object.keys(CHAIN_CONFIG)).toHaveLength(supportedChainIds.length);
