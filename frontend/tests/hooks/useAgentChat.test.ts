@@ -207,7 +207,14 @@ describe('useAgentChat', () => {
         new AgentChatError(
           'Done, but this answer could not be saved to the feed.',
           503,
-          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+          {
+            kind: 'read',
+            launch: {
+              launched: true,
+              harness: 'codex_cli',
+              requested: 'codex_cli',
+            },
+          },
         ),
       );
       const { result, queryClient } = renderChat();
@@ -230,7 +237,7 @@ describe('useAgentChat', () => {
 
     it('leaves a message unsaved, recording nothing, when Connect acted on a launch Pearl cannot read', async () => {
       mockSendAgentChat.mockRejectedValueOnce(
-        new AgentChatError('not saved', 503, undefined, true),
+        new AgentChatError('not saved', 503, { kind: 'unreadable' }),
       );
       const { result, queryClient } = renderChat();
 
@@ -256,7 +263,12 @@ describe('useAgentChat', () => {
       [
         "Connect's 503",
         (pending: ReturnType<typeof deferred<ChatReply>>) =>
-          pending.reject(new AgentChatError('not saved', 503, handOff)),
+          pending.reject(
+            new AgentChatError('not saved', 503, {
+              kind: 'read',
+              launch: handOff,
+            }),
+          ),
       ],
       [
         'the reply',

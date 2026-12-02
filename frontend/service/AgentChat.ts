@@ -47,12 +47,15 @@ const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z
     requested: toRequested(requested),
   }));
 
+/** Whether an answer carried a launch at all (Connect ran a hand-off). */
+const hasLaunch = (launch: unknown) => launch !== undefined && launch !== null;
+
 /** Only a launch without a readable `launched` is dropped, never the reply. */
 const parseLaunch = (
   where: string,
   launch: unknown,
 ): ConnectChatLaunch | undefined => {
-  if (launch === undefined || launch === null) return undefined;
+  if (!hasLaunch(launch)) return undefined;
   const parsed = ConnectChatLaunchSchema.safeParse(launch);
   if (parsed.success) return parsed.data;
   logErrorOnce(
@@ -116,28 +119,28 @@ const ChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/**
- * A failed chat request: `status` if there was a response; `actedOn` when the
- * answer carried a launch (Connect ran a hand-off), `launch` when Pearl could read it.
- */
+/** A hand-off Connect ran: Pearl read its launch, or could not. */
+export type ChatHandoff =
+  | { kind: 'read'; launch: ConnectChatLaunch }
+  | { kind: 'unreadable' };
+
+/** A failed chat request: `status` if there was a response, `handoff` if Connect ran one. */
 export class AgentChatError extends Error {
   constructor(
     message: string,
     readonly status?: number,
-    readonly launch?: ConnectChatLaunch,
-    readonly actedOn = launch !== undefined,
+    readonly handoff?: ChatHandoff,
   ) {
     super(message);
     this.name = 'AgentChatError';
   }
 }
 
-/** A failed answer's launch: Connect acted on any non-null one, readable or not. */
-const launchOn = (where: string, launch: unknown) =>
-  [
-    parseLaunch(where, launch),
-    launch !== undefined && launch !== null,
-  ] as const;
+const handoffOn = (where: string, launch: unknown): ChatHandoff | undefined => {
+  if (!hasLaunch(launch)) return undefined;
+  const parsed = parseLaunch(where, launch);
+  return parsed ? { kind: 'read', launch: parsed } : { kind: 'unreadable' };
+};
 
 const parseJson = (text: string): unknown => {
   try {
@@ -243,7 +246,7 @@ const sendAgentChat = async (
     throw new AgentChatError(
       errorMessageOf(failure, text, 'Failed to chat with the agent'),
       response.status,
-      ...launchOn(
+      handoffOn(
         `${serviceConfigId} chat answer ${response.status}`,
         isRecord(failure) ? failure.launch : undefined,
       ),
@@ -258,7 +261,7 @@ const sendAgentChat = async (
     throw new AgentChatError(
       'Unexpected agent chat reply',
       response.status,
-      ...launchOn(
+      handoffOn(
         `${serviceConfigId} chat answer ${response.status}`,
         isRecord(replyLine) ? replyLine.launch : undefined,
       ),

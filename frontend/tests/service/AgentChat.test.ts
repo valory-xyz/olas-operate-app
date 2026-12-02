@@ -320,8 +320,10 @@ describe('AgentChatService', () => {
       expect(error.message).toBe(
         'Done, but this answer could not be saved to the feed.',
       );
-      expect(error.launch).toEqual({ ...launch, harness: undefined });
-      expect(error.actedOn).toBe(true);
+      expect(error.handoff).toEqual({
+        kind: 'read',
+        launch: { ...launch, harness: undefined },
+      });
     });
 
     const droppedLaunchLogs = () =>
@@ -336,8 +338,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.launch).toBeUndefined();
-      expect(error.actedOn).toBe(false);
+      expect(error.handoff).toBeUndefined();
       expect(droppedLaunchLogs()).toEqual([]);
     });
 
@@ -360,8 +361,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.launch).toBeUndefined();
-      expect(error.actedOn).toBe(true);
+      expect(error.handoff).toEqual({ kind: 'unreadable' });
     });
 
     it('logs a dropped launch once, not on every feed poll', async () => {
@@ -371,11 +371,7 @@ describe('AgentChatService', () => {
       mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
       await sendHi();
 
-      expect(
-        (console.error as jest.Mock).mock.calls.filter(([message]) =>
-          String(message).startsWith('Dropped the launch'),
-        ),
-      ).toHaveLength(1);
+      expect(droppedLaunchLogs()).toHaveLength(1);
     });
 
     it("logs another instance's identical drop, naming its instance", async () => {
@@ -437,8 +433,7 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).launch).toBeUndefined();
-      expect((error as AgentChatError).actedOn).toBe(false);
+      expect((error as AgentChatError).handoff).toBeUndefined();
       expect(console.error).toHaveBeenCalledWith(
         'Unexpected agent chat reply:',
         expect.any(Array),
@@ -461,10 +456,9 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).launch).toEqual({
-        ...launch,
-        reason: undefined,
-        error: undefined,
+      expect((error as AgentChatError).handoff).toEqual({
+        kind: 'read',
+        launch: { ...launch, reason: undefined, error: undefined },
       });
     });
 
@@ -478,8 +472,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.launch).toBeUndefined();
-      expect(error.actedOn).toBe(true);
+      expect(error.handoff).toEqual({ kind: 'unreadable' });
     });
 
     describe('error message', () => {

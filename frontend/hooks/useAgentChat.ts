@@ -140,9 +140,14 @@ export const useAgentChat = ({
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
         // Connect ran a hand-off although its answer failed: see `ChatFailure`.
-        if (error instanceof AgentChatError && error.actedOn) {
-          if (error.launch) {
-            recordConnectChatLaunch(queryClient, id, error.launch, runToken);
+        if (error instanceof AgentChatError && error.handoff) {
+          if (error.handoff.kind === 'read') {
+            recordConnectChatLaunch(
+              queryClient,
+              id,
+              error.handoff.launch,
+              runToken,
+            );
           }
           setMessageState(id, clientId, 'unsaved');
           return;
