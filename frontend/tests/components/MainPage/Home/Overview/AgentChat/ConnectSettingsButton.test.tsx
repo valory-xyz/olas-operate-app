@@ -12,12 +12,13 @@ const refetch = jest.fn();
 const openProfile = jest.fn();
 
 const renderButton = (
-  query: { data?: unknown; isLoading?: boolean } = {},
+  query: { data?: unknown; isLoading?: boolean; isFetching?: boolean } = {},
   isAgentReachable = true,
 ) => {
   mockUseConnectSettings.mockReturnValue({
     data: undefined,
     isLoading: false,
+    isFetching: false,
     refetch,
     ...query,
   });
@@ -126,8 +127,12 @@ describe('ConnectSettingsButton', () => {
     expect(screen.getByText("Couldn't load the settings.")).toBeInTheDocument();
   });
 
-  it('says the settings are loading until the first read answers', () => {
-    renderButton({ data: undefined, isLoading: true });
+  // React Query: `isLoading` only before the first answer, `isFetching` on every read.
+  it.each([
+    ['until the first read answers', undefined, true],
+    ['while it re-reads after a failed read', { reachable: false }, false],
+  ])('says the settings are loading %s', (_case, data, isLoading) => {
+    renderButton({ data, isLoading, isFetching: true });
     fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
 
     expect(screen.getByText('Loading the settings...')).toBeInTheDocument();
@@ -141,8 +146,8 @@ describe('ConnectSettingsButton', () => {
     ['a read is still loading', true],
   ])(
     'says the settings are unavailable, reading nothing, while the agent is unreachable and %s',
-    (_case, isLoading) => {
-      renderButton({ data: undefined, isLoading }, false);
+    (_case, isFetching) => {
+      renderButton({ data: undefined, isFetching }, false);
       fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
 
       expect(

@@ -40,7 +40,7 @@ export const ConnectSettingsButton = ({
   openProfile,
 }: ConnectSettingsButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { data, isLoading, refetch } = useConnectSettings(isAgentReachable);
+  const { data, isFetching, refetch } = useConnectSettings(isAgentReachable);
 
   // A read from before the agent became unreachable is no longer current.
   const settings =
@@ -50,8 +50,9 @@ export const ConnectSettingsButton = ({
     : undefined;
   const minutesPerRun = settings?.minutesPerRun;
   const hasValues = Boolean(toolLabel) || !isNil(minutesPerRun);
+  // Any read in flight, a re-read after a failed one included.
   const status =
-    isAgentReachable && isLoading
+    isAgentReachable && isFetching
       ? CHAT_COPY.settingsLoading
       : CHAT_COPY.settingsUnavailable;
 
