@@ -252,6 +252,27 @@ describe('useConnectSession', () => {
     expect(mockStartSession).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the next run's failed launch after this run's was dismissed", async () => {
+    mockStartSession.mockResolvedValue({
+      reachable: true,
+      ok: false,
+      launched: false,
+    });
+    const { result, rerender } = renderConnectSession();
+    await waitFor(() => expect(result.current.showAlert).toBe(true));
+    act(() => result.current.dismiss());
+
+    servicesValue = runningConnect({
+      selectedService: { service_config_id: 'sc-1', deploymentStatus: STOPPED },
+    });
+    rerender();
+    servicesValue = runningConnect();
+    rerender();
+
+    await waitFor(() => expect(mockStartSession).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.showAlert).toBe(true));
+  });
+
   it('re-launches for a fresh run after the agent was stopped', async () => {
     const { rerender } = renderConnectSession();
     await waitFor(() => expect(mockStartSession).toHaveBeenCalledTimes(1));
