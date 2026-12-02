@@ -12,6 +12,7 @@ import {
   TokenSymbolMap,
 } from '@/config/tokens';
 import {
+  AgentEvmChainId,
   AgentMap,
   AgentType,
   CHAIN_IMAGE_MAP,
@@ -202,8 +203,8 @@ const MinimumStakingRequirements = ({
  * have a Connect instance are disabled ("Already added").
  */
 type ConnectChainSelectProps = {
-  selectedChain?: EvmChainId;
-  onSelectChain?: (chain: EvmChainId) => void;
+  selectedChain?: AgentEvmChainId;
+  onSelectChain?: (chain: AgentEvmChainId) => void;
   /** Incrementing value that flags the selector when the user tries to
    * continue without choosing a chain. */
   highlightSignal?: number;
@@ -245,7 +246,7 @@ const ConnectChainSelect = ({
         size="large"
         placeholder="Select a chain"
         value={selectedChain}
-        onChange={(value) => onSelectChain?.(value as EvmChainId)}
+        onChange={(value) => onSelectChain?.(value as AgentEvmChainId)}
         status={showError ? 'error' : undefined}
         style={{ width: '100%' }}
       >
@@ -399,8 +400,8 @@ type FundingRequirementStepProps = {
   agentType: AgentType;
   desc?: ReactNode;
   /** Connect only: the operating chain chosen in this step, and its setter. */
-  selectedChain?: EvmChainId;
-  onSelectChain?: (chain: EvmChainId) => void;
+  selectedChain?: AgentEvmChainId;
+  onSelectChain?: (chain: AgentEvmChainId) => void;
   /** Connect only: incrementing value that highlights the chain selector. */
   highlightSignal?: number;
   /** Connect only: risk acknowledgement state, and its setter. */

@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
-import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
+import {
+  AgentEvmChainId,
+  EvmChainIdMap,
+  MiddlewareChainMap,
+} from '../../constants/chains';
 import { SETUP_SCREEN } from '../../constants/setupScreen';
 import { useCreateConnectService } from '../../hooks/useCreateConnectService';
 
@@ -200,7 +204,9 @@ describe('useCreateConnectService', () => {
   it('refuses Ethereum, configured for funding but no agent chain', async () => {
     const { result } = renderHook(() => useCreateConnectService());
 
-    await expect(result.current(EvmChainIdMap.Ethereum)).rejects.toThrow(
+    // the type refuses it; the guard holds for a caller that casts past it
+    const ethereum = EvmChainIdMap.Ethereum as number as AgentEvmChainId;
+    await expect(result.current(ethereum)).rejects.toThrow(
       'No Connect configuration',
     );
     expect(mockOnDummyServiceCreation).not.toHaveBeenCalled();

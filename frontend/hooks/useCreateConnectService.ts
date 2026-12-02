@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
 import {
+  AgentEvmChainId,
   AgentMap,
-  EvmChainId,
   isAgentMiddlewareChain,
   NO_STAKING_PROGRAM_ID,
   SETUP_SCREEN,
@@ -36,7 +36,9 @@ import { useStakingProgram } from './useStakingProgram';
  * instance doesn't operate on). The staking program (`no_staking`) is applied by
  * `Services.createService`.
  */
-const buildSingleChainTemplate = (chainId: EvmChainId): ServiceTemplate => {
+const buildSingleChainTemplate = (
+  chainId: AgentEvmChainId,
+): ServiceTemplate => {
   const middlewareChain = asMiddlewareChain(chainId);
   const config = CONNECT_SERVICE_TEMPLATE.configurations[middlewareChain];
   // a funding-only chain can carry a configuration but is never an agent's home
@@ -75,7 +77,7 @@ export const useCreateConnectService = () => {
   const { markServiceAsNotInitiallyFunded } = useIsInitiallyFunded();
 
   return useCallback(
-    async (chainId: EvmChainId) => {
+    async (chainId: AgentEvmChainId) => {
       // Never throw once the service exists: a retry would create a duplicate.
       const selectAndRoute = async (serviceConfigId: string) => {
         updateSelectedServiceConfigId(serviceConfigId);
