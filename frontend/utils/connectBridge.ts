@@ -31,7 +31,7 @@ const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
 
 const HarnessSchema = z.enum(CONNECT_HARNESSES);
 
-export const LenientHarnessSchema = lenient(HarnessSchema, 'harness');
+const LenientHarnessSchema = lenient(HarnessSchema, 'harness');
 const LaunchReasonSchema = z.enum(CONNECT_LAUNCH_REASONS);
 
 /** A known value, `unknown` for one Pearl has no name for, absent for nil; `log` names an unknown one. */
@@ -49,13 +49,12 @@ const knownOrUnknown =
   };
 
 /** An unknown reason stays `unknown`, never absent: only an older Connect sends none. */
-export const toLaunchReason: (
-  raw: unknown,
-) => ConnectReportedReason | undefined = knownOrUnknown(LaunchReasonSchema, {
-  key: 'connect:reason',
-  label: 'Unknown Connect reason:',
-});
-export const LenientErrorSchema = lenient(z.string(), 'error');
+const toLaunchReason: (raw: unknown) => ConnectReportedReason | undefined =
+  knownOrUnknown(LaunchReasonSchema, {
+    key: 'connect:reason',
+    label: 'Unknown Connect reason:',
+  });
+const LenientErrorSchema = lenient(z.string(), 'error');
 const LenientMinutesSchema = lenient(
   z.number().int().min(0),
   'minutes per run',
