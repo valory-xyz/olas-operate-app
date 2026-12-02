@@ -22,8 +22,17 @@ jest.mock('graphql-request', () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
+// Mode has no revision entry, so it reads the v1 default, which no shipped
+// chain is mapped to any more.
 describe('AgentTransactionHistoryService.get (v1 schema)', () => {
-  afterEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =
+      'https://pearl-transactions.subgraph.example';
+  });
+  afterEach(() => {
+    jest.clearAllMocks();
+    delete TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode];
+  });
 
   it('does not ask v0.0.6 for AGENT_SAFE_TO_AGENT_EOA, which it does not know', async () => {
     mockGraphqlRequest.mockResolvedValueOnce({
@@ -32,7 +41,7 @@ describe('AgentTransactionHistoryService.get (v1 schema)', () => {
     });
 
     await AgentTransactionHistoryService.get({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       agentSafe: MOCK_MULTISIG_ADDRESS,
     });
 

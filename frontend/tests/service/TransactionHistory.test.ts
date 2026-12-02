@@ -26,6 +26,8 @@ jest.mock('graphql-request', () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
+// The v1 suites run on Mode: it has no revision entry, so it reads the v1
+// default, which no shipped chain is mapped to any more.
 describe('TransactionHistoryService.get', () => {
   // Each test controls the URL map explicitly — clear it before and after so a
   // populated default (or a leftover from another test) can't leak in, then
@@ -61,7 +63,7 @@ describe('TransactionHistoryService.get', () => {
     it('throws and never calls graphql-request', async () => {
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow('No transaction-history subgraph configured');
@@ -74,7 +76,7 @@ describe('TransactionHistoryService.get', () => {
     const SUBGRAPH_URL = 'https://pearl-transactions.subgraph.example';
 
     beforeEach(() => {
-      TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =
         SUBGRAPH_URL;
     });
 
@@ -84,7 +86,7 @@ describe('TransactionHistoryService.get', () => {
       );
 
       await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       });
 
@@ -103,7 +105,7 @@ describe('TransactionHistoryService.get', () => {
       mockGraphqlRequest.mockResolvedValueOnce(response);
 
       const result = await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       });
 
@@ -116,7 +118,7 @@ describe('TransactionHistoryService.get', () => {
       );
 
       await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
         first: 25,
         skip: 50,
@@ -138,7 +140,7 @@ describe('TransactionHistoryService.get', () => {
 
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow();
@@ -149,7 +151,7 @@ describe('TransactionHistoryService.get', () => {
 
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow('boom');
@@ -157,13 +159,13 @@ describe('TransactionHistoryService.get', () => {
   });
 
   it('keeps the masterSafe lowercased even when called with a checksummed address', async () => {
-    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =
       'https://example';
     mockGraphqlRequest.mockResolvedValueOnce(makeTransactionHistoryResponse());
 
     const checksummed = '0xABcdEFABcdEFabcdEfAbCdefabcdeFABcDEFabCD' as Address;
     await TransactionHistoryService.get({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: checksummed,
     });
 
@@ -188,7 +190,7 @@ describe('TransactionHistoryService.getAll', () => {
 
   beforeEach(() => {
     clearUrls();
-    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] = URL;
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] = URL;
   });
   afterEach(() => {
     jest.clearAllMocks();
@@ -204,7 +206,7 @@ describe('TransactionHistoryService.getAll', () => {
     );
 
     const res = await TransactionHistoryService.getAll({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: DEFAULT_SAFE_ADDRESS,
     });
 
@@ -234,7 +236,7 @@ describe('TransactionHistoryService.getAll', () => {
     );
 
     const res = await TransactionHistoryService.getAll({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: DEFAULT_SAFE_ADDRESS,
     });
 
@@ -255,7 +257,7 @@ describe('TransactionHistoryService.getAll', () => {
     clearUrls();
     await expect(
       TransactionHistoryService.getAll({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       }),
     ).rejects.toThrow('No transaction-history subgraph configured');
@@ -263,6 +265,11 @@ describe('TransactionHistoryService.getAll', () => {
     expect(mockGraphqlRequest).not.toHaveBeenCalled();
   });
 });
+
+const ORIGINAL_GNOSIS_URL =
+  TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
+const ORIGINAL_GNOSIS_SCHEMA =
+  TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
 
 describe('TransactionHistoryService.get (v2 schema)', () => {
   const URL = 'https://pearl-transactions.subgraph.example';
@@ -272,12 +279,13 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
       'v2';
   });
+  // Gnosis is a real shipped entry, so restore it rather than delete it.
   afterEach(() => {
     jest.clearAllMocks();
-    delete TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
-    delete TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[
-      EvmChainIdMap.Gnosis
-    ];
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      ORIGINAL_GNOSIS_URL;
+    TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      ORIGINAL_GNOSIS_SCHEMA;
   });
 
   it('sends the v2 query (bondMovements ledger, no bondType on fundsMovements)', async () => {
