@@ -163,7 +163,7 @@ The `safeEligibility` parameter is optional. Currently only auto-run's `useSelec
 
 `AgentConfig.isLegacy` (set on **Omenstrat**, **Optimus** and **Basius**) is a label only — it changes no run, auto-run, staking, funding or withdraw behaviour. `utils/agentStatus.ts` owns both rules that use it:
 
-- `isLegacyTagShown` — a `LegacyTag` (pill + "still maintained / no longer actively developed" tooltip) renders beside the agent name on "Select Your Agent" and beside the instance name in the agent page header (`AgentChatHeader`). Never in the sidebar, the agent details panel or the auto-run list. Any blocking state (`isUnderConstruction`, `isAddingNewBlocked`, `isPhasedOut`, `isFullyRetired`) replaces the tag.
+- `isLegacyTagShown` — a `LegacyTag` (pill + "still maintained / no longer actively developed" tooltip) renders beside the agent name on "Select Your Agent" and beside the instance name in the agent page header (`AgentChatHeader`). Never in the sidebar, the agent details panel or the auto-run list. Any blocking state (`isUnderConstruction`, `isAddingNewBlocked`, `isPhasedOut`, `isFullyRetired`) hides the tag.
 - `getAgentListRank` — "Select Your Agent" order: Connect, current agents, legacy agents, then blocked or phased-out agents; config order within a rank.
 
 ### Phased-out agents (retirement stage 1)

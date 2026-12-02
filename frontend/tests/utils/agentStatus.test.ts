@@ -1,10 +1,6 @@
 import { AgentMap } from '../../constants/agent';
 import { AgentConfig } from '../../types/Agent';
-import {
-  AGENT_LIST_RANK,
-  getAgentListRank,
-  isLegacyTagShown,
-} from '../../utils/agentStatus';
+import { getAgentListRank, isLegacyTagShown } from '../../utils/agentStatus';
 
 const makeConfig = (overrides: Partial<AgentConfig> = {}) =>
   ({ isAgentEnabled: true, ...overrides }) as AgentConfig;
@@ -37,27 +33,23 @@ describe('isLegacyTagShown', () => {
 
 describe('getAgentListRank', () => {
   it('ranks Connect first', () => {
-    expect(getAgentListRank(AgentMap.Connect, makeConfig())).toBe(
-      AGENT_LIST_RANK.Connect,
-    );
+    expect(getAgentListRank(AgentMap.Connect, makeConfig())).toBe(0);
   });
 
   it('ranks a current agent after Connect', () => {
-    expect(getAgentListRank(AgentMap.Polystrat, makeConfig())).toBe(
-      AGENT_LIST_RANK.Current,
-    );
+    expect(getAgentListRank(AgentMap.Polystrat, makeConfig())).toBe(1);
   });
 
   it('ranks a legacy agent after current agents', () => {
     expect(
       getAgentListRank(AgentMap.PredictTrader, makeConfig({ isLegacy: true })),
-    ).toBe(AGENT_LIST_RANK.Legacy);
+    ).toBe(2);
   });
 
   it.each(BLOCKING_FLAGS)('ranks an agent with %s last', (flag) => {
     expect(
       getAgentListRank(AgentMap.Modius, makeConfig({ [flag]: true })),
-    ).toBe(AGENT_LIST_RANK.Blocked);
+    ).toBe(3);
   });
 
   it.each(BLOCKING_FLAGS)('ranks a legacy agent with %s last', (flag) => {
@@ -66,7 +58,7 @@ describe('getAgentListRank', () => {
         AgentMap.Optimus,
         makeConfig({ isLegacy: true, [flag]: true }),
       ),
-    ).toBe(AGENT_LIST_RANK.Blocked);
+    ).toBe(3);
   });
 
   it('ranks a blocked Connect last', () => {
@@ -75,6 +67,6 @@ describe('getAgentListRank', () => {
         AgentMap.Connect,
         makeConfig({ isAddingNewBlocked: true }),
       ),
-    ).toBe(AGENT_LIST_RANK.Blocked);
+    ).toBe(3);
   });
 });
