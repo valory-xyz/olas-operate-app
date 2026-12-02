@@ -128,11 +128,14 @@ const getConnectStablecoinConfig = (
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
 
-// The template's native-plus-USDC chains, then Gnosis (native only) and Robinhood (USDG).
+// In the chain menu's order: Polygon, Gnosis and Robinhood, then the template's other USDC chains.
 const CONNECT_SUPPORTED_CHAINS: AgentEvmChainId[] = [
-  ...CONNECT_USDC_AGENT_CHAIN_IDS,
+  EvmChainIdMap.Polygon,
   EvmChainIdMap.Gnosis,
   EvmChainIdMap.Robinhood,
+  ...CONNECT_USDC_AGENT_CHAIN_IDS.filter(
+    (chainId) => chainId !== EvmChainIdMap.Polygon,
+  ),
 ];
 
 export const AGENT_CONFIG: {

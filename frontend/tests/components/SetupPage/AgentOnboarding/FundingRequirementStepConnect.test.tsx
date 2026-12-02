@@ -47,9 +47,9 @@ jest.mock('../../../../config/agents', () => ({
     connect: {
       displayName: 'Connect',
       servicePublicId: 'valory/connect:0.1.0',
-      // The component reads the offered chains straight from this list, so it
-      // must match what ships, in display order.
-      supportedChains: [137, 100, 4663, 42220, 42161, 10, 8453],
+      // what ships: the component lists the offered chains in this order
+      supportedChains: jest.requireActual('../../../../config/agents')
+        .AGENT_CONFIG.connect.supportedChains,
       evmHomeChainId: 100,
       middlewareHomeChainId: 'gnosis',
     },
@@ -63,6 +63,7 @@ const CHAIN_ID_BY_MIDDLEWARE: Record<string, number> = {
 };
 
 jest.mock('../../../../utils', () => ({
+  ...jest.requireActual('../../../../utils'),
   asEvmChainDetails: () => ({ name: 'gnosis', displayName: 'Gnosis' }),
   asEvmChainId: (chain: string) => CHAIN_ID_BY_MIDDLEWARE[chain],
   matchesAgentConfig: (
