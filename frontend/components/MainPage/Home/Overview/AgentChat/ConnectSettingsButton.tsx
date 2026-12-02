@@ -50,6 +50,13 @@ export const ConnectSettingsButton = ({
     : undefined;
   const minutesPerRun = settings?.minutesPerRun;
   const hasValues = Boolean(toolLabel) || !isNil(minutesPerRun);
+  // A read that succeeded with nothing Pearl can show leaves just the link.
+  const status = (() => {
+    if (settings) return null;
+    return isAgentReachable && isLoading
+      ? CHAT_COPY.settingsLoading
+      : CHAT_COPY.settingsUnavailable;
+  })();
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -81,11 +88,7 @@ export const ConnectSettingsButton = ({
           )}
         </Flex>
       ) : (
-        <Text className="text-neutral-tertiary">
-          {isAgentReachable && isLoading
-            ? CHAT_COPY.settingsLoading
-            : CHAT_COPY.settingsUnavailable}
-        </Text>
+        status && <Text className="text-neutral-tertiary">{status}</Text>
       )}
       <Flex justify="flex-end">
         <Button

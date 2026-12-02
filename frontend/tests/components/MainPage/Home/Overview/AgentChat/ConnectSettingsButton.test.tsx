@@ -79,6 +79,29 @@ describe('ConnectSettingsButton', () => {
     expect(screen.getByText('Coding tool')).toBeInTheDocument();
   });
 
+  it('shows minutes per run when the coding tool is one Pearl cannot name', () => {
+    renderButton({ data: { ...SETTINGS, harness: undefined } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.getByText('15 min')).toBeInTheDocument();
+    expect(screen.queryByText('Coding tool')).not.toBeInTheDocument();
+  });
+
+  it('shows only the Profile link for a read with nothing to show', () => {
+    renderButton({
+      data: { ...SETTINGS, harness: undefined, minutesPerRun: undefined },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.getByText('Change in Profile')).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load the settings."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Loading the settings...'),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows 0 minutes as a value, not as missing', () => {
     renderButton({ data: { ...SETTINGS, minutesPerRun: 0 } });
     fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
