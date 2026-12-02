@@ -10,22 +10,12 @@ import {
 } from '../../hooks/useConnectSession';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 
-type LaunchInput = Omit<ConnectChatLaunch, 'reachedSession'> & {
-  reachedSession?: boolean;
-};
-
-/** As the reply parser leaves a launch: it reached Connect when it named a tool. */
-const asLaunch = (launch: LaunchInput): ConnectChatLaunch => ({
-  reachedSession: launch.requested !== undefined,
-  ...launch,
-});
-
 /** Records a hand-off made during the current run. */
-const recordLaunch = (queryClient: QueryClient, launch: LaunchInput) =>
+const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
   recordConnectChatLaunch(
     queryClient,
     'sc-1',
-    asLaunch(launch),
+    launch,
     getConnectRunToken(queryClient, 'sc-1'),
   );
 
@@ -481,11 +471,11 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-1',
-          asLaunch({
+          {
             launched: true,
             harness: 'codex_cli',
             requested: 'codex_cli',
-          }),
+          },
           runToken,
         ),
       );
@@ -507,11 +497,11 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-2',
-          asLaunch({
+          {
             launched: true,
             harness: 'codex_cli',
             requested: 'codex_cli',
-          }),
+          },
           getConnectRunToken(queryClient, 'sc-2'),
         ),
       );
@@ -566,7 +556,9 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
 
       // As the reply parser leaves `{launched: true, requested: 'brand_new_tool'}`.
-      act(() => recordLaunch(queryClient, { launched: true }));
+      act(() =>
+        recordLaunch(queryClient, { launched: true, requested: 'unknown' }),
+      );
 
       await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
       expect(result.current.errorKind).toBeNull();
@@ -580,8 +572,8 @@ describe('useConnectSession', () => {
         (queryClient: QueryClient) =>
           recordLaunch(queryClient, {
             launched: false,
+            requested: 'unknown',
             reason: 'install_failed',
-            reachedSession: true,
           }),
       ],
     ])(
@@ -597,6 +589,68 @@ describe('useConnectSession', () => {
         );
       },
     );
+
+    it('takes an auto-launch that opened a tool Pearl does not know as opened', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: true,
+        harness: 'brand_new_tool',
+        requested: 'brand_new_tool',
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.errorKind).toBeNull();
+    });
+
+    it('offers the download when a 2xx names no tool (`requested: null`)', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        ok: true,
+        launched: false,
+        requested: null,
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('not-installed'),
+      );
+    });
+
+    it('keeps a hand-off recorded while the auto-launch was still in flight', async () => {
+      let resolveLaunch!: (value: unknown) => void;
+      mockStartSession.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLaunch = resolve;
+        }),
+      );
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      act(() =>
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'claude_code_cli',
+          reason: 'not_installed',
+          error: 'not installed',
+        }),
+      );
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          ok: true,
+          launched: true,
+          harness: 'codex_desktop',
+          requested: 'codex_desktop',
+        });
+      });
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('not-installed'),
+      );
+      expect(result.current.hasSessionThisRun).toBe(false);
+    });
 
     it('names no tool when the auto-launch of a tool Pearl does not know fails', async () => {
       mockStartSession.mockResolvedValue({

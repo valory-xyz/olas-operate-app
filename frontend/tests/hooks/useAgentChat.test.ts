@@ -60,7 +60,6 @@ const deferred = <T>() => {
   return { promise, resolve, reject };
 };
 
-/** A chat reply whose agent line carries a Connect hand-off's launch. */
 const chatReplyWithLaunch = (launch: ConnectChatLaunch): ChatReply => {
   const reply = makeChatReply(CLIENT_ID);
   return { ...reply, reply: { ...reply.reply, launch } };
@@ -163,7 +162,6 @@ describe('useAgentChat', () => {
           launched: true,
           harness: 'codex_cli',
           requested: 'codex_cli',
-          reachedSession: true,
         }),
       );
       const { result, queryClient } = renderChat();
@@ -179,19 +177,18 @@ describe('useAgentChat', () => {
         status: 'launched',
         harness: 'codex_cli',
         requested: 'codex_cli',
-        isRequestedUnknown: false,
         reason: undefined,
         error: undefined,
       });
     });
 
     it('records a failed hand-off to a tool Pearl did not know as not launched', async () => {
-      // As the reply parser leaves it: the unknown `requested` dropped.
+      // As the reply parser leaves an unknown `requested`.
       mockSendAgentChat.mockResolvedValue(
         chatReplyWithLaunch({
           launched: false,
+          requested: 'unknown',
           error: 'not installed',
-          reachedSession: true,
         }),
       );
       const { result, queryClient } = renderChat();
@@ -203,6 +200,26 @@ describe('useAgentChat', () => {
       expect(
         queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
       ).toMatchObject({ reachable: true, status: 'not-launched' });
+    });
+
+    it("records the launch of a hand-off whose answer failed to save (Connect's 503)", async () => {
+      mockSendAgentChat.mockRejectedValueOnce(
+        new AgentChatError(
+          'Done, but this answer could not be saved to the feed.',
+          503,
+          { launched: true, harness: 'codex_cli', requested: 'codex_cli' },
+        ),
+      );
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Yes');
+      });
+
+      expect(result.current.localMessages[0]?.state).not.toBe('pending');
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toMatchObject({ status: 'launched', harness: 'codex_cli' });
     });
 
     it('records nothing when the reply lands after Connect stopped', async () => {
@@ -230,7 +247,6 @@ describe('useAgentChat', () => {
             launched: true,
             harness: 'codex_cli',
             requested: 'codex_cli',
-            reachedSession: true,
           }),
         );
       });

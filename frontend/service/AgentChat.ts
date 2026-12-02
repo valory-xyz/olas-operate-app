@@ -14,7 +14,9 @@ import {
   LenientErrorSchema,
   LenientHarnessSchema,
   LenientLaunchReasonSchema,
+  toRequested,
 } from '@/utils/connectBridge';
+import { logErrorOnce } from '@/utils/logOnce';
 
 /** A schema that may parse wider input than it outputs, e.g. via `.catch`. */
 type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>;
@@ -42,46 +44,54 @@ const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z
   })
   .transform(({ requested, ...launch }) => ({
     ...launch,
-    requested: LenientHarnessSchema.parse(requested),
-    reachedSession: requested !== undefined,
+    requested: toRequested(requested),
   }));
-
-/** A dropped launch is logged once, not on every feed poll. */
-const loggedDroppedLaunches = new Set<string>();
 
 /** Only a launch without a readable `launched` is dropped, never the reply. */
 const parseLaunch = (
-  entryId: number,
+  where: string,
   launch: unknown,
 ): ConnectChatLaunch | undefined => {
-  if (launch === undefined) return undefined;
+  if (launch === undefined || launch === null) return undefined;
   const parsed = ConnectChatLaunchSchema.safeParse(launch);
   if (parsed.success) return parsed.data;
-  const key = `${entryId}:${JSON.stringify(launch)}`;
-  if (loggedDroppedLaunches.has(key)) return undefined;
-  loggedDroppedLaunches.add(key);
-  console.error(
-    `Dropped the launch on agent feed line ${entryId}:`,
+  logErrorOnce(
+    `launch:${where}:${JSON.stringify(launch)}`,
+    `Dropped the launch on ${where}:`,
     parsed.error.issues,
   );
   return undefined;
 };
 
-const FeedAgentMessageEntrySchema: Schema<FeedAgentMessageEntry> =
+/** The agent line as served, its `launch` not yet read. */
+type RawAgentMessageEntry = Omit<FeedAgentMessageEntry, 'launch'> & {
+  launch?: unknown;
+};
+
+const withLaunch = (
+  where: string,
+  { launch, ...entry }: RawAgentMessageEntry,
+): FeedAgentMessageEntry => {
+  const parsed = parseLaunch(where, launch);
+  return parsed ? { ...entry, launch: parsed } : entry;
+};
+
+const RawAgentMessageEntrySchema: Schema<RawAgentMessageEntry> =
   FeedLineSchema.extend({
     kind: z.literal('message'),
     role: z.literal('agent'),
     text: z.string(),
     client_id: z.string().optional(),
     launch: z.unknown().optional(),
-  }).transform(({ launch, ...entry }) => {
-    const parsed = parseLaunch(entry.id, launch);
-    return parsed ? { ...entry, launch: parsed } : entry;
   });
 
-const FeedEntrySchema: Schema<FeedEntry> = z.union([
+type RawFeedEntry =
+  | Exclude<FeedEntry, FeedAgentMessageEntry>
+  | RawAgentMessageEntry;
+
+const FeedEntrySchema: Schema<RawFeedEntry> = z.union([
   FeedUserMessageEntrySchema,
-  FeedAgentMessageEntrySchema,
+  RawAgentMessageEntrySchema,
   FeedLineSchema.extend({
     kind: z.literal('event'),
     title: z.string(),
@@ -101,34 +111,46 @@ const FeedPageSchema = z.object({
   has_more: z.boolean(),
 });
 
-const ChatReplySchema: Schema<ChatReply> = z.object({
+const ChatReplySchema = z.object({
   message: FeedUserMessageEntrySchema,
-  reply: FeedAgentMessageEntrySchema,
+  reply: RawAgentMessageEntrySchema,
 });
 
-/** A failed chat request. `status` is the HTTP status, if there was a response. */
+/**
+ * A failed chat request. `status` is the HTTP status, if there was a response;
+ * `launch` is a hand-off Connect ran although the answer failed (its 503 when
+ * the feed lines could not be saved).
+ */
 export class AgentChatError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly launch?: ConnectChatLaunch,
   ) {
     super(message);
     this.name = 'AgentChatError';
   }
 }
 
-const parseErrorField = (text: string): unknown => {
+const parseJson = (text: string): unknown => {
   try {
-    return JSON.parse(text)?.error;
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const errorMessageOf = (body: unknown, text: string, fallback: string) => {
+  const error = isRecord(body) ? body.error : undefined;
+  return typeof error === 'string' ? error : text.trim() || fallback;
+};
+
 const readErrorMessage = async (response: Response, fallback: string) => {
   const text = await response.text();
-  const error = parseErrorField(text);
-  return typeof error === 'string' ? error : text.trim() || fallback;
+  return errorMessageOf(parseJson(text), text, fallback);
 };
 
 /** Feed ids are per service, so a dropped line is keyed by both. */
@@ -165,7 +187,14 @@ const getAgentFeed = async (
 
   const entries = page.data.entries.flatMap((entry) => {
     const parsed = FeedEntrySchema.safeParse(entry);
-    if (parsed.success) return [parsed.data];
+    if (parsed.success) {
+      const line = parsed.data;
+      return [
+        line.kind === 'message' && line.role === 'agent'
+          ? withLaunch(`${serviceConfigId} feed line ${line.id}`, line)
+          : line,
+      ];
+    }
     const lineKey = `${serviceConfigId}:${entry.id}`;
     if (!loggedDroppedLines.has(lineKey)) {
       loggedDroppedLines.add(lineKey);
@@ -207,9 +236,15 @@ const sendAgentChat = async (
   }
 
   if (!response.ok) {
+    const text = await response.text();
+    const failure = parseJson(text);
     throw new AgentChatError(
-      await readErrorMessage(response, 'Failed to chat with the agent'),
+      errorMessageOf(failure, text, 'Failed to chat with the agent'),
       response.status,
+      parseLaunch(
+        `${serviceConfigId} chat answer ${response.status}`,
+        isRecord(failure) ? failure.launch : undefined,
+      ),
     );
   }
 
@@ -217,7 +252,13 @@ const sendAgentChat = async (
   if (!reply.success) {
     throw new AgentChatError('Unexpected agent chat reply', response.status);
   }
-  return reply.data;
+  return {
+    message: reply.data.message,
+    reply: withLaunch(
+      `${serviceConfigId} feed line ${reply.data.reply.id}`,
+      reply.data.reply,
+    ),
+  };
 };
 
 export const AgentChatService = {

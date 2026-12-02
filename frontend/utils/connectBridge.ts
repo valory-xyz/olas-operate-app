@@ -4,25 +4,23 @@ import {
   CONNECT_HARNESSES,
   CONNECT_LAUNCH_REASONS,
   ConnectLaunchStatus,
+  ConnectRequested,
   ConnectSessionBridgeResult,
   ConnectSessionResult,
   ConnectSettingsBridgeResult,
   ConnectSettingsResult,
 } from '@/types/ConnectSession';
 
-const loggedDrops = new Set<string>();
+import { logErrorOnce } from './logOnce';
 
-/**
- * Fail-soft: a value Pearl can't use, e.g. one a newer Connect added, reads
- * as absent, and is logged once per field and value.
- */
+// A value a newer Connect added must not break the reply it came in.
 const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
   schema.optional().catch(({ input }) => {
-    const key = `${field}:${JSON.stringify(input)}`;
-    if (!loggedDrops.has(key)) {
-      loggedDrops.add(key);
-      console.error(`Dropped Connect's ${field}:`, input);
-    }
+    logErrorOnce(
+      `connect:${field}:${JSON.stringify(input)}`,
+      `Dropped Connect's ${field}:`,
+      input,
+    );
     return undefined;
   });
 
@@ -45,22 +43,25 @@ const statusOf = (ok: boolean, launched: boolean): ConnectLaunchStatus => {
   return launched ? 'launched' : 'not-launched';
 };
 
+/** The tool a launch aimed for; `unknown` when Connect named one Pearl doesn't know. */
+export const toRequested = (raw: unknown): ConnectRequested | undefined => {
+  if (raw === undefined || raw === null) return undefined;
+  return LenientHarnessSchema.parse(raw) ?? 'unknown';
+};
+
 export const narrowConnectSessionResult = (
   result: ConnectSessionBridgeResult,
-): ConnectSessionResult =>
-  result.reachable
-    ? {
-        reachable: true,
-        status: statusOf(result.ok, result.launched),
-        harness: LenientHarnessSchema.parse(result.harness),
-        requested: LenientHarnessSchema.parse(result.requested),
-        isRequestedUnknown:
-          result.requested !== undefined &&
-          LenientHarnessSchema.parse(result.requested) === undefined,
-        reason: LenientLaunchReasonSchema.parse(result.reason),
-        error: LenientErrorSchema.parse(result.error),
-      }
-    : result;
+): ConnectSessionResult => {
+  if (!result.reachable) return result;
+  return {
+    reachable: true,
+    status: statusOf(result.ok, result.launched),
+    harness: LenientHarnessSchema.parse(result.harness),
+    requested: toRequested(result.requested),
+    reason: LenientLaunchReasonSchema.parse(result.reason),
+    error: LenientErrorSchema.parse(result.error),
+  };
+};
 
 export const narrowConnectSettingsResult = (
   result: ConnectSettingsBridgeResult,

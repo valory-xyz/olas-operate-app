@@ -1,6 +1,7 @@
 import {
   narrowConnectSessionResult,
   narrowConnectSettingsResult,
+  toRequested,
 } from '../../utils/connectBridge';
 
 describe('narrowConnectSessionResult', () => {
@@ -19,8 +20,7 @@ describe('narrowConnectSessionResult', () => {
       reachable: true,
       status: 'not-launched',
       harness: undefined,
-      requested: undefined,
-      isRequestedUnknown: true,
+      requested: 'unknown',
       reason: undefined,
       error: 'nope',
     });
@@ -34,7 +34,7 @@ describe('narrowConnectSessionResult', () => {
   ])('reads ok %s and launched %s as %s', (ok, launched, status) => {
     expect(
       narrowConnectSessionResult({ reachable: true, ok, launched }),
-    ).toMatchObject({ status, isRequestedUnknown: false });
+    ).toMatchObject({ status, requested: undefined });
   });
 
   it('logs a dropped value once per field and value', () => {
@@ -55,6 +55,15 @@ describe('narrowConnectSessionResult', () => {
       'logged_once_tool',
     );
     logError.mockRestore();
+  });
+
+  it.each([
+    [undefined, undefined],
+    [null, undefined],
+    ['codex_cli', 'codex_cli'],
+    ['brand_new_tool', 'unknown'],
+  ])('reads requested %p as %p', (raw, requested) => {
+    expect(toRequested(raw)).toBe(requested);
   });
 
   it('keeps a known harness, requested and reason', () => {

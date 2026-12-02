@@ -139,6 +139,11 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
+        // Connect ran the hand-off although its answer failed (e.g. a 503
+        // when the feed lines could not be saved): its launch still counts.
+        if (error instanceof AgentChatError && error.launch) {
+          recordConnectChatLaunch(queryClient, id, error.launch, runToken);
+        }
         const failure = chatFailureFromStatus(
           error instanceof AgentChatError ? error.status : undefined,
         );

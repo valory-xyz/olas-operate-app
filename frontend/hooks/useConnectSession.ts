@@ -22,29 +22,37 @@ import { useStore } from './useStore';
 
 type OpenedSession = { harness?: ConnectHarness };
 
-/** Bumped by the stop cleanup: a launch resolving under an older value is stale. */
-const runTokens = new WeakMap<QueryClient, Map<string, number>>();
+type Counters = { run: number; attempt: number };
 
-const tokensOf = (queryClient: QueryClient) => {
-  let tokens = runTokens.get(queryClient);
-  if (!tokens) {
-    tokens = new Map();
-    runTokens.set(queryClient, tokens);
+/**
+ * Per service: `run` is bumped by the stop cleanup, `attempt` by every launch
+ * Pearl records. A launch resolving under older values is stale.
+ */
+const counters = new WeakMap<QueryClient, Map<string, Counters>>();
+
+const countersOf = (queryClient: QueryClient, serviceConfigId: string) => {
+  let byService = counters.get(queryClient);
+  if (!byService) {
+    byService = new Map();
+    counters.set(queryClient, byService);
   }
-  return tokens;
+  let current = byService.get(serviceConfigId);
+  if (!current) {
+    current = { run: 0, attempt: 0 };
+    byService.set(serviceConfigId, current);
+  }
+  return current;
 };
 
 /** The current run's token, taken when a launch starts. */
 export const getConnectRunToken = (
   queryClient: QueryClient,
   serviceConfigId: string,
-) => tokensOf(queryClient).get(serviceConfigId) ?? 0;
+) => countersOf(queryClient, serviceConfigId).run;
 
-const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) =>
-  tokensOf(queryClient).set(
-    serviceConfigId,
-    getConnectRunToken(queryClient, serviceConfigId) + 1,
-  );
+const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
+  countersOf(queryClient, serviceConfigId).run += 1;
+};
 
 const recordOpenedSession = (
   queryClient: QueryClient,
@@ -66,17 +74,18 @@ export const recordConnectChatLaunch = (
   runToken: number,
 ) => {
   if (runToken !== getConnectRunToken(queryClient, serviceConfigId)) return;
+  // An auto-launch or Retry still in flight is now older than this result.
+  countersOf(queryClient, serviceConfigId).attempt += 1;
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
   const result: ConnectSessionResult = {
     reachable: true,
     status: launch.launched
       ? 'launched'
-      : launch.reachedSession
+      : launch.requested !== undefined
         ? 'not-launched'
         : 'failed',
     harness: launch.harness,
     requested: launch.requested,
-    isRequestedUnknown: launch.reachedSession && launch.requested === undefined,
     reason: launch.reason,
     error: launch.error,
   };
@@ -121,7 +130,7 @@ const toErrorKind = (
   if (!res.reachable || res.status === 'failed') return 'launch-failed';
   if (res.status === 'launched') return null;
   // Connect named a tool Pearl doesn't know: no install advice for it.
-  if (res.isRequestedUnknown) return 'unknown-tool-failed';
+  if (res.requested === 'unknown') return 'unknown-tool-failed';
   // OCB never falls back, and Connect installs it itself: tell an install
   // failure from a launch failure, and never send the user to download Claude.
   if (res.requested === 'ocb_cli') {
@@ -187,13 +196,20 @@ export const useConnectSession = () => {
     // Electron the bridge is absent and the launch is simply unreachable.
     queryFn: async (): Promise<ConnectSessionResult> => {
       const id = serviceConfigId as string; // `enabled` requires it
-      const runToken = getConnectRunToken(queryClient, id);
+      const started = { ...countersOf(queryClient, id) };
       const result = narrowConnectSessionResult(
         (await connect?.startSession?.()) ?? { reachable: false },
       );
-      if (runToken === getConnectRunToken(queryClient, id)) {
-        recordOpenedSession(queryClient, id, result);
+      const now = countersOf(queryClient, id);
+      // A hand-off recorded meanwhile is newer: keep it, not this answer.
+      if (started.attempt !== now.attempt) {
+        return (
+          queryClient.getQueryData<ConnectSessionResult>(
+            REACT_QUERY_KEYS.CONNECT_SESSION_KEY(id),
+          ) ?? result
+        );
       }
+      if (started.run === now.run) recordOpenedSession(queryClient, id, result);
       return result;
     },
     enabled,

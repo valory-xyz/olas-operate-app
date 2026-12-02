@@ -39,7 +39,6 @@ const FEED_PAGE: FeedPage = {
 
 const CHAT_REPLY = makeChatReply();
 
-/** The chat endpoint's answer, its agent line carrying `launch`. */
 const chatReplyWithLaunch = (launch: unknown) =>
   mockResponse({ ...CHAT_REPLY, reply: { ...CHAT_REPLY.reply, launch } });
 
@@ -212,17 +211,29 @@ describe('AgentChatService', () => {
 
       const reply = await sendHi();
 
-      expect(reply.reply.launch).toEqual({ ...launch, reachedSession: true });
+      expect(reply.reply.launch).toEqual(launch);
     });
 
     it.each([
-      ['harness', { harness: 'new_tool', requested: 'claude_code_cli' }],
-      ['requested', { harness: 'claude_code_cli', requested: 'new_tool' }],
-      ['reason', { harness: 'claude_code_cli', reason: 'new_reason' }],
-      ['error', { harness: 'claude_code_cli', error: 42 }],
+      [
+        'harness',
+        { harness: 'new_tool', requested: 'claude_code_cli' },
+        undefined,
+      ],
+      [
+        'requested',
+        { harness: 'claude_code_cli', requested: 'new_tool' },
+        'unknown',
+      ],
+      [
+        'reason',
+        { harness: 'claude_code_cli', reason: 'new_reason' },
+        undefined,
+      ],
+      ['error', { harness: 'claude_code_cli', error: 42 }, undefined],
     ])(
-      'keeps the launch and drops only an unknown %s',
-      async (field, extra) => {
+      'keeps the launch and reads only an unknown %s as absent or unknown',
+      async (field, extra, readAs) => {
         const launch = {
           launched: false,
           requested: 'claude_code_cli',
@@ -233,13 +244,60 @@ describe('AgentChatService', () => {
 
         const reply = await sendHi();
 
-        expect(reply.reply.launch).toEqual({
-          ...launch,
-          [field]: undefined,
-          reachedSession: true,
-        });
+        expect(reply.reply.launch).toEqual({ ...launch, [field]: readAs });
       },
     );
+
+    it('reads a launch without `requested` as one that never reached POST /session', async () => {
+      const launch = { launched: false, error: 'workspace not ready' };
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
+
+      const reply = await sendHi();
+
+      expect(reply.reply.launch).toEqual({
+        ...launch,
+        harness: undefined,
+        requested: undefined,
+        reason: undefined,
+      });
+    });
+
+    it('carries the launch on a 503 whose answer could not be saved', async () => {
+      const launch = {
+        launched: false,
+        requested: 'claude_code_cli',
+        reason: 'not_installed',
+        error: 'Claude Code is not installed',
+      };
+      mockFetch.mockReturnValue(
+        mockResponse(
+          {
+            error: 'Done, but this answer could not be saved to the feed.',
+            launch,
+          },
+          503,
+        ),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error).toBeInstanceOf(AgentChatError);
+      expect(error.status).toBe(503);
+      expect(error.message).toBe(
+        'Done, but this answer could not be saved to the feed.',
+      );
+      expect(error.launch).toEqual({ ...launch, harness: undefined });
+    });
+
+    it('carries no launch on a failure without one', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse({ error: 'busy', launch: null }, 409),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.launch).toBeUndefined();
+    });
 
     it('logs a dropped launch once, not on every feed poll', async () => {
       const launch = { launched: 'twice' };
@@ -255,6 +313,25 @@ describe('AgentChatService', () => {
       ).toHaveLength(1);
     });
 
+    it("logs another instance's identical drop, naming its instance", async () => {
+      const launch = { launched: 'per instance' };
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
+      await sendHi();
+      mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
+      await AgentChatService.sendAgentChat('sc-other', {
+        text: 'Hi',
+        client_id: 'client-1',
+      });
+
+      const drops = (console.error as jest.Mock).mock.calls
+        .map(([message]) => String(message))
+        .filter((message) => message.startsWith('Dropped the launch'));
+      expect(drops).toEqual([
+        `Dropped the launch on ${SERVICE_CONFIG_ID} feed line ${CHAT_REPLY.reply.id}:`,
+        `Dropped the launch on sc-other feed line ${CHAT_REPLY.reply.id}:`,
+      ]);
+    });
+
     it('keeps the reply and drops a launch without a readable `launched`', async () => {
       mockFetch.mockReturnValue(chatReplyWithLaunch({ launched: 'yes' }));
 
@@ -263,7 +340,7 @@ describe('AgentChatService', () => {
       expect(reply.reply.text).toBe(CHAT_REPLY.reply.text);
       expect(reply.reply.launch).toBeUndefined();
       expect(console.error).toHaveBeenCalledWith(
-        `Dropped the launch on agent feed line ${CHAT_REPLY.reply.id}:`,
+        `Dropped the launch on ${SERVICE_CONFIG_ID} feed line ${CHAT_REPLY.reply.id}:`,
         expect.any(Array),
       );
     });
