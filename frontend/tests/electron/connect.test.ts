@@ -316,6 +316,28 @@ describe.each([
       expect(await result).toEqual({ reachable: false });
     });
 
+    it(`reads a fetch that ignores the abort as unreachable at ${timeoutMs} ms`, async () => {
+      const log = jest.fn();
+      let settled = false;
+      const result = endpoint({
+        log,
+        // settles never, abort or not: only the raced timeout ends the call
+        fetchImpl: jest.fn(() => new Promise<Response>(() => {})),
+      }).then((value) => {
+        settled = true;
+        return value;
+      });
+
+      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
+      expect(settled).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(1);
+      expect(await result).toEqual({ reachable: false });
+      expect(log).toHaveBeenCalledWith(
+        `[connect] ${path} unreachable: Error: no answer within ${timeoutMs} ms`,
+      );
+    });
+
     it(`reads a body that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
       const log = jest.fn();
       const stalledBody = {
