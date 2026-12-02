@@ -9,7 +9,7 @@ import styled from 'styled-components';
 import { ChainLogo } from '@/components/ui/ChainLogo';
 import { Table } from '@/components/ui/Table';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
-import { EvmChainId } from '@/constants/chains';
+import { EvmChainId, EvmChainName } from '@/constants/chains';
 import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
@@ -278,12 +278,10 @@ export const PayingReceivingTable = ({
     ],
   );
 
-  const toChain = asEvmChainDetails(asMiddlewareChain(selectedChainId));
-
   return (
     <TableWrapper>
       <Table<PaymentTableDataType>
-        columns={getColumns(selectedChainId, toChain.displayName)}
+        columns={getColumns(selectedChainId, EvmChainName[selectedChainId])}
         dataSource={payingReceivingDataSource}
         pagination={false}
         bordered
