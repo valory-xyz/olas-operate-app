@@ -187,6 +187,9 @@ describe('useConnectSession', () => {
     ['claude_code_cli', 'not_opened', 'launch-failed'],
     ['ocb_cli', 'not_opened', 'launch-failed'],
     ['ocb_cli', 'install_pending', 'ocb-install-pending'],
+    // only OCB's install is ever pending, whatever tool Connect names
+    ['brand_new_tool', 'install_pending', 'ocb-install-pending'],
+    ['codex_cli', 'install_pending', 'ocb-install-pending'],
     ['brand_new_tool', 'not_opened', 'launch-failed'],
     ['claude_code_desktop', 'brand_new_reason', 'launch-failed'],
   ])(

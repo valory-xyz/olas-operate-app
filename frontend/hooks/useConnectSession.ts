@@ -167,8 +167,7 @@ const toErrorKind = (
       ? 'ocb-install-failed'
       : 'ocb-launch-failed';
   }
-  // No reason (an older Connect), not_installed or none_opened gets install
-  // advice; any other reason is a retryable launch failure.
+  // install advice only when no tool would open, or Connect gave no reason
   const isNotInstalled =
     !res.reason ||
     res.reason === 'not_installed' ||
