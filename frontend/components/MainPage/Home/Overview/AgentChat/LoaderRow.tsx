@@ -140,7 +140,7 @@ export const LoaderRow = ({
   isStillThinking,
   isMessagesOnly,
 }: LoaderRowProps) => {
-  const { selectedService } = useServices();
+  const { selectedService, selectedAgentConfig } = useServices();
   const {
     deploymentDetails,
     isAgentActive,
@@ -247,8 +247,8 @@ export const LoaderRow = ({
             state.text
           )}
         </RowText>
-        {/* Connect earns no activity rewards from its runs. */}
-        {!isMessagesOnly && !isConnect && <RewardBadges />}
+        {/* An agent that is not staked earns no activity rewards. */}
+        {!isMessagesOnly && selectedAgentConfig.hasStaking && <RewardBadges />}
       </Row>
       <AgentActivityModal
         open={isModalOpen && canOpenModal}

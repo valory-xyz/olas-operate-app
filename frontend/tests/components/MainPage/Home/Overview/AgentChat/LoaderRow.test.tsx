@@ -90,6 +90,7 @@ type Setup = {
     hasSessionThisRun?: boolean;
     sessionHarness?: string;
   };
+  hasStaking?: boolean;
 };
 
 const renderRow = ({
@@ -104,10 +105,12 @@ const renderRow = ({
   isEpochTargetMet = false,
   activityGoal = makeGoal(),
   connect = { isConnect: false },
+  hasStaking = !connect.isConnect,
 }: Setup = {}) => {
   mockUseConnectSession.mockReturnValue(connect);
   mockUseServices.mockReturnValue({
     selectedService: { service_config_id: 'sc-1', deploymentStatus },
+    selectedAgentConfig: { hasStaking },
   });
   mockUseAgentActivity.mockReturnValue({
     isAgentActive,
@@ -480,6 +483,12 @@ describe('LoaderRow', () => {
   });
 
   describe('reward badges', () => {
+    it('are hidden for any agent that is not staked, not only Connect', () => {
+      renderRow({ hasStaking: false });
+
+      expect(screen.queryByTestId('badges-tooltip')).not.toBeInTheDocument();
+    });
+
     it('are grey until reached', () => {
       renderRow();
 
