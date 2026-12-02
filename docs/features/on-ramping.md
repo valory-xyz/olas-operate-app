@@ -47,7 +47,7 @@ OnRampIframe (Transak widget in Electron window)
 - `frontend/components/OnRamp/types.ts` — `OnRampMode`, `GetOnRampRequirementsParams`, `OnRampNetworkConfig`
 - `frontend/components/OnRampIframe/OnRampIframe.tsx` — Transak iframe widget
 - `frontend/pages/onramp.tsx` — Next.js page hosting the iframe
-- `frontend/constants/onramp.ts` — `MIN_ONRAMP_AMOUNT`, `ON_RAMP_CHAIN_MAP`
+- `frontend/constants/onramp.ts` — `MIN_ONRAMP_AMOUNT`, `ON_RAMP_CHAIN_MAP`, `TRANSAK_NETWORKS`
 - `frontend/constants/urls.ts` — `ON_RAMP_GATEWAY_URL` (Transak proxy)
 
 ## Contract / schema
@@ -85,6 +85,8 @@ The iframe URL is built from `ON_RAMP_GATEWAY_URL` with query params:
 ```
 https://proxy.transak.autonolas.tech/?productsAvailed=BUY&paymentMethod=credit_debit_card&network={networkName}&cryptoCurrencyCode={cryptoCurrencyCode}&fiatCurrency=USD&fiatAmount={usdAmountToPay}&walletAddress={masterEoaAddress}&hideMenu=true
 ```
+
+`networkName` is Transak's name for the on-ramp chain, from `TRANSAK_NETWORKS` (`arbitrum`, not Pearl's `arbitrum_one`); an on-ramp chain must have an entry there.
 
 `walletAddress` is always the master EOA — funds are on-ramped to the EOA, then bridged/transferred to the safe.
 

@@ -1057,7 +1057,7 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
   handleTermsAndConditionsWindowShow(hash),
 );
 
-/** Connect's `/session`, from the main process: its server enables no CORS, so a renderer fetch is blocked. */
+/** Connect's local server, from the main process: it enables no CORS, so a renderer fetch is blocked. */
 ipcMain.handle('connect-start-session', () =>
   startConnectSession({ log: (message) => logger.electron(message) }),
 );
