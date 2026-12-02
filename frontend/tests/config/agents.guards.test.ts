@@ -52,7 +52,7 @@ describe('config/agents defensive guards — throw paths', () => {
         };
       });
       expect(() => jest.requireActual('../../config/agents')).toThrow(
-        'Connect: USDC config not found',
+        /^Connect: USDC config not found on 42220$/, // Celo's chain id
       );
     });
   });
@@ -65,7 +65,7 @@ describe('config/agents defensive guards — throw paths', () => {
         return { ...actual, ROBINHOOD_TOKEN_CONFIG: {} };
       });
       expect(() => jest.requireActual('../../config/agents')).toThrow(
-        'Connect: USDG config not found',
+        /^Connect: USDG config not found on 4663$/, // Robinhood's chain id
       );
     });
   });
