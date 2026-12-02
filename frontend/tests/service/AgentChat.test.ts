@@ -499,6 +499,21 @@ describe('AgentChatService', () => {
           ),
         );
       });
+
+      it('logs each different non-JSON body, cut to its first 200 characters', async () => {
+        const long = 'x'.repeat(200) + 'y';
+        mockFetch
+          .mockReturnValueOnce(mockTextResponse('<html>oops</html>', 200))
+          .mockReturnValueOnce(mockTextResponse(long, 200));
+
+        await sendHi().catch(() => undefined);
+        await sendHi().catch(() => undefined);
+
+        expect(logEvent).toHaveBeenCalledTimes(2);
+        expect(logEvent).toHaveBeenLastCalledWith(
+          expect.stringMatching(new RegExp(`not JSON: ${'x'.repeat(200)}$`)),
+        );
+      });
     });
 
     it('carries the readable launch of a 200 it cannot read', async () => {

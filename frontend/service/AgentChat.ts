@@ -270,13 +270,15 @@ const sendAgentChat = async (
   const answer = parseJson(text);
   const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
-    logErrorOnce(
-      `reply:${answerLabel}:${JSON.stringify(reply.error.issues)}`,
-      `Unexpected ${answerLabel}:`,
-      // a proxy page or a cut stream says more than "expected object"
+    // a proxy page or a cut stream says more than "expected object"
+    const logged =
       answer === undefined
         ? `not JSON: ${text.slice(0, MAX_LOGGED_BODY_CHARS)}`
-        : reply.error.issues,
+        : reply.error.issues;
+    logErrorOnce(
+      `reply:${answerLabel}:${JSON.stringify(logged)}`,
+      `Unexpected ${answerLabel}:`,
+      logged,
     );
     throw new AgentChatError(
       'Unexpected agent chat reply',
