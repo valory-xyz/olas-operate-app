@@ -392,9 +392,7 @@ describe('TRANSACTION_HISTORY_SUBGRAPH_*_BY_EVM_CHAIN — Gnosis and Optimism', 
     urls = await import('../../constants/urls');
   });
 
-  // Pinned as literals: the old `transactions-{gnosis,optimism}` proxies still
-  // serve v0.0.6 (v1) for older builds, so pairing either URL with the other
-  // revision breaks history on that chain.
+  // Literals: the old transactions-{gnosis,optimism} proxies still serve v1, so URL and revision must change together.
   it.each([
     [
       EvmChainIdMap.Gnosis,

@@ -299,8 +299,7 @@ describe('buildTransactionHistoryRows', () => {
   });
 
   it('does not flag an Agent Signer-only AgentFundingEvent row', () => {
-    // A Funding Alert top-up pays the Agent Signer alone; the Pearl Wallet
-    // still reads it as "Fund <agent>" with its amount.
+    // Funding Alert top-up: Signer-only, still "Fund <agent>".
     const fundingTx = MOCK_TX_HASH_3;
     const data = makeTransactionHistoryResponse({
       agentFundingEvents: [
@@ -389,9 +388,7 @@ describe('buildTransactionHistoryRows', () => {
   });
 
   it('does NOT flag Agent EOA on a mixed Safe+EOA funding event', () => {
-    // The canonical Pearl funding tx funds the Agent Safe and the Agent EOA
-    // in one event — it must render "Fund <agent>", not "Allocated for
-    // execution costs", so the EOA flag only applies to EOA-only events.
+    // A mixed Safe+Signer event is one "Fund <agent>" row.
     const fundingTx = MOCK_TX_HASH_3;
     const agentSafe = {
       id: MOCK_MULTISIG_ADDRESS,
