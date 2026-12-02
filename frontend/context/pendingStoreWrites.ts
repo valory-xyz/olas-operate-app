@@ -1,6 +1,5 @@
-import { get } from 'lodash';
-
 import { StoreService } from '@/service/StoreService';
+import { getWindowFn } from '@/utils/electronWindow';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -28,13 +27,6 @@ export type PendingStoreWrite = {
 export const PENDING_STORE_WRITES_KEY = 'pendingStoreWrites';
 
 type RawStoreSet = (key: string, value: unknown) => Promise<void>;
-
-/** Resolve a function off window.electronAPI, or undefined if unavailable. */
-const getWindowFn = <T>(path: string): T | undefined => {
-  if (typeof window === 'undefined') return undefined;
-  const fn = get(window, `electronAPI.${path}`);
-  return typeof fn === 'function' ? (fn as T) : undefined;
-};
 
 /** Append to the Pearl log (electron.log) for support diagnostics. */
 export const logStoreEvent = (msg: string) => {
