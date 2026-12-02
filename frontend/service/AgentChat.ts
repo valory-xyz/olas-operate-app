@@ -44,6 +44,8 @@ const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
   error: LenientErrorSchema,
 });
 
+const MAX_LOGGED_BODY_CHARS = 200;
+
 const feedLineLabel = (serviceConfigId: string, id: number) =>
   `${serviceConfigId} feed line ${id}`;
 
@@ -264,13 +266,17 @@ const sendAgentChat = async (
   }
 
   // A non-JSON 200 fails the schema below rather than throwing a raw SyntaxError.
-  const answer = parseJson(await response.text());
+  const text = await response.text();
+  const answer = parseJson(text);
   const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
     logErrorOnce(
       `reply:${answerLabel}:${JSON.stringify(reply.error.issues)}`,
       `Unexpected ${answerLabel}:`,
-      reply.error.issues,
+      // a proxy page or a cut stream says more than "expected object"
+      answer === undefined
+        ? `not JSON: ${text.slice(0, MAX_LOGGED_BODY_CHARS)}`
+        : reply.error.issues,
     );
     throw new AgentChatError(
       'Unexpected agent chat reply',

@@ -494,7 +494,9 @@ describe('AgentChatService', () => {
         expect(error).toBeInstanceOf(AgentChatError);
         expect((error as AgentChatError).status).toBe(200);
         expect(logEvent).toHaveBeenCalledWith(
-          expect.stringMatching(/^Unexpected .* chat answer 200: /),
+          expect.stringMatching(
+            /^Unexpected .* chat answer 200: not JSON: <html>oops<\/html>$/,
+          ),
         );
       });
     });
