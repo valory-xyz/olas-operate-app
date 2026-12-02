@@ -13,6 +13,7 @@ import {
   isAgentEvmChainId,
   isAgentMiddlewareChain,
   isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChainMap,
   SupportedMiddlewareChainMap,
 } from '../../constants/chains';
@@ -204,5 +205,21 @@ describe('isAgentEvmChainId', () => {
   it('accepts an agent chain, but not Ethereum', () => {
     expect(isAgentEvmChainId(EvmChainIdMap.Celo)).toBe(true);
     expect(isAgentEvmChainId(EvmChainIdMap.Ethereum)).toBe(false);
+  });
+});
+
+describe('MIDDLEWARE_CHAIN_IDS', () => {
+  it('pairs each middleware chain with its chain id', () => {
+    expect(MIDDLEWARE_CHAIN_IDS).toEqual({
+      ethereum: 1,
+      gnosis: 100,
+      base: 8453,
+      mode: 34443,
+      optimism: 10,
+      polygon: 137,
+      robinhood: 4663,
+      arbitrum_one: 42161,
+      celo: 42220,
+    });
   });
 });

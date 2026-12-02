@@ -98,31 +98,24 @@ describe('AGENT_CONFIG', () => {
   it('Connect supports every chain with a chat mech, which excludes Ethereum', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].supportedChains).toEqual([
       EvmChainIdMap.Polygon,
-      EvmChainIdMap.Gnosis,
-      EvmChainIdMap.Robinhood,
       EvmChainIdMap.Celo,
       EvmChainIdMap.Arbitrum,
       EvmChainIdMap.Optimism,
       EvmChainIdMap.Base,
+      EvmChainIdMap.Gnosis,
+      EvmChainIdMap.Robinhood,
     ]);
   });
 
-  it('Connect additionalRequirements surface the stablecoin safe amounts from the service template', () => {
-    const requirements = AGENT_CONFIG[AgentMap.Connect].additionalRequirements;
-    expect(requirements?.[EvmChainIdMap.Polygon]?.[TokenSymbolMap.USDC]).toBe(
-      5,
-    );
-    expect(requirements?.[EvmChainIdMap.Robinhood]?.[TokenSymbolMap.USDG]).toBe(
-      5,
-    );
-    [
-      EvmChainIdMap.Celo,
-      EvmChainIdMap.Arbitrum,
-      EvmChainIdMap.Optimism,
-      EvmChainIdMap.Base,
-    ].forEach((chainId) =>
-      expect(requirements?.[chainId]?.[TokenSymbolMap.USDC]).toBe(5),
-    );
+  it('Connect additionalRequirements surface the stablecoin safe amounts from the service template, and none on Gnosis', () => {
+    expect(AGENT_CONFIG[AgentMap.Connect].additionalRequirements).toEqual({
+      [EvmChainIdMap.Polygon]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Celo]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Arbitrum]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Optimism]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Base]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Robinhood]: { [TokenSymbolMap.USDG]: 5 },
+    });
   });
 
   it('Polystrat additionalRequirements surfaces pUSD safe amount from service template', () => {

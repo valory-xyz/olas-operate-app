@@ -73,6 +73,19 @@ export type AgentMiddlewareChain = Exclude<
   typeof MiddlewareChainMap.ETHEREUM
 >;
 
+/** Each supported middleware chain's chain id: the one place the two are paired. */
+export const MIDDLEWARE_CHAIN_IDS = {
+  [MiddlewareChainMap.ETHEREUM]: EvmChainIdMap.Ethereum,
+  [MiddlewareChainMap.GNOSIS]: EvmChainIdMap.Gnosis,
+  [MiddlewareChainMap.BASE]: EvmChainIdMap.Base,
+  [MiddlewareChainMap.MODE]: EvmChainIdMap.Mode,
+  [MiddlewareChainMap.OPTIMISM]: EvmChainIdMap.Optimism,
+  [MiddlewareChainMap.POLYGON]: EvmChainIdMap.Polygon,
+  [MiddlewareChainMap.ROBINHOOD]: EvmChainIdMap.Robinhood,
+  [MiddlewareChainMap.ARBITRUM_ONE]: EvmChainIdMap.Arbitrum,
+  [MiddlewareChainMap.CELO]: EvmChainIdMap.Celo,
+} as const satisfies Record<SupportedMiddlewareChain, EvmChainId>;
+
 const SUPPORTED_MIDDLEWARE_CHAINS: readonly unknown[] = Object.values(
   SupportedMiddlewareChainMap,
 );

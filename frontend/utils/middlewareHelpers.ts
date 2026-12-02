@@ -4,9 +4,9 @@ import {
   AgentEvmChainId,
   AgentMiddlewareChain,
   EvmChainId,
-  EvmChainIdMap,
-  isAgentEvmChainId,
+  EvmChainName,
   isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
   MiddlewareChainMap,
   SupportedMiddlewareChain,
@@ -26,16 +26,10 @@ export const asEvmChainId = (
   chain?: SupportedMiddlewareChain | string,
 ): EvmChainId => asEvmChainDetails(chain).chainId;
 
-/** `asEvmChainId` for an agent chain; throws if the two agent-chain rules disagree. */
+/** `asEvmChainId` for an agent chain, typed by `MIDDLEWARE_CHAIN_IDS`. */
 export const asAgentEvmChainId = (
   chain: AgentMiddlewareChain,
-): AgentEvmChainId => {
-  const chainId = asEvmChainId(chain);
-  if (!isAgentEvmChainId(chainId)) {
-    throw new Error(`Not an agent chain: ${chain}`);
-  }
-  return chainId;
-};
+): AgentEvmChainId => MIDDLEWARE_CHAIN_IDS[chain];
 
 type EvmChainDetails = {
   name: string;
@@ -44,63 +38,29 @@ type EvmChainDetails = {
   chainId: EvmChainId;
 };
 
-/** Every supported chain's details; a chain without an entry does not compile. */
-const EVM_CHAIN_DETAILS: Record<
-  SupportedMiddlewareChain,
-  Omit<EvmChainDetails, 'name'>
-> = {
-  [MiddlewareChainMap.ETHEREUM]: {
-    displayName: 'Ethereum',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Ethereum,
-  },
-  [MiddlewareChainMap.GNOSIS]: {
-    displayName: 'Gnosis',
-    symbol: TokenSymbolMap.XDAI,
-    chainId: EvmChainIdMap.Gnosis,
-  },
-  [MiddlewareChainMap.BASE]: {
-    displayName: 'Base',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Base,
-  },
-  [MiddlewareChainMap.MODE]: {
-    displayName: 'Mode',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Mode,
-  },
-  [MiddlewareChainMap.OPTIMISM]: {
-    displayName: 'Optimism',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Optimism,
-  },
-  [MiddlewareChainMap.POLYGON]: {
-    displayName: 'Polygon',
-    symbol: TokenSymbolMap.POL,
-    chainId: EvmChainIdMap.Polygon,
-  },
-  [MiddlewareChainMap.ROBINHOOD]: {
-    displayName: 'Robinhood',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Robinhood,
-  },
-  [MiddlewareChainMap.ARBITRUM_ONE]: {
-    displayName: 'Arbitrum',
-    symbol: TokenSymbolMap.ETH,
-    chainId: EvmChainIdMap.Arbitrum,
-  },
-  [MiddlewareChainMap.CELO]: {
-    displayName: 'Celo',
-    symbol: TokenSymbolMap.CELO,
-    chainId: EvmChainIdMap.Celo,
-  },
+const NATIVE_SYMBOLS: Record<SupportedMiddlewareChain, TokenSymbol> = {
+  [MiddlewareChainMap.ETHEREUM]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.GNOSIS]: TokenSymbolMap.XDAI,
+  [MiddlewareChainMap.BASE]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.MODE]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.OPTIMISM]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.POLYGON]: TokenSymbolMap.POL,
+  [MiddlewareChainMap.ROBINHOOD]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.ARBITRUM_ONE]: TokenSymbolMap.ETH,
+  [MiddlewareChainMap.CELO]: TokenSymbolMap.CELO,
 };
 
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
 ): EvmChainDetails => {
   if (isSupportedMiddlewareChain(chain)) {
-    return { name: chain, ...EVM_CHAIN_DETAILS[chain] };
+    const chainId = MIDDLEWARE_CHAIN_IDS[chain];
+    return {
+      name: chain,
+      displayName: EvmChainName[chainId],
+      symbol: NATIVE_SYMBOLS[chain],
+      chainId,
+    };
   }
   throw new Error(`Invalid middleware chain enum: ${chain}`);
 };
@@ -111,9 +71,9 @@ export const asEvmChainDetails = (
  */
 export const asMiddlewareChain = (chainId?: EvmChainId) => {
   const chain = (
-    Object.keys(EVM_CHAIN_DETAILS) as SupportedMiddlewareChain[]
+    Object.keys(MIDDLEWARE_CHAIN_IDS) as SupportedMiddlewareChain[]
   ).find(
-    (middlewareChain) => EVM_CHAIN_DETAILS[middlewareChain].chainId === chainId,
+    (middlewareChain) => MIDDLEWARE_CHAIN_IDS[middlewareChain] === chainId,
   );
   if (!chain) throw new Error(`Invalid chain id: ${chainId}`);
   return chain;

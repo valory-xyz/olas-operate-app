@@ -23,6 +23,7 @@ import { EnvProvisionMap, MiddlewareChainMap } from '../../../constants';
 import {
   CONNECT_FUND_REQUIREMENTS,
   CONNECT_SERVICE_TEMPLATE,
+  CONNECT_USDC_AGENT_CHAIN_IDS,
   CONNECT_USDC_CHAINS,
   connectFundRequirementsFor,
 } from '../../../constants/serviceTemplates/service/connect';
@@ -122,6 +123,10 @@ describe('Connect on Gnosis and Robinhood', () => {
 });
 
 describe('Connect on the native-plus-USDC chains', () => {
+  it('runs on every one of them but funding-only Ethereum', () => {
+    expect(CONNECT_USDC_AGENT_CHAIN_IDS).toEqual([137, 42220, 42161, 10, 8453]);
+  });
+
   it.each(CONNECT_USDC_CHAINS)(
     "funds the Safe on %s with that chain's own USDC",
     (chain) => {

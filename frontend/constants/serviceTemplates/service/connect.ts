@@ -15,10 +15,14 @@ import { Address } from '@/types/Address';
 import { parseEther, parseUnits } from '@/utils';
 
 import {
+  AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
+  isAgentMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
   MiddlewareChainMap,
+  SupportedMiddlewareChain,
 } from '../../chains';
 import { KPI_DESC_PREFIX } from '../constants';
 
@@ -53,39 +57,32 @@ const ROBINHOOD_USDG = requiredToken(
 );
 
 /** Funded with native plus USDC on the Safe; native amounts per role. */
-type NativeAndUsdcChain = { chainId: EvmChainId; agent: number; safe: number };
+type NativeAndUsdcChain = { agent: number; safe: number };
 
-// Each `chainId` is written out: this module loads while `@/utils` (its converter) is still loading.
 const NATIVE_AND_USDC_CHAINS: Partial<
-  Record<MiddlewareChain, NativeAndUsdcChain>
+  Record<SupportedMiddlewareChain, NativeAndUsdcChain>
 > = {
   [MiddlewareChainMap.POLYGON]: {
-    chainId: EvmChainIdMap.Polygon,
     agent: 8,
     safe: 15,
   },
   [MiddlewareChainMap.ETHEREUM]: {
-    chainId: EvmChainIdMap.Ethereum,
     agent: 0.0015,
     safe: 0.004,
   },
   [MiddlewareChainMap.CELO]: {
-    chainId: EvmChainIdMap.Celo,
     agent: 6,
     safe: 15,
   },
   [MiddlewareChainMap.ARBITRUM_ONE]: {
-    chainId: EvmChainIdMap.Arbitrum,
     agent: 0.0002,
     safe: 0.0005,
   },
   [MiddlewareChainMap.OPTIMISM]: {
-    chainId: EvmChainIdMap.Optimism,
     agent: 0.0002,
     safe: 0.0005,
   },
   [MiddlewareChainMap.BASE]: {
-    chainId: EvmChainIdMap.Base,
     agent: 0.0002,
     safe: 0.0005,
   },
@@ -93,16 +90,23 @@ const NATIVE_AND_USDC_CHAINS: Partial<
 
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
-) as MiddlewareChain[];
+) as SupportedMiddlewareChain[];
+
+/** The native-plus-USDC chains Connect runs on: every one but a funding-only chain. */
+export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
+  CONNECT_USDC_CHAINS.filter(isAgentMiddlewareChain).map(
+    (chain) => MIDDLEWARE_CHAIN_IDS[chain],
+  );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
-const USDC_SAFE_AMOUNT = 5;
+/** Every chain's stablecoin on the Safe: USDC, or Robinhood's USDG. */
+const STABLECOIN_SAFE_AMOUNT = 5;
 
 const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
 const ROBINHOOD_TOPUPS = {
   agent: parseEther(0.0002),
   safe: parseEther(0.0005),
-  usdg: parseUnits(5, ROBINHOOD_USDG.decimals),
+  usdg: parseUnits(STABLECOIN_SAFE_AMOUNT, ROBINHOOD_USDG.decimals),
 };
 
 /**
@@ -124,7 +128,11 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
+const nativeAndUsdcTopups = (
+  { agent, safe }: NativeAndUsdcChain,
+  chain: string,
+) => {
+  const chainId = MIDDLEWARE_CHAIN_IDS[chain as SupportedMiddlewareChain];
   const usdc = requiredToken(
     TOKEN_CONFIG[chainId],
     TokenSymbolMap.USDC,
@@ -134,14 +142,15 @@ const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
     agent: parseEther(agent),
     safe: parseEther(safe),
     usdcAddress: usdc.address,
-    usdc: parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
+    usdc: parseUnits(STABLECOIN_SAFE_AMOUNT, usdc.decimals),
   };
 };
 
 const nativeAndUsdcFundRequirements = (
-  chain: NativeAndUsdcChain,
+  amounts: NativeAndUsdcChain,
+  chain: string,
 ): ConnectChainFundRequirements => {
-  const topups = nativeAndUsdcTopups(chain);
+  const topups = nativeAndUsdcTopups(amounts, chain);
   return {
     agent: {
       [ethers.constants.AddressZero]: lowBalanceRequirement(topups.agent),
@@ -153,8 +162,11 @@ const nativeAndUsdcFundRequirements = (
   };
 };
 
-const nativeAndUsdcConfiguration = (chain: NativeAndUsdcChain) => {
-  const topups = nativeAndUsdcTopups(chain);
+const nativeAndUsdcConfiguration = (
+  amounts: NativeAndUsdcChain,
+  chain: string,
+) => {
+  const topups = nativeAndUsdcTopups(amounts, chain);
   return {
     ...COMMON_CONFIG,
     fund_requirements: {

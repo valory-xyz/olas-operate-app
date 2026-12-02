@@ -17,7 +17,7 @@ import {
 } from '@/constants/serviceTemplates';
 import {
   CONNECT_SERVICE_TEMPLATE,
-  CONNECT_USDC_CHAINS,
+  CONNECT_USDC_AGENT_CHAIN_IDS,
 } from '@/constants/serviceTemplates/service/connect';
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/trader';
 import { X402_ENABLED_FLAGS } from '@/constants/x402';
@@ -128,20 +128,12 @@ const getConnectStablecoinConfig = (
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
 
-// Ethereum joins once a Connect release names a chat mech there.
+// The template's native-plus-USDC chains, then Gnosis (native only) and Robinhood (USDG).
 const CONNECT_SUPPORTED_CHAINS: AgentEvmChainId[] = [
-  EvmChainIdMap.Polygon,
+  ...CONNECT_USDC_AGENT_CHAIN_IDS,
   EvmChainIdMap.Gnosis,
   EvmChainIdMap.Robinhood,
-  EvmChainIdMap.Celo,
-  EvmChainIdMap.Arbitrum,
-  EvmChainIdMap.Optimism,
-  EvmChainIdMap.Base,
 ];
-
-const CONNECT_USDC_SUPPORTED_CHAINS = CONNECT_SUPPORTED_CHAINS.filter(
-  (evmChainId) => CONNECT_USDC_CHAINS.includes(asMiddlewareChain(evmChainId)),
-);
 
 export const AGENT_CONFIG: {
   [_key in AgentType]: AgentConfig;
@@ -365,7 +357,7 @@ export const AGENT_CONFIG: {
     agentIds: [116],
     additionalRequirements: {
       ...Object.fromEntries(
-        CONNECT_USDC_SUPPORTED_CHAINS.map((evmChainId) => [
+        CONNECT_USDC_AGENT_CHAIN_IDS.map((evmChainId) => [
           evmChainId,
           {
             [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
@@ -398,14 +390,13 @@ export const AGENT_CONFIG: {
     // Gnosis runs on native xDAI, so no ERC20 may appear in its agent wallet.
     erc20Tokens: {
       ...Object.fromEntries(
-        CONNECT_USDC_SUPPORTED_CHAINS.map((evmChainId) => [
+        CONNECT_USDC_AGENT_CHAIN_IDS.map((evmChainId) => [
           evmChainId,
-          // Polymarket, on Polygon, settles in pUSD.
-          evmChainId === EvmChainIdMap.Polygon
-            ? [TokenSymbolMap.USDC, TokenSymbolMap.pUSD]
-            : [TokenSymbolMap.USDC],
+          [TokenSymbolMap.USDC],
         ]),
       ),
+      // Polymarket, on Polygon, settles in pUSD.
+      [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
     },
   },
