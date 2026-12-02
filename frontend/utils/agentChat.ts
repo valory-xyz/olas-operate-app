@@ -1,6 +1,7 @@
 import { InfiniteData } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 
+import type { ChatActed } from '@/service/AgentChat';
 import {
   FeedAgentMessageEntry,
   FeedEntry,
@@ -172,6 +173,10 @@ export const chatFailureFromStatus = (
   if (status === 409) return 'busy';
   return 'failed';
 };
+
+/** How a failed answer Connect acted on shows in the UI. */
+export const chatFailureFromActed = (acted: ChatActed): ChatFailure =>
+  acted.kind === 'declined' ? 'cancelled-unsaved' : 'unsaved';
 
 /** "Today", "Yesterday" or e.g. "12 Oct 2026", in local time. */
 export const formatFeedDay = (ts: number, now: number = Date.now()) => {

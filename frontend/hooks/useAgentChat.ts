@@ -7,6 +7,7 @@ import { ChatReply } from '@/types/AgentChat';
 import { Maybe } from '@/types/Util';
 import {
   addToNewestPage,
+  chatFailureFromActed,
   chatFailureFromStatus,
   FeedData,
   LocalChatMessage,
@@ -145,11 +146,7 @@ export const useAgentChat = ({
           if (acted.kind === 'read') {
             recordConnectChatLaunch(queryClient, id, acted.launch, runToken);
           }
-          setMessageState(
-            id,
-            clientId,
-            acted.kind === 'declined' ? 'cancelled-unsaved' : 'unsaved',
-          );
+          setMessageState(id, clientId, chatFailureFromActed(acted));
           return;
         }
         const failure = chatFailureFromStatus(

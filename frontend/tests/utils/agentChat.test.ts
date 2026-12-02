@@ -4,6 +4,7 @@ import { FeedEntry, LoadedFeedPage } from '../../types/AgentChat';
 import {
   addToNewestPage,
   buildFeedItems,
+  chatFailureFromActed,
   chatFailureFromStatus,
   FeedPageParam,
   flattenFeedPages,
@@ -247,6 +248,17 @@ describe('buildFeedItems', () => {
     );
 
     expect(items[0].failure).toBeUndefined();
+  });
+});
+
+describe('chatFailureFromActed', () => {
+  it.each([
+    [{ kind: 'declined' }, 'cancelled-unsaved'],
+    [{ kind: 'applied' }, 'unsaved'],
+    [{ kind: 'unreadable' }, 'unsaved'],
+    [{ kind: 'read', launch: { launched: true } }, 'unsaved'],
+  ] as const)('shows %o as %s', (acted, failure) => {
+    expect(chatFailureFromActed(acted)).toBe(failure);
   });
 });
 
