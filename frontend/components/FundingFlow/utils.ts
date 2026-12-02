@@ -48,9 +48,7 @@ export const getChainNativeSymbol = (chain: MiddlewareChain) => {
 
 export const getChainImage = (chain: MiddlewareChain): string | undefined => {
   const chainId = tryEvmChainId(chain);
-  return isNil(chainId)
-    ? undefined
-    : CHAIN_IMAGE_MAP[chainId as keyof typeof CHAIN_IMAGE_MAP];
+  return isNil(chainId) ? undefined : CHAIN_IMAGE_MAP[chainId];
 };
 
 export const getTokenImage = (symbol: string): string | undefined => {
@@ -67,12 +65,10 @@ export const getTokenMeta = (
 ): TokenMeta | null => {
   const chainId = tryEvmChainId(chain);
   if (isNil(chainId)) return null;
-  const config = Object.values(TOKEN_CONFIG[chainId] ?? {}).find(
-    (tokenConfig) =>
-      areAddressesEqual(token, AddressZero)
-        ? tokenConfig.tokenType === TokenType.NativeGas
-        : !!tokenConfig.address &&
-          areAddressesEqual(tokenConfig.address, token),
+  const config = Object.values(TOKEN_CONFIG[chainId]).find((tokenConfig) =>
+    areAddressesEqual(token, AddressZero)
+      ? tokenConfig.tokenType === TokenType.NativeGas
+      : !!tokenConfig.address && areAddressesEqual(tokenConfig.address, token),
   );
   return config ? { symbol: config.symbol, decimals: config.decimals } : null;
 };
