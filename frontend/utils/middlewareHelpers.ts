@@ -1,4 +1,8 @@
-import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
+import {
+  getNativeTokenSymbol,
+  TOKEN_CONFIG,
+  TokenSymbol,
+} from '@/config/tokens';
 import { AddressZero } from '@/constants/address';
 import {
   AgentEvmChainId,
@@ -8,7 +12,6 @@ import {
   isSupportedMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
-  MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '@/constants/chains';
 import { Address } from '@/types/Address';
@@ -38,18 +41,6 @@ type EvmChainDetails = {
   chainId: EvmChainId;
 };
 
-const NATIVE_SYMBOLS: Record<SupportedMiddlewareChain, TokenSymbol> = {
-  [MiddlewareChainMap.ETHEREUM]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.GNOSIS]: TokenSymbolMap.XDAI,
-  [MiddlewareChainMap.BASE]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.MODE]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.OPTIMISM]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.POLYGON]: TokenSymbolMap.POL,
-  [MiddlewareChainMap.ROBINHOOD]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.ARBITRUM_ONE]: TokenSymbolMap.ETH,
-  [MiddlewareChainMap.CELO]: TokenSymbolMap.CELO,
-};
-
 export const asEvmChainDetails = (
   chain?: MiddlewareChain | string,
 ): EvmChainDetails => {
@@ -58,7 +49,7 @@ export const asEvmChainDetails = (
     return {
       name: chain,
       displayName: EvmChainName[chainId],
-      symbol: NATIVE_SYMBOLS[chain],
+      symbol: getNativeTokenSymbol(chainId),
       chainId,
     };
   }
