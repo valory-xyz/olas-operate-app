@@ -49,29 +49,33 @@ export const REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
 // network yet" state instead of fetching. Gnosis/Optimism are graph-node
 // subgraph proxies (host-style); Polygon and Base are SQD squids, which are
 // served path-style under the shared host — the two URL shapes are deliberate.
+// Gnosis/Optimism read the `transactions-v2-*` proxies (subgraph v0.0.9). The
+// old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds
+// released before this switch; rollback is those URLs + 'v1'.
 // Base rollback: 'https://transactions-base.subgraph.autonolas.tech/' + 'v2'.
 export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, Url>
 > = {
   [EvmChainIdMap.Gnosis]:
-    'https://transactions-gnosis.subgraph.autonolas.tech/',
+    'https://transactions-v2-gnosis.subgraph.autonolas.tech/',
   [EvmChainIdMap.Polygon]:
     'https://subgraph.autonolas.tech/squid/transactions-polygon/graphql',
   [EvmChainIdMap.Optimism]:
-    'https://transactions-optimism.subgraph.autonolas.tech/',
+    'https://transactions-v2-optimism.subgraph.autonolas.tech/',
   [EvmChainIdMap.Base]:
     'https://subgraph.autonolas.tech/squid/transactions-base/graphql',
 };
 
 // Which pearl-transactions schema each chain's deployment serves (see
-// TransactionHistorySchemaRevision). Gnosis/Optimism proxies pin subgraph
-// v0.0.6 (v1); Polygon and Base are SQD squids (sqd), which speak OpenReader.
-// The v2 revision (graph-node v0.0.7, Base's previous backend) is unused but
-// kept for rollback. When a chain's backend changes, flip its entry here;
-// absent entries default to v1.
+// TransactionHistorySchemaRevision). Gnosis/Optimism serve graph-node subgraph
+// v0.0.9 (v2); Polygon and Base are SQD squids (sqd), which speak OpenReader.
+// No chain reads v1 (subgraph v0.0.6) now; it is kept for rollback. When a
+// chain's backend changes, flip its entry here; absent entries default to v1.
 export const TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, TransactionHistorySchemaRevision>
 > = {
+  [EvmChainIdMap.Gnosis]: 'v2',
+  [EvmChainIdMap.Optimism]: 'v2',
   [EvmChainIdMap.Base]: 'sqd',
   [EvmChainIdMap.Polygon]: 'sqd',
 };

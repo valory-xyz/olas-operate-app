@@ -344,3 +344,30 @@ describe('TRANSACTION_HISTORY_SUBGRAPH_*_BY_EVM_CHAIN — Base', () => {
     );
   });
 });
+
+describe('TRANSACTION_HISTORY_SUBGRAPH_*_BY_EVM_CHAIN — Gnosis and Optimism', () => {
+  let urls: typeof import('../../constants/urls');
+
+  beforeAll(async () => {
+    urls = await import('../../constants/urls');
+  });
+
+  // Pinned as literals: the old `transactions-{gnosis,optimism}` proxies still
+  // serve v0.0.6 (v1) for older builds, so pairing either URL with the other
+  // revision breaks history on that chain.
+  it.each([
+    [
+      EvmChainIdMap.Gnosis,
+      'https://transactions-v2-gnosis.subgraph.autonolas.tech/',
+    ],
+    [
+      EvmChainIdMap.Optimism,
+      'https://transactions-v2-optimism.subgraph.autonolas.tech/',
+    ],
+  ])('points chain %i at its v2 proxy and reads it as v2', (chainId, url) => {
+    expect(urls.TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[chainId]).toBe(
+      url,
+    );
+    expect(urls.getTransactionHistorySchemaRevision(chainId)).toBe('v2');
+  });
+});
