@@ -119,7 +119,9 @@ const ChatReplySchema = z.object({
 /**
  * A failed chat request. `status` is the HTTP status, if there was a response;
  * `launch` is a hand-off Connect ran although the answer failed (its 503 when
- * the feed lines could not be saved).
+ * the feed lines could not be saved, or a 2xx Pearl cannot read). Pearl still
+ * shows that launch in the launch alert and loader row, and the message as
+ * unsaved, with no Try again.
  */
 export class AgentChatError extends Error {
   constructor(
@@ -243,9 +245,20 @@ const sendAgentChat = async (
     );
   }
 
-  const reply = ChatReplySchema.safeParse(await response.json());
+  const answer: unknown = await response.json();
+  const reply = ChatReplySchema.safeParse(answer);
   if (!reply.success) {
-    throw new AgentChatError('Unexpected agent chat reply', response.status);
+    console.error('Unexpected agent chat reply:', reply.error.issues);
+    // Connect may have acted on it already: keep a readable launch.
+    const replyLine = isRecord(answer) ? answer.reply : undefined;
+    throw new AgentChatError(
+      'Unexpected agent chat reply',
+      response.status,
+      parseLaunch(
+        `${serviceConfigId} chat answer ${response.status}`,
+        isRecord(replyLine) ? replyLine.launch : undefined,
+      ),
+    );
   }
   return {
     message: reply.data.message,

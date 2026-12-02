@@ -4,6 +4,7 @@ import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { FeedPage } from '../../types/AgentChat';
 import {
   makeChatReply,
+  makeFeedAgentMessage,
   makeFeedEvent,
   makeFeedUserMessage,
 } from '../helpers/factories';
@@ -85,6 +86,37 @@ describe('AgentChatService', () => {
       });
 
       expect(mockFetch.mock.calls[0][0]).toBe(`${FEED_URL}?before=42&limit=20`);
+    });
+
+    it("reads an agent line's launch, and keeps the line when its launch is unreadable", async () => {
+      const launch = {
+        launched: true,
+        harness: 'codex_cli',
+        requested: 'codex_cli',
+      };
+      mockFetch.mockReturnValue(
+        mockResponse({
+          entries: [
+            { ...makeFeedAgentMessage(8), launch },
+            { ...makeFeedAgentMessage(9), launch: { requested: 'codex_cli' } },
+          ],
+          has_more: false,
+        }),
+      );
+
+      const page = await AgentChatService.getAgentFeed(SERVICE_CONFIG_ID, {});
+
+      expect(page.entries).toEqual([
+        {
+          ...makeFeedAgentMessage(8),
+          launch: { ...launch, reason: undefined, error: undefined },
+        },
+        makeFeedAgentMessage(9),
+      ]);
+      expect(console.error).toHaveBeenCalledWith(
+        `Dropped the launch on ${SERVICE_CONFIG_ID} feed line 9:`,
+        expect.any(Array),
+      );
     });
 
     describe('lines that do not match the feed entry contract', () => {
@@ -366,10 +398,40 @@ describe('AgentChatService', () => {
       expect((error as AgentChatError).status).toBeUndefined();
     });
 
-    it('treats a 200 without both lines as a failure', async () => {
+    it('treats a 200 without both lines as a failure, logging why', async () => {
       mockFetch.mockReturnValue(mockResponse({ reasoning: 'old agent' }));
 
-      await expect(sendHi()).rejects.toBeInstanceOf(AgentChatError);
+      const error = await sendHi().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(AgentChatError);
+      expect((error as AgentChatError).launch).toBeUndefined();
+      expect(console.error).toHaveBeenCalledWith(
+        'Unexpected agent chat reply:',
+        expect.any(Array),
+      );
+    });
+
+    it('carries the readable launch of a 200 it cannot read', async () => {
+      const launch = {
+        launched: true,
+        harness: 'codex_cli',
+        requested: 'codex_cli',
+      };
+      mockFetch.mockReturnValue(
+        mockResponse({
+          message: { unexpected: true },
+          reply: { ...CHAT_REPLY.reply, launch },
+        }),
+      );
+
+      const error = await sendHi().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(AgentChatError);
+      expect((error as AgentChatError).launch).toEqual({
+        ...launch,
+        reason: undefined,
+        error: undefined,
+      });
     });
 
     describe('error message', () => {
