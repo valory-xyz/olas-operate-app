@@ -28,7 +28,7 @@ export type OnRampChainId = keyof typeof TRANSAK_NETWORKS;
 
 /**
  * Map of middleware chains to EVM chain IDs for on-ramp purposes.
- * For example, If the agent is on Gnosis, the on-ramp will be done on Optimism.
+ * For example, an agent on Gnosis on-ramps on Base.
  */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
