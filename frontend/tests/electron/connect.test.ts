@@ -1,5 +1,9 @@
 import type * as ConnectBridge from '../../../electron/utils/connect';
 
+// The Electron constants load `.env` through `dotenv`, a root dependency the
+// frontend's own install (CI's test job) does not have.
+jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
+
 const {
   callConnect,
   getConnectSettings,
