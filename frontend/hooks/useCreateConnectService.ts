@@ -39,7 +39,7 @@ import { useStakingProgram } from './useStakingProgram';
 const buildSingleChainTemplate = (chainId: EvmChainId): ServiceTemplate => {
   const middlewareChain = asMiddlewareChain(chainId);
   const config = CONNECT_SERVICE_TEMPLATE.configurations[middlewareChain];
-  // a configured funding-only chain (Ethereum, D60) is still no agent's home
+  // a funding-only chain can carry a configuration but is never an agent's home
   if (!config || !isAgentMiddlewareChain(middlewareChain)) {
     throw new Error(`No Connect configuration for chain ${chainId}`);
   }

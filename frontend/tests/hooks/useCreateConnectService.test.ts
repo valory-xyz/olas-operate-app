@@ -15,6 +15,8 @@ jest.mock('../../constants/serviceTemplates/service/connect', () => ({
     configurations: {
       polygon: { nft: 'poly-nft', agent_id: 116, cost_of_bond: '0' },
       gnosis: { nft: 'gnosis-nft', agent_id: 116, cost_of_bond: '0' },
+      // configured, as the real template is, so only the agent-chain guard refuses it
+      ethereum: { nft: 'eth-nft', agent_id: 116, cost_of_bond: '0' },
     },
     env_variables: {
       STORE_PATH: { value: 'persistent_data/', provision_type: 'computed' },
@@ -60,10 +62,12 @@ const mockHasUnstakedOption = jest.fn();
 const MIDDLEWARE_BY_EVM: Record<number, string> = {
   [EvmChainIdMap.Polygon]: MiddlewareChainMap.POLYGON,
   [EvmChainIdMap.Gnosis]: MiddlewareChainMap.GNOSIS,
+  [EvmChainIdMap.Ethereum]: MiddlewareChainMap.ETHEREUM,
 };
 const EVM_BY_MIDDLEWARE: Record<string, number> = {
   [MiddlewareChainMap.POLYGON]: EvmChainIdMap.Polygon,
   [MiddlewareChainMap.GNOSIS]: EvmChainIdMap.Gnosis,
+  [MiddlewareChainMap.ETHEREUM]: EvmChainIdMap.Ethereum,
 };
 
 jest.mock('../../utils', () => {
