@@ -31,9 +31,9 @@ describe('narrowConnectSessionResult', () => {
   it.each(['launched', 'not-launched', 'failed'] as const)(
     'passes the %s status Electron computed through',
     (status) => {
-      expect(
-        narrowConnectSessionResult({ reachable: true, status }),
-      ).toMatchObject({ status, requested: undefined });
+      const result = narrowConnectSessionResult({ reachable: true, status });
+      expect(result).toMatchObject({ status });
+      expect(result.reachable && result.requested).toBeUndefined();
     },
   );
 

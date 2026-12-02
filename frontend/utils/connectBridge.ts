@@ -69,6 +69,14 @@ export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
 export const toRequested: (raw: unknown) => ConnectRequested | undefined =
   knownOrUnknown(HarnessSchema);
 
+/** Connect's launch fields, as `POST /session` and a chat hand-off both send them. */
+export const ConnectLaunchFieldsSchema = z.object({
+  harness: LenientHarnessSchema,
+  requested: z.unknown().transform(toRequested),
+  reason: z.unknown().transform(toLaunchReason),
+  error: LenientErrorSchema,
+});
+
 export const narrowConnectSessionResult = (
   result: ConnectSessionBridgeResult,
 ): ConnectSessionResult => {
@@ -76,10 +84,8 @@ export const narrowConnectSessionResult = (
   return {
     reachable: true,
     status: result.status,
-    harness: LenientHarnessSchema.parse(result.harness),
-    requested: toRequested(result.requested),
-    reason: toLaunchReason(result.reason),
-    error: LenientErrorSchema.parse(result.error),
+    // every field is lenient: parsing never throws
+    ...ConnectLaunchFieldsSchema.parse(result),
   };
 };
 

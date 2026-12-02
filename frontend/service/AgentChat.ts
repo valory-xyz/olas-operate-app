@@ -12,12 +12,7 @@ import {
   LoadedFeedPage,
 } from '@/types/AgentChat';
 import { ConnectChatLaunch } from '@/types/ConnectSession';
-import {
-  LenientErrorSchema,
-  LenientHarnessSchema,
-  toLaunchReason,
-  toRequested,
-} from '@/utils/connectBridge';
+import { ConnectLaunchFieldsSchema } from '@/utils/connectBridge';
 import { logErrorOnce } from '@/utils/logOnce';
 
 /** A schema that may parse wider input than it outputs, e.g. via `.catch`. */
@@ -36,13 +31,8 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
-const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
-  launched: z.boolean(),
-  harness: LenientHarnessSchema,
-  requested: z.unknown().transform(toRequested),
-  reason: z.unknown().transform(toLaunchReason),
-  error: LenientErrorSchema,
-});
+const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> =
+  ConnectLaunchFieldsSchema.extend({ launched: z.boolean() });
 
 const MAX_LOGGED_BODY_CHARS = 200;
 
