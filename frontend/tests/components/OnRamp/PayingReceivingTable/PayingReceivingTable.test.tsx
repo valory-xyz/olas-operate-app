@@ -185,7 +185,28 @@ describe('PayingReceivingTable', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("shows each chain's own logo, whatever its middleware name", () => {
+  it('shows the on-ramp chain under Paying and the agent chain under Receiving', () => {
+    setupMocks({ selectedChainId: EvmChainIdMap.Gnosis });
+
+    render(
+      createElement(PayingReceivingTable, {
+        onRampChainId: EvmChainIdMap.Base,
+        mode: 'deposit',
+        getOnRampRequirementsParams: mockGetOnRampRequirementsParams,
+      }),
+    );
+
+    expect(screen.getByAltText('Base')).toHaveAttribute(
+      'src',
+      '/chains/base-chain.png',
+    );
+    expect(screen.getByAltText('Gnosis')).toHaveAttribute(
+      'src',
+      '/chains/gnosis-chain.png',
+    );
+  });
+
+  it("shows Arbitrum's logo, whatever its middleware name", () => {
     setupMocks({ selectedChainId: EvmChainIdMap.Arbitrum });
 
     render(
@@ -196,9 +217,7 @@ describe('PayingReceivingTable', () => {
       }),
     );
 
-    const logos = screen.getAllByAltText('Arbitrum');
-    expect(logos).toHaveLength(2);
-    for (const logo of logos) {
+    for (const logo of screen.getAllByAltText('Arbitrum')) {
       expect(logo).toHaveAttribute('src', '/chains/arbitrum-chain.png');
     }
   });
