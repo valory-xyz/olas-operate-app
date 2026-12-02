@@ -218,6 +218,42 @@ describe('Sidebar chain logos', () => {
     ).toBeNull();
   });
 
+  it('shows no chain for Polystrat on Polygon beside Connect on Polygon', () => {
+    mockUseServices.mockReturnValue({
+      services: [
+        {
+          ...mockServiceWithConfig(
+            DEFAULT_SERVICE_CONFIG_ID,
+            'valory/polymarket_trader:0.1.0',
+          ),
+          home_chain: 'polygon',
+        },
+        {
+          ...mockServiceWithConfig(
+            MOCK_SERVICE_CONFIG_ID_2,
+            'valory/connect:0.1.0',
+          ),
+          home_chain: 'polygon',
+        },
+      ],
+      isLoading: false,
+      selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    expect(
+      screen
+        .getByTestId('group-polymarket_trader')
+        .querySelector('[data-chain-id]'),
+    ).toBeNull();
+    expect(
+      screen.getByTestId('group-connect').querySelector('[data-chain-id]'),
+    ).toHaveAttribute('data-chain-id', '137');
+  });
+
   it('gives each instance its own chain', () => {
     const connectOn = (serviceConfigId: string, home_chain: string) => ({
       ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),

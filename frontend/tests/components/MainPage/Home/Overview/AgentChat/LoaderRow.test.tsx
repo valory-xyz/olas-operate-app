@@ -209,6 +209,20 @@ describe('LoaderRow', () => {
       },
     );
 
+    it('is absent when Connect is stopped mid-session', () => {
+      renderRow({
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+        connect: {
+          isConnect: true,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_cli',
+        },
+      });
+
+      expect(screen.queryByTestId('loader-row')).toBeNull();
+    });
+
     it('says the agent is loading while it starts', () => {
       renderRow({ connect: CONNECT, isAgentStarting: true });
 

@@ -247,6 +247,18 @@ describe('AgentChat', () => {
       },
     );
 
+    it('keeps the feed readable and asks to start the agent when Connect is stopped', () => {
+      renderChat({
+        agentType: AgentMap.Connect,
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+      });
+
+      expect(screen.getByText('Start the agent to chat')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Message')).toBeNull();
+      expect(screen.getByText('Placed a trade')).toBeInTheDocument();
+    });
+
     it('shows no settings button for other agents', () => {
       renderChat();
 
