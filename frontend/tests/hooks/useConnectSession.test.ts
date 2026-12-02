@@ -15,7 +15,6 @@ import { makeConnectChatLaunch } from '../helpers/factories';
 const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
   recordConnectChatLaunch(
     queryClient,
-    'sc-1',
     launch,
     getConnectRunToken(queryClient, 'sc-1'),
   );
@@ -530,12 +529,7 @@ describe('useConnectSession', () => {
       servicesValue = runningConnect();
       rerender();
       act(() =>
-        recordConnectChatLaunch(
-          queryClient,
-          'sc-1',
-          makeConnectChatLaunch(),
-          runToken,
-        ),
+        recordConnectChatLaunch(queryClient, makeConnectChatLaunch(), runToken),
       );
 
       expect(
@@ -554,7 +548,6 @@ describe('useConnectSession', () => {
       act(() =>
         recordConnectChatLaunch(
           queryClient,
-          'sc-2',
           makeConnectChatLaunch(),
           getConnectRunToken(queryClient, 'sc-2'),
         ),

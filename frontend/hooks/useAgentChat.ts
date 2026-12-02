@@ -144,7 +144,7 @@ export const useAgentChat = ({
         if (error instanceof AgentChatError && error.acted) {
           const { acted } = error;
           if (acted.kind === 'read') {
-            recordConnectChatLaunch(queryClient, id, acted.launch, runToken);
+            recordConnectChatLaunch(queryClient, acted.launch, runToken);
           }
           setMessageState(id, clientId, chatFailureFromActed(acted));
           return;
@@ -160,12 +160,7 @@ export const useAgentChat = ({
       }
 
       if (chatReply.reply.launch) {
-        recordConnectChatLaunch(
-          queryClient,
-          id,
-          chatReply.reply.launch,
-          runToken,
-        );
+        recordConnectChatLaunch(queryClient, chatReply.reply.launch, runToken);
       }
 
       const feedKey = REACT_QUERY_KEYS.AGENT_FEED_KEY(id);

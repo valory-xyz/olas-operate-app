@@ -44,11 +44,19 @@ const countersOf = (queryClient: QueryClient, serviceConfigId: string) => {
   return current;
 };
 
-/** The current run's token, taken when a launch starts. */
+/** A launch's instance and the run it started in, taken when it starts. */
+export type ConnectRunToken = Readonly<{
+  serviceConfigId: string;
+  run: number;
+}>;
+
 export const getConnectRunToken = (
   queryClient: QueryClient,
   serviceConfigId: string,
-) => countersOf(queryClient, serviceConfigId).run;
+): ConnectRunToken => ({
+  serviceConfigId,
+  run: countersOf(queryClient, serviceConfigId).run,
+});
 
 const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
   countersOf(queryClient, serviceConfigId).run += 1;
@@ -69,12 +77,11 @@ const recordOpenedSession = (
 /** Records a chat hand-off's launch, unless the run it started in has ended. */
 export const recordConnectChatLaunch = (
   queryClient: QueryClient,
-  serviceConfigId: string,
   launch: ConnectChatLaunch,
-  runToken: number,
+  { serviceConfigId, run }: ConnectRunToken,
 ) => {
   const current = countersOf(queryClient, serviceConfigId);
-  if (runToken !== current.run) return;
+  if (run !== current.run) return;
   // An auto-launch or Retry still in flight is now older than this result.
   current.attempt += 1;
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
