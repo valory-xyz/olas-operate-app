@@ -20,7 +20,6 @@ jest.mock('../../../../hooks', () => ({
   useServices: (...args: unknown[]) => mockUseServices(...args),
 }));
 
-// Mirrors the real config order and lifecycle flags.
 jest.mock('../../../../config/agents', () => ({
   ACTIVE_AGENTS: [
     ['trader', { displayName: 'Omenstrat', isLegacy: true }],

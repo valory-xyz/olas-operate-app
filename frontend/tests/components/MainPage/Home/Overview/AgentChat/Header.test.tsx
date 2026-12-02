@@ -3,6 +3,8 @@ import React from 'react';
 
 import { AgentChatHeader } from '../../../../../../components/MainPage/Home/Overview/AgentChat/Header';
 import { useCanManageStaking } from '../../../../../../components/MainPage/Home/Overview/Staking/Staking';
+import { AGENT_CONFIG } from '../../../../../../config/agents';
+import { AgentMap } from '../../../../../../constants/agent';
 import { PAGES } from '../../../../../../constants/pages';
 import {
   useAgentPerformance,
@@ -138,6 +140,8 @@ const renderHeader = ({
 };
 
 describe('AgentChatHeader', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseContentTransitionValue.mockImplementation(<T,>(value: T) => value);
@@ -177,6 +181,17 @@ describe('AgentChatHeader', () => {
       expect(screen.queryByText('Legacy')).toBeNull();
     },
   );
+
+  it('shows no Legacy tag for a legacy agent that is blocked', () => {
+    jest.replaceProperty(
+      AGENT_CONFIG[AgentMap.Optimus],
+      'isAddingNewBlocked',
+      true,
+    );
+    renderHeader({ agentType: AgentMap.Optimus });
+
+    expect(screen.queryByText('Legacy')).toBeNull();
+  });
 
   it('follows the agent still shown during the content transition', () => {
     mockUseContentTransitionValue.mockImplementation(

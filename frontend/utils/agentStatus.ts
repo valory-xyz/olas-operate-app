@@ -18,7 +18,6 @@ const isBlockedOrRetired = (config: AgentConfig) =>
   !!config.isPhasedOut ||
   !!config.isFullyRetired;
 
-/** A blocked, phased-out or retired state replaces the Legacy tag. */
 export const isLegacyTagShown = (config: AgentConfig) =>
   !!config.isLegacy && !isBlockedOrRetired(config);
 
