@@ -75,6 +75,14 @@ describe('toConnectSessionResult', () => {
     ['a 2xx JSON array', true, [], undefined],
     ['a 2xx JSON number', true, 42, undefined],
     ['a 2xx JSON string', true, 'text', undefined],
+    ['a 2xx with no launched', true, {}, undefined],
+    ['a 2xx with only a detail', true, { detail: 'busy' }, 'busy'],
+    [
+      'a 2xx whose launched is not a boolean',
+      true,
+      { launched: 'false' },
+      undefined,
+    ],
   ])('reads %s as a failed call', (_case, ok, body, error) => {
     expect(toConnectSessionResult(ok, body)).toEqual({
       reachable: true,

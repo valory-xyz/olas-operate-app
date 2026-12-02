@@ -9,8 +9,13 @@ const isAnswer = (body) =>
 
 // Values pass through unchecked: the renderer validates them.
 const toConnectSessionResult = (ok, body) => {
-  if (!ok || !isAnswer(body)) {
-    return { reachable: true, status: 'failed', error: body?.detail };
+  // Only an answer that says whether it launched is usable.
+  if (!ok || !isAnswer(body) || typeof body.launched !== 'boolean') {
+    return {
+      reachable: true,
+      status: 'failed',
+      error: isAnswer(body) ? body.detail : undefined,
+    };
   }
   return {
     reachable: true,
