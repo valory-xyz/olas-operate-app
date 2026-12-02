@@ -50,7 +50,7 @@ export const getStakingProgramActivityTarget = (
   stakingProgramId: Nullable<StakingProgramId>,
 ): number | undefined => {
   if (!stakingProgramId) return undefined;
-  return stakingProgramsOn(chainId)?.[stakingProgramId]?.activityTarget;
+  return stakingProgramsOn(chainId)[stakingProgramId]?.activityTarget;
 };
 
 /**

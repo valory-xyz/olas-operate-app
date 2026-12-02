@@ -1,14 +1,7 @@
 import { Contract as MulticallContract } from 'ethers-multicall';
 
-import {
-  AgentEvmChainId,
-  AgentType,
-  EvmChainId,
-  EvmChainIdMap,
-  isAgentEvmChainId,
-  StakingProgramId,
-} from '@/constants';
-import { Address, Nullable } from '@/types';
+import { AgentEvmChainId, AgentType, EvmChainIdMap } from '@/constants';
+import { Address } from '@/types';
 
 import { MechType } from '../mechs';
 import { BASE_STAKING_PROGRAMS } from './base';
@@ -80,13 +73,3 @@ export const STAKING_PROGRAMS: {
   [EvmChainIdMap.Arbitrum]: {},
   [EvmChainIdMap.Celo]: {},
 };
-
-export const isRetiredStakingProgram = (
-  chainId: EvmChainId,
-  programId: Nullable<StakingProgramId> | undefined,
-): boolean =>
-  !!programId &&
-  !!(
-    isAgentEvmChainId(chainId) &&
-    STAKING_PROGRAMS[chainId]?.[programId]?.retired
-  );

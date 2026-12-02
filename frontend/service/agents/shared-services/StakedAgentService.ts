@@ -115,7 +115,7 @@ export abstract class StakedAgentService {
 
     // filter out staking programs that are not on the chain
     const stakingProgramEntries = Object.entries(
-      stakingProgramsOn(evmChainId) ?? {},
+      stakingProgramsOn(evmChainId),
     ).filter((entry) => {
       const [, program] = entry;
       return program.chainId === evmChainId;

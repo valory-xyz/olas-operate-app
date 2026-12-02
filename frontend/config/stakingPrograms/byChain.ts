@@ -1,9 +1,13 @@
-import { EvmChainId, isAgentEvmChainId } from '@/constants';
+import { EvmChainId, isAgentEvmChainId, StakingProgramId } from '@/constants';
+import { Nullable } from '@/types';
 
 import { STAKING_PROGRAMS, StakingProgramMap } from '.';
 
 /** A chain's programmes; a funding-only chain has none. */
-export const stakingProgramsOn = (
+export const stakingProgramsOn = (chainId: EvmChainId): StakingProgramMap =>
+  (isAgentEvmChainId(chainId) && STAKING_PROGRAMS[chainId]) || {};
+
+export const isRetiredStakingProgram = (
   chainId: EvmChainId,
-): StakingProgramMap | undefined =>
-  isAgentEvmChainId(chainId) ? STAKING_PROGRAMS[chainId] : undefined;
+  programId: Nullable<StakingProgramId> | undefined,
+): boolean => !!programId && !!stakingProgramsOn(chainId)[programId]?.retired;

@@ -123,7 +123,7 @@ export const useInitialFundingRequirements = (
 
         // OLAS staking requirements
         const minimumStakedAmountRequired =
-          stakingProgramsOn(evmChainId)?.[stakingProgramId]
+          stakingProgramsOn(evmChainId)[stakingProgramId]
             ?.stakingRequirements?.[TokenSymbolMap.OLAS] || 0;
 
         // Additional tokens requirements

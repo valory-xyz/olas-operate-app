@@ -1,9 +1,9 @@
 import { MechType } from '../../../config/mechs';
+import { STAKING_PROGRAMS } from '../../../config/stakingPrograms';
 import {
   isRetiredStakingProgram,
-  STAKING_PROGRAMS,
-} from '../../../config/stakingPrograms';
-import { stakingProgramsOn } from '../../../config/stakingPrograms/byChain';
+  stakingProgramsOn,
+} from '../../../config/stakingPrograms/byChain';
 import {
   AgentEvmChainId,
   EvmChainId,
@@ -205,7 +205,7 @@ describe('stakingProgramsOn', () => {
     expect(stakingProgramsOn(EvmChainIdMap.Gnosis)).toBe(
       STAKING_PROGRAMS[EvmChainIdMap.Gnosis],
     );
-    expect(stakingProgramsOn(EvmChainIdMap.Ethereum)).toBeUndefined();
+    expect(stakingProgramsOn(EvmChainIdMap.Ethereum)).toEqual({});
   });
 });
 

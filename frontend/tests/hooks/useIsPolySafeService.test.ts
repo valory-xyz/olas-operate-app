@@ -91,6 +91,9 @@ jest.mock('../../config/stakingPrograms', () => ({
   get STAKING_PROGRAMS() {
     return MOCK_STAKING_PROGRAMS;
   },
+}));
+jest.mock('../../config/stakingPrograms/byChain', () => ({
+  ...jest.requireActual('../../config/stakingPrograms/byChain'),
   isRetiredStakingProgram: (...args: unknown[]) =>
     mockIsRetiredStakingProgram(...args),
 }));
