@@ -139,7 +139,6 @@ describe('Connect on the native-plus-USDC chains', () => {
 
   const FIVE_USDC = '5000000';
 
-  // [chain, tokens, agent topup, agent threshold, safe topup, safe threshold]
   it.each([
     [MiddlewareChainMap.POLYGON, POLYGON_TOKEN_CONFIG, '8', '1.6', '15', '3'],
     [

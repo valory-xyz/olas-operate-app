@@ -1,8 +1,17 @@
 import { get } from 'lodash';
 
-/** Resolve a function off window.electronAPI, or undefined if unavailable. */
-export const getWindowFn = <T>(path: string): T | undefined => {
-  if (typeof window === 'undefined') return undefined;
+/**
+ * A function off `window.electronAPI` by its dotted path (e.g. `store.set`).
+ * When it is missing: `undefined` if `silent`, else a throw.
+ */
+export const getElectronApiFunction = (path: string, silent = false) => {
+  if (typeof window === 'undefined') return;
+
   const fn = get(window, `electronAPI.${path}`);
-  return typeof fn === 'function' ? (fn as T) : undefined;
+  if (!fn || typeof fn !== 'function') {
+    if (silent) return undefined;
+    throw new Error(`Function ${path} not found in window.electronAPI`);
+  }
+
+  return fn;
 };

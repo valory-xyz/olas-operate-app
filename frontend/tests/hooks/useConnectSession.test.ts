@@ -618,29 +618,22 @@ describe('useConnectSession', () => {
       expect(result.current.sessionHarness).toBeUndefined();
     });
 
-    it.each([
-      [
-        'a hand-off',
-        (queryClient: QueryClient) =>
-          recordLaunch(queryClient, {
-            launched: false,
-            requested: 'unknown',
-            reason: 'install_failed',
-          }),
-      ],
-    ])(
-      'names no tool when %s to a tool Pearl does not know fails',
-      async (_case, record) => {
-        storeStateValue = { connect: { firstRunCompleted: {} } };
-        const { result, queryClient } = renderConnectSession();
+    it('names no tool when a hand-off to a tool Pearl does not know fails', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
 
-        act(() => record(queryClient));
+      act(() =>
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'unknown',
+          reason: 'install_failed',
+        }),
+      );
 
-        await waitFor(() =>
-          expect(result.current.errorKind).toBe('unknown-tool-failed'),
-        );
-      },
-    );
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('unknown-tool-failed'),
+      );
+    });
 
     it('takes an auto-launch that opened a tool Pearl does not know as opened', async () => {
       mockStartSession.mockResolvedValue({

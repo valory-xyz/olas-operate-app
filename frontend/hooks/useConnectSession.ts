@@ -159,9 +159,7 @@ export const useConnectSession = () => {
   );
   const isStoreHydrated = storeState !== undefined;
 
-  // Set by the first-run CTA and held for the rest of that run: writing
-  // `firstRunCompleted` would otherwise open the auto-launch gate at once. In
-  // the query cache because several call sites of this hook must agree on it.
+  // Set by the first-run CTA so the auto-launch stays shut that run; cached, so every caller agrees.
   const { data: isLaunchSuppressed } = useQuery<boolean>({
     queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
     // Never fetched — written directly by `markFirstRunComplete`.

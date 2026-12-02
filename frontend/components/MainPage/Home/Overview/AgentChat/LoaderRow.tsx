@@ -160,7 +160,6 @@ export const LoaderRow = ({
     [deploymentDetails?.healthcheck?.rounds],
   );
   const roundsInfo = deploymentDetails?.healthcheck?.rounds_info;
-  // Connect has no rounds to show, and its row only says where it works.
   const canOpenModal = !isConnect && isAgentActive && rounds.length > 0;
 
   const state = useMemo((): {

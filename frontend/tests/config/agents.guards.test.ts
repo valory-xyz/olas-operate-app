@@ -1,8 +1,9 @@
 /**
- * Tests for the defensive guards in config/agents.ts.
+ * Tests for the defensive guards that run when config/agents.ts loads.
  *
- * Connect's template throws when a chain's USDC (or Robinhood's USDG) is
- * missing. Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig,
+ * Connect's template (`requiredToken` in
+ * constants/serviceTemplates/service/connect.ts) throws when a chain's USDC
+ * (or Robinhood's USDG) is missing. Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig,
  * and getPolystratPusdConfig — have two guarded paths each:
  *
  * 1. Throw path: if the token config is missing entirely (USDC removed from
@@ -19,6 +20,7 @@
  * avoid cross-contamination.
  */
 
+import { EvmChainIdMap } from '../../constants/chains';
 import {
   stubConnectTemplate,
   unstubGuardMocks,
@@ -52,7 +54,7 @@ describe('config/agents defensive guards — throw paths', () => {
         };
       });
       expect(() => jest.requireActual('../../config/agents')).toThrow(
-        /^Connect: USDC config not found on 42220$/, // Celo's chain id
+        new Error(`Connect: USDC config not found on ${EvmChainIdMap.Celo}`),
       );
     });
   });
@@ -65,7 +67,9 @@ describe('config/agents defensive guards — throw paths', () => {
         return { ...actual, ROBINHOOD_TOKEN_CONFIG: {} };
       });
       expect(() => jest.requireActual('../../config/agents')).toThrow(
-        /^Connect: USDG config not found on 4663$/, // Robinhood's chain id
+        new Error(
+          `Connect: USDG config not found on ${EvmChainIdMap.Robinhood}`,
+        ),
       );
     });
   });

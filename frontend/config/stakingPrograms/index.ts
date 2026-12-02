@@ -75,7 +75,6 @@ export const STAKING_PROGRAMS: {
   [EvmChainIdMap.Optimism]: OPTIMISM_STAKING_PROGRAMS,
   [EvmChainIdMap.Polygon]: POLYGON_STAKING_PROGRAMS,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_STAKING_PROGRAMS,
-  // No agent stakes on these chains.
   [EvmChainIdMap.Ethereum]: {},
   [EvmChainIdMap.Arbitrum]: {},
   [EvmChainIdMap.Celo]: {},

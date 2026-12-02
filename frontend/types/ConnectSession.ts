@@ -1,4 +1,4 @@
-/** Contracts for the Connect agent's local server; Electron main calls it because it enables no CORS. */
+/** Contracts for the Connect agent's local server. */
 
 /**
  * Harness the agent launched (or attempted to launch) — every value in the
@@ -30,7 +30,7 @@ export type ConnectRequested = ConnectHarness | 'unknown';
 /** `failed`: no usable 2xx from `POST /session`; `not-launched`: a 2xx whose session did not open. */
 export type ConnectLaunchStatus = 'launched' | 'not-launched' | 'failed';
 
-/** Outcome of attempting to launch the session; `reachable: false` is a transport error. */
+/** Outcome of attempting to launch the session; `reachable: false`: no answer from Connect, or no bridge or instance to ask. */
 export type ConnectSessionResult =
   | {
       reachable: true;

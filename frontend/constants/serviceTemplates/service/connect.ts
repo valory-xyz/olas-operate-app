@@ -124,7 +124,6 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-/** In wei; the template and `FUND_REQUIREMENTS` both read it. */
 const nativeAndUsdcTopups = ({ chainId, agent, safe }: NativeAndUsdcChain) => {
   const usdc = requiredToken(
     TOKEN_CONFIG[chainId],

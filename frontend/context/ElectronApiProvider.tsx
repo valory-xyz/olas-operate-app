@@ -1,4 +1,3 @@
-import { get } from 'lodash';
 import { createContext, PropsWithChildren, useMemo } from 'react';
 
 import { StoreService } from '@/service/StoreService';
@@ -17,6 +16,7 @@ import {
   SwapOwnerTransactionFailure,
   SwapOwnerTransactionSuccess,
 } from '@/types/Recovery';
+import { getElectronApiFunction } from '@/utils/electronWindow';
 
 import { emitPearlStoreDelete, emitPearlStoreSet } from './pearlStoreEventBus';
 import { BACKEND_BOUND_KEYS, ELECTRON_NATIVE_KEYS } from './pearlStoreKeys';
@@ -124,7 +124,7 @@ type ElectronApiContextProps = {
     start?: () => Promise<void>;
     stop?: () => Promise<void>;
   };
-  /** IPC bridge for the Connect agent's local server (why: `electron/main.js`). */
+  /** IPC bridge for the Connect agent's local server: it enables no CORS, so Electron main calls it. */
   connect?: {
     startSession?: () => Promise<ConnectSessionBridgeResult>;
     getSettings?: () => Promise<ConnectSettingsBridgeResult>;
@@ -218,23 +218,6 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
     onUpdateNotAvailable: () => () => {},
   },
 });
-
-const getElectronApiFunction = (
-  functionNameInWindow: string,
-  silent = false,
-) => {
-  if (typeof window === 'undefined') return;
-
-  const fn = get(window, `electronAPI.${functionNameInWindow}`);
-  if (!fn || typeof fn !== 'function') {
-    if (silent) return undefined;
-    throw new Error(
-      `Function ${functionNameInWindow} not found in window.electronAPI`,
-    );
-  }
-
-  return fn;
-};
 
 export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   // Stabilize ipcRenderer so consumers with useEffect([…, ipcRenderer]) don't
