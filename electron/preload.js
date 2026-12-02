@@ -44,11 +44,7 @@ const wakeLock = {
   stop: () => ipcRenderer.invoke('wake-lock-stop'),
 };
 
-/**
- * IPC methods for the Connect agent's local server. The call is made from the
- * main process because that server enables no CORS, so the renderer cannot
- * reach it directly.
- */
+/** IPC methods for the Connect agent's local server; see `connect-start-session` in main.js. */
 const connect = {
   startSession: () => ipcRenderer.invoke('connect-start-session'),
   getSettings: () => ipcRenderer.invoke('connect-get-settings'),

@@ -115,7 +115,7 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/** What Connect did although its answer failed; the proposal is gone, so a resend would pay. */
+/** What Connect did although its answer failed. */
 export type ChatActed =
   | { kind: 'read'; launch: ConnectChatLaunch }
   | { kind: 'unreadable' }

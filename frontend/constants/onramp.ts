@@ -27,7 +27,7 @@ export const TRANSAK_NETWORKS = {
 export type OnRampChainId = keyof typeof TRANSAK_NETWORKS;
 export type TransakNetwork = (typeof TRANSAK_NETWORKS)[OnRampChainId];
 
-/** The chain each agent chain on-ramps on, buying its native token: Gnosis on-ramps on Base. */
+/** The chain each agent chain on-ramps on, buying that chain's native token (Gnosis: ETH on Base). */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
   { chain: OnRampChainId }

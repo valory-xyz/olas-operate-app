@@ -1,7 +1,4 @@
-/**
- * ON_RAMP_CHAIN_MAP decides which chain the user buys on for each agent chain;
- * a wrong entry sends funds to the wrong chain.
- */
+/** A wrong on-ramp entry sends funds to the wrong chain. */
 
 import {
   EvmChainIdMap,

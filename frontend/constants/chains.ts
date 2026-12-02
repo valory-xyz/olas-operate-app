@@ -67,7 +67,7 @@ export const SupportedMiddlewareChainMap = {
 export type SupportedMiddlewareChain = ValueOf<
   typeof SupportedMiddlewareChainMap
 >;
-/** `AgentEvmChainId`'s middleware name. */
+/** See `AgentEvmChainId`. */
 export type AgentMiddlewareChain = Exclude<
   SupportedMiddlewareChain,
   typeof MiddlewareChainMap.ETHEREUM

@@ -7,7 +7,6 @@ import { ConnectSessionErrorKind } from '@/types';
 
 const { Text } = Typography;
 
-// Every other retryable kind has its own copy: a missing one fails to compile.
 const RETRY_ALERT_COPY: Record<
   Exclude<ConnectSessionErrorKind, 'not-installed' | 'launch-failed'>,
   string

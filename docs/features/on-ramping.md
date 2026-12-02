@@ -68,7 +68,7 @@ Maps each agent operating chain to its on-ramp source chain. Users buy crypto on
 | Arbitrum | Arbitrum | ETH |
 | Celo | Base | ETH |
 
-When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo has no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. For Robinhood, see the TODO in `ON_RAMP_CHAIN_MAP`.
+When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo and Robinhood have no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. The on-ramp only buys native tokens: Robinhood's USDG reaches it by bridge only.
 
 ### Minimum on-ramp amount
 
@@ -282,7 +282,7 @@ This hook creates the single deposit-mode `BridgeRequest` used by the on-ramp qu
 - `PayingReceivingTable` freezes `tokensRequired` in state — test that displayed tokens don't change after `isTransactionSuccessfulButFundsNotReceived` or `isOnRampingStepCompleted` (NOT when `isBuyCryptoBtnLoading` becomes true).
 - `PayingReceivingTable` updates `usdAmountToPay` to null during loading — test the loading→ready transition.
 - `OnRampIframe` URL construction — test query param generation with various inputs. Test that it returns spinner when required params are missing.
-- `ON_RAMP_CHAIN_MAP` — verify each agent chain maps to the correct on-ramp chain and crypto currency.
+- `ON_RAMP_CHAIN_MAP` — verify each agent chain maps to the correct on-ramp chain.
 - `OnRamp` back-navigation modal — test that `resetOnRampState()` is called on confirm, and that the modal prevents accidental exit.
 - `OnRampProvider.resetOnRampState()` — test that it clears `nativeAmountToPay`, `usdAmountToPay`, loading flags, transaction state, and `initialBalanceRef`, but does NOT clear `nativeTotalAmountRequired` or `networkConfig`.
 - `MIN_ONRAMP_AMOUNT` floor — test that `useTotalFiatFromNativeToken` returns at least $5 regardless of computed amount.

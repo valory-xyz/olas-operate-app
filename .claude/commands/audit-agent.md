@@ -121,7 +121,7 @@ If NOT one of those:
 - Check `frontend/constants/chains.ts` for the chain in `EvmChainIdMap`, `MiddlewareChainMap`, `CHAIN_IMAGE_MAP`.
 - Check `frontend/config/chains.ts` for the chain's RPC env var.
 - Check `frontend/config/tokens.ts` for chain-specific token config.
-- Check `frontend/config/olasContracts.ts` for `ServiceRegistryL2` and `ServiceRegistryTokenUtility`.
+- Check `frontend/constants/serviceRegistry.ts` for the chain's `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses.
 - Check `frontend/public/chains/` for a chain image asset.
 
 If it IS one of the known chains, mark this section as N/A.
