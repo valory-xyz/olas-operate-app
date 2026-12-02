@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ConnectSettingsButton } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton';
 import { useConnectSettings } from '../../../../../../hooks';
+import { ConnectSettingsResult } from '../../../../../../types/ConnectSession';
 
 jest.mock('../../../../../../hooks', () => ({
   useConnectSettings: jest.fn(),
@@ -12,7 +13,7 @@ const refetch = jest.fn();
 const openProfile = jest.fn();
 
 const renderButton = (
-  query: { data?: unknown; isFetching?: boolean } = {},
+  query: { data?: ConnectSettingsResult; isFetching?: boolean } = {},
   isAgentReachable = true,
 ) => {
   mockUseConnectSettings.mockReturnValue({
@@ -34,7 +35,7 @@ const SETTINGS = {
   ok: true,
   harness: 'claude_code_desktop',
   minutesPerRun: 15,
-};
+} as const satisfies ConnectSettingsResult;
 
 describe('ConnectSettingsButton', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -115,7 +116,7 @@ describe('ConnectSettingsButton', () => {
   });
 
   it('shows no values from a read that was not ok', () => {
-    renderButton({ data: { ...SETTINGS, ok: false } });
+    renderButton({ data: { reachable: true, ok: false } });
 
     expect(
       screen.getByRole('button', { name: 'Agent settings' }),
@@ -135,7 +136,7 @@ describe('ConnectSettingsButton', () => {
   it.each([
     ['until the first read answers', undefined],
     ['while it re-reads after a failed read', { reachable: false }],
-  ])('says the settings are loading %s', (_case, data) => {
+  ] as const)('says the settings are loading %s', (_case, data) => {
     renderButton({ data, isFetching: true });
     fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
 
