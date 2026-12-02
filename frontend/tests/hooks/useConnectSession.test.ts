@@ -193,6 +193,17 @@ describe('useConnectSession', () => {
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
   });
 
+  it('keeps a non-2xx retryable even when it names a tool Pearl does not know', async () => {
+    mockStartSession.mockResolvedValue({
+      reachable: true,
+      ok: false,
+      launched: false,
+      requested: 'brand_new_tool',
+    });
+    const { result } = renderConnectSession();
+    await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
+  });
+
   it('treats a missing Electron bridge as a retryable launch failure', async () => {
     connectApi = undefined;
     const { result } = renderConnectSession();
@@ -431,6 +442,9 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
+      // The stale answer lands later, so a dismissal keyed on the cache's
+      // timestamp would be undone by it.
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
       act(() =>
         recordLaunch(queryClient, {
           launched: false,
@@ -443,6 +457,7 @@ describe('useConnectSession', () => {
       act(() => result.current.dismiss());
       expect(result.current.showAlert).toBe(false);
 
+      now.mockReturnValue(2_000);
       await act(async () => {
         resolveLaunch({
           reachable: true,
@@ -591,7 +606,7 @@ describe('useConnectSession', () => {
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
 
-      // As the reply parser leaves `{launched: true, requested: 'brand_new_tool'}`.
+      // The reply parser reads a `requested: 'brand_new_tool'` as `'unknown'`.
       act(() =>
         recordLaunch(queryClient, { launched: true, requested: 'unknown' }),
       );
@@ -654,7 +669,7 @@ describe('useConnectSession', () => {
       );
     });
 
-    it('keeps a hand-off recorded while the auto-launch was still in flight', async () => {
+    it('keeps a failed hand-off as the alert, and an overtaken launch that opened as the session', async () => {
       let resolveLaunch!: (value: unknown) => void;
       mockStartSession.mockReturnValue(
         new Promise((resolve) => {
@@ -685,7 +700,8 @@ describe('useConnectSession', () => {
       await waitFor(() =>
         expect(result.current.errorKind).toBe('not-installed'),
       );
-      expect(result.current.hasSessionThisRun).toBe(false);
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(result.current.sessionHarness).toBe('codex_desktop');
     });
 
     it('names no tool when the auto-launch of a tool Pearl does not know fails', async () => {

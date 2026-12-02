@@ -27,10 +27,7 @@ type OpenedSession = { harness?: ConnectHarness };
 
 type Counters = { run: number; attempt: number };
 
-/**
- * Per service: `run` is bumped by the stop cleanup, `attempt` by every launch
- * Pearl records. A launch resolving under older values is stale.
- */
+/** Per service: `run` is bumped when the run stops, `attempt` by each chat hand-off; a launch resolving under older values is stale. */
 const counters = new WeakMap<QueryClient, Map<string, Counters>>();
 
 const countersOf = (queryClient: QueryClient, serviceConfigId: string) => {
@@ -76,9 +73,10 @@ export const recordConnectChatLaunch = (
   launch: ConnectChatLaunch,
   runToken: number,
 ) => {
-  if (runToken !== getConnectRunToken(queryClient, serviceConfigId)) return;
+  const current = countersOf(queryClient, serviceConfigId);
+  if (runToken !== current.run) return;
   // An auto-launch or Retry still in flight is now older than this result.
-  countersOf(queryClient, serviceConfigId).attempt += 1;
+  current.attempt += 1;
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
   const result: ConnectSessionResult = {
     reachable: true,
@@ -88,8 +86,7 @@ export const recordConnectChatLaunch = (
     reason: launch.reason,
     error: launch.error,
   };
-  // A strictly newer timestamp re-renders even for an identical result, and
-  // the new `attempt` re-shows an alert the user dismissed.
+  // A strictly newer timestamp re-renders even an identical result.
   const previous = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0;
   queryClient.setQueryData<ConnectSessionResult>(key, result, {
     updatedAt: Math.max(Date.now(), previous + 1),
@@ -169,8 +166,7 @@ export const useConnectSession = () => {
     serviceConfigId,
   );
 
-  // The `attempt` the user dismissed the alert at; a newer one shows it again.
-  // Not keyed on `dataUpdatedAt`: a stale auto-launch also moves that.
+  // The `attempt` the alert was dismissed at; a newer hand-off re-shows it.
   const [dismissedAttempt, setDismissedAttempt] = useState<number | null>(null);
 
   // Everything the run needs before a session may be auto-launched.
@@ -203,6 +199,8 @@ export const useConnectSession = () => {
         (await connect?.startSession?.()) ?? { reachable: false },
       );
       const now = countersOf(queryClient, id);
+      // A session that opened belongs to the run, however new the answer.
+      if (started.run === now.run) recordOpenedSession(queryClient, id, result);
       // A hand-off recorded meanwhile is newer: keep it, not this answer.
       if (started.attempt !== now.attempt) {
         return (
@@ -211,7 +209,6 @@ export const useConnectSession = () => {
           ) ?? result
         );
       }
-      if (started.run === now.run) recordOpenedSession(queryClient, id, result);
       return result;
     },
     enabled,
@@ -223,13 +220,11 @@ export const useConnectSession = () => {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
-    // `dataUpdatedAt` too: a recorded launch identical to the last keeps the
-    // same `data`, and must still re-render to show its alert again.
+    // `dataUpdatedAt` too: an identical recorded launch must still re-render.
     notifyOnChangeProps: ['data', 'dataUpdatedAt', 'isFetching'],
   });
 
-  // `attempt` lives outside React: read on every render, and every recorded
-  // launch re-renders (see `notifyOnChangeProps`).
+  // Read on every render: each recorded launch re-renders (`notifyOnChangeProps`).
   const attempt = serviceConfigId
     ? countersOf(queryClient, serviceConfigId).attempt
     : 0;
