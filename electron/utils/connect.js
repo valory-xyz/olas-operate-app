@@ -7,8 +7,7 @@ const {
 const isAnswer = (body) =>
   body !== null && typeof body === 'object' && !Array.isArray(body);
 
-// Values pass through unchecked: the renderer validates them. `status` is
-// computed once, here: `failed` without a usable 2xx.
+// Values pass through unchecked: the renderer validates them.
 const toConnectSessionResult = (ok, body) => {
   if (!ok || !isAnswer(body)) {
     return { reachable: true, status: 'failed', error: body?.detail };
@@ -93,8 +92,8 @@ const callConnect = async ({
   }
 };
 
-const startConnectSession = ({ log, fetchImpl }) =>
-  callConnect({
+const startConnectSession = async ({ log, fetchImpl }) => {
+  const result = await callConnect({
     path: '/session',
     init: { method: 'POST' },
     timeoutMs: CONNECT_SESSION_TIMEOUT_MS,
@@ -102,6 +101,14 @@ const startConnectSession = ({ log, fetchImpl }) =>
     log,
     fetchImpl,
   });
+  // The one failed answer `callConnect` does not log: a 2xx that did not open.
+  if (result.reachable && result.status === 'not-launched') {
+    log(
+      `[connect] /session did not launch: requested=${result.requested} reason=${result.reason} error=${JSON.stringify(result.error)}`,
+    );
+  }
+  return result;
+};
 
 const getConnectSettings = ({ log, fetchImpl }) =>
   callConnect({

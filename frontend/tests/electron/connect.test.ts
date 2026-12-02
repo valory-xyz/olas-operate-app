@@ -64,6 +64,12 @@ describe('toConnectSessionResult', () => {
       { detail: 'workspace not ready' },
       'workspace not ready',
     ],
+    [
+      'a 4xx that says launched',
+      false,
+      { launched: true, harness: 'codex_cli', detail: 'x' },
+      'x',
+    ],
     ['a 2xx that is not JSON', true, undefined, undefined],
     ['a 2xx JSON null', true, null, undefined],
     ['a 2xx JSON array', true, [], undefined],
@@ -215,6 +221,37 @@ describe('callConnect', () => {
     );
 
     await expect(result).rejects.toThrow('mapper bug');
+    expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe('startConnectSession', () => {
+  it("logs why a 2xx did not launch, with Connect's words", async () => {
+    const log = jest.fn();
+    const fetchImpl = jest.fn().mockResolvedValue(
+      jsonResponse(true, 200, {
+        launched: false,
+        requested: 'ocb_cli',
+        reason: 'install_pending',
+        error: 'OCB is still being installed; retry in a minute.',
+      }),
+    );
+
+    await startConnectSession({ log, fetchImpl });
+
+    expect(log).toHaveBeenCalledWith(
+      '[connect] /session did not launch: requested=ocb_cli reason=install_pending error="OCB is still being installed; retry in a minute."',
+    );
+  });
+
+  it('logs nothing for a session that opened', async () => {
+    const log = jest.fn();
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(true, 200, { launched: true }));
+
+    await startConnectSession({ log, fetchImpl });
+
     expect(log).not.toHaveBeenCalled();
   });
 });
