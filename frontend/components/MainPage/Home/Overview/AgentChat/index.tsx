@@ -3,12 +3,13 @@ import { useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import { CardFlex } from '@/components/ui';
-import { AgentMap, COLOR } from '@/constants';
+import { COLOR } from '@/constants';
 import { isActiveDeploymentStatus } from '@/constants/deployment';
 import {
   useAgentActivity,
   useAgentChat,
   useAgentFeed,
+  useConnectSession,
   useServices,
 } from '@/hooks';
 import { buildFeedItems } from '@/utils/agentChat';
@@ -74,7 +75,7 @@ type AgentChatProps = {
 export const AgentChat = ({ openProfile }: AgentChatProps) => {
   const { selectedService, selectedAgentType } = useServices();
   const { isAgentReachable, isAgentStarting } = useAgentActivity();
-  const isConnect = selectedAgentType === AgentMap.Connect;
+  const { isConnect } = useConnectSession();
   const serviceConfigId = selectedService?.service_config_id;
   const deploymentStatus = selectedService?.deploymentStatus;
 
