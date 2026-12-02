@@ -205,9 +205,12 @@ describe('TOKEN_CONFIG — per-chain data integrity', () => {
         decimals: 6,
         address: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C',
       });
-      expect(celo[TokenSymbolMap.OLAS]?.address).toBe(
-        '0xaCFfAe8e57Ec6E394Eb1b41939A8CF7892DbDc51',
-      );
+      expect(celo[TokenSymbolMap.OLAS]).toEqual({
+        tokenType: TokenType.Erc20,
+        symbol: TokenSymbolMap.OLAS,
+        decimals: 18,
+        address: '0xaCFfAe8e57Ec6E394Eb1b41939A8CF7892DbDc51',
+      });
     });
 
     it("never lists CELO's ERC-20 face, which would count CELO twice", () => {
