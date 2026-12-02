@@ -1,8 +1,8 @@
 import { InfiniteData } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 
-import type { ChatActed } from '@/service/AgentChat';
 import {
+  ChatActed,
   FeedAgentMessageEntry,
   FeedEntry,
   FeedEventEntry,

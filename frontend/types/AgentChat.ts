@@ -74,3 +74,10 @@ export type ChatReply = {
   message: FeedUserMessageEntry;
   reply: FeedAgentMessageEntry;
 };
+
+/** What Connect did although its answer failed. */
+export type ChatActed =
+  | { kind: 'read'; launch: ConnectChatLaunch }
+  | { kind: 'unreadable' }
+  | { kind: 'applied' }
+  | { kind: 'declined' };

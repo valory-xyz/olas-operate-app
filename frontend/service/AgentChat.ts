@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { BACKEND_URL_V2, CONTENT_TYPE_JSON_UTF8 } from '@/constants';
 import {
+  ChatActed,
   ChatReply,
   ChatRequest,
   FeedAgentMessageEntry,
@@ -115,13 +116,6 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/** What Connect did although its answer failed. */
-export type ChatActed =
-  | { kind: 'read'; launch: ConnectChatLaunch }
-  | { kind: 'unreadable' }
-  | { kind: 'applied' }
-  | { kind: 'declined' };
-
 /** A failed chat request: `status` if there was a response, `acted` if Connect acted on it. */
 export class AgentChatError extends Error {
   constructor(
@@ -135,7 +129,7 @@ export class AgentChatError extends Error {
 }
 
 /** Connect's `DECLINED_UNSAVED` words: its 503 for an unsaved decline carries no other marker. */
-export const CONNECT_DECLINED_UNSAVED =
+const CONNECT_DECLINED_UNSAVED =
   'Cancelled, but this answer could not be saved to the feed.';
 
 const handoffOn = (where: string, launch: unknown): ChatActed | undefined => {
