@@ -38,11 +38,7 @@ const LenientMinutesSchema = lenient(
   'minutes per run',
 );
 
-/**
- * The one launch-status rule, for `POST /session` answers and chat hand-offs
- * alike. A hand-off's `launch` is what Connect's launch answered, so it is
- * `ok`, even when it arrives on the chat's 503.
- */
+/** The launch-status rule for `POST /session` and chat hand-offs (a hand-off's launch is always `ok`). */
 export const launchStatus = (
   ok: boolean,
   launched: boolean,

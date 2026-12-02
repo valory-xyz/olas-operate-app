@@ -3,6 +3,9 @@ import {
   narrowConnectSettingsResult,
   toRequested,
 } from '../../utils/connectBridge';
+import { resetLoggedErrors } from '../../utils/logOnce';
+
+beforeEach(() => resetLoggedErrors());
 
 describe('narrowConnectSessionResult', () => {
   it('keeps known values and drops ones Pearl has no label for', () => {
@@ -39,21 +42,24 @@ describe('narrowConnectSessionResult', () => {
 
   it('logs a dropped value once per field and value', () => {
     const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const result = {
+    const result = (harness: string, reason?: string) => ({
       reachable: true as const,
       ok: true,
       launched: false,
-      harness: 'logged_once_tool',
-    };
+      harness,
+      reason,
+    });
 
-    narrowConnectSessionResult(result);
-    narrowConnectSessionResult(result);
+    narrowConnectSessionResult(result('logged_once_tool'));
+    narrowConnectSessionResult(result('logged_once_tool'));
+    narrowConnectSessionResult(result('another_tool'));
+    narrowConnectSessionResult(result('another_tool', 'logged_once_tool'));
 
-    expect(logError).toHaveBeenCalledTimes(1);
-    expect(logError).toHaveBeenCalledWith(
-      "Dropped Connect's harness:",
-      'logged_once_tool',
-    );
+    expect(logError.mock.calls).toEqual([
+      ["Dropped Connect's harness:", 'logged_once_tool'],
+      ["Dropped Connect's harness:", 'another_tool'],
+      ["Dropped Connect's reason:", 'logged_once_tool'],
+    ]);
     logError.mockRestore();
   });
 

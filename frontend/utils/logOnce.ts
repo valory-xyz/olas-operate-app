@@ -6,3 +6,6 @@ export const logErrorOnce = (key: string, ...args: unknown[]) => {
   loggedKeys.add(key);
   console.error(...args);
 };
+
+/** Forgets every logged key; for tests, so each starts unlogged. */
+export const resetLoggedErrors = () => loggedKeys.clear();
