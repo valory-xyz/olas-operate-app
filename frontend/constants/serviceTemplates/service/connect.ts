@@ -12,9 +12,14 @@ import {
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
 import { ServiceTemplate } from '@/types';
 import { Address } from '@/types/Address';
-import { asEvmChainId, parseEther, parseUnits } from '@/utils';
+import { parseEther, parseUnits } from '@/utils';
 
-import { MiddlewareChain, MiddlewareChainMap } from '../../chains';
+import {
+  EvmChainId,
+  EvmChainIdMap,
+  MiddlewareChain,
+  MiddlewareChainMap,
+} from '../../chains';
 import { KPI_DESC_PREFIX } from '../constants';
 
 /**
@@ -43,24 +48,52 @@ const ROBINHOOD_USDG = requiredToken(
   TokenSymbolMap.USDG,
 );
 
-/** Agent EOA and Agent Safe amounts, in the chain's native token. */
-type AgentAndSafeAmounts = { agent: number; safe: number };
+/**
+ * A chain where Connect is funded with the native token plus USDC on the Safe:
+ * its id, which picks its USDC from `TOKEN_CONFIG`, and the Agent EOA and
+ * Agent Safe amounts in the native token.
+ */
+type NativeAndUsdcChain = { chainId: EvmChainId; agent: number; safe: number };
 
-/** Chains where Connect is funded with the native token plus USDC on the Safe. */
+// Keyed by middleware chain, as the template is. `@/utils`' converter is not
+// used here: this module loads while `@/utils` itself is still loading.
 const NATIVE_AND_USDC_CHAINS: Partial<
-  Record<MiddlewareChain, AgentAndSafeAmounts>
+  Record<MiddlewareChain, NativeAndUsdcChain>
 > = {
-  [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
-  [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
-  [MiddlewareChainMap.CELO]: { agent: 6, safe: 15 },
-  [MiddlewareChainMap.ARBITRUM_ONE]: { agent: 0.0002, safe: 0.0005 },
-  [MiddlewareChainMap.OPTIMISM]: { agent: 0.0002, safe: 0.0005 },
-  [MiddlewareChainMap.BASE]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.POLYGON]: {
+    chainId: EvmChainIdMap.Polygon,
+    agent: 8,
+    safe: 15,
+  },
+  [MiddlewareChainMap.ETHEREUM]: {
+    chainId: EvmChainIdMap.Ethereum,
+    agent: 0.0015,
+    safe: 0.004,
+  },
+  [MiddlewareChainMap.CELO]: {
+    chainId: EvmChainIdMap.Celo,
+    agent: 6,
+    safe: 15,
+  },
+  [MiddlewareChainMap.ARBITRUM_ONE]: {
+    chainId: EvmChainIdMap.Arbitrum,
+    agent: 0.0002,
+    safe: 0.0005,
+  },
+  [MiddlewareChainMap.OPTIMISM]: {
+    chainId: EvmChainIdMap.Optimism,
+    agent: 0.0002,
+    safe: 0.0005,
+  },
+  [MiddlewareChainMap.BASE]: {
+    chainId: EvmChainIdMap.Base,
+    agent: 0.0002,
+    safe: 0.0005,
+  },
 };
 
-// lodash `mapValues` hands each key over as a string.
-const usdcOn = (chain: string) =>
-  requiredToken(TOKEN_CONFIG[asEvmChainId(chain)], TokenSymbolMap.USDC);
+const usdcOn = (chainId: EvmChainId) =>
+  requiredToken(TOKEN_CONFIG[chainId], TokenSymbolMap.USDC);
 
 export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
@@ -95,11 +128,11 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
   topup,
 });
 
-const nativeAndUsdcFundRequirements = (
-  amounts: AgentAndSafeAmounts,
-  chain: string,
-): ConnectChainFundRequirements => {
-  const usdc = usdcOn(chain);
+const nativeAndUsdcFundRequirements = ({
+  chainId,
+  ...amounts
+}: NativeAndUsdcChain): ConnectChainFundRequirements => {
+  const usdc = usdcOn(chainId);
   return {
     agent: {
       [ethers.constants.AddressZero]: lowBalanceRequirement(
@@ -117,11 +150,11 @@ const nativeAndUsdcFundRequirements = (
   };
 };
 
-const nativeAndUsdcConfiguration = (
-  amounts: AgentAndSafeAmounts,
-  chain: string,
-) => {
-  const usdc = usdcOn(chain);
+const nativeAndUsdcConfiguration = ({
+  chainId,
+  ...amounts
+}: NativeAndUsdcChain) => {
+  const usdc = usdcOn(chainId);
   return {
     ...COMMON_CONFIG,
     fund_requirements: {

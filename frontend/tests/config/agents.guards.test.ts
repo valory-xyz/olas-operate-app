@@ -41,7 +41,14 @@ describe('config/agents defensive guards — throw paths', () => {
         const actual = jest.requireActual(
           '../../config/tokens',
         ) as typeof import('../../config/tokens');
-        return { ...actual, CELO_TOKEN_CONFIG: {} };
+        const { EvmChainIdMap } = jest.requireActual(
+          '../../constants/chains',
+        ) as typeof import('../../constants/chains');
+        // The template reads each chain's USDC from TOKEN_CONFIG.
+        return {
+          ...actual,
+          TOKEN_CONFIG: { ...actual.TOKEN_CONFIG, [EvmChainIdMap.Celo]: {} },
+        };
       });
       expect(() => jest.requireActual('../../config/agents')).toThrow(
         'Connect: USDC config not found',
