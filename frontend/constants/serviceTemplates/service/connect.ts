@@ -1,4 +1,5 @@
 import { ethers } from 'ethers';
+import { mapValues } from 'lodash';
 
 import {
   ChainTokenConfig,
@@ -55,47 +56,34 @@ const ROBINHOOD_USDG = requiredToken(
   EvmChainIdMap.Robinhood,
 );
 
-type NativeAndUsdcChain = { agent: number; safe: number };
+type NativeAmounts = { agent: number; safe: number };
 
-/** Gnosis funds native only and Robinhood USDG: neither is a native-plus-USDC chain. */
-type NativeAndUsdcMiddlewareChain = Exclude<
-  SupportedMiddlewareChain,
-  typeof MiddlewareChainMap.GNOSIS | typeof MiddlewareChainMap.ROBINHOOD
->;
+/** Each native-plus-USDC chain's native amounts; Gnosis and Robinhood fund otherwise. */
+const NATIVE_AND_USDC_AMOUNTS = {
+  [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
+  [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
+  [MiddlewareChainMap.CELO]: { agent: 6, safe: 15 },
+  [MiddlewareChainMap.ARBITRUM_ONE]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.OPTIMISM]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.BASE]: { agent: 0.0002, safe: 0.0005 },
+} as const satisfies Partial<Record<SupportedMiddlewareChain, NativeAmounts>>;
 
-const NATIVE_AND_USDC_CHAINS: [
-  NativeAndUsdcMiddlewareChain,
-  NativeAndUsdcChain,
-][] = [
-  [MiddlewareChainMap.POLYGON, { agent: 8, safe: 15 }],
-  [MiddlewareChainMap.ETHEREUM, { agent: 0.0015, safe: 0.004 }],
-  [MiddlewareChainMap.CELO, { agent: 6, safe: 15 }],
-  [MiddlewareChainMap.ARBITRUM_ONE, { agent: 0.0002, safe: 0.0005 }],
-  [MiddlewareChainMap.OPTIMISM, { agent: 0.0002, safe: 0.0005 }],
-  [MiddlewareChainMap.BASE, { agent: 0.0002, safe: 0.0005 }],
-];
+type NativeAndUsdcMiddlewareChain = keyof typeof NATIVE_AND_USDC_AMOUNTS;
 
-export const CONNECT_USDC_CHAINS: NativeAndUsdcMiddlewareChain[] =
-  NATIVE_AND_USDC_CHAINS.map(([chain]) => chain);
+export const CONNECT_USDC_CHAINS = Object.keys(
+  NATIVE_AND_USDC_AMOUNTS,
+) as NativeAndUsdcMiddlewareChain[];
 
-/** The native-plus-USDC chains Connect runs on: every one but a funding-only chain. */
 export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
   CONNECT_USDC_CHAINS.flatMap((chain) =>
     isAgentMiddlewareChain(chain) ? [MIDDLEWARE_CHAIN_IDS[chain]] : [],
   );
 
-/** One value per native-plus-USDC chain, built from its amounts. */
 const perNativeAndUsdcChain = <T>(
-  build: (
-    amounts: NativeAndUsdcChain,
-    chain: NativeAndUsdcMiddlewareChain,
-  ) => T,
-): Partial<Record<NativeAndUsdcMiddlewareChain, T>> =>
-  Object.fromEntries(
-    NATIVE_AND_USDC_CHAINS.map(([chain, amounts]) => [
-      chain,
-      build(amounts, chain),
-    ]),
+  build: (amounts: NativeAmounts, chain: NativeAndUsdcMiddlewareChain) => T,
+): Record<NativeAndUsdcMiddlewareChain, T> =>
+  mapValues(NATIVE_AND_USDC_AMOUNTS, (amounts, chain) =>
+    build(amounts, chain as NativeAndUsdcMiddlewareChain),
   );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
@@ -129,7 +117,7 @@ const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
 });
 
 const nativeAndUsdcTopups = (
-  { agent, safe }: NativeAndUsdcChain,
+  { agent, safe }: NativeAmounts,
   chain: NativeAndUsdcMiddlewareChain,
 ) => {
   const chainId = MIDDLEWARE_CHAIN_IDS[chain];
@@ -147,7 +135,7 @@ const nativeAndUsdcTopups = (
 };
 
 const nativeAndUsdcFundRequirements = (
-  amounts: NativeAndUsdcChain,
+  amounts: NativeAmounts,
   chain: NativeAndUsdcMiddlewareChain,
 ): ConnectChainFundRequirements => {
   const topups = nativeAndUsdcTopups(amounts, chain);
@@ -163,7 +151,7 @@ const nativeAndUsdcFundRequirements = (
 };
 
 const nativeAndUsdcConfiguration = (
-  amounts: NativeAndUsdcChain,
+  amounts: NativeAmounts,
   chain: NativeAndUsdcMiddlewareChain,
 ) => {
   const topups = nativeAndUsdcTopups(amounts, chain);
