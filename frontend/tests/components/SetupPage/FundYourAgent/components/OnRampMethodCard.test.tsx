@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { createElement } from 'react';
+import { createElement, ReactNode } from 'react';
 
 import { OnRampMethodCard } from '../../../../../components/SetupPage/FundYourAgent/components/OnRampMethodCard';
 import { EvmChainIdMap } from '../../../../../constants/chains';
@@ -32,9 +32,9 @@ jest.mock('../../../../../hooks', () => ({
 
 jest.mock('../../../../../components/ui', () => ({
   Alert: () => null,
-  CardFlex: ({ children }: { children: unknown }) =>
+  CardFlex: ({ children }: { children: ReactNode }) =>
     createElement('div', null, children),
-  CardTitle: ({ children }: { children: unknown }) =>
+  CardTitle: ({ children }: { children: ReactNode }) =>
     createElement('div', null, children),
   TokenRequirements: () => null,
 }));
