@@ -1,6 +1,10 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL_V2 } from '../../constants/urls';
-import { AgentChatError, AgentChatService } from '../../service/AgentChat';
+import {
+  AgentChatError,
+  AgentChatService,
+  CONNECT_DECLINED_UNSAVED,
+} from '../../service/AgentChat';
 import { FeedPage } from '../../types/AgentChat';
 import { resetLoggedErrors } from '../../utils/logOnce';
 import {
@@ -320,7 +324,7 @@ describe('AgentChatService', () => {
       expect(error.message).toBe(
         'Done, but this answer could not be saved to the feed.',
       );
-      expect(error.handoff).toEqual({
+      expect(error.acted).toEqual({
         kind: 'read',
         launch: { ...launch, harness: undefined },
       });
@@ -331,15 +335,45 @@ describe('AgentChatService', () => {
         String(message).startsWith('Dropped the launch'),
       );
 
-    it('carries no launch, and logs no drop, on a failure whose launch is null', async () => {
+    it('marks an applied change, logging no drop, on a 503 whose launch is null', async () => {
+      // Connect's APPLIED_UNSAVED for a confirmed change with no hand-off.
       mockFetch.mockReturnValue(
-        mockResponse({ error: 'busy', launch: null }, 409),
+        mockResponse(
+          {
+            error: 'Done, but this answer could not be saved to the feed.',
+            launch: null,
+          },
+          503,
+        ),
       );
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.handoff).toBeUndefined();
+      expect(error.acted).toEqual({ kind: 'applied' });
       expect(droppedLaunchLogs()).toEqual([]);
+    });
+
+    it("marks a decline on Connect's 503 for a decline it could not save", async () => {
+      mockFetch.mockReturnValue(
+        mockResponse({ error: CONNECT_DECLINED_UNSAVED }, 503),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.acted).toEqual({ kind: 'declined' });
+    });
+
+    it('marks nothing acted on a 503 with neither a launch key nor the decline words', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse(
+          { error: 'The answer could not be saved. Try again.' },
+          503,
+        ),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.acted).toBeUndefined();
     });
 
     it('logs no drop for a reply whose launch is null', async () => {
@@ -361,7 +395,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.handoff).toEqual({ kind: 'unreadable' });
+      expect(error.acted).toEqual({ kind: 'unreadable' });
     });
 
     it('logs a dropped launch once, not on every feed poll', async () => {
@@ -430,9 +464,9 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).handoff).toBeUndefined();
+      expect((error as AgentChatError).acted).toBeUndefined();
       expect(console.error).toHaveBeenCalledWith(
-        'Unexpected agent chat reply:',
+        `Unexpected ${SERVICE_CONFIG_ID} chat answer 200:`,
         expect.any(Array),
       );
     });
@@ -453,7 +487,7 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).handoff).toEqual({
+      expect((error as AgentChatError).acted).toEqual({
         kind: 'read',
         launch: { ...launch, reason: undefined, error: undefined },
       });
@@ -469,7 +503,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.handoff).toEqual({ kind: 'unreadable' });
+      expect(error.acted).toEqual({ kind: 'unreadable' });
     });
 
     describe('error message', () => {

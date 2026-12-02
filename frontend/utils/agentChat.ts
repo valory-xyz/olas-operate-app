@@ -14,8 +14,16 @@ export type FeedPageParam = number | undefined;
 
 export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 
-/** Why a sent message has no reply; `unsaved` (acted on, reply lost) is never resent, as a resent "yes" would be a new, paid question. */
-export type ChatFailure = 'failed' | 'no-funds' | 'unsaved';
+/**
+ * Why a sent message has no reply. Only `failed` is resent: after `unsaved` or
+ * `cancelled-unsaved` (acted on, reply lost) the proposal is gone, so a resent
+ * "yes" would be a new, paid question; `no-funds` would fail again.
+ */
+export type ChatFailure =
+  | 'failed'
+  | 'no-funds'
+  | 'unsaved'
+  | 'cancelled-unsaved';
 
 /** A message sent from this session, keyed by the `client_id` Pearl generated. */
 export type LocalChatMessage = {

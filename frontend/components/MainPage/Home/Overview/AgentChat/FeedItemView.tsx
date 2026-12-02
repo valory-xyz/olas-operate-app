@@ -122,6 +122,7 @@ const FAILURE_COPY: Record<NonNullable<FeedItem['failure']>, string> = {
   failed: CHAT_COPY.failed,
   'no-funds': CHAT_COPY.noFunds,
   unsaved: CHAT_COPY.unsaved,
+  'cancelled-unsaved': CHAT_COPY.cancelledUnsaved,
 };
 
 type FailureRowProps = {

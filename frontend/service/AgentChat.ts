@@ -1,4 +1,4 @@
-import { isNil } from 'lodash';
+import { get, isNil, isObject } from 'lodash';
 import { z } from 'zod';
 
 import { BACKEND_URL_V2, CONTENT_TYPE_JSON_UTF8 } from '@/constants';
@@ -117,28 +117,54 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/** A hand-off Connect ran: Pearl read its launch, or could not. */
-export type ChatHandoff =
+/**
+ * What Connect did although its answer failed: ran a hand-off (whose launch
+ * Pearl read, or could not), applied a change with no launch, or cancelled
+ * the proposal. Either way the proposal is gone, so a resend would pay.
+ */
+export type ChatActed =
   | { kind: 'read'; launch: ConnectChatLaunch }
-  | { kind: 'unreadable' };
+  | { kind: 'unreadable' }
+  | { kind: 'applied' }
+  | { kind: 'declined' };
 
-/** A failed chat request: `status` if there was a response, `handoff` if Connect ran one. */
+/** A failed chat request: `status` if there was a response, `acted` if Connect acted on it. */
 export class AgentChatError extends Error {
   constructor(
     message: string,
     readonly status?: number,
-    readonly handoff?: ChatHandoff,
+    readonly acted?: ChatActed,
   ) {
     super(message);
     this.name = 'AgentChatError';
   }
 }
 
-const handoffOn = (where: string, launch: unknown): ChatHandoff | undefined => {
-  // A launch at all means Connect ran a hand-off.
+/**
+ * Connect's `DECLINED_UNSAVED` words (connect `server/chat_routes.py`): its
+ * 503 for a decline it could not save carries no other marker.
+ */
+export const CONNECT_DECLINED_UNSAVED =
+  'Cancelled, but this answer could not be saved to the feed.';
+
+const handoffOn = (where: string, launch: unknown): ChatActed | undefined => {
   if (isNil(launch)) return undefined;
   const parsed = parseLaunch(where, launch);
   return parsed ? { kind: 'read', launch: parsed } : { kind: 'unreadable' };
+};
+
+/** Connect's failed answer: a `launch` key, even `null`, means it acted. */
+const actedOn = (
+  where: string,
+  failure: unknown,
+  message: string,
+): ChatActed | undefined => {
+  if (isObject(failure) && 'launch' in failure) {
+    return handoffOn(where, failure.launch) ?? { kind: 'applied' };
+  }
+  return message === CONNECT_DECLINED_UNSAVED
+    ? { kind: 'declined' }
+    : undefined;
 };
 
 const parseJson = (text: string): unknown => {
@@ -149,11 +175,8 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 const errorMessageOf = (body: unknown, text: string, fallback: string) => {
-  const error = isRecord(body) ? body.error : undefined;
+  const error = isObject(body) ? get(body, 'error') : undefined;
   return typeof error === 'string' ? error : text.trim() || fallback;
 };
 
@@ -243,25 +266,30 @@ const sendAgentChat = async (
   if (!response.ok) {
     const text = await response.text();
     const failure = parseJson(text);
+    const message = errorMessageOf(
+      failure,
+      text,
+      'Failed to chat with the agent',
+    );
     throw new AgentChatError(
-      errorMessageOf(failure, text, 'Failed to chat with the agent'),
+      message,
       response.status,
-      handoffOn(answerLabel, isRecord(failure) ? failure.launch : undefined),
+      actedOn(answerLabel, failure, message),
     );
   }
 
   const answer: unknown = await response.json();
   const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
-    console.error('Unexpected agent chat reply:', reply.error.issues);
-    const replyLine = isRecord(answer) ? answer.reply : undefined;
+    logErrorOnce(
+      `reply:${answerLabel}:${JSON.stringify(reply.error.issues)}`,
+      `Unexpected ${answerLabel}:`,
+      reply.error.issues,
+    );
     throw new AgentChatError(
       'Unexpected agent chat reply',
       response.status,
-      handoffOn(
-        answerLabel,
-        isRecord(replyLine) ? replyLine.launch : undefined,
-      ),
+      handoffOn(answerLabel, get(answer, ['reply', 'launch'])),
     );
   }
   return {

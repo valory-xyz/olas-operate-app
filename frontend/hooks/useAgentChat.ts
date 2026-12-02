@@ -139,17 +139,17 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
-        // Connect ran a hand-off although its answer failed: see `ChatFailure`.
-        if (error instanceof AgentChatError && error.handoff) {
-          if (error.handoff.kind === 'read') {
-            recordConnectChatLaunch(
-              queryClient,
-              id,
-              error.handoff.launch,
-              runToken,
-            );
+        // Connect acted although its answer failed: see `ChatFailure`.
+        if (error instanceof AgentChatError && error.acted) {
+          const { acted } = error;
+          if (acted.kind === 'read') {
+            recordConnectChatLaunch(queryClient, id, acted.launch, runToken);
           }
-          setMessageState(id, clientId, 'unsaved');
+          setMessageState(
+            id,
+            clientId,
+            acted.kind === 'declined' ? 'cancelled-unsaved' : 'unsaved',
+          );
           return;
         }
         const failure = chatFailureFromStatus(
@@ -232,7 +232,6 @@ export const useAgentChat = ({
       const message = session.messages.find(
         (local) => local.client_id === clientId,
       );
-      // `unsaved` and `no-funds` are never resent.
       if (message?.state !== 'failed') return;
       setMessageState(serviceConfigId, clientId, 'pending');
       post(serviceConfigId, clientId, message.text);

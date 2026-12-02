@@ -251,6 +251,30 @@ describe('useAgentChat', () => {
       expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ['an applied change', { kind: 'applied' } as const, 'unsaved'],
+      ['a decline', { kind: 'declined' } as const, 'cancelled-unsaved'],
+    ])(
+      'never resends %s Connect could not save, recording no launch',
+      async (_case, acted, state) => {
+        mockSendAgentChat.mockRejectedValueOnce(
+          new AgentChatError('not saved', 503, acted),
+        );
+        const { result, queryClient } = renderChat();
+
+        await act(async () => {
+          result.current.send('Yes');
+        });
+
+        expect(result.current.localMessages[0]?.state).toBe(state);
+        expect(
+          queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+        ).toBeUndefined();
+        act(() => result.current.retry(CLIENT_ID));
+        expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
+      },
+    );
+
     const handOff = {
       launched: true,
       harness: 'codex_cli' as const,
