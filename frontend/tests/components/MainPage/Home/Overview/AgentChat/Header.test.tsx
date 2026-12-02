@@ -39,7 +39,7 @@ jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentInfo',
   () => ({
     AboutAgent: () => null,
-    ChainLogo: () => <span>chain logo</span>,
+    HomeChainLogo: () => <span>chain logo</span>,
     AutoRunAlert: () => null,
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
     IconButton: ({

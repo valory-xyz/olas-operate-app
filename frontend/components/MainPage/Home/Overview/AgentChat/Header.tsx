@@ -20,7 +20,7 @@ import {
   AboutAgent,
   AgentInfoAlerts,
   AutoRunAlert,
-  ChainLogo,
+  HomeChainLogo,
   IconButton,
 } from '../AgentInfo';
 import { AgentRunButton } from '../AgentInfo/AgentRunButton';
@@ -134,7 +134,7 @@ export const AgentChatHeader = () => {
             <Title level={5} className="m-0">
               {displayedAgentName}
             </Title>
-            <ChainLogo />
+            <HomeChainLogo />
           </Flex>
           {isAutoRunEnabled ? <AutoRunAlert /> : <AgentRunButton />}
         </Flex>
