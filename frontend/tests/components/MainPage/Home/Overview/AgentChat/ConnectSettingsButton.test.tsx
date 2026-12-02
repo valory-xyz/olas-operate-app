@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ConnectSettingsButton } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton';
 import { useConnectSettings } from '../../../../../../hooks';
@@ -61,13 +61,19 @@ describe('ConnectSettingsButton', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
-  it('links to Profile, where both are changed', () => {
+  it('links to Profile, where both are changed, and closes', async () => {
     renderButton({ data: SETTINGS });
     fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Change in Profile' }));
 
     expect(openProfile).toHaveBeenCalled();
+    // antd keeps a closed popover mounted, marked hidden.
+    await waitFor(() =>
+      expect(document.querySelector('.ant-popover')).toHaveClass(
+        'ant-popover-hidden',
+      ),
+    );
   });
 
   it('hides minutes per run for an older Connect that does not report it', () => {

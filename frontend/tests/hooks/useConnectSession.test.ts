@@ -56,6 +56,17 @@ const runningConnect = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** Holds the auto-launch in flight; returns what resolves it. */
+const holdLaunch = () => {
+  let resolveLaunch!: (value: unknown) => void;
+  mockStartSession.mockReturnValue(
+    new Promise((resolve) => {
+      resolveLaunch = resolve;
+    }),
+  );
+  return resolveLaunch;
+};
+
 // Each render gets its own QueryClient so the launch cache doesn't leak between
 // tests; a single test keeps the same client across `rerender`.
 const renderConnectSession = () => {
@@ -450,12 +461,7 @@ describe('useConnectSession', () => {
     });
 
     it('keeps a dismissed hand-off alert hidden when a stale auto-launch resolves', async () => {
-      let resolveLaunch!: (value: unknown) => void;
-      mockStartSession.mockReturnValue(
-        new Promise((resolve) => {
-          resolveLaunch = resolve;
-        }),
-      );
+      const resolveLaunch = holdLaunch();
       const { result, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
@@ -487,12 +493,7 @@ describe('useConnectSession', () => {
     });
 
     it('writes nothing when the auto-launch resolves after the agent stopped', async () => {
-      let resolveLaunch!: (value: unknown) => void;
-      mockStartSession.mockReturnValue(
-        new Promise((resolve) => {
-          resolveLaunch = resolve;
-        }),
-      );
+      const resolveLaunch = holdLaunch();
       const { result, rerender, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
@@ -673,12 +674,7 @@ describe('useConnectSession', () => {
     });
 
     it('keeps a failed hand-off as the alert, and an overtaken launch that opened as the session', async () => {
-      let resolveLaunch!: (value: unknown) => void;
-      mockStartSession.mockReturnValue(
-        new Promise((resolve) => {
-          resolveLaunch = resolve;
-        }),
-      );
+      const resolveLaunch = holdLaunch();
       const { result, queryClient } = renderConnectSession();
       await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
 
