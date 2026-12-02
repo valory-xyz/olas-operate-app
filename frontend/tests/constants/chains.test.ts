@@ -46,7 +46,7 @@ describe('EvmChainIdMap', () => {
     expect(EvmChainIdMap.Robinhood).toBe(4663);
   });
 
-  it('covers exactly 9 agent chains', () => {
+  it('covers exactly the 9 chains Pearl knows', () => {
     expect(Object.keys(EvmChainIdMap)).toHaveLength(9);
   });
 
@@ -82,7 +82,7 @@ describe('EvmChainName', () => {
     expect(EvmChainName[EvmChainIdMap.Robinhood]).toBe('Robinhood');
   });
 
-  it('covers exactly 9 entries (one per agent EVM chain)', () => {
+  it('covers exactly 9 entries (one per EVM chain Pearl knows)', () => {
     expect(Object.keys(EvmChainName)).toHaveLength(9);
   });
 
@@ -142,7 +142,7 @@ describe('SupportedMiddlewareChainMap', () => {
     expect(SupportedMiddlewareChainMap.polygon).toBe('polygon');
   });
 
-  it('covers exactly 9 agent-supported chains (excludes goerli, solana)', () => {
+  it('covers exactly the 9 chains Pearl knows (excludes goerli, solana)', () => {
     expect(Object.keys(SupportedMiddlewareChainMap)).toHaveLength(9);
   });
 

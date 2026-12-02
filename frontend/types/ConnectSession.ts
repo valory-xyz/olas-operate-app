@@ -1,24 +1,4 @@
-/**
- * Contract for the Connect agent's local `POST /session` endpoint.
- *
- * The Connect agent's "brain" is a local Claude Code session. When the agent is
- * running, `POST http://127.0.0.1:8716/session` (re)launches that session and
- * the frontend surfaces the result. The request is issued by the Electron main
- * process (`connect-start-session`), not the renderer: the agent's server
- * enables no CORS, so a renderer fetch to it never leaves the browser.
- *
- * The failure state shown to the user is derived from the HTTP status +
- * `launched`, NOT from `harness` (which the server always sends and so can't
- * discriminate):
- * - a well-formed `200 { launched: false }` → the deep link wouldn't open, i.e.
- *   no Claude harness is installed (or the wrong one is selected) → prompt to
- *   download / surface the server message;
- * - anything else (transport error, or a non-2xx like `400` unknown-harness /
- *   `503` not-ready) → treated as a transient, retryable launch failure.
- *
- * OCB is the exception: a failed `ocb_cli` launch never falls back, and the
- * server's `reason` tells a failed install from a failed launch.
- */
+/** Contracts for the Connect agent's local server; Electron main calls it because it enables no CORS. */
 
 /**
  * Harness the agent launched (or attempted to launch) — every value in the

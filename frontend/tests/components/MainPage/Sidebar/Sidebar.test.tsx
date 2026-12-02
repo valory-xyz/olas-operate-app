@@ -186,17 +186,7 @@ describe('Sidebar chain logos', () => {
           DEFAULT_SERVICE_CONFIG_ID,
           'valory/trader_pearl:0.1.0',
         ),
-        {
-          ...mockServiceWithConfig(
-            MOCK_SERVICE_CONFIG_ID_2,
-            'valory/connect:0.1.0',
-          ),
-          home_chain: 'celo',
-          agent_release: {
-            is_aea: false,
-            repository: { owner: 'valory-xyz', name: 'connect', version: 'v1' },
-          },
-        },
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'celo'),
       ],
       isLoading: false,
       selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,

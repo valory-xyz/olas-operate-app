@@ -55,8 +55,7 @@ const ROBINHOOD_USDG = requiredToken(
 /** Funded with native plus USDC on the Safe; native amounts per role. */
 type NativeAndUsdcChain = { chainId: EvmChainId; agent: number; safe: number };
 
-// Keyed by middleware chain, as the template is. `@/utils`' converter is not
-// used here: this module loads while `@/utils` itself is still loading.
+// Each `chainId` is written out: this module loads while `@/utils` (its converter) is still loading.
 const NATIVE_AND_USDC_CHAINS: Partial<
   Record<MiddlewareChain, NativeAndUsdcChain>
 > = {

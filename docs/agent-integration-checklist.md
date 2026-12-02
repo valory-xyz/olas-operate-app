@@ -5,7 +5,7 @@ This is the complete guide for integrating an agent into the OLAS ecosystem and 
 **Works for:** brand new agents and existing agents being integrated for the first time.
 **Who does it:** the agent team, with Pearl team review at Phases 4 and 5.
 
-> **New chain?** If your agent runs on a chain not yet supported in Pearl (today Gnosis, Base, Mode, Optimism, Polygon and Robinhood, the chains with staking programs in `frontend/config/stakingPrograms`; Ethereum is known to Pearl for funding only, and Arbitrum and Celo for funding and Connect), contact the Pearl team before starting Phase 5. Chain-level infrastructure will be handled internally by the Pearl team.
+> **New chain?** If your agent runs on a chain not yet supported in Pearl (the chains with staking programs in `frontend/config/stakingPrograms`; Pearl also knows other chains for funding and Connect, in `frontend/constants/chains.ts`), contact the Pearl team before starting Phase 5. Chain-level infrastructure will be handled internally by the Pearl team.
 
 > **Stuck at any point?** Reach out to support@valory.zendesk.com, or open an issue at [github.com/valory-xyz/olas-operate-app/issues](https://github.com/valory-xyz/olas-operate-app/issues).
 
