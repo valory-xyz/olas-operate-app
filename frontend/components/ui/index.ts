@@ -16,6 +16,7 @@ export * from './forms';
 export * from './FundingDescription';
 export * from './FundsAreSafeMessage';
 export * from './IconContainer';
+export * from './LegacyTag';
 export * from './InsufficientSignerGasModal';
 export * from './LoadingSpinner';
 export * from './MainContentContainer';
