@@ -88,7 +88,8 @@ export const recordConnectChatLaunch = (
     reason: launch.reason,
     error: launch.error,
   };
-  // A strictly newer timestamp re-shows the alert even for an identical result.
+  // A strictly newer timestamp re-renders even for an identical result, and
+  // the new `attempt` re-shows an alert the user dismissed.
   const previous = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0;
   queryClient.setQueryData<ConnectSessionResult>(key, result, {
     updatedAt: Math.max(Date.now(), previous + 1),
@@ -168,7 +169,9 @@ export const useConnectSession = () => {
     serviceConfigId,
   );
 
-  const [dismissed, setDismissed] = useState(false);
+  // The `attempt` the user dismissed the alert at; a newer one shows it again.
+  // Not keyed on `dataUpdatedAt`: a stale auto-launch also moves that.
+  const [dismissedAttempt, setDismissedAttempt] = useState<number | null>(null);
 
   // Everything the run needs before a session may be auto-launched.
   const isReady = Boolean(
@@ -188,7 +191,7 @@ export const useConnectSession = () => {
 
   const enabled = isReady && isFirstRunComplete && !isLaunchSuppressed;
 
-  const { data, dataUpdatedAt, isFetching, refetch } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
     // Launched from the Electron main process: the agent's local server enables
     // no CORS, so a renderer fetch to it is blocked before it is sent. Outside
@@ -220,13 +223,23 @@ export const useConnectSession = () => {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
+    // `dataUpdatedAt` too: a recorded launch identical to the last keeps the
+    // same `data`, and must still re-render to show its alert again.
+    notifyOnChangeProps: ['data', 'dataUpdatedAt', 'isFetching'],
   });
+
+  // `attempt` lives outside React: read on every render, and every recorded
+  // launch re-renders (see `notifyOnChangeProps`).
+  const attempt = serviceConfigId
+    ? countersOf(queryClient, serviceConfigId).attempt
+    : 0;
+  const dismissed = dismissedAttempt === attempt;
 
   // When the agent isn't a running Connect instance, drop the cached launch (so
   // the next run launches again) and clear any dismissal.
   useEffect(() => {
     if (isConnect && isRunning) return;
-    setDismissed(false);
+    setDismissedAttempt(null);
     if (!serviceConfigId) return;
     endConnectRun(queryClient, serviceConfigId);
     queryClient.removeQueries({
@@ -250,13 +263,11 @@ export const useConnectSession = () => {
   }, [data]);
 
   const retry = useCallback(() => {
-    setDismissed(false);
+    setDismissedAttempt(null);
     refetch();
   }, [refetch]);
 
-  const dismiss = useCallback(() => setDismissed(true), []);
-
-  useEffect(() => setDismissed(false), [dataUpdatedAt]);
+  const dismiss = useCallback(() => setDismissedAttempt(attempt), [attempt]);
 
   const { data: openedSession } = useQuery<OpenedSession | null>({
     queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),

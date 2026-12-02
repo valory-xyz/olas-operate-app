@@ -400,7 +400,7 @@ describe('useConnectSession', () => {
     });
 
     it('re-shows the alert when the same failed hand-off is recorded twice', async () => {
-      // A frozen clock: only the strictly newer timestamp can re-show it.
+      // A frozen clock: the identical result still re-renders and re-shows.
       jest.spyOn(Date, 'now').mockReturnValue(1_000);
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
@@ -419,6 +419,42 @@ describe('useConnectSession', () => {
       act(() => recordLaunch(queryClient, { ...failure }));
 
       await waitFor(() => expect(result.current.showAlert).toBe(true));
+    });
+
+    it('keeps a dismissed hand-off alert hidden when a stale auto-launch resolves', async () => {
+      let resolveLaunch!: (value: unknown) => void;
+      mockStartSession.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLaunch = resolve;
+        }),
+      );
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      act(() =>
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'claude_code_cli',
+          reason: 'not_installed',
+          error: 'not installed',
+        }),
+      );
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          ok: true,
+          launched: false,
+          requested: 'claude_code_cli',
+          error: 'not installed',
+        });
+      });
+      await waitFor(() => expect(result.current.isLaunching).toBe(false));
+
+      expect(result.current.showAlert).toBe(false);
     });
 
     it('writes nothing when the auto-launch resolves after the agent stopped', async () => {
