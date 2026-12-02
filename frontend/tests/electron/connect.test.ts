@@ -352,7 +352,7 @@ describe.each([
         .mockResolvedValue(jsonResponse(true, 200, answer));
       global.fetch = globalFetch;
       try {
-        const result = await endpoint({ log: jest.fn() });
+        const result = await endpoint({ log: jest.fn(), fetchImpl: undefined });
 
         expect(globalFetch.mock.calls[0][0]).toBe(
           `http://127.0.0.1:8716${path}`,
