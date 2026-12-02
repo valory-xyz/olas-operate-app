@@ -35,7 +35,11 @@ const toConnectSettingsResult = (ok, body) =>
       }
     : { reachable: true, ok: false };
 
-/** One call to Connect's local server; never throws, and a transport error or timeout is `{ reachable: false }`. */
+/**
+ * One call to Connect's local server. A transport error, or no full answer
+ * within `timeoutMs` (headers and body), is `{ reachable: false }`. Never
+ * throws as long as `toResult` does not.
+ */
 const callConnect = async ({
   path,
   init = {},
@@ -45,25 +49,45 @@ const callConnect = async ({
   fetchImpl = fetch,
 }) => {
   const controller = new AbortController();
+  // Also bounds a body read that ignores the abort.
+  const timedOut = new Promise((_resolve, reject) =>
+    controller.signal.addEventListener('abort', () =>
+      reject(new Error(`no answer within ${timeoutMs} ms`)),
+    ),
+  );
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response;
   try {
-    response = await fetchImpl(`${AGENT_SERVER_URL}${path}`, {
-      ...init,
-      signal: controller.signal,
-    });
-  } catch (e) {
-    log(`[connect] ${path} unreachable: ${e}`);
-    return { reachable: false };
+    let response;
+    try {
+      response = await Promise.race([
+        fetchImpl(`${AGENT_SERVER_URL}${path}`, {
+          ...init,
+          signal: controller.signal,
+        }),
+        timedOut,
+      ]);
+    } catch (e) {
+      log(`[connect] ${path} unreachable: ${e}`);
+      return { reachable: false };
+    }
+    if (!response.ok) log(`[connect] ${path} answered ${response.status}`);
+    let body;
+    try {
+      body = await Promise.race([response.json(), timedOut]);
+    } catch (e) {
+      if (controller.signal.aborted) {
+        log(`[connect] ${path} unreachable: ${e}`);
+        return { reachable: false };
+      }
+      log(`[connect] ${path} body is not JSON: ${e}`);
+    }
+    if (response.ok && body !== undefined && !isAnswer(body)) {
+      log(`[connect] ${path} answered a non-object`);
+    }
+    return toResult(response.ok, body);
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) log(`[connect] ${path} answered ${response.status}`);
-  const body = await response.json().catch((e) => {
-    log(`[connect] ${path} body is not JSON: ${e}`);
-    return undefined;
-  });
-  return toResult(response.ok, body);
 };
 
 const startConnectSession = ({ log, fetchImpl }) =>
