@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 // Import after mocks
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
+import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
@@ -103,16 +104,7 @@ jest.mock(
 );
 
 jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
-  AgentTreeMenu: (props: {
-    groups: Array<{
-      agentType: string;
-      instances: Array<{
-        serviceConfigId: string;
-        name: string;
-        chainId?: number;
-      }>;
-    }>;
-  }) => (
+  AgentTreeMenu: (props: { groups: SidebarAgentGroup[] }) => (
     <div data-testid="agent-tree-menu">
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>

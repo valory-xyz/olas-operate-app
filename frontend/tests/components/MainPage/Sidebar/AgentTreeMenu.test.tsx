@@ -7,6 +7,7 @@ import {
   SidebarInstance,
 } from '../../../../components/MainPage/Sidebar/types';
 import { AgentMap } from '../../../../constants/agent';
+import { EvmChainIdMap } from '../../../../constants/chains';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   MOCK_SERVICE_CONFIG_ID_2,
@@ -84,7 +85,7 @@ describe('AgentTreeMenu', () => {
             {
               serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
               name: 'Connect on Celo',
-              chainId: 42220,
+              chainId: EvmChainIdMap.Celo,
             },
           ]),
           traderGroup,

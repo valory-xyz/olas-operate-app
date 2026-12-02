@@ -43,6 +43,9 @@ const entries = Object.entries(sent).flatMap(([chain, roles]) =>
   ),
 );
 
+const NATIVE = ethers.constants.AddressZero;
+const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
+
 describe('CONNECT_FUND_REQUIREMENTS', () => {
   it('gives every asset exactly a threshold and a topup in whole wei', () => {
     expect(entries.length).toBeGreaterThan(0);
@@ -92,9 +95,6 @@ describe('CONNECT_FUND_REQUIREMENTS', () => {
 });
 
 describe('Connect on Gnosis and Robinhood', () => {
-  const NATIVE = ethers.constants.AddressZero;
-  const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
-
   it('alerts on Gnosis at 1/5 of each top-up', () => {
     expect(CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.GNOSIS]).toEqual({
       agent: { [NATIVE]: { threshold: wei('0.01'), topup: wei('0.05') } },
@@ -115,8 +115,6 @@ describe('Connect on Gnosis and Robinhood', () => {
 });
 
 describe('Connect on the native-plus-USDC chains', () => {
-  const NATIVE = ethers.constants.AddressZero;
-  const wei = (ether: string) => ethers.utils.parseEther(ether).toString();
   const FIVE_USDC = '5000000';
 
   // [chain, tokens, agent topup, agent threshold, safe topup, safe threshold]

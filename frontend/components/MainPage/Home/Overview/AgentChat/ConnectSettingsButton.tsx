@@ -81,13 +81,11 @@ export const ConnectSettingsButton = ({
             </SettingRow>
           )}
         </Flex>
-      ) : isAgentReachable && isLoading ? (
-        <Text className="text-neutral-tertiary">
-          {CHAT_COPY.settingsLoading}
-        </Text>
       ) : (
         <Text className="text-neutral-tertiary">
-          {CHAT_COPY.settingsUnavailable}
+          {isAgentReachable && isLoading
+            ? CHAT_COPY.settingsLoading
+            : CHAT_COPY.settingsUnavailable}
         </Text>
       )}
       <Flex justify="flex-end">
