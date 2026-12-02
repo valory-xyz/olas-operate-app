@@ -100,6 +100,22 @@ describe('narrowConnectSessionResult', () => {
     ).toMatchObject({ error: undefined });
   });
 
+  it('reads a null harness or reason as absent, logging nothing', () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(
+      narrowConnectSessionResult({
+        reachable: true,
+        ok: true,
+        launched: false,
+        harness: null,
+        reason: null,
+      }),
+    ).toMatchObject({ harness: undefined, reason: undefined });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
   it('leaves an unreachable result as it is', () => {
     expect(narrowConnectSessionResult({ reachable: false })).toEqual({
       reachable: false,

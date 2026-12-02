@@ -1,3 +1,4 @@
+import { isNil } from 'lodash';
 import { z } from 'zod';
 
 import {
@@ -13,16 +14,19 @@ import {
 
 import { logErrorOnce } from './logOnce';
 
-// A value a newer Connect added must not break the reply it came in.
+// A value a newer Connect added must not break the reply it came in; `null` is absent.
 const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
-  schema.optional().catch(({ input }) => {
-    logErrorOnce(
-      `connect:${field}:${JSON.stringify(input)}`,
-      `Dropped Connect's ${field}:`,
-      input,
-    );
-    return undefined;
-  });
+  schema
+    .nullish()
+    .transform((value) => value ?? undefined)
+    .catch(({ input }) => {
+      logErrorOnce(
+        `connect:${field}:${JSON.stringify(input)}`,
+        `Dropped Connect's ${field}:`,
+        input,
+      );
+      return undefined;
+    });
 
 export const LenientHarnessSchema = lenient(
   z.enum(CONNECT_HARNESSES),
@@ -49,7 +53,7 @@ export const launchStatus = (
 
 /** The tool a launch aimed for; `unknown` when Connect named one Pearl doesn't know. */
 export const toRequested = (raw: unknown): ConnectRequested | undefined => {
-  if (raw === undefined || raw === null) return undefined;
+  if (isNil(raw)) return undefined;
   return LenientHarnessSchema.parse(raw) ?? 'unknown';
 };
 
