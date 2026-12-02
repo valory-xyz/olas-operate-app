@@ -4,7 +4,6 @@ const {
   CONNECT_SETTINGS_TIMEOUT_MS,
 } = require('../constants');
 
-// Only a JSON object is an answer; `null`, an array or non-JSON is not.
 const isAnswer = (body) =>
   body !== null && typeof body === 'object' && !Array.isArray(body);
 
@@ -35,11 +34,7 @@ const toConnectSettingsResult = (ok, body) =>
       }
     : { reachable: true, ok: false };
 
-/**
- * One call to Connect's local server. A transport error, or no full answer
- * within `timeoutMs` (headers and body), is `{ reachable: false }`. Never
- * throws as long as `toResult` does not.
- */
+/** One call to Connect; a transport error or a timeout (headers or body) is `{ reachable: false }`. */
 const callConnect = async ({
   path,
   init = {},

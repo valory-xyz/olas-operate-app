@@ -1,7 +1,6 @@
 import type * as ConnectBridge from '../../../electron/utils/connect';
 
-// The Electron constants load `.env` through `dotenv`, a root dependency the
-// frontend's own install (CI's test job) does not have.
+// `dotenv` is a root dependency the frontend's install (CI's) lacks.
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
 const {
@@ -145,9 +144,9 @@ describe('callConnect', () => {
     );
 
     expect(await result).toEqual({ reachable: true, ok: false });
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining('[connect] /settings body is not JSON'),
-    );
+    expect(log.mock.calls).toEqual([
+      [expect.stringContaining('[connect] /settings body is not JSON')],
+    ]);
   });
 
   it('reads a 2xx that is not a JSON object as a failed read, and logs it', async () => {
@@ -156,19 +155,25 @@ describe('callConnect', () => {
     );
 
     expect(await result).toEqual({ reachable: true, ok: false });
-    expect(log).toHaveBeenCalledWith(
-      '[connect] /settings answered a non-object',
-    );
+    expect(log.mock.calls).toEqual([
+      ['[connect] /settings answered a non-object'],
+    ]);
   });
 
-  it('logs a non-2xx answer', async () => {
-    const { result, log } = call(
-      jest.fn().mockResolvedValue(jsonResponse(false, 503, { detail: 'x' })),
-    );
+  it.each([
+    ['a JSON object', { detail: 'x' }],
+    ['a non-object', []],
+  ])(
+    'logs a non-2xx answer carrying %s once, by its status',
+    async (_case, body) => {
+      const { result, log } = call(
+        jest.fn().mockResolvedValue(jsonResponse(false, 503, body)),
+      );
 
-    expect(await result).toEqual({ reachable: true, ok: false });
-    expect(log).toHaveBeenCalledWith('[connect] /settings answered 503');
-  });
+      expect(await result).toEqual({ reachable: true, ok: false });
+      expect(log.mock.calls).toEqual([['[connect] /settings answered 503']]);
+    },
+  );
 
   it('reads a rejected fetch as unreachable', async () => {
     const { result, log } = call(
