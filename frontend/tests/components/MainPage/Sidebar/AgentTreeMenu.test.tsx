@@ -93,7 +93,10 @@ describe('AgentTreeMenu', () => {
       />,
     );
 
-    expect(screen.getByAltText('Celo logo')).toBeInTheDocument();
+    expect(screen.getByAltText('Celo logo')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/chains/celo-chain.png'),
+    );
     expect(screen.getAllByRole('img', { name: /logo$/ })).toHaveLength(1);
   });
 
