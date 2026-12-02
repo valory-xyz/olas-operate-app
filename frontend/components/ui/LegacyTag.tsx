@@ -1,5 +1,5 @@
-import { NoShrinkTag } from "./BetaTag";
-import { Tooltip } from "./tooltips";
+import { NoShrinkTag } from './BetaTag';
+import { Tooltip } from './tooltips';
 
 const LEGACY_TOOLTIP = (
   <>

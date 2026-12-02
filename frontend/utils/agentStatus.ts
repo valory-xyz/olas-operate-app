@@ -1,5 +1,5 @@
-import { AgentMap, AgentType } from "@/constants/agent";
-import { AgentConfig } from "@/types/Agent";
+import { AgentMap, AgentType } from '@/constants/agent';
+import { AgentConfig } from '@/types/Agent';
 
 /** Sort rank on "Select your agent"; lower sorts first. */
 export const AGENT_LIST_RANK = {

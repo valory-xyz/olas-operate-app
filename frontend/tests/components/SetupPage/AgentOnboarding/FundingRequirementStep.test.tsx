@@ -1,21 +1,21 @@
-import { render, screen } from "@testing-library/react";
-import React from "react";
+import { render, screen } from '@testing-library/react';
+import React from 'react';
 
-import { FundingRequirementStep } from "../../../../components/SetupPage/AgentOnboarding/FundingRequirementStep";
-import { AGENT_CONFIG } from "../../../../config/agents";
-import { AgentMap } from "../../../../constants";
+import { FundingRequirementStep } from '../../../../components/SetupPage/AgentOnboarding/FundingRequirementStep';
+import { AGENT_CONFIG } from '../../../../config/agents';
+import { AgentMap } from '../../../../constants';
 
 // ---------------------------------------------------------------------------
 // Mocks — keep the heavy presentational deps light so we can assert the copy
 // rendered by the blocking MaintenanceAlert. The blocking path never reaches
 // the funding-requirement hooks, so a stub is enough.
 // ---------------------------------------------------------------------------
-jest.mock("next/image", () => ({
+jest.mock('next/image', () => ({
   __esModule: true,
   default: () => null,
 }));
 
-jest.mock("../../../../components/AgentIntroduction", () => ({
+jest.mock('../../../../components/AgentIntroduction', () => ({
   IntroductionAnimatedContainer: ({
     children,
   }: {
@@ -23,17 +23,17 @@ jest.mock("../../../../components/AgentIntroduction", () => ({
   }) => <div>{children}</div>,
 }));
 
-jest.mock("../../../../components/ui", () => ({
+jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
 }));
 
-jest.mock("../../../../hooks", () => ({
+jest.mock('../../../../hooks', () => ({
   useInitialFundingRequirements: () => ({}),
 }));
 
-describe("FundingRequirementStep — maintenance alert copy", () => {
+describe('FundingRequirementStep — maintenance alert copy', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('omits the "existing agents continue to run" line for a phased-out agent', () => {
@@ -53,7 +53,7 @@ describe("FundingRequirementStep — maintenance alert copy", () => {
   it('keeps the "existing agents continue to run" line for a blocked-but-not-phased-out agent', () => {
     jest.replaceProperty(
       AGENT_CONFIG[AgentMap.Basius],
-      "isAddingNewBlocked",
+      'isAddingNewBlocked',
       true,
     );
     render(<FundingRequirementStep agentType={AgentMap.Basius} />);
@@ -66,7 +66,7 @@ describe("FundingRequirementStep — maintenance alert copy", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows no maintenance alert for Optimus", () => {
+  it('shows no maintenance alert for Optimus', () => {
     render(<FundingRequirementStep agentType={AgentMap.Optimus} />);
 
     expect(
@@ -78,17 +78,17 @@ describe("FundingRequirementStep — maintenance alert copy", () => {
   });
 });
 
-describe("FundingRequirementStep — non-Connect agents", () => {
-  it("does not render the Connect risk acknowledgement", () => {
+describe('FundingRequirementStep — non-Connect agents', () => {
+  it('does not render the Connect risk acknowledgement', () => {
     render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
 
     expect(
       screen.queryByText(/risks specific to Pearl Connect/i),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  it("does not offer to cover the requirements by card", () => {
+  it('does not offer to cover the requirements by card', () => {
     render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
 
     expect(
