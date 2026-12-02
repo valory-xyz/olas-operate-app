@@ -1,5 +1,5 @@
-import { isNil } from "lodash";
-import { z } from "zod";
+import { isNil } from 'lodash';
+import { z } from 'zod';
 
 import {
   CONNECT_HARNESSES,
@@ -11,9 +11,9 @@ import {
   ConnectSessionResult,
   ConnectSettingsBridgeResult,
   ConnectSettingsResult,
-} from "@/types/ConnectSession";
+} from '@/types/ConnectSession';
 
-import { logErrorOnce } from "./logOnce";
+import { logErrorOnce } from './logOnce';
 
 // A value a newer Connect added must not break the reply it came in; `null` is absent.
 const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
@@ -31,7 +31,7 @@ const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
 
 const HarnessSchema = z.enum(CONNECT_HARNESSES);
 
-export const LenientHarnessSchema = lenient(HarnessSchema, "harness");
+export const LenientHarnessSchema = lenient(HarnessSchema, 'harness');
 const LaunchReasonSchema = z.enum(CONNECT_LAUNCH_REASONS);
 
 /** An unknown reason stays `unknown`, never absent: only an older Connect sends none. */
@@ -43,26 +43,26 @@ export const toLaunchReason = (
   if (parsed.success) return parsed.data;
   logErrorOnce(
     `connect:reason:${JSON.stringify(raw)}`,
-    "Unknown Connect reason:",
+    'Unknown Connect reason:',
     raw,
   );
-  return "unknown";
+  return 'unknown';
 };
-export const LenientErrorSchema = lenient(z.string(), "error");
+export const LenientErrorSchema = lenient(z.string(), 'error');
 const LenientMinutesSchema = lenient(
   z.number().int().min(0),
-  "minutes per run",
+  'minutes per run',
 );
 
 /** A chat hand-off's status: its launch is always a usable answer. */
 export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
-  launched ? "launched" : "not-launched";
+  launched ? 'launched' : 'not-launched';
 
 export const toRequested = (raw: unknown): ConnectRequested | undefined => {
   if (isNil(raw)) return undefined;
   // Not a drop: `unknown` already says Pearl has no name for it.
   const parsed = HarnessSchema.safeParse(raw);
-  return parsed.success ? parsed.data : "unknown";
+  return parsed.success ? parsed.data : 'unknown';
 };
 
 export const narrowConnectSessionResult = (
