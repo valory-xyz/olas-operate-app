@@ -189,7 +189,7 @@ describe('StakedAgentService', () => {
       const result =
         await StakedAgentService.getCurrentStakingProgramByServiceIdOrNull(
           DEFAULT_SERVICE_NFT_TOKEN_ID,
-          0 as EvmChainId,
+          0 as AgentEvmChainId,
         );
       expect(result).toBeUndefined();
       expect(mockMulticallAll).not.toHaveBeenCalled();

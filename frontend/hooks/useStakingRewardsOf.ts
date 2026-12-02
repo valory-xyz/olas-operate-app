@@ -73,17 +73,20 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
       );
   }, [chainId, servicesOnChain]);
 
+  // narrows the type: no matched service is on a funding-only chain
+  const agentChainId = isAgentEvmChainId(chainId) ? chainId : null;
   const activeStakingProgramIdQueries = useQueries({
-    queries:
-      servicesDetails?.map((serviceDetails) => {
-        return createActiveStakingProgramIdQuery({
-          evmHomeChainId: chainId,
-          serviceNftTokenId: serviceDetails.serviceNftTokenId,
-          serviceApi: serviceDetails.agentConfig.serviceApi,
-          isServicesLoaded,
-          refetchInterval,
-        });
-      }) ?? [],
+    queries: agentChainId
+      ? (servicesDetails ?? []).map((serviceDetails) =>
+          createActiveStakingProgramIdQuery({
+            evmHomeChainId: agentChainId,
+            serviceNftTokenId: serviceDetails.serviceNftTokenId,
+            serviceApi: serviceDetails.agentConfig.serviceApi,
+            isServicesLoaded,
+            refetchInterval,
+          }),
+        )
+      : [],
   });
 
   const serviceDetailsWithStakingProgram = useMemo(() => {
@@ -107,8 +110,6 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
     });
   }, [servicesDetails, activeStakingProgramIdQueries, chainId]);
 
-  // narrows the type: no matched service is on a funding-only chain
-  const agentChainId = isAgentEvmChainId(chainId) ? chainId : null;
   const servicesRewardsDetailsQueries = useQueries({
     queries: agentChainId
       ? serviceDetailsWithStakingProgram.map((serviceDetail) =>

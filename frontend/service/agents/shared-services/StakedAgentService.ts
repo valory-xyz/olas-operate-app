@@ -20,7 +20,6 @@ import {
   STAKING_PROGRAMS,
   StakingProgramConfig,
 } from '@/config/stakingPrograms';
-import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import {
   AgentEvmChainId,
   CONTRACT_TYPE,
@@ -107,7 +106,7 @@ export abstract class StakedAgentService {
   /** The staked program: `null` when on none, `undefined` for an invalid token or chain; rejects on a failed read. */
   static getCurrentStakingProgramByServiceIdOrThrow = async (
     serviceNftTokenId: number,
-    evmChainId: EvmChainId,
+    evmChainId: AgentEvmChainId,
   ): Promise<Maybe<StakingProgramId>> => {
     if (!serviceNftTokenId || !evmChainId) return;
     if (serviceNftTokenId <= 0) return;
@@ -115,7 +114,7 @@ export abstract class StakedAgentService {
 
     // filter out staking programs that are not on the chain
     const stakingProgramEntries = Object.entries(
-      stakingProgramsOn(evmChainId),
+      STAKING_PROGRAMS[evmChainId],
     ).filter((entry) => {
       const [, program] = entry;
       return program.chainId === evmChainId;
@@ -152,7 +151,7 @@ export abstract class StakedAgentService {
   /** As `getCurrentStakingProgramByServiceIdOrThrow`, but a failed read is logged and returns `null`. */
   static getCurrentStakingProgramByServiceIdOrNull = async (
     serviceNftTokenId: number,
-    evmChainId: EvmChainId,
+    evmChainId: AgentEvmChainId,
   ): Promise<Maybe<StakingProgramId>> => {
     try {
       return await StakedAgentService.getCurrentStakingProgramByServiceIdOrThrow(
