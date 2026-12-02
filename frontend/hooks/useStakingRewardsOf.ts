@@ -107,7 +107,7 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
     });
   }, [servicesDetails, activeStakingProgramIdQueries, chainId]);
 
-  // A funding-only chain runs no agent, so it has no rewards to read.
+  // narrows the type: no matched service is on a funding-only chain
   const agentChainId = isAgentEvmChainId(chainId) ? chainId : null;
   const servicesRewardsDetailsQueries = useQueries({
     queries: agentChainId

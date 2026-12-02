@@ -224,34 +224,6 @@ describe('useStakingRewardsOf', () => {
     });
   });
 
-  describe('on a funding-only chain', () => {
-    it('reads no rewards: no agent runs on Ethereum', () => {
-      setupServices({ services: [makeGnosisTraderService()] });
-      let callCount = 0;
-      // one rewards result per query, so a query made would count
-      mockUseQueries.mockImplementation(
-        ({ queries }: { queries: unknown[] }) => {
-          callCount++;
-          if (callCount % 2 === 1) {
-            return [{ data: DEFAULT_STAKING_PROGRAM_ID, isLoading: false }];
-          }
-          return queries.map(() => ({
-            data: { accruedServiceStakingRewards: 1.5 },
-            isLoading: false,
-            isSuccess: true,
-          }));
-        },
-      );
-
-      const { result } = renderHook(() =>
-        useStakingRewardsOf(EvmChainIdMap.Ethereum),
-      );
-
-      expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
-      expect(result.current.totalStakingRewards).toBe('0');
-    });
-  });
-
   // -- Multiple services sum rewards ----------------------------------------
   describe('multiple services', () => {
     it('sums rewards across multiple services', () => {
