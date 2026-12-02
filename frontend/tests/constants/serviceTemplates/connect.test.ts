@@ -15,6 +15,7 @@ import {
   ETHEREUM_TOKEN_CONFIG,
   OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
+  ROBINHOOD_TOKEN_CONFIG,
   TokenSymbolMap,
 } from '../../../config/tokens';
 import { EnvProvisionMap, MiddlewareChainMap } from '../../../constants';
@@ -102,15 +103,18 @@ describe('Connect on Gnosis and Robinhood', () => {
     });
   });
 
-  it("alerts on Robinhood only for the agent's gas, at 1/5", () => {
-    const requirements =
-      CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.ROBINHOOD];
-    expect(requirements?.agent).toEqual({
-      [NATIVE]: { threshold: wei('0.00004'), topup: wei('0.0002') },
+  it("alerts on Robinhood only for the agent's gas, at 1/5, and tops up the Safe's ETH and USDG", () => {
+    const usdg = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
+    expect(CONNECT_FUND_REQUIREMENTS[MiddlewareChainMap.ROBINHOOD]).toEqual({
+      agent: { [NATIVE]: { threshold: wei('0.00004'), topup: wei('0.0002') } },
+      safe: {
+        [NATIVE]: { threshold: '0', topup: wei('0.0005') },
+        [usdg!.address!]: {
+          threshold: '0',
+          topup: ethers.utils.parseUnits('5', usdg!.decimals).toString(),
+        },
+      },
     });
-    expect(
-      Object.values(requirements?.safe ?? {}).map(({ threshold }) => threshold),
-    ).toEqual(['0', '0']);
   });
 });
 
