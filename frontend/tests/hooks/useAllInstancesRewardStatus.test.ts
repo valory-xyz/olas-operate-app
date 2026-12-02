@@ -3,7 +3,7 @@ import React from 'react';
 
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
-import { MiddlewareChainMap } from '../../constants/chains';
+import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { StakingProgramContext } from '../../context/StakingProgramProvider';
 import { createStakingRewardsQuery } from '../../hooks/useAgentStakingRewardsDetails';
@@ -53,6 +53,7 @@ const mockUseServices = useServices as jest.Mock;
 const mockCreateStakingRewardsQuery = createStakingRewardsQuery as jest.Mock;
 
 const traderConfig = AGENT_CONFIG[AgentMap.PredictTrader];
+const connectConfig = AGENT_CONFIG[AgentMap.Connect];
 
 const baseContextValue: React.ContextType<typeof StakingProgramContext> = {
   isActiveStakingProgramLoaded: true,
@@ -346,29 +347,55 @@ describe('useAllInstancesRewardStatus', () => {
     });
   });
 
+  const renderFor = (services: unknown[]) => {
+    mockUseServices.mockReturnValue({ services });
+    // one result per query, so an unskipped service would land in the map
+    mockUseQueries.mockImplementation(({ queries }: { queries: unknown[] }) =>
+      queries.map(() => ({
+        isSuccess: true,
+        data: makeStakingRewardsInfo({ isEligibleForRewards: true }),
+      })),
+    );
+    return renderHook(() => useAllInstancesRewardStatus(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(
+          StakingProgramContext.Provider,
+          { value: baseContextValue },
+          children,
+        ),
+    });
+  };
+
   it.each(['unknown_chain', MiddlewareChainMap.ETHEREUM])(
-    'skips a service on %s, a chain no agent runs on',
+    'skips a Connect service on %s, a chain no agent runs on',
     (homeChain) => {
-      const badService = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
+      const service = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
         service_config_id: DEFAULT_SERVICE_CONFIG_ID,
-        service_public_id: traderConfig.servicePublicId,
+        service_public_id: connectConfig.servicePublicId,
         home_chain: homeChain as typeof MiddlewareChainMap.GNOSIS,
         chain_configs: {},
       });
 
-      mockUseServices.mockReturnValue({ services: [badService] });
-      mockUseQueries.mockReturnValue([]);
+      const { result } = renderFor([service]);
 
-      const { result } = renderHook(() => useAllInstancesRewardStatus(), {
-        wrapper: ({ children }: { children: React.ReactNode }) =>
-          React.createElement(
-            StakingProgramContext.Provider,
-            { value: baseContextValue },
-            children,
-          ),
-      });
-
+      expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
       expect(result.current.size).toBe(0);
     },
   );
+
+  it("reads a Connect service's rewards on its own chain", () => {
+    const service = makeMiddlewareService(MiddlewareChainMap.CELO, {
+      service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+      service_public_id: connectConfig.servicePublicId,
+      home_chain: MiddlewareChainMap.CELO,
+      chain_configs: {},
+    });
+
+    const { result } = renderFor([service]);
+
+    expect(mockCreateStakingRewardsQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ chainId: EvmChainIdMap.Celo }),
+    );
+    expect(result.current.size).toBe(1);
+  });
 });
