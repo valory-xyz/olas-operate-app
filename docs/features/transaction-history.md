@@ -28,7 +28,7 @@ Acceptance criteria from VLOP-73:
 ## Data flow (as shipped)
 
 ```
-pearl-transactions — graph-node: Gnosis v1 | Optimism v1 — SQD squid: Polygon sqd | Base sqd
+pearl-transactions — graph-node: Gnosis v2 | Optimism v2 — SQD squid: Polygon sqd | Base sqd
   └── TransactionHistoryService / AgentTransactionHistoryService
         (graphql-request; per-revision document + Zod schema + normalizer → v1-shaped domain)
         └── useTransactionHistory / useAgentTransactionHistory (React Query, 15-min refetch)
@@ -41,7 +41,7 @@ pearl-transactions — graph-node: Gnosis v1 | Optimism v1 — SQD squid: Polygo
 
 ## Schema revisions (v1 / v2 / sqd)
 
-The app supports three incompatible revisions: Gnosis/Optimism read the `transactions-v2-{gnosis,optimism}.subgraph.autonolas.tech` proxies, which serve subgraph **v0.0.9 (v2)** (OPE-1979, so the Agent Wallet query can ask for `AGENT_SAFE_TO_AGENT_EOA`); Polygon and Base are served by the **SQD squid (sqd)** at `autonolas-subgraph/squids/pearl-transactions` (Polygon: OPE-1905, the graph-node deployment indexed too slowly to be usable, see the squid's `MIGRATION.md`; Base: [BDMARK-2309](https://linear.app/valory-xyz/issue/BDMARK-2309), endpoint `…/squid/transactions-base/graphql`). **v1 (v0.0.6)** was Gnosis/Optimism's revision; no chain uses it now, but the code path is kept for rollback, and the old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds released before the switch (rollback: those URLs + `v1`). v2 was first Base's graph-node revision (v0.0.7; rollback: Base → `https://transactions-base.subgraph.autonolas.tech/` + `v2`). Differences (verified against the live Base deployment and the live Polygon squid, not READMEs):
+The app supports three incompatible revisions: Gnosis/Optimism read the `transactions-v2-{gnosis,optimism}.subgraph.autonolas.tech` proxies, which serve subgraph **v0.0.9 (v2)** (so the Agent Wallet query can ask for `AGENT_SAFE_TO_AGENT_EOA`); Polygon and Base are served by the **SQD squid (sqd)** at `autonolas-subgraph/squids/pearl-transactions` (Polygon: OPE-1905, the graph-node deployment indexed too slowly to be usable, see the squid's `MIGRATION.md`; Base: [BDMARK-2309](https://linear.app/valory-xyz/issue/BDMARK-2309), endpoint `…/squid/transactions-base/graphql`). **v1 (v0.0.6)** was Gnosis/Optimism's revision; no chain uses it now, but the code path is kept for rollback, and the old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds released before the switch (rollback: those URLs + `v1`). v2 was first Base's graph-node revision (v0.0.7; rollback: Base → `https://transactions-base.subgraph.autonolas.tech/` + `v2`). Differences (verified against the live Base deployment and the live Polygon squid, not READMEs):
 
 | | v1 (v0.0.6) | v2 (v0.0.7+) | sqd (squid) |
 |---|---|---|---|
@@ -78,11 +78,11 @@ There is no month grouping, no separate lag hook, and no per-chain tab component
 | `frontend/components/PearlWallet/Withdraw/BalancesAndAssets/BalancesAndAssets.tsx` | Wrap content in tabs when `masterSafeAddress` truthy |
 | `frontend/components/PearlWallet/types.ts` | No change (steps unchanged) |
 
-## Agent Signer funding (OPE-1979, as shipped)
+## Agent Signer funding
 
 A Fund Agent transfer can pay the Agent Signer and the Agent Safe in one MultiSend; a Funding Alert top-up pays the Agent Signer alone; the agent's own Agent Safe → Agent Signer top-up (OPE-1965) is automatic. The indexers book the Pearl Safe → Agent Signer leg as a `MASTER_TO_AGENT` row with `agentSafe` set and `to` = the Agent Signer, in the tx's `AgentFundingEvent`. A row is a Signer leg when `to != agentSafe.id`; no new category.
 
-- **Pearl Wallet** (`useTransactionHistory`): one "Fund \<agent\>" row per funding tx. `fundingEventToRow` sums the transfers per token, so the amount is what left the Pearl Safe whichever Agent Wallet address received it. It does not read `totalNativeAmount`, and no Pearl Wallet row sets `agentInstanceAddress`.
+- **Pearl Wallet** (`useTransactionHistory`): one "Fund \<agent\>" row per funding tx. `fundingEventToRow` sums the transfers per token, so the amount is what left the Pearl Safe whichever Agent Wallet address received it. Standalone `MASTER_TO_AGENT` rows (no event) are summed the same way. It does not read `totalNativeAmount`, and no Pearl Wallet row sets `agentInstanceAddress` (an optional, Agent-Wallet-only field).
 - **Agent Wallet** (`useAgentTransactionHistory`): rows group by tx, category and recipient side, so a split shows a "Fund agent" row (Agent Safe) and an "Allocated for execution costs" row (Agent Signer, `agentInstanceAddress` set). Both are inflows with the "Fund agent" icon. The automatic top-up (`AGENT_SAFE_TO_AGENT_EOA`) also reads "Allocated for execution costs" but keeps its `'internal'` direction and icon. Only the v2 and sqd queries ask for `AGENT_SAFE_TO_AGENT_EOA`: v1 (v0.0.6) does not have the enum value and would reject the query. Every shipped chain now reads v2 or sqd.
 - **Amounts below display precision** (`formatBelowPrecision`) read `<0.01` (ETH, shown to 5 decimals: `<0.00001`) instead of `0.00`, in both histories. The check runs on the unrounded amount.
 

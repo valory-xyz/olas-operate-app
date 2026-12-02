@@ -81,9 +81,6 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('marks a MASTER_TO_AGENT leg that lands on the Agent Signer as inbound', () => {
-    // Regression for the address-based direction bug: the Agent Signer leg
-    // lands on the Signer (not the Safe) but still carries the agentSafe ref,
-    // so the query returns it. Direction is by category, so it is inbound.
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
@@ -102,9 +99,6 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('splits a Fund Agent transfer into an Agent Safe row and an Agent Signer row', () => {
-    // One MultiSend paid the Agent Safe and the Agent Signer. The Agent
-    // Wallet shows each side as its own row, adding up to what the user
-    // approved.
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
@@ -130,8 +124,8 @@ describe('buildAgentTransactionHistoryRows', () => {
     );
 
     expect(rows).toHaveLength(2);
-    const safeRow = rows.find((r) => r.agentInstanceAddress === null)!;
-    const signerRow = rows.find((r) => r.agentInstanceAddress !== null)!;
+    const safeRow = rows.find((r) => !r.agentInstanceAddress)!;
+    const signerRow = rows.find((r) => !!r.agentInstanceAddress)!;
     expect(safeRow.transfers).toEqual([
       { tokenAddress: null, amount: '78019210675581', direction: 'in' },
     ]);
@@ -156,7 +150,7 @@ describe('buildAgentTransactionHistoryRows', () => {
     );
 
     expect(rows).toHaveLength(1);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
   });
 
   it('does not mark the automatic Agent Safe -> Agent Signer top-up with an instance address', () => {
@@ -176,7 +170,7 @@ describe('buildAgentTransactionHistoryRows', () => {
       EvmChainIdMap.Gnosis,
     );
 
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
     expect(rows[0].transfers[0].direction).toBe('internal');
   });
 

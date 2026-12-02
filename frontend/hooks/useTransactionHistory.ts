@@ -73,7 +73,6 @@ const groupMovementsByTxAndCategory = (
       blockTimestamp: Number(movement.blockTimestamp),
       transactionHash: movement.transactionHash,
       agentSafeAddress: (movement.agentSafe?.id as Address | null) ?? null,
-      agentInstanceAddress: null,
       // Prefer the agentSafe→service link; fall back to the row's direct
       // service (SERVICE_BOND_* stake rows are booked before the agent
       // multisig exists, so agentSafe is null but `service` carries agentIds).
@@ -89,11 +88,7 @@ const groupMovementsByTxAndCategory = (
   return Array.from(byKey.values());
 };
 
-/**
- * One amount line per token: a Fund Agent split sends the Agent Signer and
- * the Agent Safe separate legs of the same token, and the Pearl Wallet shows
- * the total that left the Pearl Safe.
- */
+/** Sums same-token legs of a funding. */
 const sumTransfersByToken = (
   transfers: TransactionHistoryTransfer[],
 ): TransactionHistoryTransfer[] => {
@@ -130,7 +125,6 @@ const fundingEventToRow = (
     blockTimestamp: Number(event.blockTimestamp),
     transactionHash: event.txHash,
     agentSafeAddress: (agentSafeId as Address | null) ?? null,
-    agentInstanceAddress: null,
     agentIds: svc?.agentIds ?? null,
     serviceId: svc?.id ?? null,
     transfers: sumTransfersByToken(
@@ -176,6 +170,10 @@ export const buildTransactionHistoryRows = (
   const standaloneRows = groupMovementsByTxAndCategory(
     standaloneMovements,
     masterSafe,
+  ).map((row) =>
+    row.category === FUNDS_CATEGORY.MASTER_TO_AGENT
+      ? { ...row, transfers: sumTransfersByToken(row.transfers) }
+      : row,
   );
   const fundingRows = data.agentFundingEvents.map((event) =>
     fundingEventToRow(event, masterSafe),

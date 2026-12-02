@@ -173,7 +173,7 @@ describe('buildTransactionHistoryRows', () => {
     expect(rows[0].category).toBe('MASTER_TO_AGENT');
     expect(rows[0].transfers).toHaveLength(2);
     expect(rows[0].agentSafeAddress).toBe(MOCK_MULTISIG_ADDRESS);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
   });
 
   it('does not double-count standalone movements that belong to an AgentFundingEvent', () => {
@@ -219,8 +219,6 @@ describe('buildTransactionHistoryRows', () => {
   });
 
   it('does not flag an Agent Signer recipient on a standalone MASTER_TO_AGENT row', () => {
-    // The Pearl Wallet reads "Fund <agent>" whichever Agent Wallet address
-    // was funded, so no row carries agentInstanceAddress.
     const data = makeTransactionHistoryResponse({
       fundsMovements: [
         makeFundsMovement({
@@ -240,8 +238,45 @@ describe('buildTransactionHistoryRows', () => {
 
     const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
     expect(rows).toHaveLength(1);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
     expect(rows[0].agentSafeAddress).toBe(MOCK_MULTISIG_ADDRESS);
+  });
+
+  it('sums same-token legs of a standalone MASTER_TO_AGENT split (no AgentFundingEvent)', () => {
+    const agentSafe = {
+      id: MOCK_MULTISIG_ADDRESS,
+      service: { id: '42', agentIds: [25] },
+    };
+    const data = makeTransactionHistoryResponse({
+      fundsMovements: [
+        makeFundsMovement({
+          id: 'safe-leg',
+          category: 'MASTER_TO_AGENT',
+          token: null,
+          amount: '78019210675581',
+          from: DEFAULT_SAFE_ADDRESS,
+          to: MOCK_MULTISIG_ADDRESS,
+          transactionHash: MOCK_TX_HASH_1,
+          agentSafe,
+        }),
+        makeFundsMovement({
+          id: 'signer-leg',
+          category: 'MASTER_TO_AGENT',
+          token: null,
+          amount: '321980789324419',
+          from: DEFAULT_SAFE_ADDRESS,
+          to: MOCK_INSTANCE_ADDRESS,
+          transactionHash: MOCK_TX_HASH_1,
+          agentSafe,
+        }),
+      ],
+    });
+
+    const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].transfers).toEqual([
+      { tokenAddress: null, amount: '400000000000000', direction: 'out' },
+    ]);
   });
 
   it('does NOT flag Agent EOA on standalone MASTER_TO_AGENT when recipient IS the AgentSafe', () => {
@@ -260,7 +295,7 @@ describe('buildTransactionHistoryRows', () => {
     });
 
     const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
   });
 
   it('does not flag an Agent Signer-only AgentFundingEvent row', () => {
@@ -290,7 +325,7 @@ describe('buildTransactionHistoryRows', () => {
     });
 
     const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
     expect(rows[0].agentSafeAddress).toBe(MOCK_MULTISIG_ADDRESS);
     expect(rows[0].transfers).toEqual([
       { tokenAddress: null, amount: '1', direction: 'out' },
@@ -394,7 +429,7 @@ describe('buildTransactionHistoryRows', () => {
 
     const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
     expect(rows).toHaveLength(1);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
     expect(rows[0].agentSafeAddress).toBe(MOCK_MULTISIG_ADDRESS);
   });
 
@@ -425,7 +460,7 @@ describe('buildTransactionHistoryRows', () => {
 
     const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
     expect(rows).toHaveLength(1);
-    expect(rows[0].agentInstanceAddress).toBeNull();
+    expect(rows[0].agentInstanceAddress).toBeUndefined();
   });
 
   it('sorts rows by blockTimestamp descending', () => {

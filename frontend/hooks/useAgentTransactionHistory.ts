@@ -22,13 +22,7 @@ type UseAgentTransactionHistoryArgs = {
   agentSafe: Address | undefined;
 };
 
-// Direction is derived from the category, not the address. The query returns
-// only the agent-perspective categories, each with a fixed direction:
-// MASTER_TO_AGENT is always an inflow, AGENT_TO_MASTER always an outflow
-// ("Withdrawal"), AGENT_SAFE_TO_AGENT_EOA internal (the funds stay in the
-// Agent Wallet). An address check would mis-sign the Agent Signer leg of a
-// funding tx — it lands on the Agent Signer (not the Safe) yet still carries
-// the agentSafe ref.
+// Direction comes from category: the Agent Signer leg also carries agentSafe.
 const directionForAgent = (
   category: FundsMovement['category'],
 ): TransferDirection => {
@@ -43,9 +37,7 @@ const toTransfer = (movement: FundsMovement): TransactionHistoryTransfer => ({
   direction: directionForAgent(movement.category),
 });
 
-// Which Agent Wallet address a Pearl Safe funding leg landed on. A Fund Agent
-// split pays both in one tx, and each side is its own row: "Fund agent" for
-// the Agent Safe, "Allocated for execution costs" for the Agent Signer.
+// Which Agent Wallet address a Pearl Safe funding leg landed on.
 type RecipientSide = 'safe' | 'signer';
 
 const recipientSide = (movement: FundsMovement): RecipientSide => {
@@ -57,11 +49,8 @@ const recipientSide = (movement: FundsMovement): RecipientSide => {
     : 'safe';
 };
 
-// Group standalone movements by (txHash + category + recipient side) so a
-// multi-token movement in one tx renders as a single row with several
-// transfers. Simpler than the master `groupMovementsByTxAndCategory` (no
-// AgentFundingEvent dedup) — see useTransactionHistory.ts.
-const groupMovementsByTxAndCategory = (
+// A multi-token movement in one tx renders as one row with several transfers.
+const groupMovementsByTxCategoryAndSide = (
   movements: FundsMovement[],
 ): TransactionHistoryRow[] => {
   const byKey = new Map<string, TransactionHistoryRow>();
@@ -80,7 +69,8 @@ const groupMovementsByTxAndCategory = (
       blockTimestamp: Number(movement.blockTimestamp),
       transactionHash: movement.transactionHash,
       agentSafeAddress: (movement.agentSafe?.id as Address | null) ?? null,
-      agentInstanceAddress: side === 'signer' ? (movement.to as Address) : null,
+      agentInstanceAddress:
+        side === 'signer' ? (movement.to as Address) : undefined,
       agentIds:
         movement.agentSafe?.service?.agentIds ??
         movement.service?.agentIds ??
@@ -100,7 +90,7 @@ export const buildAgentTransactionHistoryRows = (
   const movements = data.fundsMovements.filter(
     (m) => !isOlasAgentToMaster(m, chainId), // hide reward sweeps
   );
-  return groupMovementsByTxAndCategory(movements).sort(
+  return groupMovementsByTxCategoryAndSide(movements).sort(
     (a, b) => b.blockTimestamp - a.blockTimestamp,
   );
 };

@@ -15,7 +15,7 @@ import {
 
 const makeRow = (
   category: FundsCategory,
-  agentInstanceAddress: Address | null = null,
+  agentInstanceAddress?: Address,
 ): TransactionHistoryRow => ({
   id: 'row-1',
   category,

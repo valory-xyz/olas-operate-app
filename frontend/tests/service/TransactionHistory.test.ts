@@ -26,8 +26,6 @@ jest.mock('graphql-request', () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
-// The v1 suites run on Mode: it has no revision entry, so it reads the v1
-// default, which no shipped chain is mapped to any more.
 describe('TransactionHistoryService.get', () => {
   // Each test controls the URL map explicitly — clear it before and after so a
   // populated default (or a leftover from another test) can't leak in, then

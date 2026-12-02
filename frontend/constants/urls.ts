@@ -49,9 +49,7 @@ export const REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
 // network yet" state instead of fetching. Gnosis/Optimism are graph-node
 // subgraph proxies (host-style); Polygon and Base are SQD squids, which are
 // served path-style under the shared host — the two URL shapes are deliberate.
-// Gnosis/Optimism read the `transactions-v2-*` proxies (subgraph v0.0.9). The
-// old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds
-// released before this switch; rollback is those URLs + 'v1'.
+// Gnosis/Optimism rollback: 'https://transactions-{gnosis,optimism}.subgraph.autonolas.tech/' + 'v1'.
 // Base rollback: 'https://transactions-base.subgraph.autonolas.tech/' + 'v2'.
 export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, Url>
@@ -67,10 +65,8 @@ export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
 };
 
 // Which pearl-transactions schema each chain's deployment serves (see
-// TransactionHistorySchemaRevision). Gnosis/Optimism serve graph-node subgraph
-// v0.0.9 (v2); Polygon and Base are SQD squids (sqd), which speak OpenReader.
-// No chain reads v1 (subgraph v0.0.6) now; it is kept for rollback. When a
-// chain's backend changes, flip its entry here; absent entries default to v1.
+// TransactionHistorySchemaRevision). When a chain's backend changes, flip its
+// entry here; absent entries default to v1.
 export const TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, TransactionHistorySchemaRevision>
 > = {

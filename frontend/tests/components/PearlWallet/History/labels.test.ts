@@ -18,7 +18,6 @@ const makeRow = (
   blockTimestamp: 1_720_000_000,
   transactionHash: MOCK_TX_HASH_1,
   agentSafeAddress: MOCK_MULTISIG_ADDRESS,
-  agentInstanceAddress: null,
   transfers: [],
   ...overrides,
 });
@@ -85,7 +84,6 @@ describe('getTransactionRowLabel', () => {
     const label = getTransactionRowLabel(
       makeRow({
         category: 'MASTER_TO_AGENT',
-        agentInstanceAddress: null,
       }),
       'Polystrat',
     );
@@ -93,8 +91,6 @@ describe('getTransactionRowLabel', () => {
   });
 
   it('labels MASTER_TO_AGENT to the Agent Signer as "Fund <agent>" too', () => {
-    // The Pearl Wallet does not tell Agent Signer and Agent Safe funding
-    // apart; only the Agent Wallet shows "Allocated for execution costs".
     const label = getTransactionRowLabel(
       makeRow({
         category: 'MASTER_TO_AGENT',

@@ -22,8 +22,6 @@ jest.mock('graphql-request', () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
-// Mode has no revision entry, so it reads the v1 default, which no shipped
-// chain is mapped to any more.
 describe('AgentTransactionHistoryService.get (v1 schema)', () => {
   beforeEach(() => {
     TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =

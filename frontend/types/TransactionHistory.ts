@@ -142,11 +142,10 @@ export type AgentTransactionHistoryResponse = z.infer<
 
 /**
  * Which pearl-transactions subgraph schema a chain's deployment serves.
- * - v1 — subgraph v0.0.6 (Gnosis/Optimism's former backend; unused, kept
- *   for rollback): `bondType` on FundsMovement, bond rows in
+ * - v1 — subgraph v0.0.6: `bondType` on FundsMovement, bond rows in
  *   `fundsMovements`, OLAS sweeps categorized AGENT_TO_MASTER.
- * - v2 — subgraph v0.0.7 onwards (Gnosis, Optimism on v0.0.9): bond rows
- *   moved to a separate `bondMovements`
+ * - v2 — subgraph v0.0.7 onwards: bond rows moved to a separate
+ *   `bondMovements`
  *   ledger (which carries `bondType`), sweeps split into
  *   AGENT_OLAS_TO_MASTER, and Service.id reshaped to registry bytes with the
  *   numeric id in `serviceId`.
@@ -280,7 +279,8 @@ export type TransactionHistoryRow = {
   blockTimestamp: number;
   transactionHash: string;
   agentSafeAddress: Address | null;
-  agentInstanceAddress: Address | null;
+  // Agent Wallet rows only: the Agent Signer a funding leg landed on.
+  agentInstanceAddress?: Address;
   // Canonical on-chain agent ids + service id for this row's agent, carried
   // from the subgraph so the agent can be resolved by id (and the nickname
   // generated) even when the service isn't loaded locally.

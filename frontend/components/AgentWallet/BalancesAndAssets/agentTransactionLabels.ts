@@ -10,8 +10,6 @@ const EXECUTION_COSTS_LABEL = 'Allocated for execution costs';
  * Row titles for the AGENT wallet view. The subgraph categories are written
  * from the Master Safe's perspective; from the agent's side, Pearl funding it
  * is "Fund agent" and the agent returning funds to Pearl is a "Withdrawal".
- * Funding of the Agent Signer reads the same whether it came from the Pearl
- * Safe or from the Agent Safe's automatic top-up.
  */
 export const getAgentTransactionRowLabel = (
   row: TransactionHistoryRow,
