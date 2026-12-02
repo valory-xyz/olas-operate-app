@@ -40,7 +40,8 @@ const LenientMinutesSchema = lenient(
 
 /**
  * The one launch-status rule, for `POST /session` answers and chat hand-offs
- * alike. A hand-off's `launch` is Connect's 2xx answer, so it is `ok`.
+ * alike. A hand-off's `launch` is what Connect's launch answered, so it is
+ * `ok`, even when it arrives on the chat's 503.
  */
 export const launchStatus = (
   ok: boolean,
