@@ -360,13 +360,23 @@ export const isServiceOfAgent = matchesAgentConfig;
  * `config.evmHomeChainId`, so their behaviour is unchanged.
  */
 export const getServiceEvmChainId = (
-  service: Maybe<Service | MiddlewareServiceResponse>,
+  service: Maybe<Pick<Service, 'home_chain'>>,
   config: AgentConfig,
-): AgentEvmChainId => {
-  if (config.supportedChains && isAgentMiddlewareChain(service?.home_chain)) {
-    return asAgentEvmChainId(service.home_chain);
-  }
-  return config.evmHomeChainId;
+): AgentEvmChainId =>
+  withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
+
+/** `config` with its home chain set to an instance's, for a multi-chain agent on an agent chain. */
+export const withServiceHomeChain = (
+  config: AgentConfig,
+  homeChain: Maybe<string>,
+): AgentConfig => {
+  if (!config.supportedChains || !isAgentMiddlewareChain(homeChain))
+    return config;
+  return {
+    ...config,
+    evmHomeChainId: asAgentEvmChainId(homeChain),
+    middlewareHomeChainId: homeChain,
+  };
 };
 
 /**

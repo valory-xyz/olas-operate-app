@@ -23,6 +23,7 @@ import {
   matchesAgentConfig,
   onDummyServiceCreation,
   updateServiceIfNeeded,
+  withServiceHomeChain,
 } from '../../utils/service';
 import {
   MOCK_INSTANCE_ADDRESS,
@@ -1092,5 +1093,37 @@ describe('getServiceEvmChainId', () => {
     expect(getServiceEvmChainId(service, multiChainConfig)).toBe(
       EvmChainIdMap.Gnosis,
     );
+  });
+});
+
+describe('withServiceHomeChain', () => {
+  const connect = {
+    evmHomeChainId: EvmChainIdMap.Gnosis,
+    middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
+    supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Gnosis],
+  } as unknown as AgentConfig;
+
+  it("moves a multi-chain agent's home to its instance's agent chain", () => {
+    expect(
+      withServiceHomeChain(connect, MiddlewareChainMap.CELO),
+    ).toMatchObject({
+      evmHomeChainId: EvmChainIdMap.Celo,
+      middlewareHomeChainId: MiddlewareChainMap.CELO,
+    });
+  });
+
+  it.each([MiddlewareChainMap.ETHEREUM, 'unknown_chain', undefined])(
+    'keeps the configured home for %s, which no agent runs on',
+    (homeChain) => {
+      expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
+    },
+  );
+
+  it('leaves a single-chain agent as it is', () => {
+    const trader = {
+      evmHomeChainId: EvmChainIdMap.Gnosis,
+      middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
+    } as unknown as AgentConfig;
+    expect(withServiceHomeChain(trader, MiddlewareChainMap.CELO)).toBe(trader);
   });
 });

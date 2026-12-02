@@ -21,7 +21,6 @@ import {
   FIFTEEN_SECONDS_INTERVAL,
   FIVE_SECONDS_INTERVAL,
   isActiveDeploymentStatus,
-  isAgentMiddlewareChain,
   MESSAGE_WIDTH,
   MiddlewareDeploymentStatus,
   MiddlewareDeploymentStatusMap,
@@ -49,7 +48,6 @@ import {
   ServiceValidationResponse,
 } from '@/types';
 import {
-  asAgentEvmChainId,
   asEvmChainId,
   getServiceEvmChainId,
   getServiceInstanceName,
@@ -57,6 +55,7 @@ import {
   isServiceOfAgent,
   isValidServiceId,
   sortByCreationTime,
+  withServiceHomeChain,
 } from '@/utils';
 
 import { observeAgentLiveness } from './agentAnsweredLatch';
@@ -407,17 +406,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     // downstream chain-dependent hooks (funding requirements, balances, master
     // safe creation, setup completion, deployment) operate on the correct
     // chain. Single-chain agents (no `supportedChains`) are unaffected.
-    if (
-      config.supportedChains &&
-      isAgentMiddlewareChain(selectedServiceHomeChain)
-    ) {
-      return {
-        ...config,
-        evmHomeChainId: asAgentEvmChainId(selectedServiceHomeChain),
-        middlewareHomeChainId: selectedServiceHomeChain,
-      };
-    }
-    return config;
+    return withServiceHomeChain(config, selectedServiceHomeChain);
   }, [selectedAgentType, selectedServiceHomeChain]);
 
   const updateSelectedServiceConfigId = useCallback(
