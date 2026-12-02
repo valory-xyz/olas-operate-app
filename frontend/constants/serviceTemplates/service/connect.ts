@@ -11,6 +11,7 @@ import {
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
   TokenConfig,
+  TokenSymbol,
   TokenSymbolMap,
 } from '@/config/tokens';
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
@@ -33,15 +34,19 @@ const COMMON_CONFIG = {
   cost_of_bond: '1', // Olas ServiceRegistry minting minimum (1 wei)
 } as const;
 
-const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
-
-const usdcOf = (
+const requiredToken = (
   tokens: ChainTokenConfig,
+  symbol: TokenSymbol,
 ): TokenConfig & { address: Address } => {
-  const usdc = tokens[TokenSymbolMap.USDC];
-  if (!usdc?.address) throw new Error('Connect: USDC config not found');
-  return { ...usdc, address: usdc.address };
+  const token = tokens[symbol];
+  if (!token?.address) throw new Error(`Connect: ${symbol} config not found`);
+  return { ...token, address: token.address };
 };
+
+const ROBINHOOD_USDG = requiredToken(
+  ROBINHOOD_TOKEN_CONFIG,
+  TokenSymbolMap.USDG,
+);
 
 /** Agent EOA and Agent Safe amounts, in the chain's native token. */
 type NativeAndUsdcAmounts = { agent: number; safe: number };
@@ -51,7 +56,6 @@ type NativeAndUsdcChain = {
   tokens: ChainTokenConfig;
 };
 
-/** Chains where Connect asks for native gas plus `USDC_SAFE_AMOUNT` USDC on the safe. */
 const NATIVE_AND_USDC_CHAINS: Partial<
   Record<MiddlewareChain, NativeAndUsdcChain>
 > = {
@@ -85,7 +89,6 @@ export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_CHAINS,
 ) as MiddlewareChain[];
 
-// Product's call: alert once a balance falls to 1/5 of its top-up.
 const LOW_BALANCE_DIVISOR = BigInt(5);
 const USDC_SAFE_AMOUNT = 5;
 
@@ -97,7 +100,7 @@ const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
 const ROBINHOOD_TOPUPS = {
   agent: parseEther(0.0002),
   safe: parseEther(0.0005),
-  usdg: parseUnits(5, ROBINHOOD_USDG?.decimals),
+  usdg: parseUnits(5, ROBINHOOD_USDG.decimals),
 };
 
 /**
@@ -113,22 +116,29 @@ type ConnectChainFundRequirements = Record<
   Record<string, ConnectFundRequirement>
 >;
 
+const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
+  threshold: lowBalanceThreshold(topup),
+  topup,
+});
+
 const nativeAndUsdcFundRequirements = ({
   amounts,
   tokens,
 }: NativeAndUsdcChain): ConnectChainFundRequirements => {
-  const usdc = usdcOf(tokens);
-  const requirement = (topup: string): ConnectFundRequirement => ({
-    threshold: lowBalanceThreshold(topup),
-    topup,
-  });
+  const usdc = requiredToken(tokens, TokenSymbolMap.USDC);
   return {
     agent: {
-      [ethers.constants.AddressZero]: requirement(parseEther(amounts.agent)),
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        parseEther(amounts.agent),
+      ),
     },
     safe: {
-      [ethers.constants.AddressZero]: requirement(parseEther(amounts.safe)),
-      [usdc.address]: requirement(parseUnits(USDC_SAFE_AMOUNT, usdc.decimals)),
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        parseEther(amounts.safe),
+      ),
+      [usdc.address]: lowBalanceRequirement(
+        parseUnits(USDC_SAFE_AMOUNT, usdc.decimals),
+      ),
     },
   };
 };
@@ -137,7 +147,7 @@ const nativeAndUsdcConfiguration = ({
   amounts,
   tokens,
 }: NativeAndUsdcChain) => {
-  const usdc = usdcOf(tokens);
+  const usdc = requiredToken(tokens, TokenSymbolMap.USDC);
   return {
     ...COMMON_CONFIG,
     fund_requirements: {
@@ -184,24 +194,19 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
   ...mapValues(NATIVE_AND_USDC_CHAINS, nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: lowBalanceThreshold(GNOSIS_TOPUPS.agent),
-        topup: GNOSIS_TOPUPS.agent,
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        GNOSIS_TOPUPS.agent,
+      ),
     },
     safe: {
-      [ethers.constants.AddressZero]: {
-        threshold: lowBalanceThreshold(GNOSIS_TOPUPS.safe),
-        topup: GNOSIS_TOPUPS.safe,
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(GNOSIS_TOPUPS.safe),
     },
   },
   [MiddlewareChainMap.ROBINHOOD]: {
     agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: lowBalanceThreshold(ROBINHOOD_TOPUPS.agent),
-        topup: ROBINHOOD_TOPUPS.agent,
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        ROBINHOOD_TOPUPS.agent,
+      ),
     },
     // Both safe thresholds are 0, and for the same reason: everything the
     // safe holds on Robinhood is there to be spent. USDG buys mech requests,
@@ -212,7 +217,7 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
         threshold: '0',
         topup: ROBINHOOD_TOPUPS.safe,
       },
-      [ROBINHOOD_USDG?.address as string]: {
+      [ROBINHOOD_USDG.address]: {
         threshold: '0',
         topup: ROBINHOOD_TOPUPS.usdg,
       },
@@ -275,7 +280,7 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
           agent: ROBINHOOD_TOPUPS.agent,
           safe: ROBINHOOD_TOPUPS.safe,
         },
-        [ROBINHOOD_USDG?.address as string]: {
+        [ROBINHOOD_USDG.address]: {
           agent: '0',
           safe: ROBINHOOD_TOPUPS.usdg,
         },

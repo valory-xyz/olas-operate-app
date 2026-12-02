@@ -1,7 +1,9 @@
+import { Address } from '@/types/Address';
+
 import { EvmChainId, EvmChainIdMap } from './chains';
 
 /** Each chain's ServiceRegistry (L2; L1 on Ethereum). */
-export const SERVICE_REGISTRY_ADDRESSES: Record<EvmChainId, string> = {
+export const SERVICE_REGISTRY_ADDRESSES: Record<EvmChainId, Address> = {
   [EvmChainIdMap.Gnosis]: '0x9338b5153AE39BB89f50468E608eD9d764B755fD',
   [EvmChainIdMap.Base]: '0x3C1fF68f5aa342D296d4DEe4Bb1cACCA912D95fE',
   [EvmChainIdMap.Mode]: '0x3C1fF68f5aa342D296d4DEe4Bb1cACCA912D95fE',
@@ -15,7 +17,7 @@ export const SERVICE_REGISTRY_ADDRESSES: Record<EvmChainId, string> = {
 
 export const SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES: Record<
   EvmChainId,
-  string
+  Address
 > = {
   [EvmChainIdMap.Gnosis]: '0xa45E64d13A30a51b91ae0eb182e88a40e9b18eD8',
   [EvmChainIdMap.Base]: '0x34C895f302D0b5cf52ec0Edd3945321EB0f83dd5',

@@ -48,6 +48,19 @@ describe('config/agents defensive guards — throw paths', () => {
       );
     });
   });
+  it('throws "Connect: USDG config not found" when Robinhood has no USDG', () => {
+    jest.isolateModules(() => {
+      jest.mock('../../config/tokens', () => {
+        const actual = jest.requireActual(
+          '../../config/tokens',
+        ) as typeof import('../../config/tokens');
+        return { ...actual, ROBINHOOD_TOKEN_CONFIG: {} };
+      });
+      expect(() => jest.requireActual('../../config/agents')).toThrow(
+        'Connect: USDG config not found',
+      );
+    });
+  });
 
   it('throws "Modius USDC config not found" when USDC is absent from MODE_TOKEN_CONFIG', () => {
     jest.isolateModules(() => {
