@@ -2,11 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
+import { AGENT_CONFIG } from '../../config/agents';
+import { AgentMap } from '../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import {
   getConnectRunToken,
   recordConnectChatLaunch,
   useConnectSession,
+  useEndStoppedConnectRuns,
 } from '../../hooks/useConnectSession';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { makeConnectChatLaunch } from '../helpers/factories';
@@ -820,6 +823,60 @@ describe('useConnectSession', () => {
       const { result } = renderConnectSession();
       act(() => result.current.markFirstRunComplete());
       expect(mockStoreSet).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('useEndStoppedConnectRuns', () => {
+  const connectService = {
+    service_config_id: 'sc-1',
+    service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
+    home_chain: 'polygon',
+  };
+  const deploymentsAt = (status: number) => ({
+    services: [connectService],
+    allDeployments: { 'sc-1': { status } },
+  });
+
+  it("ends a stopped run on any page: a restart shows nothing of the old run's session", () => {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
+      harness: 'codex_cli',
+    });
+    const oldRun = getConnectRunToken(queryClient, 'sc-1');
+
+    // Home is not mounted: only the app-wide watcher sees the stop.
+    servicesValue = deploymentsAt(DEPLOYED);
+    const { rerender } = renderHook(() => useEndStoppedConnectRuns(), {
+      wrapper,
+    });
+    servicesValue = deploymentsAt(STOPPED);
+    rerender();
+    servicesValue = deploymentsAt(DEPLOYED);
+    rerender();
+
+    expect(
+      queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+    ).toBeUndefined();
+    recordConnectChatLaunch(queryClient, makeConnectChatLaunch(), oldRun);
+    expect(
+      queryClient.getQueryData(['connectSession', 'sc-1']),
+    ).toBeUndefined();
+  });
+
+  it('ends nothing for an instance it never saw running', () => {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
+      harness: 'codex_cli',
+    });
+    servicesValue = deploymentsAt(STOPPED);
+    renderHook(() => useEndStoppedConnectRuns(), { wrapper });
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
     });
   });
 });

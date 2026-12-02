@@ -5,6 +5,7 @@ import { ConfigProvider } from 'antd';
 import type { AppProps } from 'next/app';
 import { useEffect, useState } from 'react';
 
+import { EndStoppedConnectRuns } from '@/components/ConnectRuns/EndStoppedConnectRuns';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { CompleteSetupFromFundingRuns } from '@/components/FundingFlow/CompleteSetupFromFundingRuns';
 import { Layout } from '@/components/Layout';
@@ -67,6 +68,7 @@ function App({ Component, pageProps }: AppProps) {
                                         <SupportModalProvider>
                                           <OnboardingSurveyTimingClassifier />
                                           <CompleteSetupFromFundingRuns />
+                                          <EndStoppedConnectRuns />
                                           {isMounted ? (
                                             <Layout>
                                               <Component {...pageProps} />

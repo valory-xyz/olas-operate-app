@@ -1,6 +1,7 @@
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AGENT_CONFIG } from '@/config/agents';
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
 import {
   isActiveDeploymentStatus,
@@ -17,6 +18,7 @@ import {
   launchStatus,
   narrowConnectSessionResult,
 } from '@/utils/connectBridge';
+import { isServiceOfAgent } from '@/utils/service';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
@@ -58,8 +60,44 @@ export const getConnectRunToken = (
   run: countersOf(queryClient, serviceConfigId).run,
 });
 
+/** End an instance's run: a later launch starts afresh, and nothing of this run stands. */
 const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
   countersOf(queryClient, serviceConfigId).run += 1;
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
+  });
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
+  });
+  // Lift the first-run suppression too: that is what turns a completed first
+  // run into an auto-launching subsequent one.
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
+  });
+};
+
+/**
+ * Ends each Connect instance's run when its deployment stops, whatever page is
+ * open; mounted once, app-wide, as `useConnectSession` is only under Home.
+ */
+export const useEndStoppedConnectRuns = () => {
+  const queryClient = useQueryClient();
+  const { services, allDeployments } = useServices();
+  const [deployed] = useState(() => new Set<string>());
+  useEffect(() => {
+    const connect = AGENT_CONFIG[AgentMap.Connect];
+    (services ?? []).forEach((service) => {
+      if (!isServiceOfAgent(service, connect)) return;
+      const id = service.service_config_id;
+      const isDeployed =
+        allDeployments?.[id]?.status === MiddlewareDeploymentStatusMap.DEPLOYED;
+      if (isDeployed) {
+        deployed.add(id);
+      } else if (deployed.delete(id)) {
+        endConnectRun(queryClient, id);
+      }
+    });
+  }, [services, allDeployments, deployed, queryClient]);
 };
 
 const recordOpenedSession = (
@@ -236,17 +274,6 @@ export const useConnectSession = () => {
     setDismissedAttempt(null);
     if (!serviceConfigId) return;
     endConnectRun(queryClient, serviceConfigId);
-    queryClient.removeQueries({
-      queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
-    });
-    queryClient.removeQueries({
-      queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
-    });
-    // Lift the first-run suppression too — that is what turns a completed first
-    // run into an auto-launching subsequent one.
-    queryClient.removeQueries({
-      queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
-    });
   }, [isConnect, isRunning, serviceConfigId, queryClient]);
 
   const error = useMemo(() => {
