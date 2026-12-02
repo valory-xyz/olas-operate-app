@@ -105,7 +105,9 @@ const connectSessionOf = (queryClient: QueryClient) =>
   );
 
 const failWith = (status?: number) =>
-  mockSendAgentChat.mockRejectedValueOnce(new AgentChatError('nope', status));
+  mockSendAgentChat.mockRejectedValueOnce(
+    new AgentChatError('nope', { status }),
+  );
 
 describe('useAgentChat', () => {
   // Deliver React Query notifications synchronously, inside `act`.
@@ -208,10 +210,9 @@ describe('useAgentChat', () => {
       mockSendAgentChat.mockRejectedValueOnce(
         new AgentChatError(
           'Done, but this answer could not be saved to the feed.',
-          503,
           {
-            kind: 'read',
-            launch: makeConnectChatLaunch(),
+            status: 503,
+            acted: { kind: 'read', launch: makeConnectChatLaunch() },
           },
         ),
       );
@@ -232,9 +233,32 @@ describe('useAgentChat', () => {
       expect(result.current.localMessages[0]?.state).toBe('unsaved');
     });
 
+    it('records the launch of a saved reply Pearl cannot read, leaving the message failed, not unsaved', async () => {
+      mockSendAgentChat.mockRejectedValueOnce(
+        new AgentChatError('Unexpected agent chat reply', {
+          status: 200,
+          launch: makeConnectChatLaunch(),
+        }),
+      );
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Yes');
+      });
+
+      expect(result.current.localMessages[0]?.state).toBe('failed');
+      expect(connectSessionOf(queryClient)).toMatchObject({
+        status: 'launched',
+        harness: 'codex_cli',
+      });
+    });
+
     it('leaves a message unsaved, recording nothing, when Connect acted on a launch Pearl cannot read', async () => {
       mockSendAgentChat.mockRejectedValueOnce(
-        new AgentChatError('not saved', 503, { kind: 'unreadable' }),
+        new AgentChatError('not saved', {
+          status: 503,
+          acted: { kind: 'unreadable' },
+        }),
       );
       const { result, queryClient } = renderChat();
 
@@ -255,7 +279,7 @@ describe('useAgentChat', () => {
       'never resends %s Connect could not save, recording no launch',
       async (_case, acted, state) => {
         mockSendAgentChat.mockRejectedValueOnce(
-          new AgentChatError('not saved', 503, acted),
+          new AgentChatError('not saved', { status: 503, acted }),
         );
         const { result, queryClient } = renderChat();
 
@@ -277,9 +301,9 @@ describe('useAgentChat', () => {
         "Connect's 503",
         (pending: ReturnType<typeof deferred<ChatReply>>) =>
           pending.reject(
-            new AgentChatError('not saved', 503, {
-              kind: 'read',
-              launch: handOff,
+            new AgentChatError('not saved', {
+              status: 503,
+              acted: { kind: 'read', launch: handOff },
             }),
           ),
       ],
@@ -460,7 +484,7 @@ describe('useAgentChat', () => {
     });
 
     it('logs the failure with its client_id', async () => {
-      const error = new AgentChatError('timeout', 504);
+      const error = new AgentChatError('timeout', { status: 504 });
       mockSendAgentChat.mockRejectedValueOnce(error);
       const { result } = renderChat();
 
@@ -685,7 +709,7 @@ describe('useAgentChat', () => {
         isAgentStopped: false,
       });
       await act(async () => {
-        pending.reject(new AgentChatError('timeout', 504));
+        pending.reject(new AgentChatError('timeout', { status: 504 }));
       });
       expect(result.current.localMessages).toEqual([]);
 

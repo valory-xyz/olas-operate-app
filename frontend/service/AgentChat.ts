@@ -107,15 +107,31 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/** A failed chat request: `status` if there was a response, `acted` if Connect acted on it. */
+type AgentChatErrorDetails = {
+  /** Set if there was a response. */
+  status?: number;
+  /** What Connect did although its answer failed to save. */
+  acted?: ChatActed;
+  /** The hand-off on a 2xx Pearl cannot read; Connect saved that answer. */
+  launch?: ConnectChatLaunch;
+  cause?: unknown;
+};
+
+/** A failed chat request. */
 export class AgentChatError extends Error {
+  readonly status?: number;
+  readonly acted?: ChatActed;
+  readonly launch?: ConnectChatLaunch;
+
   constructor(
     message: string,
-    readonly status?: number,
-    readonly acted?: ChatActed,
+    { status, acted, launch, cause }: AgentChatErrorDetails = {},
   ) {
-    super(message);
+    super(message, { cause });
     this.name = 'AgentChatError';
+    this.status = status;
+    this.acted = acted;
+    this.launch = launch;
   }
 }
 
@@ -234,8 +250,8 @@ const sendAgentChat = async (
         body: JSON.stringify(body),
       },
     );
-  } catch {
-    throw new AgentChatError('Failed to reach the agent chat');
+  } catch (cause) {
+    throw new AgentChatError('Failed to reach the agent chat', { cause });
   }
 
   const answerLabel = `${serviceConfigId} chat answer ${response.status}`;
@@ -243,11 +259,11 @@ const sendAgentChat = async (
   let text: string;
   try {
     text = await response.text();
-  } catch {
-    throw new AgentChatError(
-      'Failed to read the agent chat answer',
-      response.status,
-    );
+  } catch (cause) {
+    throw new AgentChatError('Failed to read the agent chat answer', {
+      status: response.status,
+      cause,
+    });
   }
   // A non-JSON body fails the schema below rather than throwing a raw SyntaxError.
   const answer = parseJson(text);
@@ -257,11 +273,10 @@ const sendAgentChat = async (
       text,
       'Failed to chat with the agent',
     );
-    throw new AgentChatError(
-      message,
-      response.status,
-      actedOn(answerLabel, answer, message),
-    );
+    throw new AgentChatError(message, {
+      status: response.status,
+      acted: actedOn(answerLabel, answer, message),
+    });
   }
 
   const reply = RawChatReplySchema.safeParse(answer);
@@ -276,11 +291,11 @@ const sendAgentChat = async (
       `Unexpected ${answerLabel}:`,
       logged,
     );
-    throw new AgentChatError(
-      'Unexpected agent chat reply',
-      response.status,
-      handoffOn(answerLabel, get(answer, ['reply', 'launch'])),
-    );
+    // A 2xx is sent only once Connect saved both lines, so this is not `acted`.
+    throw new AgentChatError('Unexpected agent chat reply', {
+      status: response.status,
+      launch: parseLaunch(answerLabel, get(answer, ['reply', 'launch'])),
+    });
   }
   return {
     message: reply.data.message,

@@ -219,13 +219,14 @@ describe('AgentChatService', () => {
 
   describe('sendAgentChat, a body cut mid-stream', () => {
     it.each([200, 503])(
-      'is an AgentChatError with the status (%i), never a raw TypeError',
+      'is an AgentChatError with the status (%i) and the cut as its cause',
       async (status) => {
+        const cut = new TypeError('network error');
         mockFetch.mockReturnValue(
           Promise.resolve({
             ok: status < 300,
             status,
-            text: () => Promise.reject(new TypeError('network error')),
+            text: () => Promise.reject(cut),
           } as Response),
         );
 
@@ -236,6 +237,7 @@ describe('AgentChatService', () => {
 
         expect(error).toBeInstanceOf(AgentChatError);
         expect((error as AgentChatError).status).toBe(status);
+        expect((error as AgentChatError).cause).toBe(cut);
       },
     );
   });
@@ -472,13 +474,15 @@ describe('AgentChatService', () => {
       },
     );
 
-    it('throws an AgentChatError without a status when the request fails', async () => {
-      mockFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+    it('throws an AgentChatError without a status, caused by the failed request', async () => {
+      const failure = new TypeError('Failed to fetch');
+      mockFetch.mockRejectedValue(failure);
 
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
       expect((error as AgentChatError).status).toBeUndefined();
+      expect((error as AgentChatError).cause).toBe(failure);
     });
 
     describe('a 200 it cannot read', () => {
@@ -539,7 +543,7 @@ describe('AgentChatService', () => {
       });
     });
 
-    it('carries the readable launch of a 200 it cannot read', async () => {
+    it('carries the readable launch of a 200 it cannot read, which Connect saved', async () => {
       const launch = makeConnectChatLaunch();
       mockFetch.mockReturnValue(
         mockResponse({
@@ -551,13 +555,15 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).acted).toEqual({
-        kind: 'read',
-        launch: { ...launch, reason: undefined, error: undefined },
+      expect((error as AgentChatError).acted).toBeUndefined();
+      expect((error as AgentChatError).launch).toEqual({
+        ...launch,
+        reason: undefined,
+        error: undefined,
       });
     });
 
-    it('marks a 200 it cannot read acted on when its launch cannot be read either', async () => {
+    it('carries no launch on a 200 it cannot read when its launch cannot be read either', async () => {
       mockFetch.mockReturnValue(
         mockResponse({
           message: { unexpected: true },
@@ -567,7 +573,8 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toEqual({ kind: 'unreadable' });
+      expect(error.acted).toBeUndefined();
+      expect(error.launch).toBeUndefined();
     });
 
     describe('error message', () => {

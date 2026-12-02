@@ -140,6 +140,9 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
+        if (error instanceof AgentChatError && error.launch) {
+          recordConnectChatLaunch(queryClient, error.launch, runToken);
+        }
         if (error instanceof AgentChatError && error.acted) {
           const { acted } = error;
           if (acted.kind === 'read') {
