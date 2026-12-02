@@ -1119,6 +1119,12 @@ describe('withServiceHomeChain', () => {
     },
   );
 
+  it('keeps the configured home for an agent chain this agent does not support', () => {
+    expect(withServiceHomeChain(connect, MiddlewareChainMap.BASE)).toBe(
+      connect,
+    );
+  });
+
   it('leaves a single-chain agent as it is', () => {
     const trader = {
       evmHomeChainId: EvmChainIdMap.Gnosis,

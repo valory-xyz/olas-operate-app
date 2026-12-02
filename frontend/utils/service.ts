@@ -359,18 +359,19 @@ export const getServiceEvmChainId = (
 ): AgentEvmChainId =>
   withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
 
-/** `config` with its home chain set to an instance's, for a multi-chain agent on an agent chain. */
+/** `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains. */
 export const withServiceHomeChain = (
   config: AgentConfig,
   homeChain: Maybe<string>,
 ): AgentConfig => {
-  if (!config.supportedChains || !isAgentMiddlewareChain(homeChain))
+  if (!config.supportedChains || !isAgentMiddlewareChain(homeChain)) {
     return config;
-  return {
-    ...config,
-    evmHomeChainId: asAgentEvmChainId(homeChain),
-    middlewareHomeChainId: homeChain,
-  };
+  }
+  const evmHomeChainId = asAgentEvmChainId(homeChain);
+  if (!config.supportedChains.includes(evmHomeChainId)) {
+    return config;
+  }
+  return { ...config, evmHomeChainId, middlewareHomeChainId: homeChain };
 };
 
 /**
