@@ -78,8 +78,8 @@ export type ConnectSettingsResult =
 export type ConnectSessionBridgeResult =
   | {
       reachable: true;
-      ok: boolean;
-      launched: boolean;
+      /** Computed by Electron main from Connect's answer. */
+      status: ConnectLaunchStatus;
       harness?: unknown;
       requested?: unknown;
       reason?: unknown;

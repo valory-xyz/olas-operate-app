@@ -80,7 +80,7 @@ export const recordConnectChatLaunch = (
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
   const result: ConnectSessionResult = {
     reachable: true,
-    status: launchStatus(true, launch.launched),
+    status: launchStatus(launch.launched),
     harness: launch.harness,
     requested: launch.requested,
     reason: launch.reason,

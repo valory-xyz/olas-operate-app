@@ -12,8 +12,7 @@ describe('narrowConnectSessionResult', () => {
     expect(
       narrowConnectSessionResult({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         harness: 'brand_new_tool',
         requested: 'brand_new_tool',
         reason: 'brand_new_reason',
@@ -29,23 +28,20 @@ describe('narrowConnectSessionResult', () => {
     });
   });
 
-  it.each([
-    [true, true, 'launched'],
-    [true, false, 'not-launched'],
-    [false, false, 'failed'],
-    [false, true, 'failed'],
-  ])('reads ok %s and launched %s as %s', (ok, launched, status) => {
-    expect(
-      narrowConnectSessionResult({ reachable: true, ok, launched }),
-    ).toMatchObject({ status, requested: undefined });
-  });
+  it.each(['launched', 'not-launched', 'failed'] as const)(
+    'passes the %s status Electron computed through',
+    (status) => {
+      expect(
+        narrowConnectSessionResult({ reachable: true, status }),
+      ).toMatchObject({ status, requested: undefined });
+    },
+  );
 
   it('logs a dropped value once per field and value', () => {
     const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const result = (harness: string, reason?: string) => ({
       reachable: true as const,
-      ok: true,
-      launched: false,
+      status: 'not-launched' as const,
       harness,
       reason,
     });
@@ -72,12 +68,19 @@ describe('narrowConnectSessionResult', () => {
     expect(toRequested(raw)).toBe(requested);
   });
 
+  it('logs no drop for a requested tool Pearl has no name for: `unknown` says so', () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(toRequested('logged_never_tool')).toBe('unknown');
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
   it('keeps a known harness, requested and reason', () => {
     expect(
       narrowConnectSessionResult({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         harness: 'codex_cli',
         requested: 'ocb_cli',
         reason: 'install_failed',
@@ -93,8 +96,7 @@ describe('narrowConnectSessionResult', () => {
     expect(
       narrowConnectSessionResult({
         reachable: true,
-        ok: false,
-        launched: false,
+        status: 'failed',
         error: { code: 1 },
       }),
     ).toMatchObject({ error: undefined });
@@ -106,8 +108,7 @@ describe('narrowConnectSessionResult', () => {
     expect(
       narrowConnectSessionResult({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         harness: null,
         reason: null,
       }),

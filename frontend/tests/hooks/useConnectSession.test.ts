@@ -74,8 +74,7 @@ describe('useConnectSession', () => {
     jest.clearAllMocks();
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: true,
+      status: 'launched',
     });
     connectApi = {
       startSession: (...args: unknown[]) => mockStartSession(...args),
@@ -118,8 +117,7 @@ describe('useConnectSession', () => {
   it('surfaces the "not installed" state for a 200 that did not launch, with the server message', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: false,
+      status: 'not-launched',
       error: 'No Claude found; install it or change the harness.',
     });
     const { result } = renderConnectSession();
@@ -138,8 +136,7 @@ describe('useConnectSession', () => {
     async (reason, kind) => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested: 'ocb_cli',
         reason,
         error: 'uv download failed',
@@ -153,8 +150,7 @@ describe('useConnectSession', () => {
   it('never reads a failed OCB launch as "Claude isn\'t installed"', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: false,
+      status: 'not-launched',
       requested: 'ocb_cli',
     });
     const { result } = renderConnectSession();
@@ -171,8 +167,7 @@ describe('useConnectSession', () => {
     async (requested, reason) => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested,
         reason,
       });
@@ -185,8 +180,7 @@ describe('useConnectSession', () => {
   it('surfaces the "launch failed" state for a non-2xx response', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
       error: 'workspace not ready',
     });
     const { result } = renderConnectSession();
@@ -196,8 +190,7 @@ describe('useConnectSession', () => {
   it('keeps a non-2xx retryable even when it names a tool Pearl does not know', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
       requested: 'brand_new_tool',
     });
     const { result } = renderConnectSession();
@@ -220,16 +213,14 @@ describe('useConnectSession', () => {
   it('re-launches on retry and clears the alert on success', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
 
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: true,
+      status: 'launched',
     });
     await act(async () => {
       result.current.retry();
@@ -241,8 +232,7 @@ describe('useConnectSession', () => {
   it('dismiss hides the alert without re-launching', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.showAlert).toBe(true));
@@ -255,8 +245,7 @@ describe('useConnectSession', () => {
   it("shows the next run's failed launch after this run's was dismissed", async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result, rerender } = renderConnectSession();
     await waitFor(() => expect(result.current.showAlert).toBe(true));
@@ -340,8 +329,7 @@ describe('useConnectSession', () => {
   it('does not surface an error alert once the agent has stopped', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result, rerender } = renderConnectSession();
     await waitFor(() => expect(result.current.showAlert).toBe(true));
@@ -358,8 +346,7 @@ describe('useConnectSession', () => {
     it('names the tool the auto-launch opened', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: true,
+        status: 'launched',
         harness: 'claude_code_desktop',
       });
       const { result } = renderConnectSession();
@@ -370,8 +357,7 @@ describe('useConnectSession', () => {
     it('drops a harness Pearl has no label for from the auto-launch', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: true,
+        status: 'launched',
         harness: 'brand_new_tool',
       });
       const { result } = renderConnectSession();
@@ -407,8 +393,7 @@ describe('useConnectSession', () => {
     it('raises the launch alert for a failed hand-off, even after a dismissed one', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested: 'claude_code_cli',
         error: 'not installed',
       });
@@ -480,8 +465,7 @@ describe('useConnectSession', () => {
       await act(async () => {
         resolveLaunch({
           reachable: true,
-          ok: true,
-          launched: false,
+          status: 'not-launched',
           requested: 'claude_code_cli',
           error: 'not installed',
         });
@@ -511,8 +495,7 @@ describe('useConnectSession', () => {
       await act(async () => {
         resolveLaunch({
           reachable: true,
-          ok: true,
-          launched: true,
+          status: 'launched',
           harness: 'claude_code_cli',
         });
       });
@@ -585,8 +568,7 @@ describe('useConnectSession', () => {
     it('keeps the opened session when a later hand-off fails', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: true,
+        status: 'launched',
         harness: 'claude_code_desktop',
       });
       const { result, queryClient } = renderConnectSession();
@@ -663,8 +645,7 @@ describe('useConnectSession', () => {
     it('takes an auto-launch that opened a tool Pearl does not know as opened', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: true,
+        status: 'launched',
         harness: 'brand_new_tool',
         requested: 'brand_new_tool',
       });
@@ -677,8 +658,7 @@ describe('useConnectSession', () => {
     it('offers the download when a 2xx names no tool (`requested: null`)', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested: null,
       });
       const { result } = renderConnectSession();
@@ -709,8 +689,7 @@ describe('useConnectSession', () => {
       await act(async () => {
         resolveLaunch({
           reachable: true,
-          ok: true,
-          launched: true,
+          status: 'launched',
           harness: 'codex_desktop',
           requested: 'codex_desktop',
         });
@@ -726,8 +705,7 @@ describe('useConnectSession', () => {
     it('names no tool when the auto-launch of a tool Pearl does not know fails', async () => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested: 'brand_new_tool',
         reason: 'install_failed',
       });

@@ -7,15 +7,15 @@ const {
 const isAnswer = (body) =>
   body !== null && typeof body === 'object' && !Array.isArray(body);
 
-// Values pass through unchecked: the renderer validates them.
+// Values pass through unchecked: the renderer validates them. `status` is
+// computed once, here: `failed` without a usable 2xx.
 const toConnectSessionResult = (ok, body) => {
   if (!ok || !isAnswer(body)) {
-    return { reachable: true, ok: false, launched: false, error: body?.detail };
+    return { reachable: true, status: 'failed', error: body?.detail };
   }
   return {
     reachable: true,
-    ok: true,
-    launched: Boolean(body.launched),
+    status: body.launched ? 'launched' : 'not-launched',
     harness: body.harness,
     // OCB's own alerts read which harness a 200 aimed for, and why it failed.
     requested: body.requested,
@@ -65,7 +65,6 @@ const callConnect = async ({
       log(`[connect] ${path} unreachable: ${e}`);
       return { reachable: false };
     }
-    if (!response.ok) log(`[connect] ${path} answered ${response.status}`);
     let body;
     try {
       body = await Promise.race([response.json(), timedOut]);
@@ -75,6 +74,15 @@ const callConnect = async ({
         return { reachable: false };
       }
       log(`[connect] ${path} body is not JSON: ${e}`);
+    }
+    if (!response.ok) {
+      // Connect's `detail` says why; FastAPI's 422 sends a list.
+      const detail = isAnswer(body) ? body.detail : undefined;
+      log(
+        `[connect] ${path} answered ${response.status}${
+          detail === undefined ? '' : `: ${JSON.stringify(detail)}`
+        }`,
+      );
     }
     if (response.ok && body !== undefined && !isAnswer(body)) {
       log(`[connect] ${path} answered a non-object`);

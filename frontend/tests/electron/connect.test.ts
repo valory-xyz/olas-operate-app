@@ -40,10 +40,20 @@ describe('toConnectSessionResult', () => {
       reason: 'not_installed',
       error: 'Claude Code is not installed',
     };
+    const { launched: _launched, ...values } = body;
     expect(toConnectSessionResult(true, body)).toEqual({
       reachable: true,
-      ok: true,
-      ...body,
+      status: 'not-launched',
+      ...values,
+    });
+  });
+
+  it.each([
+    [true, 'launched'],
+    [false, 'not-launched'],
+  ])('reads a 2xx answer with launched %s as %s', (launched, status) => {
+    expect(toConnectSessionResult(true, { launched })).toMatchObject({
+      status,
     });
   });
 
@@ -62,8 +72,7 @@ describe('toConnectSessionResult', () => {
   ])('reads %s as a failed call', (_case, ok, body, error) => {
     expect(toConnectSessionResult(ok, body)).toEqual({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
       error,
     });
   });
@@ -164,17 +173,25 @@ describe('callConnect', () => {
   });
 
   it.each([
-    ['a JSON object', { detail: 'x' }],
-    ['a non-object', []],
+    [
+      'its detail',
+      { detail: 'workspace not ready' },
+      ': "workspace not ready"',
+    ],
+    ['a validation detail', { detail: [{ msg: 'bad' }] }, ': [{"msg":"bad"}]'],
+    ['no detail', { error: 'x' }, ''],
+    ['a non-object', [], ''],
   ])(
-    'logs a non-2xx answer carrying %s once, by its status',
-    async (_case, body) => {
+    'logs a non-2xx answer once, by its status and %s',
+    async (_case, body, said) => {
       const { result, log } = call(
         jest.fn().mockResolvedValue(jsonResponse(false, 503, body)),
       );
 
       expect(await result).toEqual({ reachable: true, ok: false });
-      expect(log.mock.calls).toEqual([['[connect] /settings answered 503']]);
+      expect(log.mock.calls).toEqual([
+        [`[connect] /settings answered 503${said}`],
+      ]);
     },
   );
 
@@ -221,7 +238,7 @@ describe.each([
     'a POST',
     { method: 'POST' },
     { launched: true, harness: 'codex_cli' },
-    { reachable: true, ok: true, launched: true, harness: 'codex_cli' },
+    { reachable: true, status: 'launched', harness: 'codex_cli' },
   ],
 ] as const)(
   '%s',

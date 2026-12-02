@@ -42,19 +42,17 @@ const LenientMinutesSchema = lenient(
   'minutes per run',
 );
 
-/** The launch-status rule for `POST /session` and chat hand-offs (a hand-off's launch is always `ok`). */
-export const launchStatus = (
-  ok: boolean,
-  launched: boolean,
-): ConnectLaunchStatus => {
-  if (!ok) return 'failed';
-  return launched ? 'launched' : 'not-launched';
-};
+/** A chat hand-off's status: its launch is always a usable answer. */
+export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
+  launched ? 'launched' : 'not-launched';
 
-/** The tool a launch aimed for; `unknown` when Connect named one Pearl doesn't know. */
+const HarnessSchema = z.enum(CONNECT_HARNESSES);
+
 export const toRequested = (raw: unknown): ConnectRequested | undefined => {
   if (isNil(raw)) return undefined;
-  return LenientHarnessSchema.parse(raw) ?? 'unknown';
+  // Not a drop: `unknown` already says Pearl has no name for it.
+  const parsed = HarnessSchema.safeParse(raw);
+  return parsed.success ? parsed.data : 'unknown';
 };
 
 export const narrowConnectSessionResult = (
@@ -63,7 +61,7 @@ export const narrowConnectSessionResult = (
   if (!result.reachable) return result;
   return {
     reachable: true,
-    status: launchStatus(result.ok, result.launched),
+    status: result.status,
     harness: LenientHarnessSchema.parse(result.harness),
     requested: toRequested(result.requested),
     reason: LenientLaunchReasonSchema.parse(result.reason),
