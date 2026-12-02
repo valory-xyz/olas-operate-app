@@ -1,10 +1,6 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL_V2 } from '../../constants/urls';
-import {
-  AgentChatError,
-  AgentChatService,
-  CONNECT_DECLINED_UNSAVED,
-} from '../../service/AgentChat';
+import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { FeedPage } from '../../types/AgentChat';
 import { resetLoggedErrors } from '../../utils/logOnce';
 import {
@@ -28,7 +24,7 @@ const mockResponse = (body: unknown, status = 200) =>
 
 const mockTextResponse = (text: string, status: number) =>
   Promise.resolve({
-    ok: false,
+    ok: status >= 200 && status < 300,
     status,
     json: () => Promise.reject(new SyntaxError('Unexpected token')),
     text: () => Promise.resolve(text),
@@ -355,7 +351,11 @@ describe('AgentChatService', () => {
 
     it("marks a decline on Connect's 503 for a decline it could not save", async () => {
       mockFetch.mockReturnValue(
-        mockResponse({ error: CONNECT_DECLINED_UNSAVED }, 503),
+        // Connect's `DECLINED_UNSAVED` words, verbatim.
+        mockResponse(
+          { error: 'Cancelled, but this answer could not be saved to the feed.' },
+          503,
+        ),
       );
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
@@ -458,17 +458,45 @@ describe('AgentChatService', () => {
       expect((error as AgentChatError).status).toBeUndefined();
     });
 
-    it('treats a 200 without both lines as a failure, logging why', async () => {
-      mockFetch.mockReturnValue(mockResponse({ reasoning: 'old agent' }));
+    describe('a 200 it cannot read', () => {
+      const logEvent = jest.fn();
 
-      const error = await sendHi().catch((e: unknown) => e);
+      beforeEach(() => {
+        logEvent.mockClear();
+        Object.assign(window, { electronAPI: { logEvent } });
+      });
 
-      expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).acted).toBeUndefined();
-      expect(console.error).toHaveBeenCalledWith(
-        `Unexpected ${SERVICE_CONFIG_ID} chat answer 200:`,
-        expect.any(Array),
-      );
+      afterEach(() => Reflect.deleteProperty(window, 'electronAPI'));
+
+      it('is a failure, logged once to electron.log', async () => {
+        mockFetch.mockImplementation(() =>
+          mockResponse({ reasoning: 'old agent' }),
+        );
+
+        const first = await sendHi().catch((e: unknown) => e);
+        await sendHi().catch((e: unknown) => e);
+
+        expect(first).toBeInstanceOf(AgentChatError);
+        expect((first as AgentChatError).acted).toBeUndefined();
+        expect(logEvent).toHaveBeenCalledTimes(1);
+        expect(logEvent).toHaveBeenCalledWith(
+          expect.stringMatching(
+            new RegExp(`^Unexpected ${SERVICE_CONFIG_ID} chat answer 200: `),
+          ),
+        );
+      });
+
+      it('is an AgentChatError, logged, when it is not JSON', async () => {
+        mockFetch.mockReturnValue(mockTextResponse('<html>oops</html>', 200));
+
+        const error = await sendHi().catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(AgentChatError);
+        expect((error as AgentChatError).status).toBe(200);
+        expect(logEvent).toHaveBeenCalledWith(
+          expect.stringMatching(/^Unexpected .* chat answer 200: /),
+        );
+      });
     });
 
     it('carries the readable launch of a 200 it cannot read', async () => {

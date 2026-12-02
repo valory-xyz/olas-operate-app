@@ -35,18 +35,16 @@ const FeedUserMessageEntrySchema: z.ZodType<FeedUserMessageEntry> =
     client_id: z.string(),
   });
 
-const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z
-  .object({
-    launched: z.boolean(),
-    harness: LenientHarnessSchema,
-    requested: z.unknown(),
-    reason: LenientLaunchReasonSchema,
-    error: LenientErrorSchema,
-  })
-  .transform(({ requested, ...launch }) => ({
-    ...launch,
-    requested: toRequested(requested),
-  }));
+const ConnectChatLaunchSchema: Schema<ConnectChatLaunch> = z.object({
+  launched: z.boolean(),
+  harness: LenientHarnessSchema,
+  requested: z.unknown().transform(toRequested),
+  reason: LenientLaunchReasonSchema,
+  error: LenientErrorSchema,
+});
+
+const feedLineLabel = (serviceConfigId: string, id: number) =>
+  `${serviceConfigId} feed line ${id}`;
 
 /** Only a launch without a readable `launched` is dropped, never the reply. */
 const parseLaunch = (
@@ -117,11 +115,7 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
-/**
- * What Connect did although its answer failed: ran a hand-off (whose launch
- * Pearl read, or could not), applied a change with no launch, or cancelled
- * the proposal. Either way the proposal is gone, so a resend would pay.
- */
+/** What Connect did although its answer failed; the proposal is gone, so a resend would pay. */
 export type ChatActed =
   | { kind: 'read'; launch: ConnectChatLaunch }
   | { kind: 'unreadable' }
@@ -140,10 +134,7 @@ export class AgentChatError extends Error {
   }
 }
 
-/**
- * Connect's `DECLINED_UNSAVED` words (connect `server/chat_routes.py`): its
- * 503 for a decline it could not save carries no other marker.
- */
+/** Connect's `DECLINED_UNSAVED` words: its 503 for an unsaved decline carries no other marker. */
 export const CONNECT_DECLINED_UNSAVED =
   'Cancelled, but this answer could not be saved to the feed.';
 
@@ -220,7 +211,7 @@ const getAgentFeed = async (
       const line = parsed.data;
       return [
         line.kind === 'message' && line.role === 'agent'
-          ? withLaunch(`${serviceConfigId} feed line ${line.id}`, line)
+          ? withLaunch(feedLineLabel(serviceConfigId, line.id), line)
           : line,
       ];
     }
@@ -278,7 +269,8 @@ const sendAgentChat = async (
     );
   }
 
-  const answer: unknown = await response.json();
+  // A non-JSON 200 fails the schema below rather than throwing a raw SyntaxError.
+  const answer = parseJson(await response.text());
   const reply = RawChatReplySchema.safeParse(answer);
   if (!reply.success) {
     logErrorOnce(
@@ -295,7 +287,7 @@ const sendAgentChat = async (
   return {
     message: reply.data.message,
     reply: withLaunch(
-      `${serviceConfigId} feed line ${reply.data.reply.id}`,
+      feedLineLabel(serviceConfigId, reply.data.reply.id),
       reply.data.reply,
     ),
   };

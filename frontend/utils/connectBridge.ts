@@ -28,10 +28,9 @@ const lenient = <T extends z.ZodTypeAny>(schema: T, field: string) =>
       return undefined;
     });
 
-export const LenientHarnessSchema = lenient(
-  z.enum(CONNECT_HARNESSES),
-  'harness',
-);
+const HarnessSchema = z.enum(CONNECT_HARNESSES);
+
+export const LenientHarnessSchema = lenient(HarnessSchema, 'harness');
 export const LenientLaunchReasonSchema = lenient(
   z.enum(CONNECT_LAUNCH_REASONS),
   'reason',
@@ -45,8 +44,6 @@ const LenientMinutesSchema = lenient(
 /** A chat hand-off's status: its launch is always a usable answer. */
 export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
   launched ? 'launched' : 'not-launched';
-
-const HarnessSchema = z.enum(CONNECT_HARNESSES);
 
 export const toRequested = (raw: unknown): ConnectRequested | undefined => {
   if (isNil(raw)) return undefined;
