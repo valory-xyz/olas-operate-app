@@ -245,7 +245,7 @@ Open a PR on [olas-operate-app](https://github.com/valory-xyz/olas-operate-app) 
 
 If the agent's chain is not yet in Pearl, contact the Pearl team first (support@valory.zendesk.com) — chain infrastructure also requires changes outside the repository such as RPC endpoints and build scripts. Complete this before gathering information or making any agent-specific code changes.
 
-- [ ] Add chain to `EvmChainIdMap` and `MiddlewareChainMap` in [`frontend/constants/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/chains.ts) and add the chain image to `frontend/public/chains/`
+- [ ] Add chain to `EvmChainIdMap`, `MiddlewareChainMap`, `SupportedMiddlewareChainMap` and `MIDDLEWARE_CHAIN_IDS` in [`frontend/constants/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/chains.ts) and add the chain image to `frontend/public/chains/`
 - [ ] Add RPC env var and safe creation threshold in [`frontend/config/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/chains.ts)
 - [ ] Add token config (symbol, address, decimals) to [`frontend/config/tokens.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/tokens.ts)
 - [ ] Add `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses to [`frontend/constants/serviceRegistry.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/serviceRegistry.ts) (`OLAS_CONTRACTS` in `frontend/config/olasContracts.ts` is built from that table)

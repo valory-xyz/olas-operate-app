@@ -93,7 +93,6 @@ export type ConnectSettingsBridgeResult =
 export type ConnectChatLaunch = {
   launched: boolean;
   harness?: ConnectHarness;
-  /** Absent when Connect does not name one. */
   requested?: ConnectRequested;
   reason?: ConnectReportedReason;
   error?: string;
