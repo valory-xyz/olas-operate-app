@@ -117,22 +117,27 @@ const ChatReplySchema = z.object({
 });
 
 /**
- * A failed chat request. `status` is the HTTP status, if there was a response;
- * `launch` is a hand-off Connect ran although the answer failed (its 503 when
- * the feed lines could not be saved, or a 2xx Pearl cannot read). Pearl still
- * shows that launch in the launch alert and loader row, and the message as
- * unsaved, with no Try again.
+ * A failed chat request: `status` if there was a response; `actedOn` when the
+ * answer carried a launch (Connect ran a hand-off), `launch` when Pearl could read it.
  */
 export class AgentChatError extends Error {
   constructor(
     message: string,
     readonly status?: number,
     readonly launch?: ConnectChatLaunch,
+    readonly actedOn = launch !== undefined,
   ) {
     super(message);
     this.name = 'AgentChatError';
   }
 }
+
+/** A failed answer's launch: Connect acted on any non-null one, readable or not. */
+const launchOn = (where: string, launch: unknown) =>
+  [
+    parseLaunch(where, launch),
+    launch !== undefined && launch !== null,
+  ] as const;
 
 const parseJson = (text: string): unknown => {
   try {
@@ -238,7 +243,7 @@ const sendAgentChat = async (
     throw new AgentChatError(
       errorMessageOf(failure, text, 'Failed to chat with the agent'),
       response.status,
-      parseLaunch(
+      ...launchOn(
         `${serviceConfigId} chat answer ${response.status}`,
         isRecord(failure) ? failure.launch : undefined,
       ),
@@ -249,12 +254,11 @@ const sendAgentChat = async (
   const reply = ChatReplySchema.safeParse(answer);
   if (!reply.success) {
     console.error('Unexpected agent chat reply:', reply.error.issues);
-    // Connect may have acted on it already: keep a readable launch.
     const replyLine = isRecord(answer) ? answer.reply : undefined;
     throw new AgentChatError(
       'Unexpected agent chat reply',
       response.status,
-      parseLaunch(
+      ...launchOn(
         `${serviceConfigId} chat answer ${response.status}`,
         isRecord(replyLine) ? replyLine.launch : undefined,
       ),

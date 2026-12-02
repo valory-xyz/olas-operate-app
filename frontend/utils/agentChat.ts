@@ -17,7 +17,8 @@ export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 /**
  * Why a sent message has no reply. Session-only: the agent writes no failures.
  * `unsaved`: the agent acted on it (e.g. ran a hand-off) but its reply was not
- * saved, so it must not be sent again.
+ * saved. Never resent: Connect already cleared the proposal, so a resent "yes"
+ * would be a new, paid question.
  */
 export type ChatFailure = 'failed' | 'no-funds' | 'unsaved';
 

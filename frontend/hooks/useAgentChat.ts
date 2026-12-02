@@ -139,13 +139,11 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
-        // Connect ran the hand-off although its answer failed (e.g. a 503
-        // when the feed lines could not be saved). Its launch shows in the
-        // launch alert and loader row; the message shows as unsaved, with no
-        // Try again, since Connect already cleared the proposal and a resent
-        // "yes" would be a new, paid question.
-        if (error instanceof AgentChatError && error.launch) {
-          recordConnectChatLaunch(queryClient, id, error.launch, runToken);
+        // Connect ran a hand-off although its answer failed: see `ChatFailure`.
+        if (error instanceof AgentChatError && error.actedOn) {
+          if (error.launch) {
+            recordConnectChatLaunch(queryClient, id, error.launch, runToken);
+          }
           setMessageState(id, clientId, 'unsaved');
           return;
         }
@@ -229,7 +227,7 @@ export const useAgentChat = ({
       const message = session.messages.find(
         (local) => local.client_id === clientId,
       );
-      // Only a message the agent never acted on is sent again.
+      // `unsaved` and `no-funds` are never resent.
       if (message?.state !== 'failed') return;
       setMessageState(serviceConfigId, clientId, 'pending');
       post(serviceConfigId, clientId, message.text);

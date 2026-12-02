@@ -319,9 +319,15 @@ describe('AgentChatService', () => {
         'Done, but this answer could not be saved to the feed.',
       );
       expect(error.launch).toEqual({ ...launch, harness: undefined });
+      expect(error.actedOn).toBe(true);
     });
 
-    it('carries no launch on a failure without one', async () => {
+    const droppedLaunchLogs = () =>
+      (console.error as jest.Mock).mock.calls.filter(([message]) =>
+        String(message).startsWith('Dropped the launch'),
+      );
+
+    it('carries no launch, and logs no drop, on a failure whose launch is null', async () => {
       mockFetch.mockReturnValue(
         mockResponse({ error: 'busy', launch: null }, 409),
       );
@@ -329,6 +335,31 @@ describe('AgentChatService', () => {
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
       expect(error.launch).toBeUndefined();
+      expect(error.actedOn).toBe(false);
+      expect(droppedLaunchLogs()).toEqual([]);
+    });
+
+    it('logs no drop for a reply whose launch is null', async () => {
+      mockFetch.mockReturnValue(chatReplyWithLaunch(null));
+
+      const reply = await sendHi();
+
+      expect(reply.reply.launch).toBeUndefined();
+      expect(droppedLaunchLogs()).toEqual([]);
+    });
+
+    it('marks a 503 acted on when its launch cannot be read', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse(
+          { error: 'not saved', launch: { harness: 'codex_cli' } },
+          503,
+        ),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.launch).toBeUndefined();
+      expect(error.actedOn).toBe(true);
     });
 
     it('logs a dropped launch once, not on every feed poll', async () => {
@@ -405,6 +436,7 @@ describe('AgentChatService', () => {
 
       expect(error).toBeInstanceOf(AgentChatError);
       expect((error as AgentChatError).launch).toBeUndefined();
+      expect((error as AgentChatError).actedOn).toBe(false);
       expect(console.error).toHaveBeenCalledWith(
         'Unexpected agent chat reply:',
         expect.any(Array),
@@ -432,6 +464,20 @@ describe('AgentChatService', () => {
         reason: undefined,
         error: undefined,
       });
+    });
+
+    it('marks a 200 it cannot read acted on when its launch cannot be read either', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse({
+          message: { unexpected: true },
+          reply: { ...CHAT_REPLY.reply, launch: { launched: 'yes' } },
+        }),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.launch).toBeUndefined();
+      expect(error.actedOn).toBe(true);
     });
 
     describe('error message', () => {
