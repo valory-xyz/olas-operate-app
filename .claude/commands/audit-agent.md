@@ -115,7 +115,7 @@ Directory: `frontend/public/introduction/`
 
 ## Section 10 — New chain (if applicable)
 
-Read the `evmHomeChainId` from the agent config. Check whether it is one of the known supported chains (Gnosis=100, Base=8453, Mode=34443, Optimism=10, Polygon=137, Robinhood=4663, Ethereum=1, Arbitrum=42161, Celo=42220).
+Read the `evmHomeChainId` from the agent config. Check whether it already has staking programs (a non-empty `STAKING_PROGRAMS[chainId]` in `frontend/config/stakingPrograms/index.ts`: today Gnosis=100, Base=8453, Mode=34443, Optimism=10, Polygon=137, Robinhood=4663). Ethereum, Arbitrum and Celo are known chains with no staking programs, so an agent on them still needs every check below.
 
 If NOT one of those:
 - Check `frontend/constants/chains.ts` for the chain in `EvmChainIdMap`, `MiddlewareChainMap`, `SupportedMiddlewareChainMap`, `MIDDLEWARE_CHAIN_IDS` and `CHAIN_IMAGE_MAP`.
