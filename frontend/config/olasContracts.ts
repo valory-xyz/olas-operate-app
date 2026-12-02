@@ -1,11 +1,11 @@
 import { Contract as MulticallContract } from 'ethers-multicall';
+import { mapValues } from 'lodash';
 
 import { SERVICE_REGISTRY_L2_ABI } from '@/abis/serviceRegistryL2';
 import { SERVICE_REGISTRY_TOKEN_UTILITY_ABI } from '@/abis/serviceRegistryTokenUtility';
 import {
   CONTRACT_TYPE,
   EvmChainId,
-  EvmChainIdMap,
   SERVICE_REGISTRY_ADDRESSES,
   SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES,
 } from '@/constants';
@@ -26,14 +26,8 @@ const contractsOn = (chainId: EvmChainId): ContractsByType => ({
   ),
 });
 
-export const OLAS_CONTRACTS: Record<EvmChainId, ContractsByType> = {
-  [EvmChainIdMap.Gnosis]: contractsOn(EvmChainIdMap.Gnosis),
-  [EvmChainIdMap.Base]: contractsOn(EvmChainIdMap.Base),
-  [EvmChainIdMap.Mode]: contractsOn(EvmChainIdMap.Mode),
-  [EvmChainIdMap.Optimism]: contractsOn(EvmChainIdMap.Optimism),
-  [EvmChainIdMap.Polygon]: contractsOn(EvmChainIdMap.Polygon),
-  [EvmChainIdMap.Robinhood]: contractsOn(EvmChainIdMap.Robinhood),
-  [EvmChainIdMap.Ethereum]: contractsOn(EvmChainIdMap.Ethereum),
-  [EvmChainIdMap.Arbitrum]: contractsOn(EvmChainIdMap.Arbitrum),
-  [EvmChainIdMap.Celo]: contractsOn(EvmChainIdMap.Celo),
-};
+// One entry per chain in the registry table, so a new chain is added there only.
+export const OLAS_CONTRACTS: Record<EvmChainId, ContractsByType> = mapValues(
+  SERVICE_REGISTRY_ADDRESSES,
+  (_, chainId) => contractsOn(Number(chainId) as EvmChainId),
+);

@@ -248,7 +248,7 @@ If the agent's chain is not yet in Pearl, contact the Pearl team first (support@
 - [ ] Add chain to `EvmChainIdMap` and `MiddlewareChainMap` in [`frontend/constants/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/chains.ts) and add the chain image to `frontend/public/chains/`
 - [ ] Add RPC env var and safe creation threshold in [`frontend/config/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/chains.ts)
 - [ ] Add token config (symbol, address, decimals) to [`frontend/config/tokens.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/tokens.ts)
-- [ ] Add `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses to [`frontend/config/olasContracts.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/olasContracts.ts)
+- [ ] Add `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses to [`frontend/constants/serviceRegistry.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/serviceRegistry.ts) (`OLAS_CONTRACTS` in `frontend/config/olasContracts.ts` is built from that table)
 - [ ] Create `frontend/config/stakingPrograms/{chain}.ts` following the pattern in [`polygon.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/stakingPrograms/polygon.ts) and register it in [`index.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/stakingPrograms/index.ts)
 - [ ] Add chain-level activity checker map to [`frontend/config/activityCheckers.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/activityCheckers.ts)
 
