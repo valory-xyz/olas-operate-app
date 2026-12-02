@@ -120,7 +120,6 @@ describe('ConnectSessionAlert', () => {
     ['ocb-install-failed', "Pearl couldn't set up OCB on this machine."],
     ['ocb-install-pending', 'OCB is still being set up. Retry in a minute.'],
     ['ocb-launch-failed', "Pearl couldn't launch an OCB session."],
-    ['unknown-tool-failed', "Pearl couldn't open your coding tool."],
   ])(
     'renders the %s alert with Retry, no download and no Claude',
     (errorKind, copy) => {
@@ -134,6 +133,28 @@ describe('ConnectSessionAlert', () => {
       expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /retry/i }));
       expect(retry).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [
+      'Connect said',
+      'cursor_cli could not start: no display',
+      'cursor_cli could not start: no display',
+    ],
+    [
+      'Connect said nothing',
+      undefined,
+      "Pearl couldn't open your coding tool.",
+    ],
+  ])(
+    "shows the unknown-tool alert in Connect's words when %s",
+    (_case, errorMessage, shown) => {
+      setup({ errorKind: 'unknown-tool-failed', errorMessage });
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /retry/i }),
+      ).toBeInTheDocument();
     },
   );
 

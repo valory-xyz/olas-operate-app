@@ -90,6 +90,11 @@ export const ConnectSessionAlert = () => {
     errorKind && errorKind !== 'launch-failed'
       ? RETRY_ALERT_COPY[errorKind]
       : undefined;
+  // Pearl can't name the tool, so Connect's own words are all that explain it.
+  const copy =
+    errorKind === 'unknown-tool-failed'
+      ? (errorMessage ?? kindCopy)
+      : (kindCopy ?? errorMessage);
 
   return (
     <Alert
@@ -101,9 +106,7 @@ export const ConnectSessionAlert = () => {
       message={
         <Flex justify="space-between" gap={4}>
           <Text className="text-sm">
-            {kindCopy ??
-              errorMessage ??
-              "Pearl couldn't launch Claude Code session."}
+            {copy ?? "Pearl couldn't launch Claude Code session."}
           </Text>
           <Button
             size="small"
