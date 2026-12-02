@@ -118,6 +118,12 @@ const EventCard = ({ entry }: { entry: FeedEventEntry }) => (
   </Flex>
 );
 
+const FAILURE_COPY: Record<NonNullable<FeedItem['failure']>, string> = {
+  failed: CHAT_COPY.failed,
+  'no-funds': CHAT_COPY.noFunds,
+  unsaved: CHAT_COPY.unsaved,
+};
+
 type FailureRowProps = {
   failure: NonNullable<FeedItem['failure']>;
   onRetry?: () => void;
@@ -127,7 +133,7 @@ type FailureRowProps = {
 const FailureRow = ({ failure, onRetry, onDismiss }: FailureRowProps) => (
   <Flex justify="flex-end" align="center" gap={8} className="text-sm">
     <Text type="danger" className="text-sm">
-      {failure === 'no-funds' ? CHAT_COPY.noFunds : CHAT_COPY.failed}
+      {FAILURE_COPY[failure]}
     </Text>
     {failure === 'failed' && onRetry && (
       <Button type="link" size="small" className="p-0" onClick={onRetry}>

@@ -37,6 +37,7 @@ export const CHAT_COPY = {
   busy: 'Your agent is still thinking. Send your message after it answers.',
   failed: "Couldn't get an answer.",
   noFunds: 'Not enough funds to send this message.',
+  unsaved: "Your agent acted on this, but couldn't save its reply.",
   tryAgain: 'Try again',
   dismiss: 'Dismiss',
   startToChat: 'Start the agent to chat',

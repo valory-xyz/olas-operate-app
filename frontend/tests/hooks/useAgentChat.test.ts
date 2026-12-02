@@ -216,10 +216,52 @@ describe('useAgentChat', () => {
         result.current.send('Yes');
       });
 
-      expect(result.current.localMessages[0]?.state).not.toBe('pending');
+      expect(result.current.localMessages[0]?.state).toBe('unsaved');
       expect(
         queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
       ).toMatchObject({ status: 'launched', harness: 'codex_cli' });
+
+      // Connect already cleared the proposal: a resent "Yes" would be a new,
+      // paid question.
+      act(() => result.current.retry(CLIENT_ID));
+      expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
+      expect(result.current.localMessages[0]?.state).toBe('unsaved');
+    });
+
+    it("records nothing when Connect's 503 lands after Connect stopped", async () => {
+      const pending = deferred<ChatReply>();
+      mockSendAgentChat.mockReturnValue(pending.promise);
+      const { result, queryClient } = renderChat();
+      const wrapper = ({ children }: PropsWithChildren) =>
+        createElement(QueryClientProvider, { client: queryClient }, children);
+
+      act(() => {
+        result.current.send('Yes');
+      });
+      connectService = {
+        selectedAgentType: 'connect',
+        selectedService: {
+          service_config_id: SERVICE_CONFIG_ID,
+          deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        },
+      };
+      renderHook(() => useConnectSession(), { wrapper });
+      await act(async () => {
+        pending.reject(
+          new AgentChatError('not saved', 503, {
+            launched: true,
+            harness: 'codex_cli',
+            requested: 'codex_cli',
+          }),
+        );
+      });
+
+      expect(
+        queryClient.getQueryData(['connectSession', SERVICE_CONFIG_ID]),
+      ).toBeUndefined();
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', SERVICE_CONFIG_ID]),
+      ).toBeNull();
     });
 
     it('records nothing when the reply lands after Connect stopped', async () => {
