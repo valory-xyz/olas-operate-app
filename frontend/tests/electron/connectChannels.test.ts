@@ -18,4 +18,19 @@ describe("Connect's IPC channels", () => {
     expect(invoked).toEqual(['connect-get-settings', 'connect-start-session']);
     expect(handled).toEqual(invoked);
   });
+
+  it('each handler calls its own function', () => {
+    const main = readFileSync(join(ELECTRON, 'main.js'), 'utf8');
+    const calls = Object.fromEntries(
+      [
+        ...main.matchAll(
+          /ipcMain\.handle\('(connect-[^']+)',\s*\(\)\s*=>\s*(\w+)\(/g,
+        ),
+      ].map((match) => [match[1], match[2]]),
+    );
+    expect(calls).toEqual({
+      'connect-get-settings': 'getConnectSettings',
+      'connect-start-session': 'startConnectSession',
+    });
+  });
 });

@@ -102,11 +102,20 @@ const startConnectSession = async ({ log, fetchImpl }) => {
     path: '/session',
     init: { method: 'POST' },
     timeoutMs: CONNECT_SESSION_TIMEOUT_MS,
-    toResult: toConnectSessionResult,
+    toResult: (ok, body) => {
+      const mapped = toConnectSessionResult(ok, body);
+      // `callConnect` logs a non-2xx and a body that is not an object, not this
+      if (ok && isAnswer(body) && mapped.status === 'failed') {
+        log(
+          `[connect] /session answered 2xx without a boolean launched: ${JSON.stringify(body.launched)}`,
+        );
+      }
+      return mapped;
+    },
     log,
     fetchImpl,
   });
-  // The one failed answer `callConnect` does not log: a 2xx that did not open.
+  // A 2xx whose session did not open: `callConnect` logs no usable answer.
   if (result.reachable && result.status === 'not-launched') {
     log(
       `[connect] /session did not launch: requested=${result.requested} reason=${result.reason} error=${JSON.stringify(result.error)}`,

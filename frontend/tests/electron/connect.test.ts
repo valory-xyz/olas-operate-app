@@ -96,9 +96,13 @@ describe('toConnectSettingsResult', () => {
   it("maps Connect's GET /settings body to the renderer's shape", () => {
     expect(
       toConnectSettingsResult(true, {
-        password_protected: false,
+        // the shape connect#128's GET /settings answers
+        protected: { mode: 'unrestricted', whitelist: {} },
         harness: 'claude_code_desktop',
-        harnesses: ['claude_code_desktop', 'codex_cli'],
+        harnesses: [
+          { id: 'claude_code_desktop', available: true },
+          { id: 'codex_cli', available: true },
+        ],
         minutes_per_run: 15,
       }),
     ).toEqual({
@@ -250,6 +254,40 @@ describe('startConnectSession', () => {
     expect(log).toHaveBeenCalledWith(
       '[connect] /session did not launch: requested=ocb_cli reason=install_pending error="OCB is still being installed; retry in a minute."',
     );
+  });
+
+  it.each([
+    [{}, 'undefined'],
+    [{ launched: 'true' }, '"true"'],
+  ])(
+    'logs a 2xx %j that says nothing usable about launching',
+    async (body, shown) => {
+      const log = jest.fn();
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValue(jsonResponse(true, 200, body));
+
+      const result = await startConnectSession({ log, fetchImpl });
+
+      expect(result).toMatchObject({ reachable: true, status: 'failed' });
+      expect(log.mock.calls).toEqual([
+        [
+          `[connect] /session answered 2xx without a boolean launched: ${shown}`,
+        ],
+      ]);
+    },
+  );
+
+  it('logs a non-2xx once, as callConnect words it', async () => {
+    const log = jest.fn();
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(false, 503, { detail: 'not ready' }));
+
+    await startConnectSession({ log, fetchImpl });
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatch(/^\[connect\] \/session answered 503/);
   });
 
   it('logs nothing for a session that opened', async () => {
