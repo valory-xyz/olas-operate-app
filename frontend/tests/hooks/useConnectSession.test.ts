@@ -9,6 +9,7 @@ import {
   useConnectSession,
 } from '../../hooks/useConnectSession';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
+import { makeConnectChatLaunch } from '../helpers/factories';
 
 /** Records a hand-off made during the current run. */
 const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
@@ -399,11 +400,7 @@ describe('useConnectSession', () => {
       const { result, queryClient } = renderConnectSession();
 
       act(() => {
-        recordLaunch(queryClient, {
-          launched: true,
-          harness: 'codex_cli',
-          requested: 'codex_cli',
-        });
+        recordLaunch(queryClient, makeConnectChatLaunch());
       });
 
       await waitFor(() =>
@@ -536,11 +533,7 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-1',
-          {
-            launched: true,
-            harness: 'codex_cli',
-            requested: 'codex_cli',
-          },
+          makeConnectChatLaunch(),
           runToken,
         ),
       );
@@ -562,11 +555,7 @@ describe('useConnectSession', () => {
         recordConnectChatLaunch(
           queryClient,
           'sc-2',
-          {
-            launched: true,
-            harness: 'codex_cli',
-            requested: 'codex_cli',
-          },
+          makeConnectChatLaunch(),
           getConnectRunToken(queryClient, 'sc-2'),
         ),
       );

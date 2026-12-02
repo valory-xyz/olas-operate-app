@@ -48,6 +48,7 @@ import {
   StakingState,
 } from '../../types/Autonolas';
 import { WalletBalance } from '../../types/Balance';
+import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { OnboardingSurveyState, PearlStore } from '../../types/ElectronApi';
 import { FundingRun, FundingRunStep } from '../../types/FundingRun';
 import { MiddlewareServiceResponse, Service } from '../../types/Service';
@@ -1156,6 +1157,28 @@ export const makeChatReply = (
   message: makeFeedUserMessage(10, { text: 'Why?', client_id: clientId }),
   reply: makeFeedAgentMessage(11, { text: 'Because.', client_id: clientId }),
 });
+
+/** A chat hand-off's launch that opened Codex CLI, as Connect reports it. */
+export const makeConnectChatLaunch = (
+  overrides: Partial<ConnectChatLaunch> = {},
+): ConnectChatLaunch => ({
+  launched: true,
+  harness: 'codex_cli',
+  requested: 'codex_cli',
+  ...overrides,
+});
+
+/** `makeChatReply` whose agent line carries `launch`, as served. */
+export const makeChatReplyWithLaunch = (
+  launch: unknown,
+  clientId: string = DEFAULT_CHAT_CLIENT_ID,
+): ChatReply => {
+  const reply = makeChatReply(clientId);
+  return {
+    ...reply,
+    reply: { ...reply.reply, launch } as ChatReply['reply'],
+  };
+};
 
 export const makeLocalChatMessage = (
   overrides: Partial<LocalChatMessage> = {},

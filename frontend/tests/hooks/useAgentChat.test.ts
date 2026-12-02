@@ -18,7 +18,11 @@ import { ChatReply, LoadedFeedPage } from '../../types/AgentChat';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { Maybe } from '../../types/Util';
 import { FeedData } from '../../utils/agentChat';
-import { makeChatReply } from '../helpers/factories';
+import {
+  makeChatReply,
+  makeChatReplyWithLaunch,
+  makeConnectChatLaunch,
+} from '../helpers/factories';
 
 jest.mock('../../service/AgentChat', () => ({
   ...jest.requireActual('../../service/AgentChat'),
@@ -60,10 +64,8 @@ const deferred = <T>() => {
   return { promise, resolve, reject };
 };
 
-const chatReplyWithLaunch = (launch: ConnectChatLaunch): ChatReply => {
-  const reply = makeChatReply(CLIENT_ID);
-  return { ...reply, reply: { ...reply.reply, launch } };
-};
+const chatReplyWithLaunch = (launch: ConnectChatLaunch): ChatReply =>
+  makeChatReplyWithLaunch(launch, CLIENT_ID);
 
 const createQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -158,11 +160,7 @@ describe('useAgentChat', () => {
 
     it("records a Connect hand-off's launch as this run's session", async () => {
       mockSendAgentChat.mockResolvedValue(
-        chatReplyWithLaunch({
-          launched: true,
-          harness: 'codex_cli',
-          requested: 'codex_cli',
-        }),
+        chatReplyWithLaunch(makeConnectChatLaunch()),
       );
       const { result, queryClient } = renderChat();
 
@@ -209,11 +207,7 @@ describe('useAgentChat', () => {
           503,
           {
             kind: 'read',
-            launch: {
-              launched: true,
-              harness: 'codex_cli',
-              requested: 'codex_cli',
-            },
+            launch: makeConnectChatLaunch(),
           },
         ),
       );
@@ -275,11 +269,7 @@ describe('useAgentChat', () => {
       },
     );
 
-    const handOff = {
-      launched: true,
-      harness: 'codex_cli' as const,
-      requested: 'codex_cli' as const,
-    };
+    const handOff = makeConnectChatLaunch();
 
     it.each([
       [

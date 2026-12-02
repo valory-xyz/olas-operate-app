@@ -5,6 +5,8 @@ import { FeedPage } from '../../types/AgentChat';
 import { resetLoggedErrors } from '../../utils/logOnce';
 import {
   makeChatReply,
+  makeChatReplyWithLaunch,
+  makeConnectChatLaunch,
   makeFeedAgentMessage,
   makeFeedEvent,
   makeFeedUserMessage,
@@ -42,7 +44,7 @@ const FEED_PAGE: FeedPage = {
 const CHAT_REPLY = makeChatReply();
 
 const chatReplyWithLaunch = (launch: unknown) =>
-  mockResponse({ ...CHAT_REPLY, reply: { ...CHAT_REPLY.reply, launch } });
+  mockResponse(makeChatReplyWithLaunch(launch));
 
 const sendHi = () =>
   AgentChatService.sendAgentChat(SERVICE_CONFIG_ID, {
@@ -91,11 +93,7 @@ describe('AgentChatService', () => {
     });
 
     it("reads an agent line's launch, and keeps the line when its launch is unreadable", async () => {
-      const launch = {
-        launched: true,
-        harness: 'codex_cli',
-        requested: 'codex_cli',
-      };
+      const launch = makeConnectChatLaunch();
       mockFetch.mockReturnValue(
         mockResponse({
           entries: [
@@ -502,11 +500,7 @@ describe('AgentChatService', () => {
     });
 
     it('carries the readable launch of a 200 it cannot read', async () => {
-      const launch = {
-        launched: true,
-        harness: 'codex_cli',
-        requested: 'codex_cli',
-      };
+      const launch = makeConnectChatLaunch();
       mockFetch.mockReturnValue(
         mockResponse({
           message: { unexpected: true },
