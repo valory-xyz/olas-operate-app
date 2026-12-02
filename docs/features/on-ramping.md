@@ -63,8 +63,12 @@ Maps each agent operating chain to its on-ramp source chain. Users buy crypto on
 | Base | Base | ETH |
 | Mode | Optimism | ETH |
 | Polygon | Polygon | POL |
+| Robinhood | Base | ETH |
+| Ethereum | Ethereum | ETH |
+| Arbitrum | Arbitrum | ETH |
+| Celo | Base | ETH |
 
-When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon), native tokens don't need bridging.
+When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo has no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. The on-ramp only buys the native token: Robinhood's USDG is bridge-only, and the Robinhood entry is inert while Transak is unavailable (see the TODO in `ON_RAMP_CHAIN_MAP`).
 
 ### Minimum on-ramp amount
 
