@@ -7,6 +7,7 @@ import { styled } from 'styled-components';
 import { YouPayContainer } from '@/components/PearlWallet';
 import { Alert, BackButton, CardFlex, CardTitle } from '@/components/ui';
 import {
+  getNativeTokenSymbol,
   TOKEN_CONFIG,
   TokenSymbol,
   TokenSymbolConfigMap,
@@ -146,17 +147,14 @@ const OnRampMethod = ({ chainId, onSelect }: OnRampMethodProps) => {
   const { amountsToDeposit } = usePearlWallet();
   const { updateNetworkConfig } = useOnRampContext();
   const chainName = asMiddlewareChain(chainId);
-  const onRampChainId = ON_RAMP_CHAIN_MAP[chainName].chain;
+  const onRampChainId = ON_RAMP_CHAIN_MAP[chainName];
 
   // Set network config early so that getBridgeParamsExceptNativeToken works correctly
   useEffect(() => {
-    const toChain = asMiddlewareChain(onRampChainId);
-    const chainDetails = asEvmChainDetails(toChain);
-
     updateNetworkConfig({
       networkId: onRampChainId,
       networkName: TRANSAK_NETWORKS[onRampChainId],
-      cryptoCurrencyCode: chainDetails.symbol,
+      cryptoCurrencyCode: getNativeTokenSymbol(onRampChainId),
       selectedChainId: chainId,
     });
   }, [chainId, onRampChainId, updateNetworkConfig]);
@@ -317,7 +315,7 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
   const onRampChainId = useMemo(() => {
     if (!chainId) return null;
     const middlewareChain = asMiddlewareChain(chainId);
-    return ON_RAMP_CHAIN_MAP[middlewareChain].chain;
+    return ON_RAMP_CHAIN_MAP[middlewareChain];
   }, [chainId]);
 
   // If no chain is selected, we cannot proceed.

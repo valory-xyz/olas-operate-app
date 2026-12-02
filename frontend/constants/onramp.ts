@@ -30,23 +30,13 @@ export type TransakNetwork = (typeof TRANSAK_NETWORKS)[OnRampChainId];
 /** The chain each supported chain on-ramps on, buying that chain's native token (Gnosis: ETH on Base). */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
-  { chain: OnRampChainId }
+  OnRampChainId
 > = {
-  [SupportedMiddlewareChainMap.gnosis]: {
-    chain: EvmChainIdMap.Base,
-  },
-  [SupportedMiddlewareChainMap.optimism]: {
-    chain: EvmChainIdMap.Optimism,
-  },
-  [SupportedMiddlewareChainMap.base]: {
-    chain: EvmChainIdMap.Base,
-  },
-  [SupportedMiddlewareChainMap.mode]: {
-    chain: EvmChainIdMap.Optimism,
-  },
-  [SupportedMiddlewareChainMap.polygon]: {
-    chain: EvmChainIdMap.Polygon,
-  },
+  [SupportedMiddlewareChainMap.gnosis]: EvmChainIdMap.Base,
+  [SupportedMiddlewareChainMap.optimism]: EvmChainIdMap.Optimism,
+  [SupportedMiddlewareChainMap.base]: EvmChainIdMap.Base,
+  [SupportedMiddlewareChainMap.mode]: EvmChainIdMap.Optimism,
+  [SupportedMiddlewareChainMap.polygon]: EvmChainIdMap.Polygon,
   // Robinhood has no fiat ramp: like Gnosis and Mode, ETH is bought on an
   // on-ramp chain and bridged. The on-ramp only ever buys the native token,
   // so USDG (Transak lists it on Ethereum only) is a bridge-only asset.
@@ -56,16 +46,8 @@ export const ON_RAMP_CHAIN_MAP: Record<
   // needs 5 USDG, `BASE_TOKEN_CONFIG` has no USDG, so `getFromToken` throws
   // "Failed to get source token for the destination token": that source-token
   // gap has to be closed before re-enabling the ramp here.
-  [SupportedMiddlewareChainMap.robinhood]: {
-    chain: EvmChainIdMap.Base,
-  },
-  [SupportedMiddlewareChainMap.ethereum]: {
-    chain: EvmChainIdMap.Ethereum,
-  },
-  [SupportedMiddlewareChainMap.arbitrum_one]: {
-    chain: EvmChainIdMap.Arbitrum,
-  },
-  [SupportedMiddlewareChainMap.celo]: {
-    chain: EvmChainIdMap.Base,
-  },
+  [SupportedMiddlewareChainMap.robinhood]: EvmChainIdMap.Base,
+  [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
+  [SupportedMiddlewareChainMap.arbitrum_one]: EvmChainIdMap.Arbitrum,
+  [SupportedMiddlewareChainMap.celo]: EvmChainIdMap.Base,
 };

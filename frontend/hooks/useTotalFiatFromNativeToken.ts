@@ -115,7 +115,7 @@ export const useTotalFiatFromNativeToken = ({
   const selectedChainName = asMiddlewareChain(
     ensureRequired(selectedChainId, "Chain ID can't be empty"),
   );
-  const { chain } = ON_RAMP_CHAIN_MAP[selectedChainName];
+  const chain = ON_RAMP_CHAIN_MAP[selectedChainName];
   const fromChain = asMiddlewareChain(chain);
 
   return useQuery({

@@ -31,17 +31,15 @@ describe('TRANSAK_NETWORKS', () => {
 describe('ON_RAMP_CHAIN_MAP', () => {
   it('on-ramps each agent chain on its own chain, or on one with a fiat ramp', () => {
     expect(ON_RAMP_CHAIN_MAP).toEqual({
-      [SupportedMiddlewareChainMap.ethereum]: { chain: EvmChainIdMap.Ethereum },
-      [SupportedMiddlewareChainMap.gnosis]: { chain: EvmChainIdMap.Base },
-      [SupportedMiddlewareChainMap.base]: { chain: EvmChainIdMap.Base },
-      [SupportedMiddlewareChainMap.mode]: { chain: EvmChainIdMap.Optimism },
-      [SupportedMiddlewareChainMap.optimism]: { chain: EvmChainIdMap.Optimism },
-      [SupportedMiddlewareChainMap.polygon]: { chain: EvmChainIdMap.Polygon },
-      [SupportedMiddlewareChainMap.robinhood]: { chain: EvmChainIdMap.Base },
-      [SupportedMiddlewareChainMap.arbitrum_one]: {
-        chain: EvmChainIdMap.Arbitrum,
-      },
-      [SupportedMiddlewareChainMap.celo]: { chain: EvmChainIdMap.Base },
+      [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
+      [SupportedMiddlewareChainMap.gnosis]: EvmChainIdMap.Base,
+      [SupportedMiddlewareChainMap.base]: EvmChainIdMap.Base,
+      [SupportedMiddlewareChainMap.mode]: EvmChainIdMap.Optimism,
+      [SupportedMiddlewareChainMap.optimism]: EvmChainIdMap.Optimism,
+      [SupportedMiddlewareChainMap.polygon]: EvmChainIdMap.Polygon,
+      [SupportedMiddlewareChainMap.robinhood]: EvmChainIdMap.Base,
+      [SupportedMiddlewareChainMap.arbitrum_one]: EvmChainIdMap.Arbitrum,
+      [SupportedMiddlewareChainMap.celo]: EvmChainIdMap.Base,
     });
   });
 });
