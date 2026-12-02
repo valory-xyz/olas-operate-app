@@ -44,10 +44,10 @@ export const CONNECT_LAUNCH_REASONS = [
 ] as const;
 export type ConnectLaunchReason = (typeof CONNECT_LAUNCH_REASONS)[number];
 
-/** `failed`: no usable 2xx from `POST /session`; `not-launched`: a 2xx whose session did not open. */
 /** The tool a launch aimed for, or `unknown` for one Pearl has no name for. */
 export type ConnectRequested = ConnectHarness | 'unknown';
 
+/** `failed`: no usable 2xx from `POST /session`; `not-launched`: a 2xx whose session did not open. */
 export type ConnectLaunchStatus = 'launched' | 'not-launched' | 'failed';
 
 /** Outcome of attempting to launch the session; `reachable: false` is a transport error. */
@@ -117,7 +117,7 @@ export type ConnectSettingsBridgeResult =
 export type ConnectChatLaunch = {
   launched: boolean;
   harness?: ConnectHarness;
-  /** Absent when the hand-off never reached `POST /session`. */
+  /** Absent when Connect does not name one. */
   requested?: ConnectRequested;
   reason?: ConnectLaunchReason;
   error?: string;

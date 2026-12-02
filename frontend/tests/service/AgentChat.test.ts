@@ -248,7 +248,7 @@ describe('AgentChatService', () => {
       },
     );
 
-    it('reads a launch without `requested` as one that never reached POST /session', async () => {
+    it('keeps a launch that names no tool, with `requested` undefined', async () => {
       const launch = { launched: false, error: 'workspace not ready' };
       mockFetch.mockReturnValue(chatReplyWithLaunch(launch));
 

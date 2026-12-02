@@ -38,7 +38,14 @@ const LenientMinutesSchema = lenient(
   'minutes per run',
 );
 
-const statusOf = (ok: boolean, launched: boolean): ConnectLaunchStatus => {
+/**
+ * The one launch-status rule, for `POST /session` answers and chat hand-offs
+ * alike. A hand-off's `launch` is Connect's 2xx answer, so it is `ok`.
+ */
+export const launchStatus = (
+  ok: boolean,
+  launched: boolean,
+): ConnectLaunchStatus => {
   if (!ok) return 'failed';
   return launched ? 'launched' : 'not-launched';
 };
@@ -55,7 +62,7 @@ export const narrowConnectSessionResult = (
   if (!result.reachable) return result;
   return {
     reachable: true,
-    status: statusOf(result.ok, result.launched),
+    status: launchStatus(result.ok, result.launched),
     harness: LenientHarnessSchema.parse(result.harness),
     requested: toRequested(result.requested),
     reason: LenientLaunchReasonSchema.parse(result.reason),

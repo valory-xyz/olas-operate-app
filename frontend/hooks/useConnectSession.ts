@@ -13,7 +13,10 @@ import {
   ConnectSessionResult,
   PearlStore,
 } from '@/types';
-import { narrowConnectSessionResult } from '@/utils/connectBridge';
+import {
+  launchStatus,
+  narrowConnectSessionResult,
+} from '@/utils/connectBridge';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
@@ -79,11 +82,7 @@ export const recordConnectChatLaunch = (
   const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
   const result: ConnectSessionResult = {
     reachable: true,
-    status: launch.launched
-      ? 'launched'
-      : launch.requested !== undefined
-        ? 'not-launched'
-        : 'failed',
+    status: launchStatus(true, launch.launched),
     harness: launch.harness,
     requested: launch.requested,
     reason: launch.reason,

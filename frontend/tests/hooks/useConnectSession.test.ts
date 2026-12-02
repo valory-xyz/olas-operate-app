@@ -667,7 +667,7 @@ describe('useConnectSession', () => {
       );
     });
 
-    it('reads a hand-off that never reached POST /session as a retryable failure', async () => {
+    it('reads a hand-off that names no tool as an auto-launch 2xx that names none', async () => {
       storeStateValue = { connect: { firstRunCompleted: {} } };
       const { result, queryClient } = renderConnectSession();
 
@@ -678,8 +678,10 @@ describe('useConnectSession', () => {
         });
       });
 
+      // The same answer from POST /session: see "offers the download when a
+      // 2xx names no tool".
       await waitFor(() =>
-        expect(result.current.errorKind).toBe('launch-failed'),
+        expect(result.current.errorKind).toBe('not-installed'),
       );
     });
   });
