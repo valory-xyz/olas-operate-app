@@ -1,20 +1,32 @@
-// Values pass through unchecked: the renderer validates them. A 2xx without a
-// JSON body reads as a failed (retryable) call, never as an answer.
-const toConnectSessionResult = (ok, body) => ({
-  reachable: true,
-  ok: ok && body !== undefined,
-  launched: Boolean(body?.launched),
-  harness: body?.harness,
-  // OCB's own alerts read which harness a 200 aimed for, and why it failed.
-  requested: body?.requested,
-  reason: body?.reason,
-  // 200 failures carry `error`; 4xx/5xx HTTPExceptions carry `detail`.
-  error: body?.error ?? body?.detail,
-});
+const {
+  AGENT_SERVER_URL,
+  CONNECT_SESSION_TIMEOUT_MS,
+  CONNECT_SETTINGS_TIMEOUT_MS,
+} = require('../constants');
 
-// A failed read carries no settings, so a non-2xx body's values never show.
+// Only a JSON object is an answer; `null`, an array or non-JSON is not.
+const isAnswer = (body) =>
+  body !== null && typeof body === 'object' && !Array.isArray(body);
+
+// Values pass through unchecked: the renderer validates them.
+const toConnectSessionResult = (ok, body) => {
+  if (!ok || !isAnswer(body)) {
+    return { reachable: true, ok: false, launched: false, error: body?.detail };
+  }
+  return {
+    reachable: true,
+    ok: true,
+    launched: Boolean(body.launched),
+    harness: body.harness,
+    // OCB's own alerts read which harness a 200 aimed for, and why it failed.
+    requested: body.requested,
+    reason: body.reason,
+    error: body.error,
+  };
+};
+
 const toConnectSettingsResult = (ok, body) =>
-  ok && body !== undefined
+  ok && isAnswer(body)
     ? {
         reachable: true,
         ok: true,
@@ -23,34 +35,60 @@ const toConnectSettingsResult = (ok, body) =>
       }
     : { reachable: true, ok: false };
 
-/**
- * One call to Connect's local server. Never throws; a transport error or
- * timeout becomes `{ reachable: false }`.
- */
+/** One call to Connect's local server; never throws, and a transport error or timeout is `{ reachable: false }`. */
 const callConnect = async ({
-  url,
   path,
   init = {},
+  timeoutMs,
   toResult,
   log,
   fetchImpl = fetch,
 }) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
   try {
-    const response = await fetchImpl(`${url}${path}`, init);
-    if (!response.ok) log(`[connect] ${path} answered ${response.status}`);
-    const body = await response.json().catch((e) => {
-      log(`[connect] ${path} body is not JSON: ${e}`);
-      return undefined;
+    response = await fetchImpl(`${AGENT_SERVER_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
     });
-    return toResult(response.ok, body);
   } catch (e) {
     log(`[connect] ${path} unreachable: ${e}`);
     return { reachable: false };
+  } finally {
+    clearTimeout(timer);
   }
+  if (!response.ok) log(`[connect] ${path} answered ${response.status}`);
+  const body = await response.json().catch((e) => {
+    log(`[connect] ${path} body is not JSON: ${e}`);
+    return undefined;
+  });
+  return toResult(response.ok, body);
 };
+
+const startConnectSession = ({ log, fetchImpl }) =>
+  callConnect({
+    path: '/session',
+    init: { method: 'POST' },
+    timeoutMs: CONNECT_SESSION_TIMEOUT_MS,
+    toResult: toConnectSessionResult,
+    log,
+    fetchImpl,
+  });
+
+const getConnectSettings = ({ log, fetchImpl }) =>
+  callConnect({
+    path: '/settings',
+    timeoutMs: CONNECT_SETTINGS_TIMEOUT_MS,
+    toResult: toConnectSettingsResult,
+    log,
+    fetchImpl,
+  });
 
 module.exports = {
   callConnect,
+  getConnectSettings,
+  startConnectSession,
   toConnectSessionResult,
   toConnectSettingsResult,
 };

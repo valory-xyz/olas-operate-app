@@ -7,9 +7,8 @@ const {
   secureFetch,
 } = require('./utils/certificate');
 const {
-  callConnect,
-  toConnectSessionResult,
-  toConnectSettingsResult,
+  getConnectSettings,
+  startConnectSession,
 } = require('./utils/connect');
 
 const {
@@ -66,8 +65,6 @@ const {
   PORT_RANGE,
   WIDTH,
   HEIGHT,
-  AGENT_SERVER_URL,
-  CONNECT_SETTINGS_TIMEOUT_MS,
 } = require('./constants');
 const { killProcesses } = require('./processes');
 const { isPortAvailable, findAvailablePort } = require('./ports');
@@ -1067,28 +1064,14 @@ ipcMain.handle('terms-window-show', (_event, hash) =>
  * local server enables no CORS (its auth model relies on cross-origin requests
  * failing), so a renderer `fetch` to it from http://localhost:3000 is blocked
  * before it is even sent. From here there is no origin, no preflight.
- *
- * Never throws; a transport error becomes `{ reachable: false }`.
  */
 ipcMain.handle('connect-start-session', () =>
-  callConnect({
-    url: AGENT_SERVER_URL,
-    path: '/session',
-    init: { method: 'POST' },
-    toResult: toConnectSessionResult,
-    log: (message) => logger.electron(message),
-  }),
+  startConnectSession({ log: (message) => logger.electron(message) }),
 );
 
 /** Connect's settings for the chat's popover; main process for the no-CORS reason above. */
 ipcMain.handle('connect-get-settings', () =>
-  callConnect({
-    url: AGENT_SERVER_URL,
-    path: '/settings',
-    init: { signal: AbortSignal.timeout(CONNECT_SETTINGS_TIMEOUT_MS) },
-    toResult: toConnectSettingsResult,
-    log: (message) => logger.electron(message),
-  }),
+  getConnectSettings({ log: (message) => logger.electron(message) }),
 );
 
 /**

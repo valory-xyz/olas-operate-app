@@ -153,9 +153,6 @@ const readErrorMessage = async (response: Response, fallback: string) => {
   return errorMessageOf(parseJson(text), text, fallback);
 };
 
-/** Feed ids are per service, so a dropped line is keyed by both. */
-const loggedDroppedLines = new Set<string>();
-
 /**
  * One page of the agent's feed, oldest → newest. Omit `before` for the newest
  * page. Lines that don't match the feed contract are dropped and logged; a
@@ -195,14 +192,12 @@ const getAgentFeed = async (
           : line,
       ];
     }
-    const lineKey = `${serviceConfigId}:${entry.id}`;
-    if (!loggedDroppedLines.has(lineKey)) {
-      loggedDroppedLines.add(lineKey);
-      console.error(
-        `Dropped agent feed line ${entry.id}:`,
-        parsed.error.issues,
-      );
-    }
+    // Feed ids are per service, so a dropped line is keyed by both.
+    logErrorOnce(
+      `line:${serviceConfigId}:${entry.id}`,
+      `Dropped agent feed line ${entry.id}:`,
+      parsed.error.issues,
+    );
     return [];
   });
   return {

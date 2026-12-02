@@ -59,6 +59,9 @@ const AGENT_SERVER_URL = 'http://127.0.0.1:8716';
 /** Past this, a stalled Connect reads as unreachable rather than holding the popover. */
 const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 
+/** Above Connect's 240 s wait for OCB's install, which a launch can include. */
+const CONNECT_SESSION_TIMEOUT_MS = 300000;
+
 // URLs allowed to open as pop-ups from the agent UI
 const popupAllowedUrls = [
   `${AGENT_SERVER_URL}/privy-login`,
@@ -78,4 +81,5 @@ module.exports = {
   popupAllowedUrls,
   AGENT_SERVER_URL,
   CONNECT_SETTINGS_TIMEOUT_MS,
+  CONNECT_SESSION_TIMEOUT_MS,
 };

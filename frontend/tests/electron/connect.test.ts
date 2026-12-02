@@ -1,7 +1,12 @@
 import type * as ConnectBridge from '../../../electron/utils/connect';
 
-const { callConnect, toConnectSessionResult, toConnectSettingsResult } =
-  jest.requireActual<typeof ConnectBridge>('../../../electron/utils/connect');
+const {
+  callConnect,
+  getConnectSettings,
+  startConnectSession,
+  toConnectSessionResult,
+  toConnectSettingsResult,
+} = jest.requireActual<typeof ConnectBridge>('../../../electron/utils/connect');
 
 const jsonResponse = (ok: boolean, status: number, body: unknown) =>
   ({
@@ -13,119 +18,47 @@ const jsonResponse = (ok: boolean, status: number, body: unknown) =>
         : Promise.resolve(body),
   }) as Response;
 
-const call = (fetchImpl: typeof fetch, init: RequestInit = {}) => {
-  const log = jest.fn();
-  const result = callConnect({
-    url: 'http://127.0.0.1:8716',
-    path: '/settings',
-    init,
-    toResult: toConnectSettingsResult,
-    log,
-    fetchImpl,
-  });
-  return { result, log };
-};
-
-describe('callConnect', () => {
-  it('maps an answer and logs nothing for a 2xx JSON body', async () => {
-    const fetchImpl = jest
-      .fn()
-      .mockResolvedValue(jsonResponse(true, 200, { harness: 'codex_cli' }));
-    const { result, log } = call(fetchImpl);
-
-    expect(await result).toEqual({
-      reachable: true,
-      ok: true,
-      harness: 'codex_cli',
-      minutesPerRun: undefined,
-    });
-    expect(fetchImpl).toHaveBeenCalledWith(
-      'http://127.0.0.1:8716/settings',
-      {},
-    );
-    expect(log).not.toHaveBeenCalled();
-  });
-
-  it('logs a non-2xx answer and a body that is not JSON', async () => {
-    const { result, log } = call(
-      jest.fn().mockResolvedValue(jsonResponse(false, 503, undefined)),
-    );
-
-    expect(await result).toEqual({ reachable: true, ok: false });
-    expect(log).toHaveBeenCalledWith('[connect] /settings answered 503');
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining('[connect] /settings body is not JSON'),
-    );
-  });
-
-  it('reads a rejected fetch as unreachable', async () => {
-    const { result, log } = call(
-      jest.fn().mockRejectedValue(new TypeError('fetch failed')),
-    );
-
-    expect(await result).toEqual({ reachable: false });
-    expect(log).toHaveBeenCalledWith(
-      '[connect] /settings unreachable: TypeError: fetch failed',
-    );
-  });
-
-  it('reads a call that never answers as unreachable once its signal times out', async () => {
-    const neverAnswers = (_url: string, init?: RequestInit) =>
-      new Promise<Response>((_resolve, reject) =>
-        init?.signal?.addEventListener('abort', () =>
-          reject(init.signal?.reason),
-        ),
-      );
-    // jsdom has no AbortSignal.timeout; abort the way its timer would.
-    const controller = new AbortController();
-    const { result } = call(neverAnswers as typeof fetch, {
-      signal: controller.signal,
-    });
-    controller.abort(new Error('The operation was aborted due to timeout'));
-
-    expect(await result).toEqual({ reachable: false });
-  });
-});
+/** A fetch that answers only when its signal aborts, as a stalled Connect does. */
+const neverAnswers = jest.fn(
+  (_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) =>
+      init?.signal?.addEventListener('abort', () =>
+        reject(new Error('The operation was aborted')),
+      ),
+    ),
+);
 
 describe('toConnectSessionResult', () => {
   it("maps Connect's POST /session body, values unchecked", () => {
-    expect(
-      toConnectSessionResult(true, {
-        launched: false,
-        harness: 'claude_code_cli',
-        requested: 'claude_code_cli',
-        reason: 'not_installed',
-        error: 'Claude Code is not installed',
-      }),
-    ).toEqual({
-      reachable: true,
-      ok: true,
+    const body = {
       launched: false,
       harness: 'claude_code_cli',
       requested: 'claude_code_cli',
       reason: 'not_installed',
       error: 'Claude Code is not installed',
+    };
+    expect(toConnectSessionResult(true, body)).toEqual({
+      reachable: true,
+      ok: true,
+      ...body,
     });
   });
 
-  it("reads a 4xx's detail as the error, and a non-JSON body as a failed call", () => {
-    expect(
-      toConnectSessionResult(false, { detail: 'workspace not ready' }),
-    ).toMatchObject({
-      ok: false,
-      launched: false,
-      error: 'workspace not ready',
-    });
-    expect(toConnectSessionResult(true, undefined)).toMatchObject({
+  it.each([
+    [
+      'a 4xx with its detail',
+      false,
+      { detail: 'workspace not ready' },
+      'workspace not ready',
+    ],
+    ['a 2xx that is not JSON', true, undefined, undefined],
+    ['a 2xx JSON null', true, null, undefined],
+  ])('reads %s as a failed call', (_case, ok, body, error) => {
+    expect(toConnectSessionResult(ok, body)).toEqual({
       reachable: true,
       ok: false,
       launched: false,
-    });
-    expect(toConnectSessionResult(false, undefined)).toMatchObject({
-      reachable: true,
-      ok: false,
-      launched: false,
-      error: undefined,
+      error,
     });
   });
 });
@@ -156,16 +89,131 @@ describe('toConnectSettingsResult', () => {
     });
   });
 
-  it('carries no values from a failed read, JSON or not', () => {
-    expect(
-      toConnectSettingsResult(false, {
-        harness: 'codex_cli',
-        minutes_per_run: 5,
-      }),
-    ).toEqual({ reachable: true, ok: false });
-    expect(toConnectSettingsResult(false, undefined)).toEqual({
+  it.each([
+    ['a 2xx that is not JSON', true, undefined],
+    ['a 2xx JSON null', true, null],
+    ['a failed read with values', false, { harness: 'codex_cli' }],
+    ['a failed read that is not JSON', false, undefined],
+  ])('reads %s as a failed read, with no values', (_case, ok, body) => {
+    expect(toConnectSettingsResult(ok, body)).toEqual({
       reachable: true,
       ok: false,
     });
+  });
+});
+
+describe('callConnect', () => {
+  const call = (fetchImpl: typeof fetch) => {
+    const log = jest.fn();
+    const result = callConnect({
+      path: '/settings',
+      timeoutMs: 1000,
+      toResult: toConnectSettingsResult,
+      log,
+      fetchImpl,
+    });
+    return { result, log };
+  };
+
+  it('maps a 2xx JSON answer and logs nothing', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(true, 200, { harness: 'codex_cli' }));
+    const { result, log } = call(fetchImpl);
+
+    expect(await result).toMatchObject({ ok: true, harness: 'codex_cli' });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://127.0.0.1:8716/settings',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('reads a 2xx that is not JSON as a failed read, and logs it', async () => {
+    const { result, log } = call(
+      jest.fn().mockResolvedValue(jsonResponse(true, 200, undefined)),
+    );
+
+    expect(await result).toEqual({ reachable: true, ok: false });
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('[connect] /settings body is not JSON'),
+    );
+  });
+
+  it('logs a non-2xx answer', async () => {
+    const { result, log } = call(
+      jest.fn().mockResolvedValue(jsonResponse(false, 503, { detail: 'x' })),
+    );
+
+    expect(await result).toEqual({ reachable: true, ok: false });
+    expect(log).toHaveBeenCalledWith('[connect] /settings answered 503');
+  });
+
+  it('reads a rejected fetch as unreachable', async () => {
+    const { result, log } = call(
+      jest.fn().mockRejectedValue(new TypeError('fetch failed')),
+    );
+
+    expect(await result).toEqual({ reachable: false });
+    expect(log).toHaveBeenCalledWith(
+      '[connect] /settings unreachable: TypeError: fetch failed',
+    );
+  });
+
+  it('does not read a mapper error as unreachable', async () => {
+    const log = jest.fn();
+    const result = callConnect({
+      path: '/settings',
+      timeoutMs: 1000,
+      toResult: () => {
+        throw new Error('mapper bug');
+      },
+      log,
+      fetchImpl: jest.fn().mockResolvedValue(jsonResponse(true, 200, {})),
+    });
+
+    await expect(result).rejects.toThrow('mapper bug');
+    expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  ['getConnectSettings', getConnectSettings, '/settings', 5_000, undefined],
+  ['startConnectSession', startConnectSession, '/session', 300_000, 'POST'],
+] as const)('%s', (_name, endpoint, path, timeoutMs, method) => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    neverAnswers.mockClear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it(`calls ${path}${method ? ` with ${method}` : ''}`, async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(true, 200, {}));
+
+    await endpoint({ log: jest.fn(), fetchImpl });
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      `http://127.0.0.1:8716${path}`,
+      method
+        ? expect.objectContaining({ method })
+        : expect.not.objectContaining({ method: expect.anything() }),
+    );
+  });
+
+  it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
+    let settled = false;
+    const result = endpoint({
+      log: jest.fn(),
+      fetchImpl: neverAnswers as unknown as typeof fetch,
+    }).then((value) => {
+      settled = true;
+      return value;
+    });
+
+    await jest.advanceTimersByTimeAsync(timeoutMs - 1);
+    expect(settled).toBe(false);
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(await result).toEqual({ reachable: false });
   });
 });
