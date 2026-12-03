@@ -238,6 +238,29 @@ describe('callConnect', () => {
 });
 
 describe('startConnectSession', () => {
+  it.each([
+    ['not JSON', undefined],
+    ['JSON null', null],
+    ['a JSON array', []],
+  ])(
+    'reads a 2xx that is %s as a failed launch, logged once by callConnect',
+    async (_case, body) => {
+      const log = jest.fn();
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValue(jsonResponse(true, 200, body));
+
+      const result = await startConnectSession({ log, fetchImpl });
+
+      expect(result).toEqual({
+        reachable: true,
+        status: 'failed',
+        error: undefined,
+      });
+      expect(log).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("logs why a 2xx did not launch, with Connect's words", async () => {
     const log = jest.fn();
     const fetchImpl = jest.fn().mockResolvedValue(
