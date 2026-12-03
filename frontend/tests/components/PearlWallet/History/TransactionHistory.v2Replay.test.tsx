@@ -131,62 +131,53 @@ describe('Optimism transaction history — v0.0.9 response replay', () => {
     expect(screen.getByText('<0.00001')).toBeInTheDocument();
   });
 
-  it('shows the spinner, not the empty state, while refetching after a failed fetch', async () => {
-    mockUsePearlWallet.mockReturnValue({
-      walletChainId: EvmChainIdMap.Gnosis,
-      masterSafeAddress: V2_MASTER_SAFE,
-    });
-    mockGraphqlRequest.mockRejectedValueOnce(new Error('504 Gateway Timeout'));
-    const queryClient = createTestQueryClient();
+  it.each([
+    {
+      wallet: 'Pearl Wallet',
+      History: TransactionHistory,
+      setUp: () =>
+        mockUsePearlWallet.mockReturnValue({
+          walletChainId: EvmChainIdMap.Gnosis,
+          masterSafeAddress: V2_MASTER_SAFE,
+        }),
+    },
+    {
+      wallet: 'Agent Wallet',
+      History: AgentTransactionHistory,
+      setUp: () =>
+        mockUseService.mockReturnValue({
+          getServiceSafeOf: () => ({ address: V2_AGENT_SAFE }),
+        }),
+    },
+  ])(
+    '$wallet shows the spinner, not the empty state, while refetching after a failed fetch',
+    async ({ History, setUp }) => {
+      setUp();
+      mockGraphqlRequest.mockRejectedValueOnce(
+        new Error('504 Gateway Timeout'),
+      );
+      const queryClient = createTestQueryClient();
 
-    const { container } = render(
-      <QueryClientProvider client={queryClient}>
-        <TransactionHistory />
-      </QueryClientProvider>,
-    );
-    expect(
-      await screen.findByText('Error loading transaction history.'),
-    ).toBeInTheDocument();
+      const { container } = render(
+        <QueryClientProvider client={queryClient}>
+          <History />
+        </QueryClientProvider>,
+      );
+      expect(
+        await screen.findByText('Error loading transaction history.'),
+      ).toBeInTheDocument();
 
-    mockGraphqlRequest.mockReturnValueOnce(new Promise(() => {}));
-    act(() => {
-      void queryClient.refetchQueries();
-    });
+      mockGraphqlRequest.mockReturnValueOnce(new Promise(() => {}));
+      act(() => {
+        void queryClient.refetchQueries();
+      });
 
-    await waitFor(() =>
-      expect(container.querySelector('.ant-spin')).toBeTruthy(),
-    );
-    expect(
-      screen.queryByText('There are no transaction records yet.'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('Agent Wallet shows the spinner, not the empty state, while refetching after a failed fetch', async () => {
-    mockUseService.mockReturnValue({
-      getServiceSafeOf: () => ({ address: V2_AGENT_SAFE }),
-    });
-    mockGraphqlRequest.mockRejectedValueOnce(new Error('504 Gateway Timeout'));
-    const queryClient = createTestQueryClient();
-
-    const { container } = render(
-      <QueryClientProvider client={queryClient}>
-        <AgentTransactionHistory />
-      </QueryClientProvider>,
-    );
-    expect(
-      await screen.findByText('Error loading transaction history.'),
-    ).toBeInTheDocument();
-
-    mockGraphqlRequest.mockReturnValueOnce(new Promise(() => {}));
-    act(() => {
-      void queryClient.refetchQueries();
-    });
-
-    await waitFor(() =>
-      expect(container.querySelector('.ant-spin')).toBeTruthy(),
-    );
-    expect(
-      screen.queryByText('There are no transaction records yet.'),
-    ).not.toBeInTheDocument();
-  });
+      await waitFor(() =>
+        expect(container.querySelector('.ant-spin')).toBeTruthy(),
+      );
+      expect(
+        screen.queryByText('There are no transaction records yet.'),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
