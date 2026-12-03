@@ -137,13 +137,14 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('matches the Agent Safe case-insensitively when splitting by recipient', () => {
+    const agentSafeId = '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd';
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
           category: 'MASTER_TO_AGENT',
-          to: MOCK_MULTISIG_ADDRESS.toUpperCase().replace('0X', '0x'),
+          to: '0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD',
           transactionHash: MOCK_TX_HASH_1,
-          agentSafe: agentSafeRef,
+          agentSafe: { id: agentSafeId, service: null },
         }),
       ]),
       EvmChainIdMap.Gnosis,
@@ -154,7 +155,7 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('does not mark the automatic Agent Safe -> Agent Signer top-up with an instance address', () => {
-    // Its label comes from the category; the row keeps the 'internal' direction.
+    // Labelled by category, so no instance address.
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
