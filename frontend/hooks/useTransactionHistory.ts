@@ -127,9 +127,7 @@ const fundingEventToRow = (
     agentSafeAddress: (agentSafeId as Address | null) ?? null,
     agentIds: svc?.agentIds ?? null,
     serviceId: svc?.id ?? null,
-    transfers: sumTransfersByToken(
-      event.transfers.map((t) => toTransfer(t, masterSafe)),
-    ),
+    transfers: event.transfers.map((t) => toTransfer(t, masterSafe)),
   };
 };
 
@@ -167,21 +165,18 @@ export const buildTransactionHistoryRows = (
       !isOlasAgentToMaster(m, chainId),
   );
 
-  const standaloneRows = groupMovementsByTxAndCategory(
-    standaloneMovements,
-    masterSafe,
-  ).map((row) =>
-    row.category === FUNDS_CATEGORY.MASTER_TO_AGENT
-      ? { ...row, transfers: sumTransfersByToken(row.transfers) }
-      : row,
-  );
-  const fundingRows = data.agentFundingEvents.map((event) =>
-    fundingEventToRow(event, masterSafe),
-  );
-
-  return [...standaloneRows, ...fundingRows].sort(
-    (a, b) => b.blockTimestamp - a.blockTimestamp,
-  );
+  return [
+    ...groupMovementsByTxAndCategory(standaloneMovements, masterSafe),
+    ...data.agentFundingEvents.map((event) =>
+      fundingEventToRow(event, masterSafe),
+    ),
+  ]
+    .map((row) =>
+      row.category === FUNDS_CATEGORY.MASTER_TO_AGENT
+        ? { ...row, transfers: sumTransfersByToken(row.transfers) }
+        : row,
+    )
+    .sort((a, b) => b.blockTimestamp - a.blockTimestamp);
 };
 
 export const useTransactionHistory = ({
