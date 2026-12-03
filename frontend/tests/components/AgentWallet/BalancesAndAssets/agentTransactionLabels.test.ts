@@ -42,7 +42,7 @@ describe('getAgentTransactionRowLabel', () => {
   it('labels MASTER_TO_AGENT to the Agent Signer as "Allocated for execution costs"', () => {
     expect(
       getAgentTransactionRowLabel(
-        makeRow('MASTER_TO_AGENT', MOCK_INSTANCE_ADDRESS as Address),
+        makeRow('MASTER_TO_AGENT', MOCK_INSTANCE_ADDRESS),
       ),
     ).toBe('Allocated for execution costs');
   });
@@ -67,9 +67,7 @@ describe('getAgentIconCategory', () => {
 
   it('gives the Agent Signer funding row the same inflow icon as "Fund agent"', () => {
     expect(
-      getAgentIconCategory(
-        makeRow('MASTER_TO_AGENT', MOCK_INSTANCE_ADDRESS as Address),
-      ),
+      getAgentIconCategory(makeRow('MASTER_TO_AGENT', MOCK_INSTANCE_ADDRESS)),
     ).toBe('MASTER_FUNDING_IN');
   });
 

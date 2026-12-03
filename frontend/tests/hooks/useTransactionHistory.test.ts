@@ -332,8 +332,7 @@ describe('buildTransactionHistoryRows', () => {
   });
 
   it('sums the Agent Signer and Agent Safe legs into one amount per token', () => {
-    // The user approved 0.0004 ETH, split in one MultiSend between the
-    // Agent Signer and the Agent Safe. The row shows the total.
+    // 0.0004 ETH approved, split in one MultiSend.
     const fundingTx = MOCK_TX_HASH_3;
     const agentSafe = {
       id: MOCK_MULTISIG_ADDRESS,
