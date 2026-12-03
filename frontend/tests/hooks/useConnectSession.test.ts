@@ -964,18 +964,19 @@ describe('useEndStoppedConnectRuns', () => {
   it('ends the run on a quick restart that never shows a stopped status', () => {
     const { queryClient, rerender } = renderWatcher();
     const oldRun = getConnectRunToken(queryClient, 'sc-1');
-    [
-      MiddlewareDeploymentStatusMap.STOPPING,
-      MiddlewareDeploymentStatusMap.DEPLOYING,
-      DEPLOYED,
-    ].forEach((status) => {
+    const showStatus = (status: MiddlewareDeploymentStatus) => {
       servicesValue = {
         services: [connectService],
         allDeployments: { 'sc-1': { status } },
       };
       rerender();
-    });
+    };
 
+    showStatus(MiddlewareDeploymentStatusMap.STOPPING);
+    expect(getConnectRunToken(queryClient, 'sc-1').run).toBe(oldRun.run + 1);
+
+    showStatus(MiddlewareDeploymentStatusMap.DEPLOYING);
+    showStatus(DEPLOYED);
     expect(
       queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
     ).toBeUndefined();

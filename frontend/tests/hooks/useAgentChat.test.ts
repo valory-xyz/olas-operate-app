@@ -271,6 +271,23 @@ describe('useAgentChat', () => {
       expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
     });
 
+    it('never resends a saved reply Pearl cannot read that carries no launch', async () => {
+      mockSendAgentChat.mockRejectedValueOnce(
+        new AgentChatError('Unexpected agent chat reply', {
+          status: 200,
+          outcome: { kind: 'saved-unreadable' },
+        }),
+      );
+      const { result, queryClient } = renderChat();
+
+      await act(async () => {
+        result.current.send('Yes');
+      });
+
+      expect(result.current.localMessages[0]?.state).toBe('sent');
+      expect(connectSessionOf(queryClient)).toBeUndefined();
+    });
+
     it.each([
       [
         'a launch Pearl cannot read',

@@ -76,11 +76,7 @@ const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
   });
 };
 
-/**
- * Ends a Connect run once its deployment leaves `DEPLOYED`, so a quick
- * stop→start (`STOPPING` → `DEPLOYING` → `DEPLOYED`) starts a fresh run. Reads
- * the middleware's statuses, not the UI's overrides; a missing entry is not a stop.
- */
+/** Ends a Connect run once its raw middleware status leaves `DEPLOYED`, so a quick restart starts a fresh run. */
 export const useEndStoppedConnectRuns = () => {
   const queryClient = useQueryClient();
   const { services, allDeployments } = useServices();

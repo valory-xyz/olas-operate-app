@@ -143,9 +143,10 @@ export const useAgentChat = ({
         const outcome =
           error instanceof AgentChatError ? error.outcome : undefined;
         if (outcome?.kind === 'saved-unreadable') {
-          // Connect saved both lines, so the feed shows the reply; a resend
-          // would launch a second session.
-          recordConnectChatLaunch(queryClient, outcome.launch, runToken);
+          // Connect saved and acted on it; a resend would act a second time.
+          if (outcome.launch) {
+            recordConnectChatLaunch(queryClient, outcome.launch, runToken);
+          }
           setMessageState(id, clientId, 'sent');
           return;
         }

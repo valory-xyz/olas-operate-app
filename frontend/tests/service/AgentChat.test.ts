@@ -629,7 +629,7 @@ describe('AgentChatService', () => {
       });
     });
 
-    it('carries no launch on a 200 it cannot read when its launch cannot be read either', async () => {
+    it('marks a JSON 200 it cannot read as saved, with no launch when that cannot be read either', async () => {
       mockFetch.mockReturnValue(
         mockResponse({
           message: { unexpected: true },
@@ -639,8 +639,15 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(actedOf(error)).toBeUndefined();
-      expect(launchOf(error)).toBeUndefined();
+      expect(error.outcome).toEqual({ kind: 'saved-unreadable' });
+    });
+
+    it('marks nothing as saved for a non-JSON 200, which may not be from Connect', async () => {
+      mockFetch.mockReturnValue(mockTextResponse('<html>oops</html>', 200));
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(error.outcome).toBeUndefined();
     });
 
     describe('error message', () => {

@@ -110,7 +110,7 @@ const RawChatReplySchema = z.object({
 /** What a failed request still did: Connect acted on a non-2xx, or saved a 2xx Pearl cannot read. */
 export type ChatErrorOutcome =
   | { kind: 'acted'; acted: ChatActed }
-  | { kind: 'saved-unreadable'; launch: ConnectChatLaunch };
+  | { kind: 'saved-unreadable'; launch?: ConnectChatLaunch };
 
 type AgentChatErrorDetails = {
   /** Set if there was a response. */
@@ -304,11 +304,14 @@ const sendAgentChat = async (
       `Unexpected ${answerLabel}:`,
       logged,
     );
-    // A 2xx is sent only once Connect saved both lines, so this is not `acted`.
+    // A JSON 2xx comes from Connect once it saved both lines; a non-JSON one may be a proxy's.
     const launch = parseLaunch(answerLabel, get(answer, ['reply', 'launch']));
     throw new AgentChatError('Unexpected agent chat reply', {
       status: response.status,
-      outcome: launch && { kind: 'saved-unreadable', launch },
+      outcome:
+        answer === undefined
+          ? undefined
+          : { kind: 'saved-unreadable', ...(launch && { launch }) },
     });
   }
   return {
