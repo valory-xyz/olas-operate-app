@@ -107,37 +107,40 @@ const RawChatReplySchema = z.object({
   reply: RawAgentMessageEntrySchema,
 });
 
+/** What a failed request still did: Connect acted on a non-2xx, or saved a 2xx Pearl cannot read. */
+export type ChatErrorOutcome =
+  | { kind: 'acted'; acted: ChatActed }
+  | { kind: 'saved-unreadable'; launch: ConnectChatLaunch };
+
 type AgentChatErrorDetails = {
   /** Set if there was a response. */
   status?: number;
-  /** What Connect did although its answer failed to save. */
-  acted?: ChatActed;
-  /** The hand-off on a 2xx Pearl cannot read; Connect saved that answer. */
-  launch?: ConnectChatLaunch;
+  outcome?: ChatErrorOutcome;
   cause?: unknown;
 };
 
 /** A failed chat request. */
 export class AgentChatError extends Error {
   readonly status?: number;
-  readonly acted?: ChatActed;
-  readonly launch?: ConnectChatLaunch;
+  readonly outcome?: ChatErrorOutcome;
 
   constructor(
     message: string,
-    { status, acted, launch, cause }: AgentChatErrorDetails = {},
+    { status, outcome, cause }: AgentChatErrorDetails = {},
   ) {
     super(message, { cause });
     this.name = 'AgentChatError';
     this.status = status;
-    this.acted = acted;
-    this.launch = launch;
+    this.outcome = outcome;
   }
 }
 
 /** Connect's `DECLINED_UNSAVED` words: an unsaved decline carries no other marker. */
 const CONNECT_DECLINED_UNSAVED =
   'Cancelled, but this answer could not be saved to the feed.';
+/** Connect's `STILL_ACTING` words: its `launch: null` is also `APPLIED_UNSAVED`'s. */
+const CONNECT_STILL_ACTING =
+  'Started, but it is taking a while. Check your coding tool before asking again.';
 
 const handoffOn = (where: string, launch: unknown): ChatActed | undefined => {
   if (isNil(launch)) return undefined;
@@ -151,6 +154,7 @@ const actedOn = (
   failure: unknown,
   message: string,
 ): ChatActed | undefined => {
+  if (message === CONNECT_STILL_ACTING) return { kind: 'still-acting' };
   if (isObject(failure) && 'launch' in failure) {
     return handoffOn(where, failure.launch) ?? { kind: 'applied' };
   }
@@ -273,9 +277,18 @@ const sendAgentChat = async (
       text,
       'Failed to chat with the agent',
     );
+    const acted = actedOn(answerLabel, answer, message);
+    if (acted) {
+      // the agent acted although the request failed: electron.log must say so
+      logErrorOnce(
+        `acted:${serviceConfigId}:${body.client_id}`,
+        `Connect acted on client_id ${body.client_id} but its ${answerLabel} failed:`,
+        acted.kind,
+      );
+    }
     throw new AgentChatError(message, {
       status: response.status,
-      acted: actedOn(answerLabel, answer, message),
+      outcome: acted && { kind: 'acted', acted },
     });
   }
 
@@ -292,9 +305,10 @@ const sendAgentChat = async (
       logged,
     );
     // A 2xx is sent only once Connect saved both lines, so this is not `acted`.
+    const launch = parseLaunch(answerLabel, get(answer, ['reply', 'launch']));
     throw new AgentChatError('Unexpected agent chat reply', {
       status: response.status,
-      launch: parseLaunch(answerLabel, get(answer, ['reply', 'launch'])),
+      outcome: launch && { kind: 'saved-unreadable', launch },
     });
   }
   return {

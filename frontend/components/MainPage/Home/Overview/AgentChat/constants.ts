@@ -39,6 +39,8 @@ export const CHAT_COPY = {
   noFunds: 'Not enough funds to send this message.',
   unsaved: "Your agent acted on this, but couldn't save its reply.",
   cancelledUnsaved: "Cancelled, but your agent couldn't save its reply.",
+  stillActing:
+    'Started, but it is taking a while. Check your coding tool before asking again.',
   tryAgain: 'Try again',
   dismiss: 'Dismiss',
   startToChat: 'Start the agent to chat',

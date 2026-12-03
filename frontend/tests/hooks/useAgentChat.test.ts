@@ -6,13 +6,18 @@ import {
 import { renderHook, waitFor } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
+import { AGENT_CONFIG } from '../../config/agents';
+import { AgentMap } from '../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import {
   BUSY_NOTICE_DURATION_MS,
   useAgentChat,
 } from '../../hooks/useAgentChat';
-import { useConnectSession } from '../../hooks/useConnectSession';
+import {
+  useConnectSession,
+  useEndStoppedConnectRuns,
+} from '../../hooks/useConnectSession';
 import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { ChatReply, LoadedFeedPage } from '../../types/AgentChat';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
@@ -212,7 +217,10 @@ describe('useAgentChat', () => {
           'Done, but this answer could not be saved to the feed.',
           {
             status: 503,
-            acted: { kind: 'read', launch: makeConnectChatLaunch() },
+            outcome: {
+              kind: 'acted',
+              acted: { kind: 'read', launch: makeConnectChatLaunch() },
+            },
           },
         ),
       );
@@ -237,7 +245,10 @@ describe('useAgentChat', () => {
       mockSendAgentChat.mockRejectedValueOnce(
         new AgentChatError('Unexpected agent chat reply', {
           status: 200,
-          launch: makeConnectChatLaunch(),
+          outcome: {
+            kind: 'saved-unreadable',
+            launch: makeConnectChatLaunch(),
+          },
         }),
       );
       const { result, queryClient } = renderChat();
@@ -257,7 +268,7 @@ describe('useAgentChat', () => {
       mockSendAgentChat.mockRejectedValueOnce(
         new AgentChatError('not saved', {
           status: 503,
-          acted: { kind: 'unreadable' },
+          outcome: { kind: 'acted', acted: { kind: 'unreadable' } },
         }),
       );
       const { result, queryClient } = renderChat();
@@ -275,11 +286,19 @@ describe('useAgentChat', () => {
     it.each([
       ['an applied change', { kind: 'applied' } as const, 'unsaved'],
       ['a decline', { kind: 'declined' } as const, 'cancelled-unsaved'],
+      [
+        'an action still running',
+        { kind: 'still-acting' } as const,
+        'still-acting',
+      ],
     ])(
       'never resends %s Connect could not save, recording no launch',
       async (_case, acted, state) => {
         mockSendAgentChat.mockRejectedValueOnce(
-          new AgentChatError('not saved', { status: 503, acted }),
+          new AgentChatError('not saved', {
+            status: 503,
+            outcome: { kind: 'acted', acted },
+          }),
         );
         const { result, queryClient } = renderChat();
 
@@ -303,7 +322,10 @@ describe('useAgentChat', () => {
           pending.reject(
             new AgentChatError('not saved', {
               status: 503,
-              acted: { kind: 'read', launch: handOff },
+              outcome: {
+                kind: 'acted',
+                acted: { kind: 'read', launch: handOff },
+              },
             }),
           ),
       ],
@@ -321,17 +343,32 @@ describe('useAgentChat', () => {
         const wrapper = ({ children }: PropsWithChildren) =>
           createElement(QueryClientProvider, { client: queryClient }, children);
 
-        act(() => {
-          result.current.send('Yes');
-        });
-        // Connect stops while the reply is pending: its stop cleanup ends the run.
-        connectService = {
+        const connectAt = (deploymentStatus: number) => ({
           selectedAgentType: 'connect',
           selectedService: {
             service_config_id: SERVICE_CONFIG_ID,
-            deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+            deploymentStatus,
           },
-        };
+          services: [
+            {
+              service_config_id: SERVICE_CONFIG_ID,
+              service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
+              home_chain: 'polygon',
+            },
+          ],
+          allDeployments: { [SERVICE_CONFIG_ID]: { status: deploymentStatus } },
+        });
+        connectService = connectAt(MiddlewareDeploymentStatusMap.DEPLOYED);
+        const watcher = renderHook(() => useEndStoppedConnectRuns(), {
+          wrapper,
+        });
+
+        act(() => {
+          result.current.send('Yes');
+        });
+        // Connect stops while the reply is pending: the app-wide watcher ends the run.
+        connectService = connectAt(MiddlewareDeploymentStatusMap.STOPPED);
+        watcher.rerender();
         renderHook(() => useConnectSession(), { wrapper });
         await act(async () => {
           land(pending);

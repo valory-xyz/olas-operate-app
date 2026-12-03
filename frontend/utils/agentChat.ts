@@ -20,7 +20,8 @@ export type ChatFailure =
   | 'failed'
   | 'no-funds'
   | 'unsaved'
-  | 'cancelled-unsaved';
+  | 'cancelled-unsaved'
+  | 'still-acting';
 
 /** A message sent from this session, keyed by the `client_id` Pearl generated. */
 export type LocalChatMessage = {
@@ -174,8 +175,11 @@ export const chatFailureFromStatus = (
   return 'failed';
 };
 
-export const chatFailureFromActed = (acted: ChatActed): ChatFailure =>
-  acted.kind === 'declined' ? 'cancelled-unsaved' : 'unsaved';
+export const chatFailureFromActed = (acted: ChatActed): ChatFailure => {
+  if (acted.kind === 'declined') return 'cancelled-unsaved';
+  if (acted.kind === 'still-acting') return 'still-acting';
+  return 'unsaved';
+};
 
 /** "Today", "Yesterday" or e.g. "12 Oct 2026", in local time. */
 export const formatFeedDay = (ts: number, now: number = Date.now()) => {

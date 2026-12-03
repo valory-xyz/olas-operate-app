@@ -148,6 +148,7 @@ describe('FeedItemView text selection', () => {
   it.each([
     ['unsaved', CHAT_COPY.unsaved],
     ['cancelled-unsaved', CHAT_COPY.cancelledUnsaved],
+    ['still-acting', CHAT_COPY.stillActing],
   ] as const)(
     'offers Dismiss but no Try again on a %s message',
     (failure, copy) => {

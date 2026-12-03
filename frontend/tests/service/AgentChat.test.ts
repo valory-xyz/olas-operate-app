@@ -52,6 +52,16 @@ const sendHi = () =>
     client_id: 'client-1',
   });
 
+const actedOf = (error: unknown) => {
+  const outcome = (error as AgentChatError).outcome;
+  return outcome?.kind === 'acted' ? outcome.acted : undefined;
+};
+
+const launchOf = (error: unknown) => {
+  const outcome = (error as AgentChatError).outcome;
+  return outcome?.kind === 'saved-unreadable' ? outcome.launch : undefined;
+};
+
 describe('AgentChatService', () => {
   const mockFetch = jest.fn();
 
@@ -343,7 +353,7 @@ describe('AgentChatService', () => {
       expect(error.message).toBe(
         'Done, but this answer could not be saved to the feed.',
       );
-      expect(error.acted).toEqual({
+      expect(actedOf(error)).toEqual({
         kind: 'read',
         launch: { ...launch, harness: undefined },
       });
@@ -368,7 +378,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toEqual({ kind: 'applied' });
+      expect(actedOf(error)).toEqual({ kind: 'applied' });
       expect(droppedLaunchLogs()).toEqual([]);
     });
 
@@ -384,7 +394,55 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toEqual({ kind: 'declined' });
+      expect(actedOf(error)).toEqual({ kind: 'declined' });
+    });
+
+    it("marks Connect's still-acting 503 apart from an applied one, though both send launch null", async () => {
+      mockFetch.mockReturnValue(
+        mockResponse(
+          {
+            error:
+              'Started, but it is taking a while. Check your coding tool before asking again.',
+            launch: null,
+          },
+          503,
+        ),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(actedOf(error)).toEqual({ kind: 'still-acting' });
+    });
+
+    it('reads a launch key before the decline words: Connect acted', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse(
+          {
+            error: 'Cancelled, but this answer could not be saved to the feed.',
+            launch: null,
+          },
+          503,
+        ),
+      );
+
+      const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
+
+      expect(actedOf(error)).toEqual({ kind: 'applied' });
+    });
+
+    it('logs a failed answer Connect acted on, naming the client_id and what it did', async () => {
+      mockFetch.mockReturnValue(
+        mockResponse({ error: 'not saved', launch: null }, 503),
+      );
+
+      await sendHi().catch(() => undefined);
+
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Connect acted on client_id \S+ but its .* 503 failed:$/,
+        ),
+        'applied',
+      );
     });
 
     it('marks nothing acted on a 503 with neither a launch key nor the decline words', async () => {
@@ -397,7 +455,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toBeUndefined();
+      expect(actedOf(error)).toBeUndefined();
     });
 
     it('logs no drop for a reply whose launch is null', async () => {
@@ -419,7 +477,7 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toEqual({ kind: 'unreadable' });
+      expect(actedOf(error)).toEqual({ kind: 'unreadable' });
     });
 
     it('logs a dropped launch once, not on every feed poll', async () => {
@@ -503,7 +561,7 @@ describe('AgentChatService', () => {
         await sendHi().catch((e: unknown) => e);
 
         expect(first).toBeInstanceOf(AgentChatError);
-        expect((first as AgentChatError).acted).toBeUndefined();
+        expect(actedOf(first)).toBeUndefined();
         expect(logEvent).toHaveBeenCalledTimes(1);
         expect(logEvent).toHaveBeenCalledWith(
           expect.stringMatching(
@@ -554,8 +612,8 @@ describe('AgentChatService', () => {
       const error = await sendHi().catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(AgentChatError);
-      expect((error as AgentChatError).acted).toBeUndefined();
-      expect((error as AgentChatError).launch).toEqual({
+      expect(actedOf(error)).toBeUndefined();
+      expect(launchOf(error)).toEqual({
         ...launch,
         reason: undefined,
         error: undefined,
@@ -572,8 +630,8 @@ describe('AgentChatService', () => {
 
       const error = (await sendHi().catch((e: unknown) => e)) as AgentChatError;
 
-      expect(error.acted).toBeUndefined();
-      expect(error.launch).toBeUndefined();
+      expect(actedOf(error)).toBeUndefined();
+      expect(launchOf(error)).toBeUndefined();
     });
 
     describe('error message', () => {

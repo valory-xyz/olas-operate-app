@@ -140,11 +140,13 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
-        if (error instanceof AgentChatError && error.launch) {
-          recordConnectChatLaunch(queryClient, error.launch, runToken);
-        }
-        if (error instanceof AgentChatError && error.acted) {
-          const { acted } = error;
+        const outcome =
+          error instanceof AgentChatError ? error.outcome : undefined;
+        if (outcome?.kind === 'saved-unreadable') {
+          // saved, so the message stays `failed` below
+          recordConnectChatLaunch(queryClient, outcome.launch, runToken);
+        } else if (outcome?.kind === 'acted') {
+          const { acted } = outcome;
           if (acted.kind === 'read') {
             recordConnectChatLaunch(queryClient, acted.launch, runToken);
           }

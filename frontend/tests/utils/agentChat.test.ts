@@ -254,6 +254,7 @@ describe('buildFeedItems', () => {
 describe('chatFailureFromActed', () => {
   it.each([
     [{ kind: 'declined' }, 'cancelled-unsaved'],
+    [{ kind: 'still-acting' }, 'still-acting'],
     [{ kind: 'applied' }, 'unsaved'],
     [{ kind: 'unreadable' }, 'unsaved'],
     [{ kind: 'read', launch: { launched: true } }, 'unsaved'],

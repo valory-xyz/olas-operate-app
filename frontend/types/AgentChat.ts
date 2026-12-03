@@ -80,4 +80,5 @@ export type ChatActed =
   | { kind: 'read'; launch: ConnectChatLaunch }
   | { kind: 'unreadable' }
   | { kind: 'applied' }
-  | { kind: 'declined' };
+  | { kind: 'declined' }
+  | { kind: 'still-acting' };
