@@ -240,10 +240,7 @@ describe('AgentChatService', () => {
           } as Response),
         );
 
-        const error = await AgentChatService.sendAgentChat(SERVICE_CONFIG_ID, {
-          text: 'hi',
-          client_id: 'c1',
-        }).catch((e: unknown) => e);
+        const error = await sendHi().catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(AgentChatError);
         expect((error as AgentChatError).status).toBe(status);
@@ -435,14 +432,19 @@ describe('AgentChatService', () => {
         mockResponse({ error: 'not saved', launch: null }, 503),
       );
 
+      const logEvent = jest.fn();
+      Object.assign(window, { electronAPI: { logEvent } });
+
+      await sendHi().catch(() => undefined);
       await sendHi().catch(() => undefined);
 
-      expect(console.error).toHaveBeenCalledWith(
+      expect(logEvent).toHaveBeenCalledTimes(1);
+      expect(logEvent).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^Connect acted on client_id \S+ but its .* 503 failed:$/,
+          /^Connect acted on client_id client-1 but its .* 503 failed: applied$/,
         ),
-        'applied',
       );
+      Reflect.deleteProperty(window, 'electronAPI');
     });
 
     it('marks nothing acted on a 503 with neither a launch key nor the decline words', async () => {
