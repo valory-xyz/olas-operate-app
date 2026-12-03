@@ -1151,6 +1151,12 @@ describe('withServiceHomeChain', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it('logs each unsupported chain of one agent', () => {
+    withServiceHomeChain(connect, MiddlewareChainMap.BASE);
+    withServiceHomeChain(connect, MiddlewareChainMap.ETHEREUM);
+    expect(console.error).toHaveBeenCalledTimes(2);
+  });
+
   it('logs the same unsupported chain once per agent', () => {
     const otherAgent = { ...connect, servicePublicId: 'other/agent:0.1.0' };
     withServiceHomeChain(connect, MiddlewareChainMap.BASE);

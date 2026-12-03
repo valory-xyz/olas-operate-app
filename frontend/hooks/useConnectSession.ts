@@ -231,18 +231,16 @@ export const useConnectSession = () => {
       if (!serviceConfigId) return { reachable: false };
       const id = serviceConfigId;
       const started = { ...countersOf(queryClient, id) };
-      const result = narrowConnectSessionResult(
-        (await connect?.startSession?.().catch((error: unknown) => {
-          const message =
-            error instanceof Error ? error.message : String(error);
-          logErrorOnce(
-            `connect-session-invoke:${id}:${message}`,
-            `Connect launch IPC failed for ${id}:`,
-            message,
-          );
-          return undefined;
-        })) ?? { reachable: false },
-      );
+      const raw = await connect?.startSession?.().catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        logErrorOnce(
+          `connect-session-invoke:${id}:${message}`,
+          `Connect launch IPC failed for ${id}:`,
+          message,
+        );
+        return undefined;
+      });
+      const result = narrowConnectSessionResult(raw ?? { reachable: false });
       const now = countersOf(queryClient, id);
       // A session that opened belongs to the run, however new the answer.
       if (started.run === now.run) recordOpenedSession(queryClient, id, result);
@@ -274,7 +272,7 @@ export const useConnectSession = () => {
     : 0;
   const dismissed = dismissedAttempt === attempt;
 
-  // A run ends only in useEndStoppedConnectRuns; here, just clear a dismissal.
+  // A run ends only in useEndStoppedConnectRuns.
   useEffect(() => {
     if (!(isConnect && isRunning)) setDismissedAttempt(null);
   }, [isConnect, isRunning]);
