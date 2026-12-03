@@ -72,8 +72,9 @@ export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_AMOUNTS,
 ) as NativeAndUsdcMiddlewareChain[];
 
-export const CONNECT_USDC_AGENT_CHAIN_IDS: EvmChainId[] =
-  CONNECT_USDC_CHAINS.map((chain) => MIDDLEWARE_CHAIN_IDS[chain]);
+export const CONNECT_USDC_CHAIN_IDS: EvmChainId[] = CONNECT_USDC_CHAINS.map(
+  (chain) => MIDDLEWARE_CHAIN_IDS[chain],
+);
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
 /** The Safe's stablecoin amount on the chains that hold one: USDC, or Robinhood's USDG. */

@@ -6,12 +6,13 @@ import { useUnmount } from 'usehooks-ts';
 import { Bridge } from '@/components/Bridge';
 import { SuccessOutlined } from '@/components/custom-icons';
 import { Modal } from '@/components/ui';
+import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import {
-  ETHEREUM_TOKEN_CONFIG,
-  TOKEN_CONFIG,
-  TokenSymbol,
-} from '@/config/tokens';
-import { AddressZero, MiddlewareChain, MiddlewareChainMap } from '@/constants';
+  AddressZero,
+  BRIDGE_SOURCE_CHAIN,
+  BRIDGE_SOURCE_CHAIN_ID,
+  MiddlewareChain,
+} from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import { useMasterWalletContext } from '@/hooks';
 import { Address } from '@/types/Address';
@@ -30,7 +31,7 @@ type BridgeCryptoOnProps = {
   amountsToDeposit: TokenAmounts;
 };
 
-const fromChainConfig = ETHEREUM_TOKEN_CONFIG;
+const fromChainConfig = TOKEN_CONFIG[BRIDGE_SOURCE_CHAIN_ID];
 
 /**
  * Get bridge requirements parameters from the input provided by the user
@@ -64,7 +65,7 @@ const useGetBridgeRequirementsParams = (bridgeToChain: MiddlewareChain) => {
 
       return {
         from: {
-          chain: MiddlewareChainMap.ETHEREUM,
+          chain: BRIDGE_SOURCE_CHAIN,
           // Note: "from" address should always be mEOA for bridging
           address: masterEoa.address,
           token: fromToken,

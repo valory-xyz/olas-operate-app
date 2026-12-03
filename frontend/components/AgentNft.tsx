@@ -18,7 +18,6 @@ const useAgentNft = (configId?: string, chainId?: EvmChainId) => {
   );
 
   const evmHomeChainId = chainId ?? selectedAgentConfig?.evmHomeChainId;
-  if (!evmHomeChainId) return undefined;
   const blockscoutUrl =
     BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN[asMiddlewareChain(evmHomeChainId)];
   const serviceRegistryL2ContractAddress =

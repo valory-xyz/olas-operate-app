@@ -1083,6 +1083,17 @@ describe('getServiceEvmChainId', () => {
     );
   });
 
+  it('reads Ethereum for an instance there when the agent supports it', () => {
+    const service = { home_chain: MiddlewareChainMap.ETHEREUM } as Service;
+    const withEthereum = {
+      ...multiChainConfig,
+      supportedChains: [EvmChainIdMap.Polygon, EvmChainIdMap.Ethereum],
+    } as AgentConfig;
+    expect(getServiceEvmChainId(service, withEthereum)).toBe(
+      EvmChainIdMap.Ethereum,
+    );
+  });
+
   it('falls back to the config chain when the service is missing', () => {
     expect(getServiceEvmChainId(undefined, multiChainConfig)).toBe(
       EvmChainIdMap.Gnosis,
@@ -1122,6 +1133,20 @@ describe('withServiceHomeChain', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it('moves Connect to an Ethereum home when it supports Ethereum, unlogged', () => {
+    const withEthereum = {
+      ...connect,
+      supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Ethereum],
+    } as AgentConfig;
+    expect(
+      withServiceHomeChain(withEthereum, MiddlewareChainMap.ETHEREUM),
+    ).toMatchObject({
+      evmHomeChainId: EvmChainIdMap.Ethereum,
+      middlewareHomeChainId: MiddlewareChainMap.ETHEREUM,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it('keeps the configured home, unlogged, for an instance without a home chain', () => {
     expect(withServiceHomeChain(connect, undefined)).toBe(connect);
     expect(console.error).not.toHaveBeenCalled();
@@ -1132,7 +1157,7 @@ describe('withServiceHomeChain', () => {
     'unknown_chain',
     MiddlewareChainMap.BASE,
   ])(
-    'keeps the configured home for %s, which this agent does not run on, and logs it once',
+    "keeps the configured home for %s, outside this fixture's supported chains, and logs it once",
     (homeChain) => {
       expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
       expect(withServiceHomeChain(connect, homeChain)).toBe(connect);

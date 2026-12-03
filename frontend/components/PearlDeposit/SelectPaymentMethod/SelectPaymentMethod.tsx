@@ -13,9 +13,9 @@ import {
 } from '@/config/tokens';
 import {
   AddressZero,
+  BRIDGE_SOURCE_CHAIN_ID,
   COLOR,
   EvmChainId,
-  EvmChainIdMap,
   EvmChainName,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
@@ -370,8 +370,7 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
           chainId={chainId}
           onSelect={() => setPaymentMethod('TRANSFER')}
         />
-        {/* BridgeCryptoOn bridges from Ethereum: none into Ethereum itself */}
-        {isBridgingEnabled && chainId !== EvmChainIdMap.Ethereum && (
+        {isBridgingEnabled && chainId !== BRIDGE_SOURCE_CHAIN_ID && (
           <BridgeMethod onSelect={() => setPaymentMethod('BRIDGE')} />
         )}
       </Flex>

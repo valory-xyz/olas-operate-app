@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { MiddlewareChain, MiddlewareChainMap, PAGES } from '@/constants';
+import { BRIDGE_SOURCE_CHAIN, MiddlewareChain, PAGES } from '@/constants';
 import { usePageState } from '@/hooks';
 import { CrossChainTransferDetails } from '@/types/Bridge';
 import { Nullable } from '@/types/Util';
@@ -51,8 +51,7 @@ export const Bridge = ({
 }: BridgeProps) => {
   const { goto } = usePageState();
 
-  // Default to ethereum if not specified for backward compatibility
-  const resolvedFromChain = fromChain || MiddlewareChainMap.ETHEREUM;
+  const resolvedFromChain = fromChain || BRIDGE_SOURCE_CHAIN;
 
   const [bridgeState, setBridgeState] = useState<BridgeState>('depositing');
   const [quoteId, setQuoteId] = useState<Nullable<string>>(null);

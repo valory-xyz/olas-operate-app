@@ -180,6 +180,20 @@ describe('FundingRequirementStep — Connect chain select', () => {
     expect(screen.getByText('15 POL')).toBeInTheDocument();
     expect(screen.getByText('5 USDC')).toBeInTheDocument();
   });
+
+  it("resolves Ethereum's chain details and logo when it is chosen", () => {
+    render(
+      <FundingRequirementStep
+        agentType={AgentMap.Connect}
+        selectedChain={EvmChainIdMap.Ethereum}
+      />,
+    );
+    expect(screen.getAllByText('Ethereum').length).toBeGreaterThan(0);
+    expect(screen.getByAltText('Ethereum')).toBeInTheDocument();
+    expect(
+      screen.getByText(/minimum funding requirements/i),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('FundingRequirementStep — Connect risk acknowledgement', () => {

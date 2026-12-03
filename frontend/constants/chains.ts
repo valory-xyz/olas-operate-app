@@ -75,6 +75,10 @@ export const MIDDLEWARE_CHAIN_IDS = {
   [MiddlewareChainMap.CELO]: EvmChainIdMap.Celo,
 } as const satisfies Record<SupportedMiddlewareChain, EvmChainId>;
 
+/** The chain Pearl's bridge always bridges from: nothing is bridged into it. */
+export const BRIDGE_SOURCE_CHAIN = MiddlewareChainMap.ETHEREUM;
+export const BRIDGE_SOURCE_CHAIN_ID = MIDDLEWARE_CHAIN_IDS[BRIDGE_SOURCE_CHAIN];
+
 const SUPPORTED_MIDDLEWARE_CHAINS: readonly unknown[] = Object.values(
   SupportedMiddlewareChainMap,
 );

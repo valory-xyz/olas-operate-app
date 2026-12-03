@@ -17,7 +17,7 @@ import {
 } from '@/constants/serviceTemplates';
 import {
   CONNECT_SERVICE_TEMPLATE,
-  CONNECT_USDC_AGENT_CHAIN_IDS,
+  CONNECT_USDC_CHAIN_IDS,
 } from '@/constants/serviceTemplates/service/connect';
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/trader';
 import { X402_ENABLED_FLAGS } from '@/constants/x402';
@@ -133,7 +133,7 @@ const CONNECT_SUPPORTED_CHAINS: EvmChainId[] = [
   EvmChainIdMap.Polygon,
   EvmChainIdMap.Gnosis,
   EvmChainIdMap.Robinhood,
-  ...CONNECT_USDC_AGENT_CHAIN_IDS.filter(
+  ...CONNECT_USDC_CHAIN_IDS.filter(
     (chainId) => chainId !== EvmChainIdMap.Polygon,
   ),
 ];
@@ -363,7 +363,7 @@ export const AGENT_CONFIG: {
     agentIds: [116],
     additionalRequirements: {
       ...Object.fromEntries(
-        CONNECT_USDC_AGENT_CHAIN_IDS.map((evmChainId) => [
+        CONNECT_USDC_CHAIN_IDS.map((evmChainId) => [
           evmChainId,
           {
             [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
@@ -396,7 +396,7 @@ export const AGENT_CONFIG: {
     // Gnosis runs on native xDAI, so no ERC20 may appear in its agent wallet.
     erc20Tokens: {
       ...Object.fromEntries(
-        CONNECT_USDC_AGENT_CHAIN_IDS.map((evmChainId) => [
+        CONNECT_USDC_CHAIN_IDS.map((evmChainId) => [
           evmChainId,
           [TokenSymbolMap.USDC],
         ]),

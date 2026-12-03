@@ -70,15 +70,16 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
   }, [chainId, servicesOnChain]);
 
   const activeStakingProgramIdQueries = useQueries({
-    queries: (servicesDetails ?? []).map((serviceDetails) =>
-      createActiveStakingProgramIdQuery({
-        evmHomeChainId: chainId,
-        serviceNftTokenId: serviceDetails.serviceNftTokenId,
-        serviceApi: serviceDetails.agentConfig.serviceApi,
-        isServicesLoaded,
-        refetchInterval,
-      }),
-    ),
+    queries:
+      servicesDetails?.map((serviceDetails) => {
+        return createActiveStakingProgramIdQuery({
+          evmHomeChainId: chainId,
+          serviceNftTokenId: serviceDetails.serviceNftTokenId,
+          serviceApi: serviceDetails.agentConfig.serviceApi,
+          isServicesLoaded,
+          refetchInterval,
+        });
+      }) ?? [],
   });
 
   const serviceDetailsWithStakingProgram = useMemo(() => {
@@ -103,8 +104,8 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
   }, [servicesDetails, activeStakingProgramIdQueries, chainId]);
 
   const servicesRewardsDetailsQueries = useQueries({
-    queries: serviceDetailsWithStakingProgram.map((serviceDetail) =>
-      createStakingRewardsQuery({
+    queries: serviceDetailsWithStakingProgram.map((serviceDetail) => {
+      return createStakingRewardsQuery({
         chainId,
         serviceNftTokenId: serviceDetail.serviceNftTokenId,
         stakingProgramId: serviceDetail.selectedStakingProgramId,
@@ -113,8 +114,8 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
         serviceConfigId: serviceDetail.serviceConfigId,
         multisig: serviceDetail.multisig,
         refetchInterval,
-      }),
-    ),
+      });
+    }),
   });
 
   const isLoading = useMemo(() => {
