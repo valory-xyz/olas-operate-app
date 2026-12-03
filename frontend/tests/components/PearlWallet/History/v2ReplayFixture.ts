@@ -1,9 +1,10 @@
 // Responses from the live transactions-v2-optimism proxy (subgraph v0.0.9),
 // captured 2026-12-02 with the shipped 'v2' query documents for an Optimus
-// Pearl Safe. `agentFundingLegs` is the captured nested `transfers` regrouped
-// into the flat list (the live proxy returns the same legs either way). Shape, categories, sources, tokens and amounts are verbatim;
-// wallet addresses, tx hashes and the service id are replaced with synthetic
-// values, and timestamps shifted. _meta is supplied at test time.
+// Pearl Safe. Shape, categories, sources, tokens and amounts are verbatim,
+// except `agentFundingLegs`: the captured nested `transfers` flattened, each
+// leg given its `agentFundingEvent { id }`. Wallet addresses, tx hashes and the
+// service id are replaced with synthetic values, and timestamps shifted. _meta
+// is supplied at test time.
 export const V2_MASTER_SAFE = '0x000000000000000000000000000000000000a001';
 export const V2_AGENT_SAFE = '0x000000000000000000000000000000000000a005';
 

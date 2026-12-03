@@ -204,7 +204,7 @@ describe('normalizeTransactionHistoryResponseV2', () => {
 });
 
 describe('nestAgentFundingLegsV2', () => {
-  // A Safe leg and an Agent Signer leg of one native funding.
+  // Safe and Agent Signer native legs plus an OLAS leg of one funding.
   const event = makeAgentFundingEventHeaderV2({
     totalNativeAmount: '300',
     totalOlasAmount: '5',
@@ -243,6 +243,62 @@ describe('nestAgentFundingLegsV2', () => {
       'signer',
     ]);
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a leg in a token other than native and OLAS', () => {
+    const usdcLeg = makeAgentFundingLegV2(event.id, {
+      id: 'usdc',
+      token: MOCK_USDC_E_TOKEN_ADDRESS,
+      amount: '16000000',
+    });
+
+    const nested = nestAgentFundingLegsV2(
+      [event],
+      [safeLeg, olasLeg, usdcLeg, signerLeg],
+    );
+
+    expect(nested[0].transfers.map((t) => t.id)).toEqual([
+      'safe',
+      'olas',
+      'usdc',
+      'signer',
+    ]);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('drops, and logs, an event with zero totals and no legs', () => {
+    const stablecoinOnly = makeAgentFundingEventHeaderV2({
+      totalNativeAmount: '0',
+      totalOlasAmount: '0',
+    });
+
+    expect(nestAgentFundingLegsV2([stablecoinOnly], [])).toEqual([]);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a complete event that shares its tx with an incomplete one', () => {
+    const otherService = makeAgentFundingEventHeaderV2({
+      id: `${event.id}-other-service`,
+      totalNativeAmount: '50',
+      totalOlasAmount: '0',
+    });
+
+    const nested = nestAgentFundingLegsV2(
+      [event, otherService],
+      [
+        safeLeg,
+        olasLeg,
+        makeAgentFundingLegV2(otherService.id, {
+          token: null,
+          amount: '50',
+        }),
+      ],
+    );
+
+    expect(nested).toEqual([]);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining(event.txHash.toLowerCase()),
+    );
   });
 
   it.each([

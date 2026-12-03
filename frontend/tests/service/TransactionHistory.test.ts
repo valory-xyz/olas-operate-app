@@ -7,6 +7,7 @@ import { TransactionHistoryService } from '../../service/TransactionHistory';
 import { Address } from '../../types/Address';
 import {
   DEFAULT_SAFE_ADDRESS,
+  makeAgentFundingLegV2,
   makeBondMovementV2,
   makeFundsMovement,
   makeFundsMovementV2,
@@ -344,6 +345,29 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     expect(query).toMatch(
       /agentFundingLegs: fundsMovements\(\s*where: { masterSafe: \$masterSafe, agentFundingEvent_not: null }/,
     );
+  });
+
+  it('getAll logs the pagination cap when only the funding-legs page is full', async () => {
+    const consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    mockGraphqlRequest.mockResolvedValueOnce(
+      makeTransactionHistoryResponseV2({
+        agentFundingLegs: Array.from({ length: 1000 }, (_, i) =>
+          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+        ),
+      }),
+    );
+
+    await TransactionHistoryService.getAll({
+      chainId: EvmChainIdMap.Gnosis,
+      masterSafe: DEFAULT_SAFE_ADDRESS,
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('pagination cap'),
+    );
+    consoleErrorSpy.mockRestore();
   });
 
   it('normalizes the v2 response to the domain shape', async () => {

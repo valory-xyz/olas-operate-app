@@ -398,12 +398,19 @@ type GetTransactionHistoryParams = {
   skip?: number;
 };
 
-const get = async ({
+type TransactionHistoryPage = {
+  response: TransactionHistoryResponse;
+  // v2 only: the raw funding-legs page is full, so legs (and the events they
+  // complete) may be missing. Normalization hides that count from getAll.
+  isLegsPageFull: boolean;
+};
+
+const fetchPage = async ({
   chainId,
   masterSafe,
   first = DEFAULT_PAGE_SIZE,
   skip = 0,
-}: GetTransactionHistoryParams): Promise<TransactionHistoryResponse> => {
+}: GetTransactionHistoryParams): Promise<TransactionHistoryPage> => {
   const url = TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[chainId];
   if (!url) {
     throw new Error(
@@ -422,9 +429,12 @@ const get = async ({
       limit: first,
       offset: skip,
     });
-    return normalizeTransactionHistoryResponseSqd(
-      TransactionHistoryResponseSqdSchema.parse(raw),
-    );
+    return {
+      response: normalizeTransactionHistoryResponseSqd(
+        TransactionHistoryResponseSqdSchema.parse(raw),
+      ),
+      isLegsPageFull: false,
+    };
   }
 
   const variables = { masterSafe: lowered, first, skip };
@@ -435,14 +445,23 @@ const get = async ({
       FETCH_TRANSACTION_HISTORY_QUERY_V2,
       variables,
     );
-    return normalizeTransactionHistoryResponseV2(
-      TransactionHistoryResponseV2Schema.parse(raw),
-    );
+    const parsed = TransactionHistoryResponseV2Schema.parse(raw);
+    return {
+      response: normalizeTransactionHistoryResponseV2(parsed),
+      isLegsPageFull: parsed.agentFundingLegs.length >= first,
+    };
   }
 
   const raw = await request(url, FETCH_TRANSACTION_HISTORY_QUERY, variables);
-  return TransactionHistoryResponseSchema.parse(raw);
+  return {
+    response: TransactionHistoryResponseSchema.parse(raw),
+    isLegsPageFull: false,
+  };
 };
+
+const get = async (
+  params: GetTransactionHistoryParams,
+): Promise<TransactionHistoryResponse> => (await fetchPage(params)).response;
 
 // The Graph caps `first` at 1000 (OpenReader/sqd has no cap — 1000 is our own
 // bound there). We fetch a single 1000-row page per list for now — plenty for
@@ -474,7 +493,7 @@ const getAll = async ({
     [];
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const res = await get({
+    const { response: res, isLegsPageFull } = await fetchPage({
       chainId,
       masterSafe,
       first: PAGE_SIZE,
@@ -488,7 +507,8 @@ const getAll = async ({
 
     const exhausted =
       res.fundsMovements.length < PAGE_SIZE &&
-      res.agentFundingEvents.length < PAGE_SIZE;
+      res.agentFundingEvents.length < PAGE_SIZE &&
+      !isLegsPageFull;
     if (exhausted) break;
 
     if (page === MAX_PAGES - 1) {

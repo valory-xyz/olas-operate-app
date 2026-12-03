@@ -137,28 +137,38 @@ const hasAllLegs = (
   );
 };
 
-// An event without all its legs is dropped, so its legs that did arrive in
-// `fundsMovements` show as a standalone row rather than an under-summed one.
+// An event without all its legs is dropped, with every other event of its tx:
+// the Pearl Wallet hides standalone MASTER_TO_AGENT legs by txHash, so only a
+// tx with no events left falls back to standalone rows rather than an
+// under-summed or missing one.
 export const nestAgentFundingLegsV2 = (
   events: AgentFundingEventHeaderV2[],
   legs: AgentFundingLegV2[],
 ): AgentFundingEventV2[] => {
   const legsByEventId = groupBy(legs, (leg) => leg.agentFundingEvent.id);
-
-  const nested = events.flatMap((event) => {
-    const transfers = (legsByEventId[event.id] ?? []).map((leg) =>
+  const nested = events.map((event) => ({
+    ...event,
+    transfers: (legsByEventId[event.id] ?? []).map((leg) =>
       omit(leg, 'agentFundingEvent'),
-    );
-    return transfers.length > 0 && hasAllLegs(event, transfers)
-      ? [{ ...event, transfers }]
-      : [];
-  });
-  if (nested.length < events.length) {
-    console.error(
-      `[TransactionHistory] dropped ${events.length - nested.length} funding event(s) with legs missing from the fetched page.`,
-    );
-  }
-  return nested;
+    ),
+  }));
+
+  const incompleteTxHashes = new Set(
+    nested
+      .filter(
+        (event) =>
+          event.transfers.length === 0 || !hasAllLegs(event, event.transfers),
+      )
+      .map((event) => event.txHash.toLowerCase()),
+  );
+  if (incompleteTxHashes.size === 0) return nested;
+
+  console.error(
+    `[TransactionHistory] dropped the funding events of ${incompleteTxHashes.size} tx(s) with legs missing from the fetched page: ${[...incompleteTxHashes].join(', ')}`,
+  );
+  return nested.filter(
+    (event) => !incompleteTxHashes.has(event.txHash.toLowerCase()),
+  );
 };
 
 const normalizeNestedTransactionHistoryResponseV2 = (
