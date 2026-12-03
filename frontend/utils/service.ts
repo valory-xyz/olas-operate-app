@@ -31,7 +31,6 @@ import {
 
 import { generateAgentName } from './generateAgentName';
 import { logErrorOnce } from './logOnce';
-import { asMiddlewareChain } from './middlewareHelpers';
 import { isNoStakingProgram } from './stakingProgram';
 
 /**
@@ -327,6 +326,18 @@ export const isValidServiceId = (
   return typeof token === 'number' && token !== -1 && token !== 0;
 };
 
+/** The supported chain an instance's `home_chain` names, or null for an unknown or unsupported one. */
+const supportedHomeChainOf = (
+  supportedChains: readonly AgentEvmChainId[],
+  homeChain: Maybe<string>,
+): Pick<AgentConfig, 'evmHomeChainId' | 'middlewareHomeChainId'> | null => {
+  if (!homeChain || !isAgentMiddlewareChain(homeChain)) return null;
+  const evmHomeChainId = asAgentEvmChainId(homeChain);
+  return supportedChains.includes(evmHomeChainId)
+    ? { evmHomeChainId, middlewareHomeChainId: homeChain }
+    : null;
+};
+
 /**
  * Checks if a service belongs to a given agent config (the shared agent matcher).
  *
@@ -342,10 +353,8 @@ export const matchesAgentConfig = (
   if (service.service_public_id !== config.servicePublicId) return false;
 
   if (config.supportedChains) {
-    // Compare middleware-chain values so an unknown `home_chain` yields `false`
-    // instead of throwing (asEvmChainId throws on unknown chains).
-    return config.supportedChains.some(
-      (evmChainId) => asMiddlewareChain(evmChainId) === service.home_chain,
+    return (
+      supportedHomeChainOf(config.supportedChains, service.home_chain) !== null
     );
   }
 
@@ -370,12 +379,8 @@ export const withServiceHomeChain = (
   homeChain: Maybe<string>,
 ): AgentConfig => {
   if (!config.supportedChains || !homeChain) return config;
-  if (isAgentMiddlewareChain(homeChain)) {
-    const evmHomeChainId = asAgentEvmChainId(homeChain);
-    if (config.supportedChains.includes(evmHomeChainId)) {
-      return { ...config, evmHomeChainId, middlewareHomeChainId: homeChain };
-    }
-  }
+  const supported = supportedHomeChainOf(config.supportedChains, homeChain);
+  if (supported) return { ...config, ...supported };
   logErrorOnce(
     `unsupported-home-chain:${config.servicePublicId}:${homeChain}`,
     `${config.displayName} instance on unsupported home chain "${homeChain}"; using ${config.middlewareHomeChainId}`,
