@@ -5,8 +5,6 @@ import {
 } from '@/config/tokens';
 import { AddressZero } from '@/constants/address';
 import {
-  AgentEvmChainId,
-  AgentMiddlewareChain,
   EvmChainId,
   EvmChainName,
   isSupportedMiddlewareChain,
@@ -24,6 +22,8 @@ import { Address } from '@/types/Address';
 
 import { areAddressesEqual } from './address';
 
+export { asAgentEvmChainId } from '@/constants/chains';
+
 /**
  * Converts middleware chain enums to chain ids
  * @param chain
@@ -34,10 +34,6 @@ import { areAddressesEqual } from './address';
 export const asEvmChainId = (
   chain?: SupportedMiddlewareChain | string,
 ): EvmChainId => asEvmChainDetails(chain).chainId;
-
-export const asAgentEvmChainId = (
-  chain: AgentMiddlewareChain,
-): AgentEvmChainId => MIDDLEWARE_CHAIN_IDS[chain];
 
 type EvmChainDetails = {
   name: string;

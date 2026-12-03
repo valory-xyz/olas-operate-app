@@ -16,6 +16,7 @@ import { parseEther, parseUnits } from '@/utils';
 
 import {
   AgentEvmChainId,
+  asAgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
   EvmChainName,
@@ -77,8 +78,7 @@ export const CONNECT_USDC_CHAINS = Object.keys(
 
 export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
   CONNECT_USDC_CHAINS.flatMap((chain) =>
-    // not asAgentEvmChainId: utils imports this module, so it is not loaded yet here
-    isAgentMiddlewareChain(chain) ? [MIDDLEWARE_CHAIN_IDS[chain]] : [],
+    isAgentMiddlewareChain(chain) ? [asAgentEvmChainId(chain)] : [],
   );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);

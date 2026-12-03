@@ -85,6 +85,10 @@ export const MIDDLEWARE_CHAIN_IDS = {
   [MiddlewareChainMap.CELO]: EvmChainIdMap.Celo,
 } as const satisfies Record<SupportedMiddlewareChain, EvmChainId>;
 
+export const asAgentEvmChainId = (
+  chain: AgentMiddlewareChain,
+): AgentEvmChainId => MIDDLEWARE_CHAIN_IDS[chain];
+
 const SUPPORTED_MIDDLEWARE_CHAINS: readonly unknown[] = Object.values(
   SupportedMiddlewareChainMap,
 );
