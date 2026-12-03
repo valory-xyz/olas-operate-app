@@ -24,6 +24,7 @@ import {
   AgentEvmChainId,
   CONTRACT_TYPE,
   EvmChainId,
+  isAgentEvmChainId,
   PROVIDERS,
   ServiceRegistryL2ServiceState,
   StakingProgramId,
@@ -175,7 +176,7 @@ export abstract class StakedAgentService {
     serviceId: number,
     chainId: EvmChainId,
   ): Promise<GetServiceRegistryInfoResponse> => {
-    if (!OLAS_CONTRACTS[chainId]) {
+    if (!isAgentEvmChainId(chainId) || !OLAS_CONTRACTS[chainId]) {
       throw new Error('Chain not supported');
     }
 

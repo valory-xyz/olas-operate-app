@@ -9,8 +9,12 @@
  */
 
 import { OLAS_CONTRACTS } from '../../config/olasContracts';
-import { EvmChainIdMap } from '../../constants/chains';
+import { EvmChainIdMap, isAgentEvmChainId } from '../../constants/chains';
 import { CONTRACT_TYPE } from '../../constants/contract';
+import {
+  SERVICE_REGISTRY_ADDRESSES,
+  SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES,
+} from '../../constants/serviceRegistry';
 
 jest.mock(
   'ethers-multicall',
@@ -20,18 +24,37 @@ jest.mock(
 );
 
 describe('OLAS_CONTRACTS', () => {
-  it('has entries for every EVM chain', () => {
-    for (const chainId of Object.values(EvmChainIdMap)) {
+  it('has no entry for a funding-only chain', () => {
+    expect(Object.keys(OLAS_CONTRACTS)).not.toContain(
+      String(EvmChainIdMap.Ethereum),
+    );
+  });
+
+  it("keeps Ethereum's registry addresses in the tables computeAgentId reads", () => {
+    expect(SERVICE_REGISTRY_ADDRESSES[EvmChainIdMap.Ethereum]).toBe(
+      '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',
+    );
+    expect(
+      SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES[EvmChainIdMap.Ethereum],
+    ).toBe('0x3Fb926116D454b95c669B6Bf2E7c3bad8d19affA');
+  });
+
+  it('has entries for every agent chain', () => {
+    for (const chainId of Object.values(EvmChainIdMap).filter(
+      isAgentEvmChainId,
+    )) {
       expect(OLAS_CONTRACTS[chainId]).toBeDefined();
     }
   });
 
-  it('covers exactly 9 chains', () => {
-    expect(Object.keys(OLAS_CONTRACTS)).toHaveLength(9);
+  it('covers exactly the 8 agent chains', () => {
+    expect(Object.keys(OLAS_CONTRACTS)).toHaveLength(8);
   });
 
   it('every chain has a ServiceRegistryL2 contract', () => {
-    for (const chainId of Object.values(EvmChainIdMap)) {
+    for (const chainId of Object.values(EvmChainIdMap).filter(
+      isAgentEvmChainId,
+    )) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryL2],
       ).toBeDefined();
@@ -39,7 +62,9 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('every chain has a ServiceRegistryTokenUtility contract', () => {
-    for (const chainId of Object.values(EvmChainIdMap)) {
+    for (const chainId of Object.values(EvmChainIdMap).filter(
+      isAgentEvmChainId,
+    )) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryTokenUtility],
       ).toBeDefined();
@@ -76,11 +101,6 @@ describe('OLAS_CONTRACTS', () => {
       EvmChainIdMap.Robinhood,
       '0xE3607b00E75f6405248323A9417ff6b39B244b50',
       '0x3d77596beb0f130a4415df3D2D8232B3d3D31e44',
-    ],
-    [
-      EvmChainIdMap.Ethereum,
-      '0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA',
-      '0x3Fb926116D454b95c669B6Bf2E7c3bad8d19affA',
     ],
     [
       EvmChainIdMap.Arbitrum,
