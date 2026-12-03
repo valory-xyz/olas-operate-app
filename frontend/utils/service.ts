@@ -326,7 +326,6 @@ export const isValidServiceId = (
   return typeof token === 'number' && token !== -1 && token !== 0;
 };
 
-/** The supported chain an instance's `home_chain` names, or null for an unknown or unsupported one. */
 const supportedHomeChainOf = (
   supportedChains: readonly AgentEvmChainId[],
   homeChain: Maybe<string>,

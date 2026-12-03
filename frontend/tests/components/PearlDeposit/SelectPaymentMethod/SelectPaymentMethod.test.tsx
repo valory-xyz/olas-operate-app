@@ -28,16 +28,6 @@ const mockUseOnRampContext = jest.fn();
 const mockUseGetOnRampRequirementsParams = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsEvmChainDetails = jest.fn((chain: string) => {
-  if (chain === MiddlewareChainMap.GNOSIS) {
-    return { displayName: 'Gnosis', name: 'gnosis', symbol: 'XDAI' };
-  }
-  if (chain === MiddlewareChainMap.ARBITRUM_ONE) {
-    return { displayName: 'Arbitrum', name: 'arbitrum_one', symbol: 'ETH' };
-  }
-
-  return { displayName: 'Base', name: 'base', symbol: 'ETH' };
-});
 const mockAsMiddlewareChain = jest.fn((chainId: number) => {
   if (chainId === EvmChainIdMap.Gnosis) return MiddlewareChainMap.GNOSIS;
   if (chainId === EvmChainIdMap.Arbitrum) {
@@ -66,7 +56,6 @@ jest.mock('../../../../hooks', () => ({
 }));
 
 jest.mock('../../../../utils', () => ({
-  asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
   asMiddlewareChain: (chainId: number) => mockAsMiddlewareChain(chainId),
   formatNumber: (value: number, digits: number) =>
     mockFormatNumber(value, digits),
