@@ -369,17 +369,17 @@ export const withServiceHomeChain = (
   homeChain: Maybe<string>,
 ): AgentConfig => {
   if (!config.supportedChains || !homeChain) return config;
-  const evmHomeChainId = isAgentMiddlewareChain(homeChain)
-    ? asAgentEvmChainId(homeChain)
-    : undefined;
-  if (!evmHomeChainId || !config.supportedChains.includes(evmHomeChainId)) {
-    logErrorOnce(
-      `unsupported-home-chain:${config.servicePublicId}:${homeChain}`,
-      `${config.displayName} instance on unsupported home chain "${homeChain}"; using ${config.middlewareHomeChainId}`,
-    );
-    return config;
+  if (isAgentMiddlewareChain(homeChain)) {
+    const evmHomeChainId = asAgentEvmChainId(homeChain);
+    if (config.supportedChains.includes(evmHomeChainId)) {
+      return { ...config, evmHomeChainId, middlewareHomeChainId: homeChain };
+    }
   }
-  return { ...config, evmHomeChainId, middlewareHomeChainId: homeChain };
+  logErrorOnce(
+    `unsupported-home-chain:${config.servicePublicId}:${homeChain}`,
+    `${config.displayName} instance on unsupported home chain "${homeChain}"; using ${config.middlewareHomeChainId}`,
+  );
+  return config;
 };
 
 /**
