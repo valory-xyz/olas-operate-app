@@ -39,19 +39,12 @@ const useOnRampNetworkConfig = () => {
   const { selectedAgentConfig } = useServices();
   const { updateNetworkConfig } = useOnRampContext();
 
-  const { selectedChainId, onRampChainId, networkName, cryptoCurrencyCode } =
-    useMemo(() => {
-      const selectedChainId = selectedAgentConfig.evmHomeChainId;
-      const { chainId, networkName, cryptoCurrencyCode } = onRampTargetOf(
-        asMiddlewareChain(selectedChainId),
-      );
-      return {
-        selectedChainId,
-        onRampChainId: chainId,
-        networkName,
-        cryptoCurrencyCode,
-      };
-    }, [selectedAgentConfig]);
+  const selectedChainId = selectedAgentConfig.evmHomeChainId;
+  const {
+    chainId: onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+  } = onRampTargetOf(asMiddlewareChain(selectedChainId));
 
   useEffect(() => {
     updateNetworkConfig({

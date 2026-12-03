@@ -5,7 +5,7 @@ import { SERVICE_REGISTRY_TOKEN_UTILITY_ABI } from '@/abis/serviceRegistryTokenU
 import {
   AgentEvmChainId,
   CONTRACT_TYPE,
-  EvmChainId,
+  EvmChainIdMap,
   isAgentEvmChainId,
   SERVICE_REGISTRY_ADDRESSES,
   SERVICE_REGISTRY_TOKEN_UTILITY_ADDRESSES,
@@ -26,9 +26,8 @@ const contractsOn = (chainId: AgentEvmChainId): ContractsByType => ({
   ),
 });
 
-/** Each agent chain's registry contracts: no agent runs on a funding-only chain. */
 export const OLAS_CONTRACTS = Object.fromEntries(
-  (Object.keys(SERVICE_REGISTRY_ADDRESSES).map(Number) as EvmChainId[])
+  Object.values(EvmChainIdMap)
     .filter(isAgentEvmChainId)
     .map((chainId) => [chainId, contractsOn(chainId)]),
 ) as Record<AgentEvmChainId, ContractsByType>;
