@@ -266,26 +266,12 @@ describe('useAgentChat', () => {
       });
     });
 
-    it('leaves a message unsaved, recording nothing, when Connect acted on a launch Pearl cannot read', async () => {
-      mockSendAgentChat.mockRejectedValueOnce(
-        new AgentChatError('not saved', {
-          status: 503,
-          outcome: { kind: 'acted', acted: { kind: 'unreadable' } },
-        }),
-      );
-      const { result, queryClient } = renderChat();
-
-      await act(async () => {
-        result.current.send('Yes');
-      });
-
-      expect(result.current.localMessages[0]?.state).toBe('unsaved');
-      expect(connectSessionOf(queryClient)).toBeUndefined();
-      act(() => result.current.retry(CLIENT_ID));
-      expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
-    });
-
     it.each([
+      [
+        'a launch Pearl cannot read',
+        { kind: 'unreadable' } as const,
+        'unsaved',
+      ],
       ['an applied change', { kind: 'applied' } as const, 'unsaved'],
       ['a decline', { kind: 'declined' } as const, 'cancelled-unsaved'],
       [
