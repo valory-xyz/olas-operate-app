@@ -270,6 +270,33 @@ describe('TransactionHistoryService.getAll', () => {
 const rows = <T>(count: number, make: (i: number) => T) =>
   Array.from({ length: count }, (_, i) => make(i));
 
+// Both v2 and sqd check the raw funds and bond lists (bonds are merged into
+// fundsMovements only after the check).
+const FUNDS_AND_BOND_PAGE_CASES = [
+  {
+    page: '1000 funds rows',
+    overrides: {
+      fundsMovements: rows(1000, (i) => makeFundsMovementV2({ id: `f-${i}` })),
+    },
+    logsCap: true,
+  },
+  {
+    page: '1000 bond rows',
+    overrides: {
+      bondMovements: rows(1000, (i) => makeBondMovementV2({ id: `b-${i}` })),
+    },
+    logsCap: true,
+  },
+  {
+    page: '600 funds rows and 500 bond rows',
+    overrides: {
+      fundsMovements: rows(600, (i) => makeFundsMovementV2({ id: `f-${i}` })),
+      bondMovements: rows(500, (i) => makeBondMovementV2({ id: `b-${i}` })),
+    },
+    logsCap: false,
+  },
+];
+
 const ORIGINAL_GNOSIS_URL =
   TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
 const ORIGINAL_GNOSIS_SCHEMA =
@@ -380,30 +407,7 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
       },
       logsCap: true,
     },
-    {
-      page: '1000 funds rows',
-      overrides: {
-        fundsMovements: rows(1000, (i) =>
-          makeFundsMovementV2({ id: `f-${i}` }),
-        ),
-      },
-      logsCap: true,
-    },
-    {
-      page: '1000 bond rows',
-      overrides: {
-        bondMovements: rows(1000, (i) => makeBondMovementV2({ id: `b-${i}` })),
-      },
-      logsCap: true,
-    },
-    {
-      page: '600 funds rows and 500 bond rows',
-      overrides: {
-        fundsMovements: rows(600, (i) => makeFundsMovementV2({ id: `f-${i}` })),
-        bondMovements: rows(500, (i) => makeBondMovementV2({ id: `b-${i}` })),
-      },
-      logsCap: false,
-    },
+    ...FUNDS_AND_BOND_PAGE_CASES,
   ])(
     'getAll with $page logs the pagination cap: $logsCap',
     async ({ overrides, logsCap }) => {
@@ -647,35 +651,12 @@ describe('TransactionHistoryService.getAll (sqd schema)', () => {
   });
 
   it.each([
+    ...FUNDS_AND_BOND_PAGE_CASES,
     {
-      page: '600 funds rows and 500 bond rows',
-      overrides: {
-        fundsMovements: rows(600, (i) => makeFundsMovementV2({ id: `f-${i}` })),
-        bondMovements: rows(500, (i) => makeBondMovementV2({ id: `b-${i}` })),
-      },
-      logsCap: false,
-    },
-    {
-      page: '1000 funds rows',
-      overrides: {
-        fundsMovements: rows(1000, (i) =>
-          makeFundsMovementV2({ id: `f-${i}` }),
-        ),
-      },
-      logsCap: true,
-    },
-    {
-      page: '1000 bond rows',
-      overrides: {
-        bondMovements: rows(1000, (i) => makeBondMovementV2({ id: `b-${i}` })),
-      },
-      logsCap: true,
-    },
-    {
-      page: '1000 funding events, all dropped for missing legs',
+      page: '1000 funding events',
       overrides: {
         agentFundingEvents: rows(1000, (i) =>
-          makeAgentFundingEventV2({ id: `event-${i}`, transfers: [] }),
+          makeAgentFundingEventV2({ id: `event-${i}` }),
         ),
       },
       logsCap: true,
