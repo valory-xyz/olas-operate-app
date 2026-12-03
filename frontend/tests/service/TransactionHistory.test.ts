@@ -270,8 +270,7 @@ describe('TransactionHistoryService.getAll', () => {
 const rows = <T>(count: number, make: (i: number) => T) =>
   Array.from({ length: count }, (_, i) => make(i));
 
-// Both v2 and sqd check the raw funds and bond lists (bonds are merged into
-// fundsMovements only after the check).
+// Shared: v2 and sqd both check the cap on raw lists (see fetchPage isPageFull).
 const FUNDS_AND_BOND_PAGE_CASES = [
   {
     page: '1000 funds rows',
