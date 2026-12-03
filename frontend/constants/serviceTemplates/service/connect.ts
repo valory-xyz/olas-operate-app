@@ -262,13 +262,13 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   image:
     'https://gateway.autonolas.tech/ipfs/bafybeidldvcrd7exlqwutoa5fj7nh6mjrkh7w6tuuwofwdifavvezj6g2e',
   hash: 'bafybeiddyiplfcdu5roulfw2gpwiq4in7gipjzuhdhnnw24ugq5vycn3ym',
-  service_version: 'v0.1.23-rc2',
+  service_version: 'v0.1.23-rc3',
   agent_release: {
     is_aea: false,
     repository: {
       owner: 'valory-xyz',
       name: 'connect',
-      version: 'v0.1.23-rc2',
+      version: 'v0.1.23-rc3',
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
