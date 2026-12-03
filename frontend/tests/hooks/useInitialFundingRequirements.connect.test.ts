@@ -5,12 +5,13 @@ import { AgentMap } from '../../constants/agent';
 import { EvmChainId, EvmChainIdMap } from '../../constants/chains';
 import { useInitialFundingRequirements } from '../../hooks/useInitialFundingRequirements';
 
-/* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
   'ethers-multicall',
-  () => require('../mocks/ethersMulticall').ethersMulticallMock,
+  () =>
+    jest.requireActual<typeof import('../mocks/ethersMulticall')>(
+      '../mocks/ethersMulticall',
+    ).ethersMulticallMock,
 );
-/* eslint-enable @typescript-eslint/no-var-requires */
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../config/providers', () => ({ providers: [] }));
 

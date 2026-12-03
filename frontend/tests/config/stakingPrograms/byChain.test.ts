@@ -6,12 +6,12 @@ import {
 import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
 import { STAKING_PROGRAM_IDS } from '../../../constants/stakingProgram';
 
-/* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('ethers-multicall', () => ({
-  ...require('../../mocks/ethersMulticall').ethersMulticallMock,
+  ...jest.requireActual<typeof import('../../mocks/ethersMulticall')>(
+    '../../mocks/ethersMulticall',
+  ).ethersMulticallMock,
   Contract: jest.fn().mockImplementation((address: string) => ({ address })),
 }));
-/* eslint-enable @typescript-eslint/no-var-requires */
 
 describe('stakingProgramsOn', () => {
   it("returns an agent chain's programmes, and none for funding-only Ethereum", () => {
