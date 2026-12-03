@@ -1,3 +1,5 @@
+import { groupBy, omit } from 'lodash';
+
 import { TOKEN_CONFIG, TokenSymbolMap } from '@/config/tokens';
 import { EvmChainId } from '@/constants/chains';
 import { TWELVE_HOURS_IN_SECONDS } from '@/constants/intervals';
@@ -111,30 +113,49 @@ type NestedTransactionHistoryResponseV2 = Omit<
   'agentFundingEvents' | 'agentFundingLegs'
 > & { agentFundingEvents: AgentFundingEventV2[] };
 
-/**
- * Attaches each flat funding leg to its event. An event whose legs fell
- * outside the fetched page is dropped: with it gone, its MASTER_TO_AGENT legs
- * that did arrive in `fundsMovements` show as a standalone row instead of an
- * amountless one.
- */
+const sumAmounts = (legs: FundsMovementV2[]) =>
+  legs.reduce((sum, leg) => sum + BigInt(leg.amount), BigInt(0));
+
+// The legs page is capped apart from the events page, so an event can arrive
+// with some legs missing. Its header totals catch a missing native or OLAS leg
+// (the OLAS total must equal some token's sum, as the chain is unknown here).
+const hasAllLegs = (
+  event: AgentFundingEventHeaderV2,
+  legs: FundsMovementV2[],
+): boolean => {
+  const { native = [], ...byToken } = groupBy(
+    legs,
+    (leg) => leg.token ?? 'native',
+  );
+  const olasTotal = BigInt(event.totalOlasAmount);
+  return (
+    sumAmounts(native) === BigInt(event.totalNativeAmount) &&
+    (olasTotal === BigInt(0) ||
+      Object.values(byToken).some(
+        (tokenLegs) => sumAmounts(tokenLegs) === olasTotal,
+      ))
+  );
+};
+
+// An event without all its legs is dropped, so its legs that did arrive in
+// `fundsMovements` show as a standalone row rather than an under-summed one.
 export const nestAgentFundingLegsV2 = (
   events: AgentFundingEventHeaderV2[],
   legs: AgentFundingLegV2[],
 ): AgentFundingEventV2[] => {
-  const legsByEventId = new Map<string, FundsMovementV2[]>();
-  for (const { agentFundingEvent, ...leg } of legs) {
-    const eventLegs = legsByEventId.get(agentFundingEvent.id) ?? [];
-    eventLegs.push(leg);
-    legsByEventId.set(agentFundingEvent.id, eventLegs);
-  }
+  const legsByEventId = groupBy(legs, (leg) => leg.agentFundingEvent.id);
 
   const nested = events.flatMap((event) => {
-    const transfers = legsByEventId.get(event.id);
-    return transfers ? [{ ...event, transfers }] : [];
+    const transfers = (legsByEventId[event.id] ?? []).map((leg) =>
+      omit(leg, 'agentFundingEvent'),
+    );
+    return transfers.length > 0 && hasAllLegs(event, transfers)
+      ? [{ ...event, transfers }]
+      : [];
   });
   if (nested.length < events.length) {
     console.error(
-      `[TransactionHistory] dropped ${events.length - nested.length} funding event(s) whose legs were past the row cap.`,
+      `[TransactionHistory] dropped ${events.length - nested.length} funding event(s) with legs missing from the fetched page.`,
     );
   }
   return nested;

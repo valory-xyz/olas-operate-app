@@ -25,8 +25,6 @@ import {
   makeTransactionHistoryResponseSqd,
   makeTransactionHistoryResponseV2,
   MOCK_OLAS_TOKEN_ADDRESS,
-  MOCK_TX_HASH_1,
-  MOCK_TX_HASH_2,
   MOCK_USDC_E_TOKEN_ADDRESS,
 } from '../helpers/factories';
 
@@ -189,8 +187,12 @@ describe('normalizeTransactionHistoryResponseV2', () => {
       ],
     });
 
+    const consoleError = jest.spyOn(console, 'error');
+
     const normalized = normalizeTransactionHistoryResponseV2(response);
 
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
     expect(normalized.agentFundingEvents).toHaveLength(1);
     const [{ transfers }] = normalized.agentFundingEvents;
     expect(transfers.map((t) => t.id)).toEqual(['safe-leg', 'signer-leg']);
@@ -202,21 +204,54 @@ describe('normalizeTransactionHistoryResponseV2', () => {
 });
 
 describe('nestAgentFundingLegsV2', () => {
-  it('drops, and logs, a funding event whose legs were not fetched', () => {
-    const consoleError = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const kept = makeAgentFundingEventHeaderV2({ txHash: MOCK_TX_HASH_1 });
-    const legless = makeAgentFundingEventHeaderV2({ txHash: MOCK_TX_HASH_2 });
+  // A Safe leg and an Agent Signer leg of one native funding.
+  const event = makeAgentFundingEventHeaderV2({
+    totalNativeAmount: '300',
+    totalOlasAmount: '5',
+  });
+  const safeLeg = makeAgentFundingLegV2(event.id, {
+    id: 'safe',
+    token: null,
+    amount: '100',
+  });
+  const signerLeg = makeAgentFundingLegV2(event.id, {
+    id: 'signer',
+    token: null,
+    amount: '200',
+  });
+  const olasLeg = makeAgentFundingLegV2(event.id, {
+    id: 'olas',
+    token: MOCK_OLAS_TOKEN_ADDRESS,
+    amount: '5',
+  });
 
+  let consoleError: jest.SpyInstance;
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => consoleError.mockRestore());
+
+  it('keeps an event whose legs add up to its native and OLAS totals', () => {
     const nested = nestAgentFundingLegsV2(
-      [kept, legless],
-      [makeAgentFundingLegV2(kept.id)],
+      [event],
+      [safeLeg, olasLeg, signerLeg],
     );
 
-    expect(nested.map((e) => e.id)).toEqual([kept.id]);
+    expect(nested[0].transfers.map((t) => t.id)).toEqual([
+      'safe',
+      'olas',
+      'signer',
+    ]);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { missing: 'every leg', legs: [] },
+    { missing: 'the Agent Signer leg', legs: [safeLeg, olasLeg] },
+    { missing: 'the OLAS leg', legs: [safeLeg, signerLeg] },
+  ])('drops, and logs, an event missing $missing', ({ legs }) => {
+    expect(nestAgentFundingLegsV2([event], legs)).toEqual([]);
     expect(consoleError).toHaveBeenCalledTimes(1);
-    consoleError.mockRestore();
   });
 });
 

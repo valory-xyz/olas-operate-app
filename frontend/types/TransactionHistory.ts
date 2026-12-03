@@ -213,9 +213,7 @@ const AgentFundingEventV2Schema = z.object({
 });
 export type AgentFundingEventV2 = z.infer<typeof AgentFundingEventV2Schema>;
 
-// The Graph v2 query fetches funding events without their nested `transfers`
-// (that join times out on the Gnosis indexer) and their legs as a flat
-// FundsMovement list linked back by `agentFundingEvent.id`.
+// Funding events and their flat legs as FETCH_TRANSACTION_HISTORY_QUERY_V2 asks for them.
 const AgentFundingEventHeaderV2Schema = AgentFundingEventV2Schema.omit({
   transfers: true,
 });

@@ -859,7 +859,6 @@ export const makeAgentFundingEventV2 = (
   };
 };
 
-/** The Graph v2 wire shape: the event without its nested `transfers`. */
 export const makeAgentFundingEventHeaderV2 = (
   overrides: Partial<AgentFundingEventHeaderV2> = {},
 ): AgentFundingEventHeaderV2 => {
@@ -868,7 +867,6 @@ export const makeAgentFundingEventHeaderV2 = (
   return header;
 };
 
-/** A flat Graph v2 funding leg, linked to its event by id. */
 export const makeAgentFundingLegV2 = (
   eventId: string,
   overrides: Partial<FundsMovementV2> = {},
