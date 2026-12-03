@@ -400,8 +400,7 @@ type GetTransactionHistoryParams = {
 
 type TransactionHistoryPage = {
   response: TransactionHistoryResponse;
-  // From the raw lists: normalization merges bonds into fundsMovements and
-  // drops incomplete funding txs, so its lengths misreport the cap.
+  // Raw lengths: normalization merges bonds and drops incomplete txs, hiding a full page.
   isPageFull: boolean;
 };
 
