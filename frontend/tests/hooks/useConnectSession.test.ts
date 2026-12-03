@@ -952,10 +952,6 @@ describe('useEndStoppedConnectRuns', () => {
   it.each([
     ['its deployments entry is missing', { 'sc-1': undefined }],
     ['no deployments are loaded', undefined],
-    [
-      'it is stopping',
-      { 'sc-1': { status: MiddlewareDeploymentStatusMap.STOPPING } },
-    ],
   ])("keeps a running instance's run when %s", (_, allDeployments) => {
     const { queryClient, rerender } = renderWatcher();
     servicesValue = { services: [connectService], allDeployments };
@@ -963,6 +959,27 @@ describe('useEndStoppedConnectRuns', () => {
     expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
       harness: 'codex_cli',
     });
+  });
+
+  it('ends the run on a quick restart that never shows a stopped status', () => {
+    const { queryClient, rerender } = renderWatcher();
+    const oldRun = getConnectRunToken(queryClient, 'sc-1');
+    [
+      MiddlewareDeploymentStatusMap.STOPPING,
+      MiddlewareDeploymentStatusMap.DEPLOYING,
+      DEPLOYED,
+    ].forEach((status) => {
+      servicesValue = {
+        services: [connectService],
+        allDeployments: { 'sc-1': { status } },
+      };
+      rerender();
+    });
+
+    expect(
+      queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+    ).toBeUndefined();
+    expect(getConnectRunToken(queryClient, 'sc-1').run).toBe(oldRun.run + 1);
   });
 
   it("ends nothing when another agent's service stops", () => {

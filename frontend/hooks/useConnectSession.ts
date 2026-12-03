@@ -76,7 +76,11 @@ const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
   });
 };
 
-/** Ends a Connect run on `DEPLOYED` → inactive; a missing entry or a transitional status is not a stop. */
+/**
+ * Ends a Connect run once its deployment leaves `DEPLOYED`, so a quick
+ * stop→start (`STOPPING` → `DEPLOYING` → `DEPLOYED`) starts a fresh run. Reads
+ * the middleware's statuses, not the UI's overrides; a missing entry is not a stop.
+ */
 export const useEndStoppedConnectRuns = () => {
   const queryClient = useQueryClient();
   const { services, allDeployments } = useServices();
@@ -90,10 +94,7 @@ export const useEndStoppedConnectRuns = () => {
       if (status === undefined) return;
       if (status === MiddlewareDeploymentStatusMap.DEPLOYED) {
         deployed.current.add(id);
-      } else if (
-        !isActiveDeploymentStatus(status) &&
-        deployed.current.delete(id)
-      ) {
+      } else if (deployed.current.delete(id)) {
         endConnectRun(queryClient, id);
       }
     });
