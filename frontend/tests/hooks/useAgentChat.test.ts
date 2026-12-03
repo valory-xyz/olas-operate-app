@@ -243,7 +243,7 @@ describe('useAgentChat', () => {
       expect(result.current.localMessages[0]?.state).toBe('unsaved');
     });
 
-    it('records the launch of a saved reply Pearl cannot read, leaving the message failed, not unsaved', async () => {
+    it('records the launch of a saved reply Pearl cannot read, and never resends it', async () => {
       mockSendAgentChat.mockRejectedValueOnce(
         new AgentChatError('Unexpected agent chat reply', {
           status: 200,
@@ -259,11 +259,16 @@ describe('useAgentChat', () => {
         result.current.send('Yes');
       });
 
-      expect(result.current.localMessages[0]?.state).toBe('failed');
+      expect(result.current.localMessages[0]?.state).toBe('sent');
       expect(connectSessionOf(queryClient)).toMatchObject({
         status: 'launched',
         harness: 'codex_cli',
       });
+
+      act(() =>
+        result.current.retry(result.current.localMessages[0].client_id),
+      );
+      expect(mockSendAgentChat).toHaveBeenCalledTimes(1);
     });
 
     it.each([
