@@ -26,6 +26,7 @@ import {
 } from '@/types';
 
 import { generateAgentName } from './generateAgentName';
+import { logErrorOnce } from './logOnce';
 import { asAgentEvmChainId, asMiddlewareChain } from './middlewareHelpers';
 import { isNoStakingProgram } from './stakingProgram';
 
@@ -359,16 +360,23 @@ export const getServiceEvmChainId = (
 ): AgentEvmChainId =>
   withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
 
-/** `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains. */
+/**
+ * `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains.
+ * A home chain the agent does not support keeps the config's chain and is logged.
+ */
 export const withServiceHomeChain = (
   config: AgentConfig,
   homeChain: Maybe<string>,
 ): AgentConfig => {
-  if (!config.supportedChains || !isAgentMiddlewareChain(homeChain)) {
-    return config;
-  }
-  const evmHomeChainId = asAgentEvmChainId(homeChain);
-  if (!config.supportedChains.includes(evmHomeChainId)) {
+  if (!config.supportedChains || !homeChain) return config;
+  const evmHomeChainId = isAgentMiddlewareChain(homeChain)
+    ? asAgentEvmChainId(homeChain)
+    : undefined;
+  if (!evmHomeChainId || !config.supportedChains.includes(evmHomeChainId)) {
+    logErrorOnce(
+      `unsupported-home-chain:${config.servicePublicId}:${homeChain}`,
+      `${config.displayName} instance on unsupported home chain "${homeChain}"; using ${config.middlewareHomeChainId}`,
+    );
     return config;
   }
   return { ...config, evmHomeChainId, middlewareHomeChainId: homeChain };

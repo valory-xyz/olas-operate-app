@@ -14,6 +14,7 @@ import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '../../constants/serviceTemp
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { AgentConfig } from '../../types/Agent';
 import { Service, ServiceTemplate } from '../../types/Service';
+import { resetLoggedErrors } from '../../utils/logOnce';
 import {
   enableWithdrawalOnlyMode,
   getServiceEvmChainId,
@@ -1112,18 +1113,33 @@ describe('withServiceHomeChain', () => {
     });
   });
 
-  it.each([MiddlewareChainMap.ETHEREUM, 'unknown_chain', undefined])(
-    'keeps the configured home for %s, which no agent runs on',
+  beforeEach(() => {
+    resetLoggedErrors();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('keeps the configured home, unlogged, for an instance without a home chain', () => {
+    expect(withServiceHomeChain(connect, undefined)).toBe(connect);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    MiddlewareChainMap.ETHEREUM,
+    'unknown_chain',
+    MiddlewareChainMap.BASE,
+  ])(
+    'keeps the configured home for %s, which this agent does not run on, and logs it once',
     (homeChain) => {
       expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
+      expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining(`"${homeChain}"`),
+      );
     },
   );
-
-  it('keeps the configured home for an agent chain this agent does not support', () => {
-    expect(withServiceHomeChain(connect, MiddlewareChainMap.BASE)).toBe(
-      connect,
-    );
-  });
 
   it('leaves a single-chain agent as it is', () => {
     const trader = {
