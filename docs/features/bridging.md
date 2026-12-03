@@ -229,7 +229,7 @@ depositing → in_progress → completed
 - **in_progress** / **completed**: renders `BridgeInProgress`. Shows execution steps, safe creation (onboard mode). Requires `quoteId` and `transferAndReceivingDetails` — throws if missing.
 - **NEED_REFILL**: when `useRetryBridge` reports that refill is still required after a bridge failure, the state resets to `depositing` (clears `quoteId` and transfer details).
 
-On completion, calls `onBridgingCompleted` callback. The `fromChain` defaults to `ethereum` when not specified.
+On completion, calls `onBridgingCompleted` callback. `Bridge` always bridges from `BRIDGE_SOURCE_CHAIN` (`constants/chains.ts`, Ethereum); the deposit offers no bridge into that chain.
 
 ### Bridge flow quote lifecycle (`DepositForBridging`)
 

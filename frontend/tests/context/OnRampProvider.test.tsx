@@ -132,13 +132,13 @@ describe('OnRampProvider', () => {
       act(() =>
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
       );
       expect(result.current.networkId).toBe(CHAIN_ID);
-      expect(result.current.networkName).toBe('Base');
+      expect(result.current.networkName).toBe('base');
       expect(result.current.cryptoCurrencyCode).toBe('ETH');
       expect(result.current.selectedChainId).toBe(CHAIN_ID);
     });
@@ -160,7 +160,7 @@ describe('OnRampProvider', () => {
       act(() =>
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -182,7 +182,7 @@ describe('OnRampProvider', () => {
       act(() =>
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -216,7 +216,7 @@ describe('OnRampProvider', () => {
       act(() =>
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -244,7 +244,7 @@ describe('OnRampProvider', () => {
       act(() =>
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -277,7 +277,7 @@ describe('OnRampProvider', () => {
       act(() =>
         hook.result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -350,7 +350,7 @@ describe('OnRampProvider', () => {
       act(() =>
         hook.result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -410,7 +410,7 @@ describe('OnRampProvider', () => {
       act(() =>
         hook.result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -443,7 +443,7 @@ describe('OnRampProvider', () => {
       act(() =>
         hook.result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         }),
@@ -559,7 +559,7 @@ describe('OnRampProvider', () => {
       act(() => {
         result.current.updateNetworkConfig({
           networkId: CHAIN_ID,
-          networkName: 'Base',
+          networkName: 'base',
           cryptoCurrencyCode: 'ETH',
           selectedChainId: CHAIN_ID,
         });
@@ -570,7 +570,7 @@ describe('OnRampProvider', () => {
 
       // networkConfig is NOT reset
       expect(result.current.networkId).toBe(CHAIN_ID);
-      expect(result.current.networkName).toBe('Base');
+      expect(result.current.networkName).toBe('base');
       // nativeTotalAmountRequired is NOT reset
       expect(result.current.nativeTotalAmountRequired).toBe(5.0);
     });

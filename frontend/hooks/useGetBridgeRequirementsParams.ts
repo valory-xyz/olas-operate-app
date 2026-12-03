@@ -1,13 +1,8 @@
 import { isAddress } from 'ethers/lib/utils';
 import { useCallback, useMemo } from 'react';
 
-import { ETHEREUM_TOKEN_CONFIG, TOKEN_CONFIG } from '@/config/tokens';
-import {
-  AddressZero,
-  AllEvmChainId,
-  AllEvmChainIdMap,
-  EvmChainId,
-} from '@/constants';
+import { TOKEN_CONFIG } from '@/config/tokens';
+import { AddressZero, EvmChainId } from '@/constants';
 import { MASTER_SAFE_REFILL_PLACEHOLDER } from '@/constants/defaults';
 import {
   useBalanceAndRefillRequirementsContext,
@@ -22,8 +17,8 @@ import {
 } from '@/types';
 import {
   areAddressesEqual,
-  asAllMiddlewareChain,
   asEvmChainId,
+  asMiddlewareChain,
   getFromToken,
 } from '@/utils';
 
@@ -112,7 +107,7 @@ const useCombineNativeTokenRequirements = (
  * based on the current refill requirements OR null if requirements are not available/loading.
  */
 export const useGetBridgeRequirementsParams = (
-  fromChainId: AllEvmChainId,
+  fromChainId: EvmChainId,
   defaultFromToken?: Address,
   transferDirection: TransferDirection = 'from',
 ) => {
@@ -128,10 +123,7 @@ export const useGetBridgeRequirementsParams = (
     [getMasterSafeOf, selectedAgentConfig.evmHomeChainId],
   );
 
-  const fromChainConfig =
-    fromChainId === AllEvmChainIdMap.Ethereum
-      ? ETHEREUM_TOKEN_CONFIG
-      : TOKEN_CONFIG[fromChainId as EvmChainId];
+  const fromChainConfig = TOKEN_CONFIG[fromChainId];
   const toMiddlewareChain = selectedAgentConfig.middlewareHomeChainId;
   // Note: "from" address should always be mEOA for bridging
   const fromAddress = masterEoa?.address;
@@ -171,7 +163,7 @@ export const useGetBridgeRequirementsParams = (
             defaultFromToken ||
             getFromToken(tokenAddress, fromChainConfig, toChainConfig);
 
-          const fromChain = asAllMiddlewareChain(fromChainId);
+          const fromChain = asMiddlewareChain(fromChainId);
           const toChain = toMiddlewareChain;
 
           const existingRequest = bridgeRequests.find(

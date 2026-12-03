@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 
 import {
-  AllEvmChainIdMap,
+  EvmChainIdMap,
   MiddlewareChain,
   MiddlewareChainMap,
 } from '../../../../constants/chains';
@@ -25,7 +25,7 @@ const mockAsEvmChainDetails = jest.fn(
   } => {
     if (chain === MiddlewareChainMap.ETHEREUM) {
       return {
-        chainId: AllEvmChainIdMap.Ethereum,
+        chainId: EvmChainIdMap.Ethereum,
         displayName: 'Ethereum',
         name: 'ethereum',
         symbol: 'ETH',
@@ -33,7 +33,7 @@ const mockAsEvmChainDetails = jest.fn(
     }
 
     return {
-      chainId: AllEvmChainIdMap.Base,
+      chainId: EvmChainIdMap.Base,
       displayName: 'Base',
       name: 'base',
       symbol: 'ETH',

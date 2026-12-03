@@ -2,7 +2,7 @@
 import { ethers } from 'ethers';
 import { formatEther } from 'ethers/lib/utils';
 
-import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
+import { EvmChainIdMap } from '../../../constants/chains';
 import {
   STAKING_PROGRAM_IDS,
   StakingProgramId,
@@ -341,7 +341,7 @@ describe('PredictTraderService.getAvailableRewardsForEpoch', () => {
   it('returns undefined when contract is not found', async () => {
     const result = await PredictTraderService.getAvailableRewardsForEpoch(
       PROGRAM_MARKETPLACE_V2,
-      EvmChainIdMap.Base as EvmChainId, // Base has empty staking programs
+      EvmChainIdMap.Base, // Base has empty staking programs
     );
     expect(result).toBeUndefined();
   });
@@ -405,7 +405,7 @@ describe('PredictTraderService.getStakingContractDetails', () => {
   it('returns undefined when contract is not found', async () => {
     const result = await PredictTraderService.getStakingContractDetails(
       PROGRAM_MARKETPLACE_V2,
-      EvmChainIdMap.Base as EvmChainId,
+      EvmChainIdMap.Base,
     );
     expect(result).toBeUndefined();
   });

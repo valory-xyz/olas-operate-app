@@ -144,9 +144,8 @@ export type AgentTransactionHistoryResponse = z.infer<
  * Which pearl-transactions subgraph schema a chain's deployment serves.
  * - v1 — subgraph v0.0.6: `bondType` on FundsMovement, bond rows in
  *   `fundsMovements`, OLAS sweeps categorized AGENT_TO_MASTER.
- * - v2 — subgraph v0.0.7 (Base's former graph-node backend; unused, kept
- *   for rollback): bond rows moved to a separate `bondMovements`
- *   ledger (which carries `bondType`), sweeps split into
+ * - v2 — subgraph v0.0.7 onwards: bond rows moved to a separate
+ *   `bondMovements` ledger (which carries `bondType`), sweeps split into
  *   AGENT_OLAS_TO_MASTER, and Service.id reshaped to registry bytes with the
  *   numeric id in `serviceId`.
  * - sqd — the SQD squid port (Polygon, Base, Robinhood). Same entity shape as v2, but
@@ -214,11 +213,25 @@ const AgentFundingEventV2Schema = z.object({
 });
 export type AgentFundingEventV2 = z.infer<typeof AgentFundingEventV2Schema>;
 
+// Funding events and their flat legs as FETCH_TRANSACTION_HISTORY_QUERY_V2 asks for them.
+const AgentFundingEventHeaderV2Schema = AgentFundingEventV2Schema.omit({
+  transfers: true,
+});
+export type AgentFundingEventHeaderV2 = z.infer<
+  typeof AgentFundingEventHeaderV2Schema
+>;
+
+const AgentFundingLegV2Schema = FundsMovementV2Schema.extend({
+  agentFundingEvent: z.object({ id: z.string() }),
+});
+export type AgentFundingLegV2 = z.infer<typeof AgentFundingLegV2Schema>;
+
 export const TransactionHistoryResponseV2Schema = z.object({
   masterSafe: MasterSafeEntitySchema.nullable(),
   fundsMovements: z.array(FundsMovementV2Schema),
   bondMovements: z.array(BondMovementV2Schema),
-  agentFundingEvents: z.array(AgentFundingEventV2Schema),
+  agentFundingEvents: z.array(AgentFundingEventHeaderV2Schema),
+  agentFundingLegs: z.array(AgentFundingLegV2Schema),
   _meta: SubgraphMetaSchema.nullable(),
 });
 export type TransactionHistoryResponseV2 = z.infer<
@@ -238,9 +251,9 @@ export type AgentTransactionHistoryResponseV2 = z.infer<
 // ships the v2 entity shape (separate bond ledger, pre-split OLAS sweeps,
 // numeric `serviceId`), so rows reuse the v2 schemas verbatim, and the query
 // document aliases `masterSafeById` → `masterSafe` so the wrapper matches too.
-// The one shape difference is meta: OpenReader has no `_meta`, so the squid
-// writes an IndexerStatus singleton (id "1") per batch. BigInts arrive as
-// decimal strings.
+// Two shape differences: funding events keep their nested `transfers`, and
+// OpenReader has no `_meta`, so the squid writes an IndexerStatus singleton
+// (id "1") per batch. BigInts arrive as decimal strings.
 
 export const IndexerStatusSchema = z.object({
   blockNumber: z.string(),
@@ -249,7 +262,11 @@ export const IndexerStatusSchema = z.object({
 export type IndexerStatus = z.infer<typeof IndexerStatusSchema>;
 
 export const TransactionHistoryResponseSqdSchema =
-  TransactionHistoryResponseV2Schema.omit({ _meta: true }).extend({
+  TransactionHistoryResponseV2Schema.omit({
+    agentFundingLegs: true,
+    _meta: true,
+  }).extend({
+    agentFundingEvents: z.array(AgentFundingEventV2Schema),
     indexerStatus: IndexerStatusSchema.nullable(),
   });
 export type TransactionHistoryResponseSqd = z.infer<
@@ -279,7 +296,8 @@ export type TransactionHistoryRow = {
   blockTimestamp: number;
   transactionHash: string;
   agentSafeAddress: Address | null;
-  agentInstanceAddress: Address | null;
+  // Agent Wallet rows only: the Agent Signer a funding leg landed on.
+  agentInstanceAddress?: Address;
   // Canonical on-chain agent ids + service id for this row's agent, carried
   // from the subgraph so the agent can be resolved by id (and the nickname
   // generated) even when the service isn't loaded locally.

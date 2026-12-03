@@ -2,6 +2,7 @@ import { InfiniteData } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 
 import {
+  ChatActed,
   FeedAgentMessageEntry,
   FeedEntry,
   FeedEventEntry,
@@ -14,8 +15,13 @@ export type FeedPageParam = number | undefined;
 
 export type FeedData = InfiniteData<LoadedFeedPage, FeedPageParam>;
 
-/** Why a sent message has no reply. Session-only: the agent writes no failures. */
-export type ChatFailure = 'failed' | 'no-funds';
+/** Why a sent message has no reply; only `failed` may be resent. */
+export type ChatFailure =
+  | 'failed'
+  | 'no-funds'
+  | 'unsaved'
+  | 'cancelled-unsaved'
+  | 'still-acting';
 
 /** A message sent from this session, keyed by the `client_id` Pearl generated. */
 export type LocalChatMessage = {
@@ -25,7 +31,7 @@ export type LocalChatMessage = {
   ts: number;
   /** Milliseconds; when the current request for it started. */
   sentAt: number;
-  /** `sent`: answered before the feed loaded, so the feed doesn't show it yet. */
+  /** `sent`: saved by the agent, but its reply is not in the feed yet. */
   state: 'pending' | 'sent' | ChatFailure;
 };
 
@@ -167,6 +173,12 @@ export const chatFailureFromStatus = (
   if (status === 402) return 'no-funds';
   if (status === 409) return 'busy';
   return 'failed';
+};
+
+export const chatFailureFromActed = (acted: ChatActed): ChatFailure => {
+  if (acted.kind === 'declined') return 'cancelled-unsaved';
+  if (acted.kind === 'still-acting') return 'still-acting';
+  return 'unsaved';
 };
 
 /** "Today", "Yesterday" or e.g. "12 Oct 2026", in local time. */

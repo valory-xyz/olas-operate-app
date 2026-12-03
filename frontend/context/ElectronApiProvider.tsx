@@ -1,9 +1,11 @@
-import { get } from 'lodash';
 import { createContext, PropsWithChildren, useMemo } from 'react';
 
 import { StoreService } from '@/service/StoreService';
 import { Address } from '@/types/Address';
-import { ConnectSessionResult } from '@/types/ConnectSession';
+import {
+  ConnectSessionBridgeResult,
+  ConnectSettingsBridgeResult,
+} from '@/types/ConnectSession';
 import {
   ElectronStore,
   ElectronTrayIconStatus,
@@ -14,6 +16,7 @@ import {
   SwapOwnerTransactionFailure,
   SwapOwnerTransactionSuccess,
 } from '@/types/Recovery';
+import { getElectronApiFunction } from '@/utils/electronWindow';
 
 import { emitPearlStoreDelete, emitPearlStoreSet } from './pearlStoreEventBus';
 import { BACKEND_BOUND_KEYS, ELECTRON_NATIVE_KEYS } from './pearlStoreKeys';
@@ -121,13 +124,10 @@ type ElectronApiContextProps = {
     start?: () => Promise<void>;
     stop?: () => Promise<void>;
   };
-  /**
-   * IPC bridge for the Connect agent's local server. The launch is proxied
-   * through the main process because that server enables no CORS, so the
-   * renderer cannot call it directly.
-   */
+  /** IPC bridge for the Connect agent's local server; see `connect-start-session` in electron/main.js. */
   connect?: {
-    startSession?: () => Promise<ConnectSessionResult>;
+    startSession?: () => Promise<ConnectSessionBridgeResult>;
+    getSettings?: () => Promise<ConnectSettingsBridgeResult>;
   };
   /** IPC bridge for OTA updates — distinct from the electron-updater instance in electron/update.js */
   autoUpdater?: {
@@ -204,6 +204,7 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
   },
   connect: {
     startSession: async () => ({ reachable: false }),
+    getSettings: async () => ({ reachable: false }),
   },
   autoUpdater: {
     checkForUpdates: async () => {},
@@ -217,23 +218,6 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
     onUpdateNotAvailable: () => () => {},
   },
 });
-
-const getElectronApiFunction = (
-  functionNameInWindow: string,
-  silent = false,
-) => {
-  if (typeof window === 'undefined') return;
-
-  const fn = get(window, `electronAPI.${functionNameInWindow}`);
-  if (!fn || typeof fn !== 'function') {
-    if (silent) return undefined;
-    throw new Error(
-      `Function ${functionNameInWindow} not found in window.electronAPI`,
-    );
-  }
-
-  return fn;
-};
 
 export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   // Stabilize ipcRenderer so consumers with useEffect([…, ipcRenderer]) don't
@@ -263,6 +247,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   const connect = useMemo<ElectronApiContextProps['connect']>(
     () => ({
       startSession: getElectronApiFunction('connect.startSession', true),
+      getSettings: getElectronApiFunction('connect.getSettings', true),
     }),
     [],
   );

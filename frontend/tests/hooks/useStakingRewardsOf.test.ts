@@ -553,6 +553,26 @@ describe('useStakingRewardsOf', () => {
       expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
     });
 
+    it('issues no staking queries for a Connect service on Ethereum', () => {
+      const connect = makeConnectService(MiddlewareChainMap.ETHEREUM, {
+        service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+        chain_configs: makeChainConfig(MiddlewareChainMap.ETHEREUM, {
+          staking_program_id: 'no_staking',
+        }),
+      });
+      setupServices({ services: [connect] });
+      setupUseQueries();
+
+      const { result } = renderHook(() =>
+        useStakingRewardsOf(EvmChainIdMap.Ethereum),
+      );
+
+      expect(result.current.totalStakingRewards).toBe('0');
+      expect(result.current.isLoading).toBe(false);
+      expect(mockCreateActiveStakingProgramIdQuery).not.toHaveBeenCalled();
+      expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
+    });
+
     it('excludes the Connect service but still queries a staking agent on the same chain', () => {
       const trader = makeGnosisTraderService();
       const connect = makeGnosisConnectService();

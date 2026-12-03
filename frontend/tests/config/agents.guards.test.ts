@@ -1,22 +1,10 @@
-/**
- * Tests for the defensive guards in config/agents.ts.
- *
- * Three private helpers — getModiusUsdcConfig, getOptimusUsdcConfig, and
- * getPolystratPusdConfig — have two guarded paths each:
- *
- * 1. Throw path: if the token config is missing entirely (USDC removed from
- *    TOKEN_CONFIG), throw with a descriptive message instead of computing NaN.
- *
- * 2. Zero fallback (|| 0): if `fund_requirements[address]?.safe` is undefined
- *    (e.g. the service template has no fund_requirements for the chain), the
- *    expression falls back to 0 rather than undefined. This ensures
- *    additionalRequirements always contains a finite number.
- *
- * These are module-initialization guards (they run when the module loads),
- * so they can only be triggered by loading the module with mocked dependencies.
- * We use jest.isolateModules to reset the module registry for each test and
- * avoid cross-contamination.
- */
+/** The guards `config/agents.ts` runs as it loads, triggered by loading it with mocked dependencies. */
+
+import { EvmChainIdMap } from '../../constants/chains';
+import {
+  stubConnectTemplate,
+  unstubGuardMocks,
+} from '../helpers/connectTemplate';
 
 // The top-level ethers-multicall mock is hoisted and covers all require() calls
 // that transitively load constants/providers.ts.
@@ -28,10 +16,42 @@ jest.mock(
 );
 
 describe('config/agents defensive guards — throw paths', () => {
-  afterEach(() => {
-    // jest.mock() inside isolateModules registers the factory globally.
-    // Restore each mock after the test so it doesn't bleed into subsequent tests.
-    jest.unmock('../../config/tokens');
+  afterEach(unstubGuardMocks);
+
+  it('throws "Connect: USDC config not found" when a Connect chain has no USDC', () => {
+    jest.isolateModules(() => {
+      jest.mock('../../config/tokens', () => {
+        const actual = jest.requireActual(
+          '../../config/tokens',
+        ) as typeof import('../../config/tokens');
+        const { EvmChainIdMap } = jest.requireActual(
+          '../../constants/chains',
+        ) as typeof import('../../constants/chains');
+        // The template reads each chain's USDC from TOKEN_CONFIG.
+        return {
+          ...actual,
+          TOKEN_CONFIG: { ...actual.TOKEN_CONFIG, [EvmChainIdMap.Celo]: {} },
+        };
+      });
+      expect(() => jest.requireActual('../../config/agents')).toThrow(
+        new Error(`Connect: USDC config not found on ${EvmChainIdMap.Celo}`),
+      );
+    });
+  });
+  it('throws "Connect: USDG config not found" when Robinhood has no USDG', () => {
+    jest.isolateModules(() => {
+      jest.mock('../../config/tokens', () => {
+        const actual = jest.requireActual(
+          '../../config/tokens',
+        ) as typeof import('../../config/tokens');
+        return { ...actual, ROBINHOOD_TOKEN_CONFIG: {} };
+      });
+      expect(() => jest.requireActual('../../config/agents')).toThrow(
+        new Error(
+          `Connect: USDG config not found on ${EvmChainIdMap.Robinhood}`,
+        ),
+      );
+    });
   });
 
   it('throws "Modius USDC config not found" when USDC is absent from MODE_TOKEN_CONFIG', () => {
@@ -60,6 +80,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, OPTIMISM_TOKEN_CONFIG: {} };
       });
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Optimus USDC config not found',
@@ -76,6 +97,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, BASE_TOKEN_CONFIG: {} };
       });
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Basius USDC config not found',
@@ -92,6 +114,7 @@ describe('config/agents defensive guards — throw paths', () => {
         ) as typeof import('../../config/tokens');
         return { ...actual, POLYGON_TOKEN_CONFIG: {} };
       });
+      stubConnectTemplate();
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       expect(() => require('../../config/agents')).toThrow(
         'Polystrat pUSD config not found',

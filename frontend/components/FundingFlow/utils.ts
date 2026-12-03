@@ -1,12 +1,18 @@
 import { isNil } from 'lodash';
 
 import {
-  ALL_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenSymbol,
   TokenSymbolConfigMap,
   TokenType,
 } from '@/config/tokens';
-import { AddressZero, CHAIN_IMAGE_MAP, MiddlewareChain } from '@/constants';
+import {
+  AddressZero,
+  CHAIN_IMAGE_MAP,
+  isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
+  MiddlewareChain,
+} from '@/constants';
 import { Address } from '@/types/Address';
 import {
   FundingRun,
@@ -15,20 +21,15 @@ import {
   FundingRunStep,
 } from '@/types/FundingRun';
 import { areAddressesEqual } from '@/utils/address';
-import { asAllEvmChainId, asEvmChainDetails } from '@/utils/middlewareHelpers';
+import { asEvmChainDetails } from '@/utils/middlewareHelpers';
 import { formatAmount, formatUnits } from '@/utils/numberFormatters';
 
 import { STEP_COPY } from './constants';
 
 type TokenMeta = { symbol: string; decimals: number };
 
-export const tryAllEvmChainId = (chain: MiddlewareChain) => {
-  try {
-    return asAllEvmChainId(chain);
-  } catch {
-    return null;
-  }
-};
+export const tryEvmChainId = (chain: MiddlewareChain) =>
+  isSupportedMiddlewareChain(chain) ? MIDDLEWARE_CHAIN_IDS[chain] : null;
 
 export const getChainName = (chain: MiddlewareChain) => {
   try {
@@ -47,10 +48,8 @@ export const getChainNativeSymbol = (chain: MiddlewareChain) => {
 };
 
 export const getChainImage = (chain: MiddlewareChain): string | undefined => {
-  const chainId = tryAllEvmChainId(chain);
-  return isNil(chainId)
-    ? undefined
-    : CHAIN_IMAGE_MAP[chainId as keyof typeof CHAIN_IMAGE_MAP];
+  const chainId = tryEvmChainId(chain);
+  return isNil(chainId) ? undefined : CHAIN_IMAGE_MAP[chainId];
 };
 
 export const getTokenImage = (symbol: string): string | undefined => {
@@ -65,14 +64,12 @@ export const getTokenMeta = (
   chain: MiddlewareChain,
   token: Address,
 ): TokenMeta | null => {
-  const chainId = tryAllEvmChainId(chain);
+  const chainId = tryEvmChainId(chain);
   if (isNil(chainId)) return null;
-  const config = Object.values(ALL_TOKEN_CONFIG[chainId] ?? {}).find(
-    (tokenConfig) =>
-      areAddressesEqual(token, AddressZero)
-        ? tokenConfig.tokenType === TokenType.NativeGas
-        : !!tokenConfig.address &&
-          areAddressesEqual(tokenConfig.address, token),
+  const config = Object.values(TOKEN_CONFIG[chainId]).find((tokenConfig) =>
+    areAddressesEqual(token, AddressZero)
+      ? tokenConfig.tokenType === TokenType.NativeGas
+      : !!tokenConfig.address && areAddressesEqual(tokenConfig.address, token),
   );
   return config ? { symbol: config.symbol, decimals: config.decimals } : null;
 };

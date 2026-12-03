@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
 import { CHAIN_CONFIG } from '@/config/chains';
-import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import {
   getNativeTokenSymbol,
   NATIVE_TOKEN_CONFIG,
@@ -70,12 +70,7 @@ const getNativeInitialGasRequirement = (
  */
 export const useInitialFundingRequirements = (
   agentType: AgentType,
-  /**
-   * Optional chain filter. Multi-chain agents (e.g. Connect) have one
-   * `configurations` block per chain; pass a chain to compute requirements for
-   * just that chain (used by `SelectChain`). Omit to compute for every
-   * configured chain (existing single-chain callers are unaffected).
-   */
+  /** Restricts requirements to this chain's `configurations` block; omit for every chain. */
   chainId?: EvmChainId,
 ) => {
   const agentConfig = AGENT_CONFIG[agentType];
@@ -123,7 +118,7 @@ export const useInitialFundingRequirements = (
 
         // OLAS staking requirements
         const minimumStakedAmountRequired =
-          STAKING_PROGRAMS[evmChainId]?.[stakingProgramId]
+          stakingProgramsOn(evmChainId)[stakingProgramId]
             ?.stakingRequirements?.[TokenSymbolMap.OLAS] || 0;
 
         // Additional tokens requirements

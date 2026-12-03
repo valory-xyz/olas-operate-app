@@ -2,8 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 // Import after mocks
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
+import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
-import { DEFAULT_SERVICE_CONFIG_ID } from '../../../helpers/factories';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  MOCK_SERVICE_CONFIG_ID_2,
+  MOCK_SERVICE_CONFIG_ID_3,
+} from '../../../helpers/factories';
 
 // jsdom does not provide ResizeObserver
 beforeAll(() => {
@@ -99,17 +104,14 @@ jest.mock(
 );
 
 jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
-  AgentTreeMenu: (props: {
-    groups: Array<{
-      agentType: string;
-      instances: Array<{ serviceConfigId: string; name: string }>;
-    }>;
-  }) => (
+  AgentTreeMenu: (props: { groups: SidebarAgentGroup[] }) => (
     <div data-testid="agent-tree-menu">
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>
           {g.instances.map((i) => (
-            <div key={i.serviceConfigId}>{i.name}</div>
+            <div key={i.serviceConfigId} data-chain-id={i.logoChainId}>
+              {i.name}
+            </div>
           ))}
         </div>
       ))}
@@ -164,6 +166,94 @@ const mockServiceWithConfig = (
   keys: [],
   chain_configs: {},
   env_variables: {},
+});
+
+describe('Sidebar chain logos', () => {
+  const connectOn = (serviceConfigId: string, home_chain: string) => ({
+    ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),
+    home_chain,
+  });
+
+  beforeEach(() => {
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+  });
+
+  it("passes a Connect instance's chain and no chain for other agents", () => {
+    mockUseServices.mockReturnValue({
+      services: [
+        mockServiceWithConfig(
+          DEFAULT_SERVICE_CONFIG_ID,
+          'valory/trader_pearl:0.1.0',
+        ),
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'celo'),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const connectRow = screen
+      .getByTestId('group-connect')
+      .querySelector('[data-chain-id]');
+    expect(connectRow).toHaveAttribute('data-chain-id', '42220');
+    expect(
+      screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
+    ).toBeNull();
+  });
+
+  it('shows no chain for Polystrat on Polygon beside Connect on Polygon', () => {
+    mockUseServices.mockReturnValue({
+      services: [
+        {
+          ...mockServiceWithConfig(
+            DEFAULT_SERVICE_CONFIG_ID,
+            'valory/polymarket_trader:0.1.0',
+          ),
+          home_chain: 'polygon',
+        },
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'polygon'),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    expect(
+      screen
+        .getByTestId('group-polymarket_trader')
+        .querySelector('[data-chain-id]'),
+    ).toBeNull();
+    expect(
+      screen.getByTestId('group-connect').querySelector('[data-chain-id]'),
+    ).toHaveAttribute('data-chain-id', '137');
+  });
+
+  it('gives each instance its own chain', () => {
+    mockUseServices.mockReturnValue({
+      services: [
+        connectOn(MOCK_SERVICE_CONFIG_ID_2, 'celo'),
+        connectOn(MOCK_SERVICE_CONFIG_ID_3, 'arbitrum_one'),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const chainIds = Array.from(
+      screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
+    ).map((row) => row.getAttribute('data-chain-id'));
+    expect(chainIds.sort()).toEqual(['42161', '42220']);
+  });
 });
 
 describe('Sidebar', () => {

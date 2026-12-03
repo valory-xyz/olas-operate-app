@@ -17,6 +17,7 @@ import { useStakingContracts } from '../../hooks/useStakingContracts';
 import { useStakingProgram } from '../../hooks/useStakingProgram';
 import {
   makeChainConfig,
+  makeEmptyStakingPrograms,
   makeService,
   makeStakingProgramConfig,
 } from '../helpers/factories';
@@ -61,6 +62,7 @@ const MOCK_STAKING_PROGRAMS: Record<
   EvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [MARKETPLACE_3]: makeStakingProgramConfig({
       name: 'Pearl Beta Mech Marketplace III',
@@ -80,9 +82,6 @@ const MOCK_STAKING_PROGRAMS: Record<
       agentsSupported: [AgentMap.Modius],
     }),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
   [EvmChainIdMap.Robinhood]: {
     [STAKING_PROGRAM_IDS.ConnectRobinhoodI]: makeStakingProgramConfig({
       chainId: EvmChainIdMap.Robinhood,

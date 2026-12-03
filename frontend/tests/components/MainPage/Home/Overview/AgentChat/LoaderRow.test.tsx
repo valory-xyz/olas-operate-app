@@ -10,6 +10,7 @@ import {
 import {
   useActivityGoal,
   useAgentActivity,
+  useConnectSession,
   useEpochWorkStatus,
   useRewardContext,
   useServices,
@@ -20,6 +21,7 @@ import { ActivityGoal } from '../../../../../../types/Agent';
 jest.mock('../../../../../../hooks', () => ({
   useActivityGoal: jest.fn(),
   useAgentActivity: jest.fn(),
+  useConnectSession: jest.fn(),
   useEpochWorkStatus: jest.fn(),
   useRewardContext: jest.fn(),
   useServices: jest.fn(),
@@ -57,6 +59,7 @@ const mockUseAgentActivity = useAgentActivity as jest.Mock;
 const mockUseEpochWorkStatus = useEpochWorkStatus as jest.Mock;
 const mockUseRewardContext = useRewardContext as jest.Mock;
 const mockUseActivityGoal = useActivityGoal as jest.Mock;
+const mockUseConnectSession = useConnectSession as jest.Mock;
 
 const TS_CHECKPOINT = 1_760_000_000;
 
@@ -82,6 +85,12 @@ type Setup = {
   isMessagesOnly?: boolean;
   isEpochTargetMet?: boolean;
   activityGoal?: ActivityGoal | null;
+  connect?: {
+    isConnect: boolean;
+    hasSessionThisRun?: boolean;
+    sessionHarness?: string;
+  };
+  hasStaking?: boolean;
 };
 
 const renderRow = ({
@@ -95,9 +104,13 @@ const renderRow = ({
   isMessagesOnly = false,
   isEpochTargetMet = false,
   activityGoal = makeGoal(),
+  connect = { isConnect: false },
+  hasStaking = !connect.isConnect,
 }: Setup = {}) => {
+  mockUseConnectSession.mockReturnValue(connect);
   mockUseServices.mockReturnValue({
     selectedService: { service_config_id: 'sc-1', deploymentStatus },
+    selectedAgentConfig: { hasStaking },
   });
   mockUseAgentActivity.mockReturnValue({
     isAgentActive,
@@ -128,6 +141,122 @@ const renderRow = ({
 
 describe('LoaderRow', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  describe('Connect', () => {
+    const CONNECT = { isConnect: true, hasSessionThisRun: false };
+
+    it('says it is ready until a session starts this run', () => {
+      renderRow({ connect: CONNECT });
+
+      expect(
+        screen.getByText('Ready. Start a session from Profile or ask me here.'),
+      ).toBeInTheDocument();
+    });
+
+    it('names the tool a session opened in this run', () => {
+      renderRow({
+        connect: {
+          ...CONNECT,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_desktop',
+        },
+      });
+
+      expect(
+        screen.getByText('Working in Codex Desktop...'),
+      ).toBeInTheDocument();
+    });
+
+    it('falls back to a generic tool name when the harness is unknown', () => {
+      renderRow({
+        connect: {
+          ...CONNECT,
+          hasSessionThisRun: true,
+          sessionHarness: 'unknown_tool',
+        },
+      });
+
+      expect(
+        screen.getByText('Working in your coding tool...'),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ['standby', false, 'Ready. Start a session from Profile or ask me here.'],
+      ['standby', true, 'Working in Codex CLI...'],
+      [
+        'no-markets-standby',
+        false,
+        'Ready. Start a session from Profile or ask me here.',
+      ],
+      ['no-markets-standby', true, 'Working in Codex CLI...'],
+    ] as const)(
+      'ignores the epoch %s (session this run: %s)',
+      (workStatus, hasSessionThisRun, text) => {
+        renderRow({
+          workStatus,
+          connect: {
+            ...CONNECT,
+            hasSessionThisRun,
+            sessionHarness: 'codex_cli',
+          },
+        });
+
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(
+          screen.queryByText('Standby until the next epoch'),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('Agent is in standby until the next epoch'),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('is absent when Connect is stopped mid-session', () => {
+      renderRow({
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+        connect: {
+          ...CONNECT,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_cli',
+        },
+      });
+
+      expect(screen.queryByTestId('loader-row')).toBeNull();
+    });
+
+    it('says the agent is loading while it starts', () => {
+      renderRow({ connect: CONNECT, isAgentStarting: true });
+
+      expect(screen.getByText('Agent is loading')).toBeInTheDocument();
+    });
+
+    it('says Thinking while a reply is pending, even after a session started', () => {
+      renderRow({
+        connect: { ...CONNECT, hasSessionThisRun: true },
+        isPending: true,
+      });
+
+      expect(screen.getByText('Thinking...')).toBeInTheDocument();
+    });
+
+    it('says the agent is not running once it stops on its own', () => {
+      renderRow({ connect: CONNECT, isAgentActive: false });
+
+      expect(screen.getByText('Agent is not running')).toBeInTheDocument();
+    });
+
+    it('shows no reward badges and opens nothing when clicked', () => {
+      renderRow({ connect: CONNECT });
+
+      expect(screen.queryByTestId('badges-tooltip')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('loader-row'));
+      expect(
+        screen.queryByText('Agent Activity modal'),
+      ).not.toBeInTheDocument();
+    });
+  });
 
   describe('text by state', () => {
     it.each([
@@ -303,6 +432,22 @@ describe('LoaderRow', () => {
       { workStatus: 'no-markets-standby' },
       COLOR.NEUTRAL_4,
     ],
+    [
+      'grey Connect ready',
+      { connect: { isConnect: true, hasSessionThisRun: false } },
+      COLOR.NEUTRAL_4,
+    ],
+    [
+      'purple Connect working',
+      {
+        connect: {
+          isConnect: true,
+          hasSessionThisRun: true,
+          sessionHarness: 'codex_cli',
+        },
+      },
+      COLOR.PURPLE,
+    ],
   ] as const)(
     'draws the %s dot icon as 5×5 whole dots',
     (_, setup, dotColor) => {
@@ -338,6 +483,12 @@ describe('LoaderRow', () => {
   });
 
   describe('reward badges', () => {
+    it('are hidden for any agent that is not staked, not only Connect', () => {
+      renderRow({ hasStaking: false });
+
+      expect(screen.queryByTestId('badges-tooltip')).not.toBeInTheDocument();
+    });
+
     it('are grey until reached', () => {
       renderRow();
 

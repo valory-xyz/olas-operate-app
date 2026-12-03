@@ -7,7 +7,6 @@ import {
   COLOR,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
-  ON_RAMP_CHAIN_MAP,
   SETUP_SCREEN,
 } from '@/constants';
 import {
@@ -18,10 +17,7 @@ import {
   useTotalFiatFromNativeToken,
   useTotalNativeTokenRequired,
 } from '@/hooks';
-import {
-  asEvmChainDetails,
-  asMiddlewareChain,
-} from '@/utils/middlewareHelpers';
+import { onRampTargetOf } from '@/utils/middlewareHelpers';
 
 import { Alert, CardFlex, CardTitle, TokenRequirements } from '../../../ui';
 
@@ -43,47 +39,38 @@ const useOnRampNetworkConfig = () => {
   const { selectedAgentConfig } = useServices();
   const { updateNetworkConfig } = useOnRampContext();
 
-  const { selectedChainId, networkId, networkName, cryptoCurrencyCode } =
-    useMemo(() => {
-      const selectedChainId = selectedAgentConfig.evmHomeChainId;
-      const fromChainName = asMiddlewareChain(selectedChainId);
-      const networkId = ON_RAMP_CHAIN_MAP[fromChainName];
-      const chainDetails = asEvmChainDetails(
-        asMiddlewareChain(networkId.chain),
-      );
-      return {
-        selectedChainId,
-        networkId,
-        networkName: chainDetails.name,
-        cryptoCurrencyCode: chainDetails.symbol,
-      };
-    }, [selectedAgentConfig]);
+  const selectedChainId = selectedAgentConfig.evmHomeChainId;
+  const {
+    chainId: onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+  } = onRampTargetOf(selectedChainId);
 
   useEffect(() => {
     updateNetworkConfig({
-      networkId: networkId.chain,
+      networkId: onRampChainId,
       networkName,
       cryptoCurrencyCode,
       selectedChainId,
     });
   }, [
     updateNetworkConfig,
-    networkId,
+    onRampChainId,
     networkName,
     cryptoCurrencyCode,
     selectedChainId,
   ]);
 
-  return { selectedChainId, networkId, networkName, cryptoCurrencyCode };
+  return { selectedChainId, onRampChainId };
 };
 
 export const OnRampMethodCard = () => {
   const { goto } = useSetup();
-  const { selectedChainId, networkId } = useOnRampNetworkConfig();
+  const { selectedChainId, onRampChainId } = useOnRampNetworkConfig();
 
   // Get requirements params function (use 'to' direction for on-ramping)
   const getOnRampRequirementsParams = useGetBridgeRequirementsParams(
-    networkId.chain,
+    onRampChainId,
     AddressZero,
     'to',
   );
@@ -93,7 +80,7 @@ export const OnRampMethodCard = () => {
     hasError: hasNativeTokenError,
     totalNativeToken,
   } = useTotalNativeTokenRequired(
-    networkId.chain,
+    onRampChainId,
     selectedChainId,
     getOnRampRequirementsParams,
     'onboard',

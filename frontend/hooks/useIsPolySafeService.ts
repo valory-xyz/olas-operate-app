@@ -8,8 +8,8 @@ import { ethers } from 'ethers';
 
 import {
   isRetiredStakingProgram,
-  STAKING_PROGRAMS,
-} from '@/config/stakingPrograms';
+  stakingProgramsOn,
+} from '@/config/stakingPrograms/byChain';
 import {
   EvmChainId,
   POLY_SAFE_PROXY_CODEHASH,
@@ -17,8 +17,7 @@ import {
   REACT_QUERY_KEYS,
 } from '@/constants';
 import { Address } from '@/types';
-import { asEvmChainId } from '@/utils/middlewareHelpers';
-import { isInWithdrawalOnlyMode } from '@/utils/service';
+import { getServiceEvmChainId, isInWithdrawalOnlyMode } from '@/utils/service';
 import {
   chainHasPolySafePrograms,
   RetiredSafeState,
@@ -63,7 +62,7 @@ export const fetchIsPolySafeService = async (
   evmChainId: EvmChainId,
   multisig?: Address,
 ): Promise<boolean> => {
-  if (!chainHasPolySafePrograms(STAKING_PROGRAMS[evmChainId])) return false;
+  if (!chainHasPolySafePrograms(stakingProgramsOn(evmChainId))) return false;
   if (!multisig) return false;
   return queryClient.fetchQuery(polySafeMultisigQuery(evmChainId, multisig));
 };
@@ -79,10 +78,8 @@ export const useIsPolySafeService = () => {
 
   // The multisig lives on the service's home chain, which for multi-chain
   // agents can differ from the agent config's `evmHomeChainId`.
-  const evmChainId = selectedService
-    ? asEvmChainId(selectedService.home_chain)
-    : selectedAgentConfig.evmHomeChainId;
-  const programs = STAKING_PROGRAMS[evmChainId];
+  const evmChainId = getServiceEvmChainId(selectedService, selectedAgentConfig);
+  const programs = stakingProgramsOn(evmChainId);
   const hasPolySafePrograms = chainHasPolySafePrograms(programs);
 
   const multisig =

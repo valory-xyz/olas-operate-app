@@ -7,7 +7,6 @@ import styled from 'styled-components';
 import { ERROR_ICON_STYLE, LoadingSpinner } from '@/components/ui';
 import { TokenRequirementsTable } from '@/components/ui/TokenRequirementsTable';
 import {
-  ALL_TOKEN_CONFIG,
   TOKEN_CONFIG,
   TokenSymbol,
   TokenSymbolConfigMap,
@@ -253,7 +252,7 @@ export const DepositForBridging = ({
       const currentBalanceInWei = totalRequiredInWei - pendingAmountInWei;
 
       const fromChainId = asEvmChainDetails(fromMiddlewareChain).chainId;
-      const fromChainTokenConfig = ALL_TOKEN_CONFIG[fromChainId];
+      const fromChainTokenConfig = TOKEN_CONFIG[fromChainId];
       const token = Object.values(fromChainTokenConfig).find((tokenInfo) => {
         if (tokenAddress === AddressZero && !tokenInfo.address) return true;
         return areAddressesEqual(tokenInfo.address!, tokenAddress);

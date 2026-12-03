@@ -72,16 +72,17 @@ export const getRewardsHistorySchemaRevision = (
 // subgraph proxies (host-style); Polygon, Base and Robinhood are SQD squids,
 // which are served path-style under the shared host — the two URL shapes are
 // deliberate.
+// Gnosis/Optimism rollback: 'https://transactions-{gnosis,optimism}.subgraph.autonolas.tech/' + 'v1'.
 // Base rollback: 'https://transactions-base.subgraph.autonolas.tech/' + 'v2'.
 export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, Url>
 > = {
   [EvmChainIdMap.Gnosis]:
-    'https://transactions-gnosis.subgraph.autonolas.tech/',
+    'https://transactions-v2-gnosis.subgraph.autonolas.tech/',
   [EvmChainIdMap.Polygon]:
     'https://subgraph.autonolas.tech/squid/transactions-polygon/graphql',
   [EvmChainIdMap.Optimism]:
-    'https://transactions-optimism.subgraph.autonolas.tech/',
+    'https://transactions-v2-optimism.subgraph.autonolas.tech/',
   [EvmChainIdMap.Base]:
     'https://subgraph.autonolas.tech/squid/transactions-base/graphql',
   [EvmChainIdMap.Robinhood]:
@@ -89,15 +90,13 @@ export const TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN: Partial<
 };
 
 // Which pearl-transactions schema each chain's deployment serves (see
-// TransactionHistorySchemaRevision). Gnosis/Optimism proxies pin subgraph
-// v0.0.6 (v1); Polygon, Base and Robinhood are SQD squids (sqd), which speak
-// OpenReader.
-// The v2 revision (graph-node v0.0.7, Base's previous backend) is unused but
-// kept for rollback. When a chain's backend changes, flip its entry here;
-// absent entries default to v1.
+// TransactionHistorySchemaRevision). When a chain's backend changes, flip its
+// entry here; absent entries default to v1.
 export const TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN: Partial<
   Record<EvmChainId, TransactionHistorySchemaRevision>
 > = {
+  [EvmChainIdMap.Gnosis]: 'v2',
+  [EvmChainIdMap.Optimism]: 'v2',
   [EvmChainIdMap.Base]: 'sqd',
   [EvmChainIdMap.Polygon]: 'sqd',
   [EvmChainIdMap.Robinhood]: 'sqd',
@@ -145,6 +144,9 @@ const OPTIMISM_EXPLORER_URL: Url = 'https://optimistic.etherscan.io';
 const POLYGON_EXPLORER_URL: Url = 'https://polygonscan.com';
 // Blockscout is the only explorer on Robinhood Chain.
 const ROBINHOOD_EXPLORER_URL: Url = 'https://robinhoodchain.blockscout.com';
+const ETHEREUM_EXPLORER_URL: Url = 'https://etherscan.io';
+const ARBITRUM_EXPLORER_URL: Url = 'https://arbiscan.io';
+const CELO_EXPLORER_URL: Url = 'https://celoscan.io';
 
 export const EXPLORER_URL_BY_MIDDLEWARE_CHAIN: Record<
   SupportedMiddlewareChain,
@@ -156,6 +158,9 @@ export const EXPLORER_URL_BY_MIDDLEWARE_CHAIN: Record<
   [MiddlewareChainMap.OPTIMISM]: OPTIMISM_EXPLORER_URL,
   [MiddlewareChainMap.POLYGON]: POLYGON_EXPLORER_URL,
   [MiddlewareChainMap.ROBINHOOD]: ROBINHOOD_EXPLORER_URL,
+  [MiddlewareChainMap.ETHEREUM]: ETHEREUM_EXPLORER_URL,
+  [MiddlewareChainMap.ARBITRUM_ONE]: ARBITRUM_EXPLORER_URL,
+  [MiddlewareChainMap.CELO]: CELO_EXPLORER_URL,
 };
 
 export const BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN: Record<
@@ -168,6 +173,9 @@ export const BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN: Record<
   [MiddlewareChainMap.OPTIMISM]: 'https://optimism.blockscout.com',
   [MiddlewareChainMap.POLYGON]: 'https://polygon.blockscout.com',
   [MiddlewareChainMap.ROBINHOOD]: ROBINHOOD_EXPLORER_URL,
+  [MiddlewareChainMap.ETHEREUM]: 'https://eth.blockscout.com',
+  [MiddlewareChainMap.ARBITRUM_ONE]: 'https://arbitrum.blockscout.com',
+  [MiddlewareChainMap.CELO]: 'https://celo.blockscout.com',
 };
 
 // on-ramp

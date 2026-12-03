@@ -1,15 +1,28 @@
 import { ethers } from 'ethers';
+import { mapValues } from 'lodash';
 
 import {
-  POLYGON_TOKEN_CONFIG,
+  ChainTokenConfig,
   ROBINHOOD_TOKEN_CONFIG,
+  TOKEN_CONFIG,
+  TokenConfig,
+  TokenSymbol,
   TokenSymbolMap,
 } from '@/config/tokens';
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
 import { ServiceTemplate } from '@/types';
+import { Address } from '@/types/Address';
 import { parseEther, parseUnits } from '@/utils';
 
-import { MiddlewareChain, MiddlewareChainMap } from '../../chains';
+import {
+  EvmChainId,
+  EvmChainIdMap,
+  EvmChainName,
+  MIDDLEWARE_CHAIN_IDS,
+  MiddlewareChain,
+  MiddlewareChainMap,
+  SupportedMiddlewareChain,
+} from '../../chains';
 import { KPI_DESC_PREFIX } from '../constants';
 
 /**
@@ -24,8 +37,81 @@ const COMMON_CONFIG = {
   cost_of_bond: '1', // Olas ServiceRegistry minting minimum (1 wei)
 } as const;
 
-const POLYGON_USDC = POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC];
-const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
+const requiredToken = (
+  tokens: ChainTokenConfig,
+  symbol: TokenSymbol,
+  chainId: EvmChainId,
+): TokenConfig & { address: Address } => {
+  const token = tokens[symbol];
+  if (!token?.address) {
+    throw new Error(`Connect: ${symbol} config not found on ${chainId}`);
+  }
+  return { ...token, address: token.address };
+};
+
+const ROBINHOOD_USDG = requiredToken(
+  ROBINHOOD_TOKEN_CONFIG,
+  TokenSymbolMap.USDG,
+  EvmChainIdMap.Robinhood,
+);
+
+type NativeAmounts = { agent: number; safe: number };
+
+const NATIVE_AND_USDC_AMOUNTS = {
+  [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
+  [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
+  [MiddlewareChainMap.CELO]: { agent: 6, safe: 15 },
+  [MiddlewareChainMap.ARBITRUM_ONE]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.OPTIMISM]: { agent: 0.0002, safe: 0.0005 },
+  [MiddlewareChainMap.BASE]: { agent: 0.0002, safe: 0.0005 },
+} as const satisfies Partial<Record<SupportedMiddlewareChain, NativeAmounts>>;
+
+type NativeAndUsdcMiddlewareChain = keyof typeof NATIVE_AND_USDC_AMOUNTS;
+
+export const CONNECT_USDC_CHAINS = Object.keys(
+  NATIVE_AND_USDC_AMOUNTS,
+) as NativeAndUsdcMiddlewareChain[];
+
+export const CONNECT_USDC_CHAIN_IDS: EvmChainId[] = CONNECT_USDC_CHAINS.map(
+  (chain) => MIDDLEWARE_CHAIN_IDS[chain],
+);
+
+const LOW_BALANCE_DIVISOR = BigInt(5);
+/** The Safe's stablecoin amount on the chains that hold one: USDC, or Robinhood's USDG. */
+const STABLECOIN_SAFE_AMOUNT = 5;
+
+/** Native top-ups for the agent EOA and the Safe, plus the Safe's stablecoin; amounts in wei. */
+type StablecoinTopups = {
+  agent: string;
+  safe: string;
+  stablecoinAddress: Address;
+  stablecoin: string;
+};
+
+const GNOSIS_TOPUPS = { agent: parseEther(0.05), safe: parseEther(5) };
+const ROBINHOOD_TOPUPS: StablecoinTopups = {
+  agent: parseEther(0.0002),
+  safe: parseEther(0.0005),
+  stablecoinAddress: ROBINHOOD_USDG.address,
+  stablecoin: parseUnits(STABLECOIN_SAFE_AMOUNT, ROBINHOOD_USDG.decimals),
+};
+const NATIVE_AND_USDC_TOPUPS: Record<
+  NativeAndUsdcMiddlewareChain,
+  StablecoinTopups
+> = mapValues(NATIVE_AND_USDC_AMOUNTS, ({ agent, safe }, chain) => {
+  const chainId = MIDDLEWARE_CHAIN_IDS[chain as NativeAndUsdcMiddlewareChain];
+  const usdc = requiredToken(
+    TOKEN_CONFIG[chainId],
+    TokenSymbolMap.USDC,
+    chainId,
+  );
+  return {
+    agent: parseEther(agent),
+    safe: parseEther(safe),
+    stablecoinAddress: usdc.address,
+    stablecoin: parseUnits(STABLECOIN_SAFE_AMOUNT, usdc.decimals),
+  };
+});
 
 /**
  * One asset's entry in Connect's `FUND_REQUIREMENTS`, the `funds-manager`
@@ -35,6 +121,37 @@ const ROBINHOOD_USDG = ROBINHOOD_TOKEN_CONFIG[TokenSymbolMap.USDG];
  */
 type ConnectFundRequirement = { threshold: string; topup: string };
 
+type ConnectChainFundRequirements = Record<
+  'agent' | 'safe',
+  Record<string, ConnectFundRequirement>
+>;
+
+const lowBalanceRequirement = (topup: string): ConnectFundRequirement => ({
+  // In wei, so the threshold is exact whatever the decimals.
+  threshold: (BigInt(topup) / LOW_BALANCE_DIVISOR).toString(),
+  topup,
+});
+
+const nativeAndUsdcFundRequirements = (
+  topups: StablecoinTopups,
+): ConnectChainFundRequirements => ({
+  agent: {
+    [ethers.constants.AddressZero]: lowBalanceRequirement(topups.agent),
+  },
+  safe: {
+    [ethers.constants.AddressZero]: lowBalanceRequirement(topups.safe),
+    [topups.stablecoinAddress]: lowBalanceRequirement(topups.stablecoin),
+  },
+});
+
+const stablecoinConfiguration = (topups: StablecoinTopups) => ({
+  ...COMMON_CONFIG,
+  fund_requirements: {
+    [ethers.constants.AddressZero]: { agent: topups.agent, safe: topups.safe },
+    [topups.stablecoinAddress]: { agent: '0', safe: topups.stablecoin },
+  },
+});
+
 /**
  * Low-funds rules, consumed by the agent's `/funds-status` endpoint and its
  * Agent Safe → Agent EOA native top-up through the `FUND_REQUIREMENTS` env var.
@@ -43,9 +160,8 @@ type ConnectFundRequirement = { threshold: string; topup: string };
  * roles, not addresses, since the template can't know the per-user EOA / safe
  * addresses; the agent resolves the roles against the running deployment.
  *
- * `topup` is the initial requirement in `configurations` below. Thresholds are
- * 1/5 of it (product: POL 15/3, USDC 5/1, xDAI 5/1), and the agent-EOA gas
- * budget keeps the same ratio. Robinhood is the exception: only its agent EOA
+ * `topup` is the initial requirement in `configurations` below. Robinhood is
+ * the exception to the `LOW_BALANCE_DIVISOR` threshold: only its agent EOA
  * carries a threshold, because that balance is gas and running out of it stops
  * the agent. Its safe thresholds are 0 — see the note on that entry.
  *
@@ -62,49 +178,24 @@ type ConnectFundRequirement = { threshold: string; topup: string };
  * start on this shape, so the version pin below moves with it.
  */
 export const CONNECT_FUND_REQUIREMENTS: Partial<
-  Record<
-    MiddlewareChain,
-    Record<'agent' | 'safe', Record<string, ConnectFundRequirement>>
-  >
+  Record<MiddlewareChain, ConnectChainFundRequirements>
 > = {
-  [MiddlewareChainMap.POLYGON]: {
-    agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(1.6),
-        topup: parseEther(8),
-      },
-    },
-    safe: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(3),
-        topup: parseEther(15),
-      },
-      [POLYGON_USDC?.address as string]: {
-        threshold: parseUnits(1, POLYGON_USDC?.decimals),
-        topup: parseUnits(5, POLYGON_USDC?.decimals),
-      },
-    },
-  },
+  ...mapValues(NATIVE_AND_USDC_TOPUPS, nativeAndUsdcFundRequirements),
   [MiddlewareChainMap.GNOSIS]: {
     agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(0.01),
-        topup: parseEther(0.05),
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        GNOSIS_TOPUPS.agent,
+      ),
     },
     safe: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(1),
-        topup: parseEther(5),
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(GNOSIS_TOPUPS.safe),
     },
   },
   [MiddlewareChainMap.ROBINHOOD]: {
     agent: {
-      [ethers.constants.AddressZero]: {
-        threshold: parseEther(0.00004),
-        topup: parseEther(0.0002),
-      },
+      [ethers.constants.AddressZero]: lowBalanceRequirement(
+        ROBINHOOD_TOPUPS.agent,
+      ),
     },
     // Both safe thresholds are 0, and for the same reason: everything the
     // safe holds on Robinhood is there to be spent. USDG buys mech requests,
@@ -113,11 +204,11 @@ export const CONNECT_FUND_REQUIREMENTS: Partial<
     safe: {
       [ethers.constants.AddressZero]: {
         threshold: '0',
-        topup: parseEther(0.0005),
+        topup: ROBINHOOD_TOPUPS.safe,
       },
-      [ROBINHOOD_USDG?.address as string]: {
+      [ROBINHOOD_TOPUPS.stablecoinAddress]: {
         threshold: '0',
-        topup: parseUnits(5, ROBINHOOD_USDG?.decimals),
+        topup: ROBINHOOD_TOPUPS.stablecoin,
       },
     },
   },
@@ -138,69 +229,53 @@ export const connectFundRequirementsFor = (chain: MiddlewareChain): string => {
   return JSON.stringify(requirements ? { [chain]: requirements } : {});
 };
 
-/**
- * Connect service template.
- *
- * One `configurations` block per supported chain (Polygon / Gnosis / Robinhood),
- * each created with `staking_program_id: 'no_staking'`; on the chains in
- * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
- * the chain is selected at setup time (see `SelectChain`).
- */
+const CONNECT_CONFIGURATIONS = {
+  ...mapValues(NATIVE_AND_USDC_TOPUPS, stablecoinConfiguration),
+  [MiddlewareChainMap.GNOSIS]: {
+    ...COMMON_CONFIG,
+    fund_requirements: {
+      [ethers.constants.AddressZero]: GNOSIS_TOPUPS,
+    },
+  },
+  [MiddlewareChainMap.ROBINHOOD]: stablecoinConfiguration(ROBINHOOD_TOPUPS),
+};
+
+const LEDGER_RPC_VARIABLES: ServiceTemplate['env_variables'] =
+  Object.fromEntries(
+    (Object.keys(CONNECT_CONFIGURATIONS) as SupportedMiddlewareChain[]).map(
+      (chain) => [
+        `${chain.toUpperCase()}_LEDGER_RPC`,
+        {
+          name: `${EvmChainName[MIDDLEWARE_CHAIN_IDS[chain]]} ledger RPC`,
+          description: '',
+          value: '',
+          provision_type: EnvProvisionType.COMPUTED,
+        },
+      ],
+    ),
+  );
+
+/** Connect service template: one `configurations` block per chain, which setup prunes to the one chain picked. */
 export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   agentType: AgentMap.Connect,
   name: 'Connect', // should be unique across all services and not be updated
   description: `${KPI_DESC_PREFIX} An agent that provides on-chain wallet and agent capabilities for your AI agent`,
   image:
     'https://gateway.autonolas.tech/ipfs/bafybeidldvcrd7exlqwutoa5fj7nh6mjrkh7w6tuuwofwdifavvezj6g2e',
-  hash: 'bafybeid2cbheg4esc4bz4w57l3ruxtdmxdfacormrt3sdx5rgjshyeyms4',
-  service_version: 'v0.1.22',
+  hash: 'bafybeiddyiplfcdu5roulfw2gpwiq4in7gipjzuhdhnnw24ugq5vycn3ym',
+  service_version: 'v0.1.23',
   agent_release: {
     is_aea: false,
     repository: {
       owner: 'valory-xyz',
       name: 'connect',
-      version: 'v0.1.22',
+      version: 'v0.1.23',
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
-  configurations: {
-    [MiddlewareChainMap.POLYGON]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: parseEther(8),
-          safe: parseEther(15),
-        },
-        [POLYGON_USDC?.address as string]: {
-          agent: '0',
-          safe: parseUnits(5, POLYGON_USDC?.decimals),
-        },
-      },
-    },
-    [MiddlewareChainMap.GNOSIS]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: parseEther(0.05),
-          safe: parseEther(5),
-        },
-      },
-    },
-    [MiddlewareChainMap.ROBINHOOD]: {
-      ...COMMON_CONFIG,
-      fund_requirements: {
-        [ethers.constants.AddressZero]: {
-          agent: parseEther(0.0002),
-          safe: parseEther(0.0005),
-        },
-        [ROBINHOOD_USDG?.address as string]: {
-          agent: '0',
-          safe: parseUnits(5, ROBINHOOD_USDG?.decimals),
-        },
-      },
-    },
-  },
+  configurations: CONNECT_CONFIGURATIONS,
   env_variables: {
+    ...LEDGER_RPC_VARIABLES,
     SAFE_CONTRACT_ADDRESSES: {
       name: 'Safe contract addresses',
       description: '',
@@ -212,24 +287,6 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
       description: '',
       value: JSON.stringify(CONNECT_FUND_REQUIREMENTS),
       provision_type: EnvProvisionType.FIXED,
-    },
-    POLYGON_LEDGER_RPC: {
-      name: 'Polygon ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    GNOSIS_LEDGER_RPC: {
-      name: 'Gnosis ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    ROBINHOOD_LEDGER_RPC: {
-      name: 'Robinhood ledger RPC',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
     },
     // Set by the middleware per chain; zero address while no_staking.
     STAKING_CONTRACT_ADDRESS: {

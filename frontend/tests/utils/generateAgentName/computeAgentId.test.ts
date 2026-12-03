@@ -32,6 +32,48 @@ describe('computeAgentId', () => {
     }
   });
 
+  // Computed independently, with Python's eth_abi and eth_utils.
+  it.each([
+    [
+      EvmChainIdMap.Gnosis,
+      '0xe4db03786d522edc017489198f99f6b7d7440c5d7bb35c07938ca235de9d7ed4',
+    ],
+    [
+      EvmChainIdMap.Base,
+      '0xd7e64b8cd4a7352fe07ffe74438108cf502ebeb2d89c1228de4fd24aca553e85',
+    ],
+    [
+      EvmChainIdMap.Mode,
+      '0xd3a0a99ed67af98d52851210ee965a4e300497d67bbd1a4759efe9b22dc5afd3',
+    ],
+    [
+      EvmChainIdMap.Optimism,
+      '0x5d3cadd0e105cd6568f366ce633a646ccd9d9ba03b416717e9c1a3282d503d17',
+    ],
+    [
+      EvmChainIdMap.Polygon,
+      '0x544372cb9e533da477d1a851fe1a0fc32edace21a25955a075e9c194f509096a',
+    ],
+    [
+      EvmChainIdMap.Robinhood,
+      '0xc2b0c9631e2f1336c67dbcca000f6ca76212cdcdf63955a5199f5c780c3e104b',
+    ],
+    [
+      EvmChainIdMap.Ethereum,
+      '0x95c733630ee355da61bea2c3888d25613d935061af5f1dc69597924ad5560d3e',
+    ],
+    [
+      EvmChainIdMap.Arbitrum,
+      '0x020669b05410a3f8eda0216a1a16d43c6758f827159879d83513d47b2b8abea8',
+    ],
+    [
+      EvmChainIdMap.Celo,
+      '0xc147ec675a9353af127cd11d1e61cd2d6e8da192e80148072706f52db23588eb',
+    ],
+  ])('derives service 1 on chain %s from its ServiceRegistry', (chain, id) => {
+    expect(computeAgentId(chain, 1)).toBe(id);
+  });
+
   it('throws for unsupported chain ID', () => {
     expect(() => computeAgentId(INVALID_CHAIN_ID, 1)).toThrow(
       'Unsupported chainId 999',

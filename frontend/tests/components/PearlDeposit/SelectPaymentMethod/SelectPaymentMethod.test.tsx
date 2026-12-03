@@ -28,15 +28,11 @@ const mockUseOnRampContext = jest.fn();
 const mockUseGetOnRampRequirementsParams = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsEvmChainDetails = jest.fn((chain: string) => {
-  if (chain === MiddlewareChainMap.GNOSIS) {
-    return { displayName: 'Gnosis', name: 'gnosis', symbol: 'XDAI' };
-  }
-
-  return { displayName: 'Base', name: 'base', symbol: 'ETH' };
-});
 const mockAsMiddlewareChain = jest.fn((chainId: number) => {
   if (chainId === EvmChainIdMap.Gnosis) return MiddlewareChainMap.GNOSIS;
+  if (chainId === EvmChainIdMap.Arbitrum) {
+    return MiddlewareChainMap.ARBITRUM_ONE;
+  }
   return MiddlewareChainMap.BASE;
 });
 const mockFormatNumber = jest.fn((value: number, digits?: number) => {
@@ -60,11 +56,12 @@ jest.mock('../../../../hooks', () => ({
 }));
 
 jest.mock('../../../../utils', () => ({
-  asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
   asMiddlewareChain: (chainId: number) => mockAsMiddlewareChain(chainId),
   formatNumber: (value: number, digits: number) =>
     mockFormatNumber(value, digits),
   parseEther: (value: number) => `${value}`,
+  onRampTargetOf: jest.requireActual('../../../../utils/middlewareHelpers')
+    .onRampTargetOf,
 }));
 
 let bridgeCryptoOnProps: Record<string, unknown> | null = null;
@@ -231,12 +228,33 @@ describe('SelectPaymentMethod', () => {
     });
   });
 
+  it("names the on-ramp network as Transak does, not by Pearl's chain name", () => {
+    setupMocks({ walletChainId: EvmChainIdMap.Arbitrum });
+
+    render(createElement(SelectPaymentMethod, { onBack: mockOnBack }));
+
+    expect(mockUpdateNetworkConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        networkId: EvmChainIdMap.Arbitrum,
+        networkName: 'arbitrum',
+      }),
+    );
+  });
+
   it('hides the bridge option when the feature flag is disabled', () => {
     setupMocks({ bridgeEnabled: false });
 
     render(createElement(SelectPaymentMethod, { onBack: mockOnBack }));
 
     expect(screen.queryByText('Bridge Crypto from Ethereum')).toBeNull();
+  });
+
+  it('offers no bridge into Ethereum, the chain it bridges from', () => {
+    setupMocks({ walletChainId: EvmChainIdMap.Ethereum });
+    render(createElement(SelectPaymentMethod, { onBack: mockOnBack }));
+
+    expect(screen.queryByText('Bridge Crypto from Ethereum')).toBeNull();
+    expect(screen.getByText('Transfer Crypto on Ethereum')).toBeInTheDocument();
   });
 
   it('shows the minimum on-ramp value warning when the quote is below the threshold', () => {

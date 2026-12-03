@@ -7,7 +7,7 @@ export const TransactionHistory = () => {
   const { walletChainId, masterSafeAddress } = usePearlWallet();
 
   const chainId = walletChainId ?? undefined;
-  const { rows, isFetched, isLoading, isError, isUnavailable, isDataDelayed } =
+  const { rows, isSuccess, isLoading, isError, isUnavailable, isDataDelayed } =
     useTransactionHistory({
       chainId,
       masterSafe: masterSafeAddress ?? undefined,
@@ -20,7 +20,7 @@ export const TransactionHistory = () => {
     <TransactionHistoryView
       chainId={chainId}
       rows={rows}
-      isFetched={isFetched}
+      isSuccess={isSuccess}
       isLoading={isLoading}
       isError={isError}
       isUnavailable={isUnavailable}

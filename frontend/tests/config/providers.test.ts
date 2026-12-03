@@ -38,6 +38,17 @@ describe('providers', () => {
     ).toBe(true);
   });
 
+  it('polls the chains only Connect runs on, Ethereum included', () => {
+    const chainIds = providers.map(([chainId]) => +chainId);
+    expect(chainIds).toEqual(
+      expect.arrayContaining([
+        EvmChainIdMap.Ethereum,
+        EvmChainIdMap.Celo,
+        EvmChainIdMap.Arbitrum,
+      ]),
+    );
+  });
+
   it('keeps provider/multicallProvider objects for each chain', () => {
     for (const [, providerConfig] of providers) {
       expect(providerConfig.provider).toBeDefined();

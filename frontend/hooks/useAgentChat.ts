@@ -7,10 +7,16 @@ import { ChatReply } from '@/types/AgentChat';
 import { Maybe } from '@/types/Util';
 import {
   addToNewestPage,
+  chatFailureFromActed,
   chatFailureFromStatus,
   FeedData,
   LocalChatMessage,
 } from '@/utils/agentChat';
+
+import {
+  getConnectRunToken,
+  recordConnectChatLaunch,
+} from './useConnectSession';
 
 export const BUSY_NOTICE_DURATION_MS = 5_000;
 
@@ -125,6 +131,7 @@ export const useAgentChat = ({
 
   const post = useCallback(
     async (id: string, clientId: string, text: string) => {
+      const runToken = getConnectRunToken(queryClient, id);
       let chatReply: ChatReply;
       try {
         chatReply = await AgentChatService.sendAgentChat(id, {
@@ -133,6 +140,24 @@ export const useAgentChat = ({
         });
       } catch (error) {
         console.error(`Agent chat failed for client_id ${clientId}:`, error);
+        const outcome =
+          error instanceof AgentChatError ? error.outcome : undefined;
+        if (outcome?.kind === 'saved-unreadable') {
+          // Connect already saved both lines; a resend would write them again.
+          if (outcome.launch) {
+            recordConnectChatLaunch(queryClient, outcome.launch, runToken);
+          }
+          setMessageState(id, clientId, 'sent');
+          return;
+        }
+        if (outcome?.kind === 'acted') {
+          const { acted } = outcome;
+          if (acted.kind === 'read') {
+            recordConnectChatLaunch(queryClient, acted.launch, runToken);
+          }
+          setMessageState(id, clientId, chatFailureFromActed(acted));
+          return;
+        }
         const failure = chatFailureFromStatus(
           error instanceof AgentChatError ? error.status : undefined,
         );
@@ -141,6 +166,10 @@ export const useAgentChat = ({
         if (failure === 'busy') setIsBusyNoticeOpen(true);
         setMessageState(id, clientId, failure === 'busy' ? 'failed' : failure);
         return;
+      }
+
+      if (chatReply.reply.launch) {
+        recordConnectChatLaunch(queryClient, chatReply.reply.launch, runToken);
       }
 
       const feedKey = REACT_QUERY_KEYS.AGENT_FEED_KEY(id);
@@ -193,7 +222,7 @@ export const useAgentChat = ({
     [pendingMessage, post, serviceConfigId, updateSession],
   );
 
-  /** Resends a failed message with the same `client_id`. */
+  /** Resends a `failed` message with the same `client_id`. */
   const retry = useCallback(
     (clientId: string) => {
       if (!serviceConfigId) return;
@@ -204,7 +233,7 @@ export const useAgentChat = ({
       const message = session.messages.find(
         (local) => local.client_id === clientId,
       );
-      if (!message) return;
+      if (message?.state !== 'failed') return;
       setMessageState(serviceConfigId, clientId, 'pending');
       post(serviceConfigId, clientId, message.text);
     },

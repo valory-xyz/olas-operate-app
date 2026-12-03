@@ -14,6 +14,7 @@ import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '../../constants/serviceTemp
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { AgentConfig } from '../../types/Agent';
 import { Service, ServiceTemplate } from '../../types/Service';
+import { resetLoggedErrors } from '../../utils/logOnce';
 import {
   enableWithdrawalOnlyMode,
   getServiceEvmChainId,
@@ -23,6 +24,7 @@ import {
   matchesAgentConfig,
   onDummyServiceCreation,
   updateServiceIfNeeded,
+  withServiceHomeChain,
 } from '../../utils/service';
 import {
   MOCK_INSTANCE_ADDRESS,
@@ -1081,9 +1083,110 @@ describe('getServiceEvmChainId', () => {
     );
   });
 
+  it('reads Ethereum for an instance there when the agent supports it', () => {
+    const service = { home_chain: MiddlewareChainMap.ETHEREUM } as Service;
+    const withEthereum = {
+      ...multiChainConfig,
+      supportedChains: [EvmChainIdMap.Polygon, EvmChainIdMap.Ethereum],
+    } as AgentConfig;
+    expect(getServiceEvmChainId(service, withEthereum)).toBe(
+      EvmChainIdMap.Ethereum,
+    );
+  });
+
   it('falls back to the config chain when the service is missing', () => {
     expect(getServiceEvmChainId(undefined, multiChainConfig)).toBe(
       EvmChainIdMap.Gnosis,
     );
+  });
+
+  it('keeps the config chain for an instance on a chain the agent does not support', () => {
+    const service = { home_chain: MiddlewareChainMap.ETHEREUM } as Service;
+    expect(getServiceEvmChainId(service, multiChainConfig)).toBe(
+      EvmChainIdMap.Gnosis,
+    );
+  });
+});
+
+describe('withServiceHomeChain', () => {
+  const connect = {
+    evmHomeChainId: EvmChainIdMap.Gnosis,
+    servicePublicId: 'valory/connect:0.1.0',
+    middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
+    supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Gnosis],
+  } as unknown as AgentConfig;
+
+  beforeEach(() => {
+    resetLoggedErrors();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("moves a multi-chain agent's home to its instance's agent chain, unlogged", () => {
+    expect(
+      withServiceHomeChain(connect, MiddlewareChainMap.CELO),
+    ).toMatchObject({
+      evmHomeChainId: EvmChainIdMap.Celo,
+      middlewareHomeChainId: MiddlewareChainMap.CELO,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('moves Connect to an Ethereum home when it supports Ethereum, unlogged', () => {
+    const withEthereum = {
+      ...connect,
+      supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Ethereum],
+    } as AgentConfig;
+    expect(
+      withServiceHomeChain(withEthereum, MiddlewareChainMap.ETHEREUM),
+    ).toMatchObject({
+      evmHomeChainId: EvmChainIdMap.Ethereum,
+      middlewareHomeChainId: MiddlewareChainMap.ETHEREUM,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps the configured home, unlogged, for an instance without a home chain', () => {
+    expect(withServiceHomeChain(connect, undefined)).toBe(connect);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    MiddlewareChainMap.ETHEREUM,
+    'unknown_chain',
+    MiddlewareChainMap.BASE,
+  ])(
+    "keeps the configured home for %s, outside this fixture's supported chains, and logs it once",
+    (homeChain) => {
+      expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
+      expect(withServiceHomeChain(connect, homeChain)).toBe(connect);
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining(`"${homeChain}"`),
+      );
+    },
+  );
+
+  it('leaves a single-chain agent as it is', () => {
+    const trader = {
+      evmHomeChainId: EvmChainIdMap.Gnosis,
+      middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
+    } as unknown as AgentConfig;
+    expect(withServiceHomeChain(trader, MiddlewareChainMap.CELO)).toBe(trader);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs each unsupported chain of one agent', () => {
+    withServiceHomeChain(connect, MiddlewareChainMap.BASE);
+    withServiceHomeChain(connect, MiddlewareChainMap.ETHEREUM);
+    expect(console.error).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs the same unsupported chain once per agent', () => {
+    const otherAgent = { ...connect, servicePublicId: 'other/agent:0.1.0' };
+    withServiceHomeChain(connect, MiddlewareChainMap.BASE);
+    withServiceHomeChain(otherAgent, MiddlewareChainMap.BASE);
+    expect(console.error).toHaveBeenCalledTimes(2);
   });
 });

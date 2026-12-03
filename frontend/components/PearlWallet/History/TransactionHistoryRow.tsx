@@ -17,6 +17,8 @@ import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 import {
   balanceFormat,
   formatAmountNormalized,
+  formatBelowPrecision,
+  formatUnits,
   formatUnitsToNumber,
 } from '@/utils/numberFormatters';
 import { truncateAddress } from '@/utils/truncate';
@@ -195,14 +197,20 @@ export const TransactionHistoryRow = ({
       <TransfersGrid>
         {row.transfers.map((transfer, i) => {
           const tokenInfo = resolveToken(chainId, transfer.tokenAddress);
-          // ETH amounts are often dust-sized (gas top-ups), where the default
-          // 2-decimal rendering collapses to 0.00 — give ETH up to 5 decimals
-          // (the 6th is sub-cent and has no user value).
+          // Sub-cent ETH needs 5 decimals.
           const isEth = tokenInfo?.symbol === TokenSymbolMap.ETH;
+          const displayDecimals = isEth ? 5 : 2;
+          const decimals = tokenInfo?.decimals ?? 18;
+          const rawAmount = parseFloat(formatUnits(transfer.amount, decimals));
           const amountNumber = formatUnitsToNumber(
             transfer.amount,
-            tokenInfo?.decimals ?? 18,
+            decimals,
             isEth ? 5 : 4,
+          );
+          // On the unrounded amount: formatUnitsToNumber ceils dust up.
+          const belowPrecision = formatBelowPrecision(
+            rawAmount,
+            displayDecimals,
           );
           const prefix = SIGN_BY_DIRECTION[transfer.direction];
           const className =
@@ -221,9 +229,10 @@ export const TransactionHistoryRow = ({
             <Fragment key={i}>
               <Text className={`${className} text-base`}>
                 {prefix}
-                {isEth
-                  ? formatAmountNormalized(amountNumber, 5)
-                  : balanceFormat(amountNumber, 2)}
+                {belowPrecision ??
+                  (isEth
+                    ? formatAmountNormalized(amountNumber, displayDecimals)
+                    : balanceFormat(amountNumber, displayDecimals))}
               </Text>
               <Flex align="center" gap={8}>
                 {iconSrc ? (

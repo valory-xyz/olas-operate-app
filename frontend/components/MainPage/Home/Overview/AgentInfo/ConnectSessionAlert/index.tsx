@@ -7,9 +7,14 @@ import { ConnectSessionErrorKind } from '@/types';
 
 const { Text } = Typography;
 
-const OCB_ALERT_COPY: Partial<Record<ConnectSessionErrorKind, string>> = {
+const RETRY_ALERT_COPY: Record<
+  Exclude<ConnectSessionErrorKind, 'not-installed' | 'launch-failed'>,
+  string
+> = {
   'ocb-install-failed': "Pearl couldn't set up OCB on this machine.",
+  'ocb-install-pending': 'OCB is still being set up. Retry in a minute.',
   'ocb-launch-failed': "Pearl couldn't launch an OCB session.",
+  'unknown-tool-failed': "Pearl couldn't open your coding tool.",
 };
 
 // Built the same way as AgentRunningAlert — centered info alert, default icon,
@@ -24,18 +29,6 @@ const SessionInfoAlert = ({ message }: { message: string }) => (
   />
 );
 
-/**
- * Surfaces the state of the Connect agent's local Claude Code session (see
- * `useConnectSession`). While the agent is idle, an info alert nudges the user
- * to start it; while it runs, the AgentActivity strip below the card carries
- * the "start a new session" notice instead. On a failed launch it shows one
- * of two error states:
- * - `not-installed`: no Claude harness is installed → prompt to install the
- *   Claude Code CLI, which is the harness Connect reaches for first.
- * - `launch-failed`: transient launch failure → a Retry button.
- * - `ocb-install-failed` / `ocb-launch-failed`: OCB's own copy with a Retry
- *   button and no download, since Connect installs OCB itself.
- */
 export const ConnectSessionAlert = () => {
   const {
     showAlert,
@@ -93,7 +86,15 @@ export const ConnectSessionAlert = () => {
     );
   }
 
-  const ocbCopy = errorKind ? OCB_ALERT_COPY[errorKind] : undefined;
+  const kindCopy =
+    errorKind && errorKind !== 'launch-failed'
+      ? RETRY_ALERT_COPY[errorKind]
+      : undefined;
+  // Pearl can't name the tool, so Connect's own words are all that explain it.
+  const copy =
+    errorKind === 'unknown-tool-failed'
+      ? (errorMessage ?? kindCopy)
+      : (kindCopy ?? errorMessage);
 
   return (
     <Alert
@@ -105,9 +106,7 @@ export const ConnectSessionAlert = () => {
       message={
         <Flex justify="space-between" gap={4}>
           <Text className="text-sm">
-            {ocbCopy ??
-              errorMessage ??
-              "Pearl couldn't launch Claude Code session."}
+            {copy ?? "Pearl couldn't launch Claude Code session."}
           </Text>
           <Button
             size="small"

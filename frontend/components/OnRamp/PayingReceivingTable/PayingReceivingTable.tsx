@@ -6,9 +6,14 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { TbCreditCardFilled } from 'react-icons/tb';
 import styled from 'styled-components';
 
+import { ChainLogo } from '@/components/ui/ChainLogo';
 import { Table } from '@/components/ui/Table';
-import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
-import { EvmChainId } from '@/constants/chains';
+import {
+  getNativeTokenSymbol,
+  TokenSymbol,
+  TokenSymbolConfigMap,
+} from '@/config/tokens';
+import { EvmChainId, EvmChainName } from '@/constants/chains';
 import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
@@ -16,10 +21,6 @@ import { useTotalFiatFromNativeToken } from '@/hooks/useTotalFiatFromNativeToken
 import { useTotalNativeTokenRequired } from '@/hooks/useTotalNativeTokenRequired';
 import { ReceivingTokens } from '@/types/Bridge';
 import { formatAmountNormalized } from '@/utils';
-import {
-  asAllMiddlewareChain,
-  asEvmChainDetails,
-} from '@/utils/middlewareHelpers';
 
 import { GetOnRampRequirementsParams, OnRampMode } from '../types';
 
@@ -54,7 +55,7 @@ type PaymentTableDataType = {
 };
 
 const getColumns = (
-  toChainName: string,
+  toChainId: EvmChainId,
   toChainDisplayName: string,
 ): TableProps<PaymentTableDataType>['columns'] => [
   {
@@ -72,7 +73,7 @@ const getColumns = (
   {
     title: (
       <Flex align="center" gap={8}>
-        <ChainLogo chainName={toChainName} alt={toChainDisplayName} />
+        <ChainLogo chainId={toChainId} alt={toChainDisplayName} />
         <Text className="text-sm">Receiving</Text>
       </Flex>
     ),
@@ -99,15 +100,6 @@ const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
       Try again
     </Button>
   </Flex>
-);
-
-const ChainLogo = ({ chainName, alt }: { chainName: string; alt: string }) => (
-  <Image
-    width={20}
-    height={20}
-    src={`/chains/${chainName}-chain.png`}
-    alt={alt}
-  />
 );
 
 type ReceivingTokensProps = {
@@ -199,7 +191,8 @@ export const PayingReceivingTable = ({
   ]);
 
   const isReceivingAmountLoading = isFiatLoading || isNativeTokenLoading;
-  const fromChain = asEvmChainDetails(asAllMiddlewareChain(onRampChainId));
+  const fromChainName = EvmChainName[onRampChainId];
+  const fromChainSymbol = getNativeTokenSymbol(onRampChainId);
 
   // Update the USD amount to pay only if the on-ramping step is not completed.
   // Or if the transaction is successful but funds are not received.
@@ -225,9 +218,9 @@ export const PayingReceivingTable = ({
 
   const totalEthAmountToDisplay = useMemo(() => {
     const native = totalFiatDetails?.nativeAmountToDisplay;
-    if (!native) return `0 ${fromChain.symbol}`;
-    return `${formatAmountNormalized(native, 4)} ${fromChain.symbol}`;
-  }, [totalFiatDetails?.nativeAmountToDisplay, fromChain]);
+    if (!native) return `0 ${fromChainSymbol}`;
+    return `${formatAmountNormalized(native, 4)} ${fromChainSymbol}`;
+  }, [totalFiatDetails?.nativeAmountToDisplay, fromChainSymbol]);
 
   const payingReceivingDataSource = useMemo<PaymentTableDataType[]>(
     () => [
@@ -256,10 +249,7 @@ export const PayingReceivingTable = ({
                         : NA}
                     </Text>
                     <Flex align="center" gap={6}>
-                      <ChainLogo
-                        chainName={fromChain.name}
-                        alt={fromChain.displayName}
-                      />
+                      <ChainLogo chainId={onRampChainId} alt={fromChainName} />
                       <Text>{totalEthAmountToDisplay}</Text>
                     </Flex>
                   </Flex>
@@ -281,16 +271,15 @@ export const PayingReceivingTable = ({
       onRetry,
       isReceivingAmountLoading,
       totalEthAmountToDisplay,
-      fromChain,
+      fromChainName,
+      onRampChainId,
     ],
   );
-
-  const toChain = asEvmChainDetails(asAllMiddlewareChain(selectedChainId));
 
   return (
     <TableWrapper>
       <Table<PaymentTableDataType>
-        columns={getColumns(toChain.name, toChain.displayName)}
+        columns={getColumns(selectedChainId, EvmChainName[selectedChainId])}
         dataSource={payingReceivingDataSource}
         pagination={false}
         bordered

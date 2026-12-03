@@ -1,9 +1,13 @@
+import { groupBy, omit } from 'lodash';
+
 import { TOKEN_CONFIG, TokenSymbolMap } from '@/config/tokens';
 import { EvmChainId } from '@/constants/chains';
 import { TWELVE_HOURS_IN_SECONDS } from '@/constants/intervals';
 import {
   AgentFundingEvent,
+  AgentFundingEventHeaderV2,
   AgentFundingEventV2,
+  AgentFundingLegV2,
   AgentTransactionHistoryResponse,
   AgentTransactionHistoryResponseSqd,
   AgentTransactionHistoryResponseV2,
@@ -103,8 +107,69 @@ const normalizeAgentFundingEventV2 = (
 const byBlockTimestampDesc = (a: FundsMovement, b: FundsMovement) =>
   Number(b.blockTimestamp) - Number(a.blockTimestamp);
 
-export const normalizeTransactionHistoryResponseV2 = (
-  response: TransactionHistoryResponseV2,
+// v2 and sqd responses once each funding event carries its legs.
+type NestedTransactionHistoryResponseV2 = Omit<
+  TransactionHistoryResponseV2,
+  'agentFundingEvents' | 'agentFundingLegs'
+> & { agentFundingEvents: AgentFundingEventV2[] };
+
+const sumAmounts = (legs: FundsMovementV2[]) =>
+  legs.reduce((sum, leg) => sum + BigInt(leg.amount), BigInt(0));
+
+// The legs page is capped apart from the events page, so an event can arrive
+// with some legs missing. Its header totals catch a missing native or OLAS leg
+// (the OLAS total must equal some token's sum, as the chain is unknown here).
+const hasAllLegs = (
+  event: AgentFundingEventHeaderV2,
+  legs: FundsMovementV2[],
+): boolean => {
+  const { native = [], ...byToken } = groupBy(
+    legs,
+    (leg) => leg.token ?? 'native',
+  );
+  const olasTotal = BigInt(event.totalOlasAmount);
+  return (
+    sumAmounts(native) === BigInt(event.totalNativeAmount) &&
+    (olasTotal === BigInt(0) ||
+      Object.values(byToken).some(
+        (tokenLegs) => sumAmounts(tokenLegs) === olasTotal,
+      ))
+  );
+};
+
+// Drop every event of an incomplete tx: the Pearl Wallet hides standalone legs by txHash.
+export const nestAgentFundingLegsV2 = (
+  events: AgentFundingEventHeaderV2[],
+  legs: AgentFundingLegV2[],
+): AgentFundingEventV2[] => {
+  const legsByEventId = groupBy(legs, (leg) => leg.agentFundingEvent.id);
+  const nested = events.map((event) => ({
+    ...event,
+    transfers: (legsByEventId[event.id] ?? []).map((leg) =>
+      omit(leg, 'agentFundingEvent'),
+    ),
+  }));
+
+  const incompleteTxHashes = new Set(
+    nested
+      .filter(
+        (event) =>
+          event.transfers.length === 0 || !hasAllLegs(event, event.transfers),
+      )
+      .map((event) => event.txHash.toLowerCase()),
+  );
+  if (incompleteTxHashes.size === 0) return nested;
+
+  console.error(
+    `[TransactionHistory] dropped the funding events of ${incompleteTxHashes.size} tx(s) with legs missing from the fetched page: ${[...incompleteTxHashes].join(', ')}`,
+  );
+  return nested.filter(
+    (event) => !incompleteTxHashes.has(event.txHash.toLowerCase()),
+  );
+};
+
+const normalizeNestedTransactionHistoryResponseV2 = (
+  response: NestedTransactionHistoryResponseV2,
 ): TransactionHistoryResponse => ({
   masterSafe: response.masterSafe,
   // A complete v2 wallet ledger is fundsMovements ∪ bondMovements; merged here
@@ -120,6 +185,19 @@ export const normalizeTransactionHistoryResponseV2 = (
   ),
   _meta: response._meta,
 });
+
+export const normalizeTransactionHistoryResponseV2 = ({
+  agentFundingEvents,
+  agentFundingLegs,
+  ...response
+}: TransactionHistoryResponseV2): TransactionHistoryResponse =>
+  normalizeNestedTransactionHistoryResponseV2({
+    ...response,
+    agentFundingEvents: nestAgentFundingLegsV2(
+      agentFundingEvents,
+      agentFundingLegs,
+    ),
+  });
 
 export const normalizeAgentTransactionHistoryResponseV2 = (
   response: AgentTransactionHistoryResponseV2,
@@ -155,7 +233,7 @@ export const normalizeTransactionHistoryResponseSqd = ({
   indexerStatus,
   ...response
 }: TransactionHistoryResponseSqd): TransactionHistoryResponse =>
-  normalizeTransactionHistoryResponseV2({
+  normalizeNestedTransactionHistoryResponseV2({
     ...response,
     _meta: indexerStatusToSubgraphMeta(indexerStatus),
   });

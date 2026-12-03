@@ -7,7 +7,11 @@ import {
   NO_STAKING_PROGRAM_ID,
   StakingProgramId,
 } from '@/constants';
-import { MiddlewareChain } from '@/constants/chains';
+import {
+  isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
+  MiddlewareChain,
+} from '@/constants/chains';
 import { EnvProvisionMap } from '@/constants/envVariables';
 import {
   KPI_DESC_PREFIX,
@@ -25,7 +29,7 @@ import {
 } from '@/types';
 
 import { generateAgentName } from './generateAgentName';
-import { asEvmChainId, asMiddlewareChain } from './middlewareHelpers';
+import { logErrorOnce } from './logOnce';
 import { isNoStakingProgram } from './stakingProgram';
 
 /**
@@ -321,6 +325,17 @@ export const isValidServiceId = (
   return typeof token === 'number' && token !== -1 && token !== 0;
 };
 
+const supportedHomeChainOf = (
+  supportedChains: readonly EvmChainId[],
+  homeChain: Maybe<string>,
+): Pick<AgentConfig, 'evmHomeChainId' | 'middlewareHomeChainId'> | null => {
+  if (!homeChain || !isSupportedMiddlewareChain(homeChain)) return null;
+  const evmHomeChainId = MIDDLEWARE_CHAIN_IDS[homeChain];
+  return supportedChains.includes(evmHomeChainId)
+    ? { evmHomeChainId, middlewareHomeChainId: homeChain }
+    : null;
+};
+
 /**
  * Checks if a service belongs to a given agent config (the shared agent matcher).
  *
@@ -336,10 +351,8 @@ export const matchesAgentConfig = (
   if (service.service_public_id !== config.servicePublicId) return false;
 
   if (config.supportedChains) {
-    // Compare middleware-chain values so an unknown `home_chain` yields `false`
-    // instead of throwing (asEvmChainId throws on unknown chains).
-    return config.supportedChains.some(
-      (evmChainId) => asMiddlewareChain(evmChainId) === service.home_chain,
+    return (
+      supportedHomeChainOf(config.supportedChains, service.home_chain) !== null
     );
   }
 
@@ -351,21 +364,26 @@ export const matchesAgentConfig = (
  */
 export const isServiceOfAgent = matchesAgentConfig;
 
-/**
- * Resolves the EVM chain a service instance runs on for a given agent config.
- *
- * Multi-chain agents (`config.supportedChains`) resolve the chain per-instance
- * from `service.home_chain`; single-chain agents use the static
- * `config.evmHomeChainId`, so their behaviour is unchanged.
- */
+/** See {@link withServiceHomeChain}. */
 export const getServiceEvmChainId = (
-  service: Maybe<Service | MiddlewareServiceResponse>,
+  service: Maybe<Pick<Service, 'home_chain'>>,
   config: AgentConfig,
-): EvmChainId => {
-  if (config.supportedChains && service?.home_chain) {
-    return asEvmChainId(service.home_chain);
-  }
-  return config.evmHomeChainId;
+): EvmChainId =>
+  withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
+
+/** `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains. */
+export const withServiceHomeChain = (
+  config: AgentConfig,
+  homeChain: Maybe<string>,
+): AgentConfig => {
+  if (!config.supportedChains || !homeChain) return config;
+  const supported = supportedHomeChainOf(config.supportedChains, homeChain);
+  if (supported) return { ...config, ...supported };
+  logErrorOnce(
+    `unsupported-home-chain:${config.servicePublicId}:${homeChain}`,
+    `${config.displayName} instance on unsupported home chain "${homeChain}"; using ${config.middlewareHomeChainId}`,
+  );
+  return config;
 };
 
 /**

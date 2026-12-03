@@ -10,7 +10,12 @@
  */
 
 import { CHAIN_CONFIG } from '../../config/chains';
-import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
+import {
+  EvmChainIdMap,
+  EvmChainName,
+  MIDDLEWARE_CHAIN_IDS,
+  MiddlewareChainMap,
+} from '../../constants/chains';
 
 jest.mock(
   'ethers-multicall',
@@ -23,7 +28,21 @@ jest.mock(
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 describe('CHAIN_CONFIG', () => {
-  it('has entries for exactly 6 supported EVM chains', () => {
+  it.each(Object.values(EvmChainIdMap))(
+    'pairs chain %i with the middleware chain and name the central tables give it',
+    (chainId) => {
+      const config = CHAIN_CONFIG[chainId];
+      expect(config.evmChainId).toBe(chainId);
+      expect(
+        MIDDLEWARE_CHAIN_IDS[
+          config.middlewareChain as keyof typeof MIDDLEWARE_CHAIN_IDS
+        ],
+      ).toBe(chainId);
+      expect(config.name).toBe(EvmChainName[chainId]);
+    },
+  );
+
+  it('has an entry for every supported EVM chain', () => {
     const supportedChainIds = Object.values(EvmChainIdMap);
     expect(Object.keys(CHAIN_CONFIG)).toHaveLength(supportedChainIds.length);
   });
@@ -158,6 +177,86 @@ describe('CHAIN_CONFIG', () => {
     it('safeCreationThreshold is 16 POL in wei', () => {
       // Polygon has the highest threshold due to POL's lower USD value
       expect(config.safeCreationThreshold).toBe(BigInt('16000000000000000000'));
+    });
+  });
+
+  describe.each([
+    [
+      EvmChainIdMap.Ethereum,
+      'Ethereum',
+      MiddlewareChainMap.ETHEREUM,
+      'ETH',
+      '20000000000000000',
+    ],
+    [
+      EvmChainIdMap.Arbitrum,
+      'Arbitrum',
+      MiddlewareChainMap.ARBITRUM_ONE,
+      'ETH',
+      '5000000000000000',
+    ],
+    [
+      EvmChainIdMap.Celo,
+      'Celo',
+      MiddlewareChainMap.CELO,
+      'CELO',
+      '1500000000000000000',
+    ],
+  ])('%s', (chainId, name, middlewareChain, nativeSymbol, threshold) => {
+    const config = CHAIN_CONFIG[chainId];
+
+    it('has its name, chain ids and native token', () => {
+      expect(config.name).toBe(name);
+      expect(config.evmChainId).toBe(chainId);
+      expect(config.middlewareChain).toBe(middlewareChain);
+      expect(config.nativeToken.symbol).toBe(nativeSymbol);
+    });
+
+    it('safeCreationThreshold matches the middleware in wei', () => {
+      expect(config.safeCreationThreshold).toBe(BigInt(threshold));
+    });
+  });
+
+  describe.each([
+    [
+      'ARBITRUM_ONE_RPC',
+      EvmChainIdMap.Arbitrum,
+      'https://arb1.arbitrum.io/rpc',
+      "the middleware's default",
+    ],
+    [
+      'CELO_RPC',
+      EvmChainIdMap.Celo,
+      'https://proxy.autonolas.tech/mech/celo-rpc',
+      "Autonolas' Celo proxy",
+    ],
+  ])('%s', (envVar, chainId, fallback, fallbackName) => {
+    const setEnv = (value: string | undefined) => {
+      if (value === undefined) delete process.env[envVar];
+      else process.env[envVar] = value;
+    };
+    const original = process.env[envVar];
+    afterEach(() => setEnv(original));
+
+    const rpcWith = (value: string | undefined) => {
+      setEnv(value);
+      let rpc: string | undefined;
+      jest.isolateModules(() => {
+        rpc = (
+          jest.requireActual(
+            '../../config/chains',
+          ) as typeof import('../../config/chains')
+        ).CHAIN_CONFIG[chainId].rpc;
+      });
+      return rpc;
+    };
+
+    it(`falls back to ${fallbackName} when unset`, () => {
+      expect(rpcWith(undefined)).toBe(fallback);
+    });
+
+    it('uses the env value when set', () => {
+      expect(rpcWith('https://rpc.example')).toBe('https://rpc.example');
     });
   });
 

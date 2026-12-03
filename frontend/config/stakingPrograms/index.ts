@@ -1,12 +1,7 @@
 import { Contract as MulticallContract } from 'ethers-multicall';
 
-import {
-  AgentType,
-  EvmChainId,
-  EvmChainIdMap,
-  StakingProgramId,
-} from '@/constants';
-import { Address, Nullable } from '@/types';
+import { AgentType, EvmChainId, EvmChainIdMap } from '@/constants';
+import { Address } from '@/types';
 
 import { MechType } from '../mechs';
 import { BASE_STAKING_PROGRAMS } from './base';
@@ -75,9 +70,7 @@ export const STAKING_PROGRAMS: {
   [EvmChainIdMap.Optimism]: OPTIMISM_STAKING_PROGRAMS,
   [EvmChainIdMap.Polygon]: POLYGON_STAKING_PROGRAMS,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_STAKING_PROGRAMS,
+  [EvmChainIdMap.Ethereum]: {},
+  [EvmChainIdMap.Arbitrum]: {},
+  [EvmChainIdMap.Celo]: {},
 };
-
-export const isRetiredStakingProgram = (
-  chainId: EvmChainId,
-  programId: Nullable<StakingProgramId> | undefined,
-): boolean => !!programId && !!STAKING_PROGRAMS[chainId]?.[programId]?.retired;

@@ -1,13 +1,17 @@
 import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons';
 import { Flex, Modal, Typography } from 'antd';
-import { kebabCase } from 'lodash';
 import Image from 'next/image';
 import { useState } from 'react';
 import { LuInfo } from 'react-icons/lu';
 import styled from 'styled-components';
 
 import { AgentIntroduction } from '@/components/AgentIntroduction';
-import { CardFlex, Tooltip, useContentTransitionValue } from '@/components/ui';
+import {
+  CardFlex,
+  ChainLogo,
+  Tooltip,
+  useContentTransitionValue,
+} from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { COLOR, PAGES } from '@/constants';
 import { useAutoRunContext } from '@/context/AutoRunProvider';
@@ -91,44 +95,37 @@ export const AboutAgent = () => {
 
 const useHomeChain = () => {
   const { selectedAgentConfig } = useServices();
-  const chainName = CHAIN_CONFIG[selectedAgentConfig.evmHomeChainId]?.name;
+  const chainId = selectedAgentConfig.evmHomeChainId;
+  const chainName = CHAIN_CONFIG[chainId]?.name;
   return {
+    chainId,
     chainName,
     tooltip: `${selectedAgentConfig.displayName} is operating on ${chainName} chain`,
   };
 };
 
-const ChainImage = ({ chainName }: { chainName: string }) => (
-  <Image
-    src={`/chains/${kebabCase(chainName)}-chain.png`}
-    alt={`${chainName} logo`}
-    width={16}
-    height={16}
-  />
-);
-
 export const ChainBadge = () => {
-  const { chainName, tooltip } = useHomeChain();
+  const { chainId, chainName, tooltip } = useHomeChain();
 
   if (!chainName) return null;
   return (
     <Tooltip title={tooltip}>
       <IconButton align="center" justify="center" style={{ padding: 10 }}>
-        <ChainImage chainName={chainName} />
+        <ChainLogo chainId={chainId} size={16} />
       </IconButton>
     </Tooltip>
   );
 };
 
 /** The home chain's logo alone, for next to the agent's name. */
-export const ChainLogo = () => {
-  const { chainName, tooltip } = useHomeChain();
+export const HomeChainLogo = () => {
+  const { chainId, chainName, tooltip } = useHomeChain();
 
   if (!chainName) return null;
   return (
     <Tooltip title={tooltip}>
       <Flex className="flex-none">
-        <ChainImage chainName={chainName} />
+        <ChainLogo chainId={chainId} size={16} />
       </Flex>
     </Tooltip>
   );

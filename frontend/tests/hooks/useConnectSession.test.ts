@@ -2,8 +2,37 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
-import { useConnectSession } from '../../hooks/useConnectSession';
+import { AGENT_CONFIG } from '../../config/agents';
+import { AgentMap } from '../../constants/agent';
+import {
+  MiddlewareDeploymentStatus,
+  MiddlewareDeploymentStatusMap,
+} from '../../constants/deployment';
+import {
+  getConnectRunToken,
+  recordConnectChatLaunch,
+  useConnectSession,
+  useEndStoppedConnectRuns,
+} from '../../hooks/useConnectSession';
+import { ConnectChatLaunch } from '../../types/ConnectSession';
+import {
+  makeConnectChatLaunch,
+  makeConnectDeployment,
+} from '../helpers/factories';
+
+const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
+  recordConnectChatLaunch(
+    queryClient,
+    launch,
+    getConnectRunToken(queryClient, 'sc-1'),
+  );
+
+const NOT_INSTALLED_HAND_OFF: ConnectChatLaunch = {
+  launched: false,
+  requested: 'claude_code_cli',
+  reason: 'not_installed',
+  error: 'not installed',
+};
 
 // The launch goes through the Electron main process (the agent server enables
 // no CORS) — mock the IPC bridge.
@@ -35,12 +64,37 @@ jest.mock('../../hooks/useStore', () => ({
 const DEPLOYED = MiddlewareDeploymentStatusMap.DEPLOYED;
 const STOPPED = MiddlewareDeploymentStatusMap.STOPPED;
 
-const runningConnect = (over: Record<string, unknown> = {}) => ({
-  selectedAgentType: 'connect',
-  selectedService: { service_config_id: 'sc-1', deploymentStatus: DEPLOYED },
-  deploymentDetails: { healthcheck: { round: 'x' } },
-  ...over,
-});
+/** The selected Connect instance, and the same instance as the app-wide watcher reads it. */
+const runningConnect = (over: Record<string, unknown> = {}) => {
+  const value: Record<string, unknown> = {
+    selectedAgentType: 'connect',
+    selectedService: { service_config_id: 'sc-1', deploymentStatus: DEPLOYED },
+    deploymentDetails: { healthcheck: { round: 'x' } },
+    ...over,
+  };
+  const selected = value.selectedService as
+    | {
+        service_config_id?: string;
+        deploymentStatus?: MiddlewareDeploymentStatus;
+      }
+    | undefined;
+  const id = selected?.service_config_id;
+  if (value.services === undefined && id) {
+    Object.assign(value, makeConnectDeployment(id, selected?.deploymentStatus));
+  }
+  return value;
+};
+
+/** Holds the auto-launch in flight; returns what resolves it. */
+const holdLaunch = () => {
+  let resolveLaunch!: (value: unknown) => void;
+  mockStartSession.mockReturnValue(
+    new Promise((resolve) => {
+      resolveLaunch = resolve;
+    }),
+  );
+  return resolveLaunch;
+};
 
 // Each render gets its own QueryClient so the launch cache doesn't leak between
 // tests; a single test keeps the same client across `rerender`.
@@ -50,16 +104,22 @@ const renderConnectSession = () => {
   });
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
-  return renderHook(() => useConnectSession(), { wrapper });
+  // the watcher is what ends a run, mounted app-wide beside the page's hook
+  const useSessionWithWatcher = () => {
+    useEndStoppedConnectRuns();
+    return useConnectSession();
+  };
+  return { queryClient, ...renderHook(useSessionWithWatcher, { wrapper }) };
 };
 
 describe('useConnectSession', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: true,
+      status: 'launched',
     });
     connectApi = {
       startSession: (...args: unknown[]) => mockStartSession(...args),
@@ -102,8 +162,7 @@ describe('useConnectSession', () => {
   it('surfaces the "not installed" state for a 200 that did not launch, with the server message', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: false,
+      status: 'not-launched',
       error: 'No Claude found; install it or change the harness.',
     });
     const { result } = renderConnectSession();
@@ -122,8 +181,7 @@ describe('useConnectSession', () => {
     async (reason, kind) => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested: 'ocb_cli',
         reason,
         error: 'uv download failed',
@@ -137,8 +195,7 @@ describe('useConnectSession', () => {
   it('never reads a failed OCB launch as "Claude isn\'t installed"', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: false,
+      status: 'not-launched',
       requested: 'ocb_cli',
     });
     const { result } = renderConnectSession();
@@ -147,31 +204,53 @@ describe('useConnectSession', () => {
   });
 
   it.each([
-    ['codex_cli', 'not_installed'],
-    ['codex_cli', 'install_failed'],
-    ['claude_code_cli', 'launch_failed'],
+    ['codex_cli', 'not_installed', 'not-installed'],
+    ['claude_code_cli', 'none_opened', 'not-installed'],
+    ['codex_cli', undefined, 'not-installed'],
+    ['codex_cli', 'install_failed', 'launch-failed'],
+    ['claude_code_cli', 'launch_failed', 'launch-failed'],
+    ['claude_code_cli', 'not_opened', 'launch-failed'],
+    ['ocb_cli', 'not_opened', 'launch-failed'],
+    ['ocb_cli', 'install_pending', 'ocb-install-pending'],
+    // only OCB's install is ever pending, whatever tool Connect names
+    ['brand_new_tool', 'install_pending', 'ocb-install-pending'],
+    ['codex_cli', 'install_pending', 'ocb-install-pending'],
+    ['brand_new_tool', 'not_opened', 'launch-failed'],
+    ['claude_code_desktop', 'brand_new_reason', 'launch-failed'],
   ])(
-    "keeps today's state for %s whatever the reason (%s)",
-    async (requested, reason) => {
+    'surfaces the state for a %s launch that failed with %s',
+    async (requested, reason, kind) => {
       mockStartSession.mockResolvedValue({
         reachable: true,
-        ok: true,
-        launched: false,
+        status: 'not-launched',
         requested,
         reason,
+        error: 'Could not open a coding tool on this agent right now.',
       });
       const { result } = renderConnectSession();
       await waitFor(() => expect(result.current.showAlert).toBe(true));
-      expect(result.current.errorKind).toBe('not-installed');
+      expect(result.current.errorKind).toBe(kind);
+      expect(result.current.errorMessage).toBe(
+        'Could not open a coding tool on this agent right now.',
+      );
     },
   );
 
   it('surfaces the "launch failed" state for a non-2xx response', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
       error: 'workspace not ready',
+    });
+    const { result } = renderConnectSession();
+    await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
+  });
+
+  it('keeps a non-2xx retryable even when it names a tool Pearl does not know', async () => {
+    mockStartSession.mockResolvedValue({
+      reachable: true,
+      status: 'failed',
+      requested: 'brand_new_tool',
     });
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
@@ -190,19 +269,28 @@ describe('useConnectSession', () => {
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
   });
 
+  it('treats a rejected launch call as a retryable launch failure', async () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockStartSession.mockRejectedValue(new Error('no handler'));
+    const { result } = renderConnectSession();
+    await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining('Connect launch IPC failed for'),
+      'no handler',
+    );
+  });
+
   it('re-launches on retry and clears the alert on success', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
 
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: true,
-      launched: true,
+      status: 'launched',
     });
     await act(async () => {
       result.current.retry();
@@ -214,8 +302,7 @@ describe('useConnectSession', () => {
   it('dismiss hides the alert without re-launching', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.showAlert).toBe(true));
@@ -223,6 +310,26 @@ describe('useConnectSession', () => {
     act(() => result.current.dismiss());
     expect(result.current.showAlert).toBe(false);
     expect(mockStartSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the next run's failed launch after this run's was dismissed", async () => {
+    mockStartSession.mockResolvedValue({
+      reachable: true,
+      status: 'failed',
+    });
+    const { result, rerender } = renderConnectSession();
+    await waitFor(() => expect(result.current.showAlert).toBe(true));
+    act(() => result.current.dismiss());
+
+    servicesValue = runningConnect({
+      selectedService: { service_config_id: 'sc-1', deploymentStatus: STOPPED },
+    });
+    rerender();
+    servicesValue = runningConnect();
+    rerender();
+
+    await waitFor(() => expect(mockStartSession).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.showAlert).toBe(true));
   });
 
   it('re-launches for a fresh run after the agent was stopped', async () => {
@@ -292,8 +399,7 @@ describe('useConnectSession', () => {
   it('does not surface an error alert once the agent has stopped', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
-      ok: false,
-      launched: false,
+      status: 'failed',
     });
     const { result, rerender } = renderConnectSession();
     await waitFor(() => expect(result.current.showAlert).toBe(true));
@@ -304,6 +410,356 @@ describe('useConnectSession', () => {
     });
     rerender();
     expect(result.current.showAlert).toBe(false);
+  });
+
+  describe("this run's session", () => {
+    it('names the tool the auto-launch opened', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'launched',
+        harness: 'claude_code_desktop',
+      });
+      const { result } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.sessionHarness).toBe('claude_code_desktop');
+    });
+
+    it('drops a harness Pearl has no label for from the auto-launch', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'launched',
+        harness: 'brand_new_tool',
+      });
+      const { result } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
+    it('has no session while nothing launched (first run)', () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result } = renderConnectSession();
+      expect(result.current.hasSessionThisRun).toBe(false);
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
+    it("takes a chat hand-off's launch as this run's session", async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() => {
+        recordLaunch(queryClient, makeConnectChatLaunch());
+      });
+
+      await waitFor(() =>
+        expect(result.current.sessionHarness).toBe('codex_cli'),
+      );
+      expect(result.current.showAlert).toBe(false);
+    });
+
+    it('raises the launch alert for a failed hand-off, even after a dismissed one', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'not-launched',
+        requested: 'claude_code_cli',
+        error: 'not installed',
+      });
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      act(() => {
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'claude_code_cli',
+          reason: 'not_installed',
+          error: 'still not installed',
+        });
+      });
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      expect(result.current.errorKind).toBe('not-installed');
+      expect(result.current.errorMessage).toBe('still not installed');
+    });
+
+    it('re-shows the alert when the same failed hand-off is recorded twice', async () => {
+      // A frozen clock: the identical result still re-renders and re-shows.
+      jest.spyOn(Date, 'now').mockReturnValue(1_000);
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      act(() => recordLaunch(queryClient, { ...NOT_INSTALLED_HAND_OFF }));
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+    });
+
+    it('keeps a dismissed hand-off alert hidden when a stale auto-launch resolves', async () => {
+      const resolveLaunch = holdLaunch();
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      act(() => result.current.dismiss());
+      expect(result.current.showAlert).toBe(false);
+
+      now.mockReturnValue(2_000);
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          status: 'not-launched',
+          requested: 'claude_code_cli',
+          error: 'not installed',
+        });
+      });
+      await waitFor(() => expect(result.current.isLaunching).toBe(false));
+
+      expect(result.current.showAlert).toBe(false);
+    });
+
+    it('writes nothing when the auto-launch resolves after the agent stopped', async () => {
+      const resolveLaunch = holdLaunch();
+      const { result, rerender, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          status: 'launched',
+          harness: 'claude_code_cli',
+        });
+      });
+
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+      ).toBeNull();
+      expect(result.current.hasSessionThisRun).toBe(false);
+    });
+
+    it('ignores a hand-off from a run that has ended', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, rerender, queryClient } = renderConnectSession();
+      const runToken = getConnectRunToken(queryClient, 'sc-1');
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+      servicesValue = runningConnect();
+      rerender();
+      act(() =>
+        recordConnectChatLaunch(queryClient, makeConnectChatLaunch(), runToken),
+      );
+
+      expect(
+        queryClient.getQueryData(['connectSession', 'sc-1']),
+      ).toBeUndefined();
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+      ).toBeNull();
+      expect(result.current.hasSessionThisRun).toBe(false);
+    });
+
+    it("keeps one instance's session apart from another's", () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() =>
+        recordConnectChatLaunch(
+          queryClient,
+          makeConnectChatLaunch(),
+          getConnectRunToken(queryClient, 'sc-2'),
+        ),
+      );
+
+      expect(result.current.hasSessionThisRun).toBe(false);
+      expect(
+        queryClient.getQueryData(['connectOpenedSession', 'sc-2']),
+      ).toEqual({ harness: 'codex_cli' });
+    });
+
+    it('keeps the opened session when a later hand-off fails', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'launched',
+        harness: 'claude_code_desktop',
+      });
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      act(() =>
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'codex_cli',
+          reason: 'not_installed',
+          error: 'Codex is not installed',
+        }),
+      );
+
+      await waitFor(() => expect(result.current.showAlert).toBe(true));
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(result.current.sessionHarness).toBe('claude_code_desktop');
+    });
+
+    it("keeps the session through a failed Pause's STOPPING override", async () => {
+      const { result, rerender } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      // the UI's optimistic override; the deployment itself is still running
+      servicesValue = {
+        ...runningConnect(),
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: MiddlewareDeploymentStatusMap.STOPPING,
+        },
+      };
+      rerender();
+      servicesValue = runningConnect();
+      rerender();
+
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(mockStartSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets the opened session once the agent stops', async () => {
+      const { result, rerender } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: STOPPED,
+        },
+      });
+      rerender();
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(false));
+    });
+
+    it('takes a hand-off that opened with an unknown harness as opened, not failed', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      // The reply parser reads a `requested: 'brand_new_tool'` as `'unknown'`.
+      act(() =>
+        recordLaunch(queryClient, { launched: true, requested: 'unknown' }),
+      );
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.errorKind).toBeNull();
+      expect(result.current.showAlert).toBe(false);
+      expect(result.current.sessionHarness).toBeUndefined();
+    });
+
+    it('names no tool when a hand-off to a tool Pearl does not know fails', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() =>
+        recordLaunch(queryClient, {
+          launched: false,
+          requested: 'unknown',
+          reason: 'install_failed',
+        }),
+      );
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('unknown-tool-failed'),
+      );
+    });
+
+    it('takes an auto-launch that opened a tool Pearl does not know as opened', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'launched',
+        harness: 'brand_new_tool',
+        requested: 'brand_new_tool',
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+      expect(result.current.errorKind).toBeNull();
+    });
+
+    it('offers the download when a 2xx names no tool (`requested: null`)', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'not-launched',
+        requested: null,
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('not-installed'),
+      );
+    });
+
+    it('keeps a failed hand-off as the alert, and an overtaken launch that opened as the session', async () => {
+      const resolveLaunch = holdLaunch();
+      const { result, queryClient } = renderConnectSession();
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalled());
+
+      act(() => recordLaunch(queryClient, NOT_INSTALLED_HAND_OFF));
+      await act(async () => {
+        resolveLaunch({
+          reachable: true,
+          status: 'launched',
+          harness: 'codex_desktop',
+          requested: 'codex_desktop',
+        });
+      });
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('not-installed'),
+      );
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(result.current.sessionHarness).toBe('codex_desktop');
+    });
+
+    it('names no tool when the auto-launch of a tool Pearl does not know fails', async () => {
+      mockStartSession.mockResolvedValue({
+        reachable: true,
+        status: 'not-launched',
+        requested: 'brand_new_tool',
+        reason: 'install_failed',
+      });
+      const { result } = renderConnectSession();
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('unknown-tool-failed'),
+      );
+    });
+
+    it('reads a hand-off that names no tool as an auto-launch 2xx that names none', async () => {
+      storeStateValue = { connect: { firstRunCompleted: {} } };
+      const { result, queryClient } = renderConnectSession();
+
+      act(() => {
+        recordLaunch(queryClient, {
+          launched: false,
+          error: 'workspace not ready',
+        });
+      });
+
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('not-installed'),
+      );
+    });
   });
 
   describe('first-run gate', () => {
@@ -418,6 +874,18 @@ describe('useConnectSession', () => {
       expect(result.current.showFirstRunModal).toBe(false);
     });
 
+    it('launches nothing on a retry without a serviceConfigId, though retry runs a disabled query', async () => {
+      servicesValue = runningConnect({
+        selectedService: { deploymentStatus: DEPLOYED },
+      });
+      const { result } = renderConnectSession();
+      act(() => result.current.retry());
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('launch-failed'),
+      );
+      expect(mockStartSession).not.toHaveBeenCalled();
+    });
+
     it('markFirstRunComplete is a no-op when serviceConfigId is null', () => {
       storeStateValue = { connect: { isInitialFunded: {} } };
       servicesValue = runningConnect({
@@ -426,6 +894,104 @@ describe('useConnectSession', () => {
       const { result } = renderConnectSession();
       act(() => result.current.markFirstRunComplete());
       expect(mockStoreSet).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('useEndStoppedConnectRuns', () => {
+  const deploymentsAt = (status: MiddlewareDeploymentStatus) =>
+    makeConnectDeployment('sc-1', status);
+  const [connectService] = deploymentsAt(DEPLOYED).services;
+
+  const renderWatcher = (
+    services: unknown[] = [connectService],
+    status: MiddlewareDeploymentStatus = DEPLOYED,
+  ) => {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
+      harness: 'codex_cli',
+    });
+    servicesValue = { services, allDeployments: { 'sc-1': { status } } };
+    const { rerender } = renderHook(() => useEndStoppedConnectRuns(), {
+      wrapper,
+    });
+    return { queryClient, rerender };
+  };
+
+  it("ends a stopped run on any page: a restart shows nothing of the old run's session", () => {
+    // Home is not mounted: only the app-wide watcher sees the stop.
+    const { queryClient, rerender } = renderWatcher();
+    const oldRun = getConnectRunToken(queryClient, 'sc-1');
+    servicesValue = deploymentsAt(STOPPED);
+    rerender();
+    servicesValue = deploymentsAt(DEPLOYED);
+    rerender();
+
+    expect(
+      queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+    ).toBeUndefined();
+    recordConnectChatLaunch(queryClient, makeConnectChatLaunch(), oldRun);
+    expect(
+      queryClient.getQueryData(['connectSession', 'sc-1']),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ['its deployments entry is missing', { 'sc-1': undefined }],
+    ['no deployments are loaded', undefined],
+  ])("keeps a running instance's run when %s", (_, allDeployments) => {
+    const { queryClient, rerender } = renderWatcher();
+    servicesValue = { services: [connectService], allDeployments };
+    rerender();
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
+    });
+  });
+
+  it('ends the run on a quick restart that never shows a stopped status', () => {
+    const { queryClient, rerender } = renderWatcher();
+    const oldRun = getConnectRunToken(queryClient, 'sc-1');
+    const showStatus = (status: MiddlewareDeploymentStatus) => {
+      servicesValue = {
+        services: [connectService],
+        allDeployments: { 'sc-1': { status } },
+      };
+      rerender();
+    };
+
+    showStatus(MiddlewareDeploymentStatusMap.STOPPING);
+    expect(getConnectRunToken(queryClient, 'sc-1').run).toBe(oldRun.run + 1);
+
+    showStatus(MiddlewareDeploymentStatusMap.DEPLOYING);
+    showStatus(DEPLOYED);
+    expect(
+      queryClient.getQueryData(['connectOpenedSession', 'sc-1']),
+    ).toBeUndefined();
+    expect(getConnectRunToken(queryClient, 'sc-1').run).toBe(oldRun.run + 1);
+  });
+
+  it("ends nothing when another agent's service stops", () => {
+    const traderService = {
+      ...connectService,
+      service_public_id: AGENT_CONFIG[AgentMap.PredictTrader].servicePublicId,
+    };
+    const { queryClient, rerender } = renderWatcher([traderService]);
+    servicesValue = {
+      services: [traderService],
+      allDeployments: { 'sc-1': { status: STOPPED } },
+    };
+    rerender();
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
+    });
+  });
+
+  it('ends nothing for an instance it never saw running', () => {
+    const { queryClient } = renderWatcher([connectService], STOPPED);
+    expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
+      harness: 'codex_cli',
     });
   });
 });

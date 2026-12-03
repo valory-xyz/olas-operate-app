@@ -99,6 +99,16 @@ export const REACT_QUERY_KEYS = {
   AGENT_CHAT_SESSION_KEY: (serviceConfigId: Maybe<string>) =>
     ['agentChatSession', serviceConfigId] as const,
 
+  // Connect
+  CONNECT_SESSION_KEY: (serviceConfigId: Maybe<string>) =>
+    ['connectSession', serviceConfigId] as const,
+  CONNECT_OPENED_SESSION_KEY: (serviceConfigId: Maybe<string>) =>
+    ['connectOpenedSession', serviceConfigId] as const,
+  CONNECT_SETTINGS_KEY: (serviceConfigId: Maybe<string>) =>
+    ['connectSettings', serviceConfigId] as const,
+  CONNECT_LAUNCH_SUPPRESSED_KEY: (serviceConfigId: Maybe<string>) =>
+    ['connectLaunchSuppressed', serviceConfigId] as const,
+
   // balances and funding requirements
   BALANCES_AND_REFILL_REQUIREMENTS_KEY: (serviceConfigId: string) =>
     ['balancesAndRefillRequirements', serviceConfigId] as const,

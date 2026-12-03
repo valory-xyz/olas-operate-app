@@ -11,11 +11,6 @@ jest.mock('next/image', () => ({
 }));
 
 const mockUsePearlWallet = jest.fn();
-const mockAsEvmChainDetails = jest.fn(() => ({ displayName: 'Base' }));
-const mockAsMiddlewareChain = jest.fn((chainId?: number) => {
-  void chainId;
-  return 'base';
-});
 const mockTokenBalancesToSentence = jest.fn((value?: unknown) => {
   void value;
   return '1 ETH and 2 USDC';
@@ -33,8 +28,6 @@ jest.mock('../../../../context/PearlWalletProvider', () => ({
 }));
 
 jest.mock('../../../../utils', () => ({
-  asEvmChainDetails: () => mockAsEvmChainDetails(),
-  asMiddlewareChain: (chainId: number) => mockAsMiddlewareChain(chainId),
   tokenBalancesToSentence: (value: unknown) =>
     mockTokenBalancesToSentence(value),
 }));

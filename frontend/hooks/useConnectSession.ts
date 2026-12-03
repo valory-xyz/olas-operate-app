@@ -1,38 +1,139 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { AgentMap } from '@/constants';
+import { AGENT_CONFIG } from '@/config/agents';
+import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
 import {
   isActiveDeploymentStatus,
   MiddlewareDeploymentStatusMap,
 } from '@/constants/deployment';
 import {
+  ConnectChatLaunch,
+  ConnectHarness,
   ConnectSessionErrorKind,
   ConnectSessionResult,
   PearlStore,
 } from '@/types';
+import {
+  callConnectBridge,
+  launchStatus,
+  narrowConnectSessionResult,
+} from '@/utils/connectBridge';
+import { isServiceOfAgent } from '@/utils/service';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
 import { useServices } from './useServices';
 import { useStore } from './useStore';
 
-const CONNECT_SESSION_QUERY_KEY = 'connectSession';
+type OpenedSession = { harness?: ConnectHarness };
 
-/**
- * Set when the first-run modal's CTA completes the first run, and held for the
- * remainder of that run.
- *
- * Completing the first run writes `firstRunCompleted`, which on its own would
- * immediately satisfy the auto-launch gate and fire the very session the first
- * run exists to defer. This keeps the run suppressed regardless, so an
- * instance's first run launches nothing at all; the agent-stopped cleanup
- * clears it, and the next run auto-launches normally.
- *
- * Lives in the query cache rather than component state because
- * `useConnectSession` has several independent call sites that must agree on it.
- */
-const CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY = 'connectLaunchSuppressed';
+type Counters = { run: number; attempt: number };
+
+/** A launch that resolves under older counters is stale. */
+const counters = new WeakMap<QueryClient, Map<string, Counters>>();
+
+const countersOf = (queryClient: QueryClient, serviceConfigId: string) => {
+  let byService = counters.get(queryClient);
+  if (!byService) {
+    byService = new Map();
+    counters.set(queryClient, byService);
+  }
+  let current = byService.get(serviceConfigId);
+  if (!current) {
+    current = { run: 0, attempt: 0 };
+    byService.set(serviceConfigId, current);
+  }
+  return current;
+};
+
+/** A launch's instance and the run it started in, taken when it starts. */
+export type ConnectRunToken = Readonly<{
+  serviceConfigId: string;
+  run: number;
+}>;
+
+export const getConnectRunToken = (
+  queryClient: QueryClient,
+  serviceConfigId: string,
+): ConnectRunToken => ({
+  serviceConfigId,
+  run: countersOf(queryClient, serviceConfigId).run,
+});
+
+/** End an instance's run: a later launch starts afresh, and nothing of this run stands. */
+const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
+  countersOf(queryClient, serviceConfigId).run += 1;
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
+  });
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
+  });
+  // without the suppression, the next run after a first one auto-launches
+  queryClient.removeQueries({
+    queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
+  });
+};
+
+/** Ends a Connect run once its raw middleware status leaves `DEPLOYED`, so a quick restart starts a fresh run. */
+export const useEndStoppedConnectRuns = () => {
+  const queryClient = useQueryClient();
+  const { services, allDeployments } = useServices();
+  const deployed = useRef(new Set<string>());
+  useEffect(() => {
+    const connect = AGENT_CONFIG[AgentMap.Connect];
+    (services ?? []).forEach((service) => {
+      if (!isServiceOfAgent(service, connect)) return;
+      const id = service.service_config_id;
+      const status = allDeployments?.[id]?.status;
+      if (status === undefined) return;
+      if (status === MiddlewareDeploymentStatusMap.DEPLOYED) {
+        deployed.current.add(id);
+      } else if (deployed.current.delete(id)) {
+        endConnectRun(queryClient, id);
+      }
+    });
+  }, [services, allDeployments, queryClient]);
+};
+
+const recordOpenedSession = (
+  queryClient: QueryClient,
+  serviceConfigId: string,
+  result: ConnectSessionResult,
+) => {
+  if (!result.reachable || result.status !== 'launched') return;
+  queryClient.setQueryData<OpenedSession>(
+    REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
+    { harness: result.harness },
+  );
+};
+
+/** Records a chat hand-off's launch, unless the run it started in has ended. */
+export const recordConnectChatLaunch = (
+  queryClient: QueryClient,
+  launch: ConnectChatLaunch,
+  { serviceConfigId, run }: ConnectRunToken,
+) => {
+  const current = countersOf(queryClient, serviceConfigId);
+  if (run !== current.run) return;
+  // An auto-launch or Retry still in flight is now older than this result.
+  current.attempt += 1;
+  const key = REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId);
+  const result: ConnectSessionResult = {
+    reachable: true,
+    status: launchStatus(launch.launched),
+    harness: launch.harness,
+    requested: launch.requested,
+    reason: launch.reason,
+    error: launch.error,
+  };
+  const previous = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0;
+  queryClient.setQueryData<ConnectSessionResult>(key, result, {
+    updatedAt: Math.max(Date.now(), previous + 1),
+  });
+  recordOpenedSession(queryClient, serviceConfigId, result);
+};
 
 /**
  * Whether the instance's first-run modal flow is complete. A store not yet
@@ -49,9 +150,13 @@ const toErrorKind = (
   // Couldn't reach the server, or a non-2xx (unknown harness / not-ready /
   // malformed body) — ambiguous, so keep it retryable rather than telling the
   // user to install Claude they may already have.
-  if (!res.reachable || !res.ok) return 'launch-failed';
-  // A session launched — nothing to surface.
-  if (res.launched) return null;
+  if (!res.reachable || res.status === 'failed') return 'launch-failed';
+  if (res.status === 'launched') return null;
+  if (res.reason === 'install_pending') return 'ocb-install-pending';
+  // Connect refused the hand-off before any tool was tried: a retry may open it.
+  if (res.reason === 'not_opened') return 'launch-failed';
+  // Connect named a tool Pearl doesn't know: no install advice for it.
+  if (res.requested === 'unknown') return 'unknown-tool-failed';
   // OCB never falls back, and Connect installs it itself: tell an install
   // failure from a launch failure, and never send the user to download Claude.
   if (res.requested === 'ocb_cli') {
@@ -59,28 +164,14 @@ const toErrorKind = (
       ? 'ocb-install-failed'
       : 'ocb-launch-failed';
   }
-  // Well-formed `200 { launched: false }`: the only cause is the deep link not
-  // opening, i.e. Claude isn't installed (or the wrong harness is selected).
-  return 'not-installed';
+  const isNotInstalled =
+    !res.reason ||
+    res.reason === 'not_installed' ||
+    res.reason === 'none_opened';
+  return isNotInstalled ? 'not-installed' : 'launch-failed';
 };
 
-/**
- * Drives the Connect agent's local Claude Code session.
- *
- * The launch is modelled as a React Query keyed by `service_config_id`, so it
- * runs `POST /session` exactly once when the agent is DEPLOYED and its local
- * server is up (healthcheck populated). Because the result is cached in the
- * always-mounted `QueryClient` with `staleTime`/`gcTime: Infinity`, navigating
- * away from and back to the page re-reads the cache instead of re-launching —
- * the session is never relaunched for the same run. When the agent stops, the
- * cached entry is cleared so the next run launches again.
- *
- * An instance's *first* run launches nothing at all: the first-run modal takes
- * over, and the auto-launch stays suppressed for that entire run (see
- * `CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY`). Auto-launch resumes on the next run.
- *
- * Exposes the failure (if any) plus `retry` / `dismiss` for the alert UI.
- */
+/** The run's Connect session: auto-launch, chat hand-offs, alerts and first-run gate. */
 export const useConnectSession = () => {
   const { selectedAgentType, selectedService, deploymentDetails } =
     useServices();
@@ -106,7 +197,8 @@ export const useConnectSession = () => {
     serviceConfigId,
   );
 
-  const [dismissed, setDismissed] = useState(false);
+  // The `attempt` the alert was dismissed at; a newer hand-off re-shows it.
+  const [dismissedAttempt, setDismissedAttempt] = useState<number | null>(null);
 
   // Everything the run needs before a session may be auto-launched.
   const isReady = Boolean(
@@ -115,7 +207,7 @@ export const useConnectSession = () => {
   const isStoreHydrated = storeState !== undefined;
 
   const { data: isLaunchSuppressed } = useQuery<boolean>({
-    queryKey: [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
+    queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
     // Never fetched — written directly by `markFirstRunComplete`.
     queryFn: () => false,
     enabled: false,
@@ -127,12 +219,34 @@ export const useConnectSession = () => {
   const enabled = isReady && isFirstRunComplete && !isLaunchSuppressed;
 
   const { data, isFetching, refetch } = useQuery({
-    queryKey: [CONNECT_SESSION_QUERY_KEY, serviceConfigId],
+    queryKey: REACT_QUERY_KEYS.CONNECT_SESSION_KEY(serviceConfigId),
     // Launched from the Electron main process: the agent's local server enables
     // no CORS, so a renderer fetch to it is blocked before it is sent. Outside
     // Electron the bridge is absent and the launch is simply unreachable.
-    queryFn: (): Promise<ConnectSessionResult> =>
-      connect?.startSession?.() ?? Promise.resolve({ reachable: false }),
+    queryFn: async (): Promise<ConnectSessionResult> => {
+      // `retry` refetches, which runs even a disabled query.
+      if (!serviceConfigId) return { reachable: false };
+      const id = serviceConfigId;
+      const started = { ...countersOf(queryClient, id) };
+      const raw = await callConnectBridge(
+        connect?.startSession,
+        'Connect launch',
+        id,
+      );
+      const result = narrowConnectSessionResult(raw ?? { reachable: false });
+      const now = countersOf(queryClient, id);
+      // A session that opened belongs to the run, however new the answer.
+      if (started.run === now.run) recordOpenedSession(queryClient, id, result);
+      // A hand-off recorded meanwhile is newer: keep it, not this answer.
+      if (started.attempt !== now.attempt) {
+        return (
+          queryClient.getQueryData<ConnectSessionResult>(
+            REACT_QUERY_KEYS.CONNECT_SESSION_KEY(id),
+          ) ?? result
+        );
+      }
+      return result;
+    },
     enabled,
     // Launch once per run and keep the result cached across navigation so the
     // session is not relaunched when the alert unmounts/remounts.
@@ -142,23 +256,19 @@ export const useConnectSession = () => {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
+    // `dataUpdatedAt` too: an identical recorded launch must still re-render.
+    notifyOnChangeProps: ['data', 'dataUpdatedAt', 'isFetching'],
   });
 
-  // When the agent isn't a running Connect instance, drop the cached launch (so
-  // the next run launches again) and clear any dismissal.
+  const attempt = serviceConfigId
+    ? countersOf(queryClient, serviceConfigId).attempt
+    : 0;
+  const dismissed = dismissedAttempt === attempt;
+
+  // A run ends only in useEndStoppedConnectRuns.
   useEffect(() => {
-    if (isConnect && isRunning) return;
-    setDismissed(false);
-    if (!serviceConfigId) return;
-    queryClient.removeQueries({
-      queryKey: [CONNECT_SESSION_QUERY_KEY, serviceConfigId],
-    });
-    // Lift the first-run suppression too — that is what turns a completed first
-    // run into an auto-launching subsequent one.
-    queryClient.removeQueries({
-      queryKey: [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
-    });
-  }, [isConnect, isRunning, serviceConfigId, queryClient]);
+    if (!(isConnect && isRunning)) setDismissedAttempt(null);
+  }, [isConnect, isRunning]);
 
   const error = useMemo(() => {
     if (!data) return null;
@@ -168,11 +278,21 @@ export const useConnectSession = () => {
   }, [data]);
 
   const retry = useCallback(() => {
-    setDismissed(false);
+    setDismissedAttempt(null);
     refetch();
   }, [refetch]);
 
-  const dismiss = useCallback(() => setDismissed(true), []);
+  const dismiss = useCallback(() => setDismissedAttempt(attempt), [attempt]);
+
+  const { data: openedSession } = useQuery<OpenedSession | null>({
+    queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
+    // Never fetched: written when a launch succeeds.
+    queryFn: () => null,
+    enabled: false,
+    initialData: null,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
 
   // Gate on `isRunning` too, so a result that resolves right after the agent
   // stops can't surface a stale alert on a stopped agent.
@@ -214,7 +334,7 @@ export const useConnectSession = () => {
     // Suppress before persisting: the store write lands back in `storeState`,
     // which would otherwise open the auto-launch gate for the rest of this run.
     queryClient.setQueryData<boolean>(
-      [CONNECT_LAUNCH_SUPPRESSED_QUERY_KEY, serviceConfigId],
+      REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
       true,
     );
     const existing = storeState?.connect?.firstRunCompleted ?? {};
@@ -239,6 +359,8 @@ export const useConnectSession = () => {
     errorKind: error?.kind ?? null,
     errorMessage: error?.message,
     isLaunching: isFetching,
+    hasSessionThisRun: Boolean(openedSession),
+    sessionHarness: openedSession?.harness,
     showAlert,
     retry,
     dismiss,

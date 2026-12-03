@@ -4,21 +4,19 @@ import {
   TransactionHistoryRow,
 } from '@/types/TransactionHistory';
 
-/**
- * Row titles for the AGENT wallet view. The subgraph categories are written
- * from the Master Safe's perspective; from the agent's side, Pearl funding it
- * is "Fund agent" and the agent returning funds to Pearl is a "Withdrawal".
- */
+const EXECUTION_COSTS_LABEL = 'Allocated for execution costs';
+
+/** Row titles for the Agent Wallet: subgraph categories are Master-Safe-perspective; these flip them to the agent's. */
 export const getAgentTransactionRowLabel = (
   row: TransactionHistoryRow,
 ): string => {
   switch (row.category) {
     case FUNDS_CATEGORY.MASTER_TO_AGENT:
-      return 'Fund agent';
+      return row.agentInstanceAddress ? EXECUTION_COSTS_LABEL : 'Fund agent';
     case FUNDS_CATEGORY.AGENT_TO_MASTER:
       return 'Withdrawal';
     case FUNDS_CATEGORY.AGENT_SAFE_TO_AGENT_EOA:
-      return 'Agent Safe to Agent Signer movement';
+      return EXECUTION_COSTS_LABEL;
     default:
       return 'Transaction';
   }

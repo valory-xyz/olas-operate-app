@@ -153,6 +153,9 @@ jest.mock('../../context/SupportModalProvider', () => ({
 jest.mock('../../components/OnboardingSurvey/TimingClassifier', () => ({
   OnboardingSurveyTimingClassifier: () => null,
 }));
+jest.mock('../../components/ConnectRuns/EndStoppedConnectRuns', () => ({
+  EndStoppedConnectRuns: () => <div data-testid="end-stopped-connect-runs" />,
+}));
 jest.mock('../../components/FundingFlow/CompleteSetupFromFundingRuns', () => ({
   CompleteSetupFromFundingRuns: () => (
     <div data-testid="complete-setup-from-funding-runs" />
@@ -254,6 +257,18 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('page-component')).not.toContainElement(
       setupCompletion,
     );
+  });
+
+  it('mounts EndStoppedConnectRuns at the root, so a run ends on any page', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    const watcher = screen.getByTestId('end-stopped-connect-runs');
+    expect(screen.getByTestId('support-modal-provider')).toContainElement(
+      watcher,
+    );
+    expect(screen.getByTestId('page-component')).not.toContainElement(watcher);
   });
 
   it('calls useGlobalErrorHandlers with nextLogError', async () => {

@@ -4,6 +4,7 @@ import { RiArrowDownSLine, RiArrowRightSLine } from 'react-icons/ri';
 import { TbDots } from 'react-icons/tb';
 import styled, { css } from 'styled-components';
 
+import { ChainLogo } from '@/components/ui';
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
 import { COLOR } from '@/constants';
 
@@ -31,6 +32,10 @@ const GroupHeader = styled(Flex)`
   &:hover {
     background: ${COLOR.GRAY_1};
   }
+`;
+
+const InstanceLabel = styled(Flex)`
+  min-width: 0;
 `;
 
 const ClickableInstanceRow = styled(Flex)<{ $isSelected: boolean }>`
@@ -211,12 +216,21 @@ export const AgentTreeMenu = ({
                           onInstanceSelect(instance.serviceConfigId)
                         }
                       >
-                        <Text
-                          ellipsis
-                          style={{ fontSize: 14, lineHeight: '20px' }}
-                        >
-                          {instance.name}
-                        </Text>
+                        <InstanceLabel align="center" gap={8}>
+                          {instance.logoChainId && (
+                            <ChainLogo
+                              chainId={instance.logoChainId}
+                              size={16}
+                              className="flex-none"
+                            />
+                          )}
+                          <Text
+                            ellipsis
+                            style={{ fontSize: 14, lineHeight: '20px' }}
+                          >
+                            {instance.name}
+                          </Text>
+                        </InstanceLabel>
                         {isRunning ? (
                           <PulseDot />
                         ) : hasEarnedRewards !== undefined ? (
