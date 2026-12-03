@@ -21,7 +21,7 @@ export const AgentTransactionHistory = () => {
       : undefined
   ) as Address | undefined;
 
-  const { rows, isFetched, isLoading, isError, isUnavailable, isDataDelayed } =
+  const { rows, isSuccess, isLoading, isError, isUnavailable, isDataDelayed } =
     useAgentTransactionHistory({ chainId, agentSafe });
 
   if (!agentSafe) return null;
@@ -30,7 +30,7 @@ export const AgentTransactionHistory = () => {
     <TransactionHistoryView
       chainId={chainId}
       rows={rows}
-      isFetched={isFetched}
+      isSuccess={isSuccess}
       isLoading={isLoading}
       isError={isError}
       isUnavailable={isUnavailable}

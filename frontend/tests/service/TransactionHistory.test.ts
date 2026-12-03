@@ -7,6 +7,9 @@ import { TransactionHistoryService } from '../../service/TransactionHistory';
 import { Address } from '../../types/Address';
 import {
   DEFAULT_SAFE_ADDRESS,
+  makeAgentFundingEventHeaderV2,
+  makeAgentFundingEventV2,
+  makeAgentFundingLegV2,
   makeBondMovementV2,
   makeFundsMovement,
   makeFundsMovementV2,
@@ -61,7 +64,7 @@ describe('TransactionHistoryService.get', () => {
     it('throws and never calls graphql-request', async () => {
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow('No transaction-history subgraph configured');
@@ -74,7 +77,7 @@ describe('TransactionHistoryService.get', () => {
     const SUBGRAPH_URL = 'https://pearl-transactions.subgraph.example';
 
     beforeEach(() => {
-      TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =
         SUBGRAPH_URL;
     });
 
@@ -84,7 +87,7 @@ describe('TransactionHistoryService.get', () => {
       );
 
       await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       });
 
@@ -103,7 +106,7 @@ describe('TransactionHistoryService.get', () => {
       mockGraphqlRequest.mockResolvedValueOnce(response);
 
       const result = await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       });
 
@@ -116,7 +119,7 @@ describe('TransactionHistoryService.get', () => {
       );
 
       await TransactionHistoryService.get({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
         first: 25,
         skip: 50,
@@ -138,7 +141,7 @@ describe('TransactionHistoryService.get', () => {
 
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow();
@@ -149,7 +152,7 @@ describe('TransactionHistoryService.get', () => {
 
       await expect(
         TransactionHistoryService.get({
-          chainId: EvmChainIdMap.Gnosis,
+          chainId: EvmChainIdMap.Mode,
           masterSafe: DEFAULT_SAFE_ADDRESS,
         }),
       ).rejects.toThrow('boom');
@@ -157,13 +160,13 @@ describe('TransactionHistoryService.get', () => {
   });
 
   it('keeps the masterSafe lowercased even when called with a checksummed address', async () => {
-    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] =
       'https://example';
     mockGraphqlRequest.mockResolvedValueOnce(makeTransactionHistoryResponse());
 
     const checksummed = '0xABcdEFABcdEFabcdEfAbCdefabcdeFABcDEFabCD' as Address;
     await TransactionHistoryService.get({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: checksummed,
     });
 
@@ -188,7 +191,7 @@ describe('TransactionHistoryService.getAll', () => {
 
   beforeEach(() => {
     clearUrls();
-    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] = URL;
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Mode] = URL;
   });
   afterEach(() => {
     jest.clearAllMocks();
@@ -204,7 +207,7 @@ describe('TransactionHistoryService.getAll', () => {
     );
 
     const res = await TransactionHistoryService.getAll({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: DEFAULT_SAFE_ADDRESS,
     });
 
@@ -234,7 +237,7 @@ describe('TransactionHistoryService.getAll', () => {
     );
 
     const res = await TransactionHistoryService.getAll({
-      chainId: EvmChainIdMap.Gnosis,
+      chainId: EvmChainIdMap.Mode,
       masterSafe: DEFAULT_SAFE_ADDRESS,
     });
 
@@ -255,7 +258,7 @@ describe('TransactionHistoryService.getAll', () => {
     clearUrls();
     await expect(
       TransactionHistoryService.getAll({
-        chainId: EvmChainIdMap.Gnosis,
+        chainId: EvmChainIdMap.Mode,
         masterSafe: DEFAULT_SAFE_ADDRESS,
       }),
     ).rejects.toThrow('No transaction-history subgraph configured');
@@ -263,6 +266,40 @@ describe('TransactionHistoryService.getAll', () => {
     expect(mockGraphqlRequest).not.toHaveBeenCalled();
   });
 });
+
+const rows = <T>(count: number, make: (i: number) => T) =>
+  Array.from({ length: count }, (_, i) => make(i));
+
+// Shared: v2 and sqd both check the cap on raw lists (see fetchPage isPageFull).
+const FUNDS_AND_BOND_PAGE_CASES = [
+  {
+    page: '1000 funds rows',
+    overrides: {
+      fundsMovements: rows(1000, (i) => makeFundsMovementV2({ id: `f-${i}` })),
+    },
+    logsCap: true,
+  },
+  {
+    page: '1000 bond rows',
+    overrides: {
+      bondMovements: rows(1000, (i) => makeBondMovementV2({ id: `b-${i}` })),
+    },
+    logsCap: true,
+  },
+  {
+    page: '600 funds rows and 500 bond rows',
+    overrides: {
+      fundsMovements: rows(600, (i) => makeFundsMovementV2({ id: `f-${i}` })),
+      bondMovements: rows(500, (i) => makeBondMovementV2({ id: `b-${i}` })),
+    },
+    logsCap: false,
+  },
+];
+
+const ORIGINAL_GNOSIS_URL =
+  TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
+const ORIGINAL_GNOSIS_SCHEMA =
+  TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
 
 describe('TransactionHistoryService.get (v2 schema)', () => {
   const URL = 'https://pearl-transactions.subgraph.example';
@@ -272,12 +309,13 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
       'v2';
   });
+  // Gnosis is a real shipped entry, so restore it rather than delete it.
   afterEach(() => {
     jest.clearAllMocks();
-    delete TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis];
-    delete TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[
-      EvmChainIdMap.Gnosis
-    ];
+    TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      ORIGINAL_GNOSIS_URL;
+    TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN[EvmChainIdMap.Gnosis] =
+      ORIGINAL_GNOSIS_SCHEMA;
   });
 
   it('sends the v2 query (bondMovements ledger, no bondType on fundsMovements)', async () => {
@@ -301,6 +339,96 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
       skip: 0,
     });
   });
+
+  it('asks for agentFundingEvents unsorted', async () => {
+    mockGraphqlRequest.mockResolvedValueOnce(
+      makeTransactionHistoryResponseV2(),
+    );
+
+    await TransactionHistoryService.get({
+      chainId: EvmChainIdMap.Gnosis,
+      masterSafe: DEFAULT_SAFE_ADDRESS,
+    });
+
+    const query: string = mockGraphqlRequest.mock.calls[0][1];
+    const argsStart = query.indexOf('agentFundingEvents(');
+    const fundingEventsArgs = query.slice(
+      argsStart,
+      query.indexOf(') {', argsStart),
+    );
+    expect(fundingEventsArgs).toContain('first: $first');
+    expect(fundingEventsArgs).not.toContain('orderBy');
+    expect(fundingEventsArgs).not.toContain('orderDirection');
+  });
+
+  it('asks for funding-event legs as a flat list, not nested transfers', async () => {
+    mockGraphqlRequest.mockResolvedValueOnce(
+      makeTransactionHistoryResponseV2(),
+    );
+
+    await TransactionHistoryService.get({
+      chainId: EvmChainIdMap.Gnosis,
+      masterSafe: DEFAULT_SAFE_ADDRESS,
+    });
+
+    const query: string = mockGraphqlRequest.mock.calls[0][1];
+    expect(query).not.toMatch(/transfers\s*{/);
+    expect(query).toMatch(
+      /agentFundingLegs: fundsMovements\(\s*where: { masterSafe: \$masterSafe, agentFundingEvent_not: null }/,
+    );
+  });
+
+  it.each([
+    {
+      page: '1000 funding legs',
+      overrides: {
+        agentFundingLegs: rows(1000, (i) =>
+          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+        ),
+      },
+      logsCap: true,
+    },
+    {
+      page: '999 funding legs',
+      overrides: {
+        agentFundingLegs: rows(999, (i) =>
+          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+        ),
+      },
+      logsCap: false,
+    },
+    {
+      page: '1000 funding events, all dropped for missing legs',
+      overrides: {
+        agentFundingEvents: rows(1000, (i) =>
+          makeAgentFundingEventHeaderV2({ id: `event-${i}` }),
+        ),
+      },
+      logsCap: true,
+    },
+    ...FUNDS_AND_BOND_PAGE_CASES,
+  ])(
+    'getAll with $page logs the pagination cap: $logsCap',
+    async ({ overrides, logsCap }) => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGraphqlRequest.mockResolvedValueOnce(
+        makeTransactionHistoryResponseV2(overrides),
+      );
+
+      await TransactionHistoryService.getAll({
+        chainId: EvmChainIdMap.Gnosis,
+        masterSafe: DEFAULT_SAFE_ADDRESS,
+      });
+
+      const capLogged = consoleErrorSpy.mock.calls.some(([message]) =>
+        String(message).includes('pagination cap'),
+      );
+      expect(capLogged).toBe(logsCap);
+      consoleErrorSpy.mockRestore();
+    },
+  );
 
   it('normalizes the v2 response to the domain shape', async () => {
     mockGraphqlRequest.mockResolvedValueOnce(
@@ -520,4 +648,38 @@ describe('TransactionHistoryService.getAll (sqd schema)', () => {
     expect(result.fundsMovements.map((m) => m.id)).toEqual(['only']);
     expect(result._meta).toEqual(makeSubgraphMeta());
   });
+
+  it.each([
+    ...FUNDS_AND_BOND_PAGE_CASES,
+    {
+      page: '1000 funding events',
+      overrides: {
+        agentFundingEvents: rows(1000, (i) =>
+          makeAgentFundingEventV2({ id: `event-${i}` }),
+        ),
+      },
+      logsCap: true,
+    },
+  ])(
+    'getAll with $page logs the pagination cap: $logsCap',
+    async ({ overrides, logsCap }) => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGraphqlRequest.mockResolvedValueOnce(
+        makeTransactionHistoryResponseSqd(overrides),
+      );
+
+      await TransactionHistoryService.getAll({
+        chainId: EvmChainIdMap.Polygon,
+        masterSafe: DEFAULT_SAFE_ADDRESS,
+      });
+
+      const capLogged = consoleErrorSpy.mock.calls.some(([message]) =>
+        String(message).includes('pagination cap'),
+      );
+      expect(capLogged).toBe(logsCap);
+      consoleErrorSpy.mockRestore();
+    },
+  );
 });

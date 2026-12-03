@@ -146,3 +146,13 @@ export const formatAmountNormalized = (
   }
   return amount.toFixed(decimals).replace(/\.?0+$/, '');
 };
+
+/** '<0.01'-style text for a positive amount below `decimals` precision, else null. */
+export const formatBelowPrecision = (
+  amount: number,
+  decimals: number,
+): string | null => {
+  const smallest = 10 ** -decimals;
+  if (amount > 0 && amount < smallest) return `<${smallest.toFixed(decimals)}`;
+  return null;
+};
