@@ -207,7 +207,7 @@ export const TransactionHistoryRow = ({
             decimals,
             isEth ? 5 : 4,
           );
-          // On the unrounded amount: the ceil above would round dust up.
+          // On the unrounded amount: formatUnitsToNumber ceils dust up.
           const belowPrecision = formatBelowPrecision(
             rawAmount,
             displayDecimals,
