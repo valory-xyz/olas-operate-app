@@ -63,6 +63,6 @@ export const AGENT_UI_RELEASES: Partial<Record<AgentType, AgentUiRelease>> = {
   [AgentMap.Connect]: {
     owner: 'valory-xyz',
     name: AGENT_UI_MONOREPO,
-    version: 'v0.1.4-connect',
+    version: 'v0.1.5-rc1-connect',
   },
 };
