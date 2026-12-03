@@ -267,14 +267,10 @@ export const useConnectSession = () => {
     : 0;
   const dismissed = dismissedAttempt === attempt;
 
-  // When the agent isn't a running Connect instance, drop the cached launch (so
-  // the next run launches again) and clear any dismissal.
+  // A run ends only in useEndStoppedConnectRuns; here, just clear a dismissal.
   useEffect(() => {
-    if (isConnect && isRunning) return;
-    setDismissedAttempt(null);
-    if (!serviceConfigId) return;
-    endConnectRun(queryClient, serviceConfigId);
-  }, [isConnect, isRunning, serviceConfigId, queryClient]);
+    if (!(isConnect && isRunning)) setDismissedAttempt(null);
+  }, [isConnect, isRunning]);
 
   const error = useMemo(() => {
     if (!data) return null;

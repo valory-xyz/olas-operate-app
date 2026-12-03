@@ -58,12 +58,30 @@ jest.mock('../../hooks/useStore', () => ({
 const DEPLOYED = MiddlewareDeploymentStatusMap.DEPLOYED;
 const STOPPED = MiddlewareDeploymentStatusMap.STOPPED;
 
-const runningConnect = (over: Record<string, unknown> = {}) => ({
-  selectedAgentType: 'connect',
-  selectedService: { service_config_id: 'sc-1', deploymentStatus: DEPLOYED },
-  deploymentDetails: { healthcheck: { round: 'x' } },
-  ...over,
-});
+/** The selected Connect instance, and the same instance as the app-wide watcher reads it. */
+const runningConnect = (over: Record<string, unknown> = {}) => {
+  const value: Record<string, unknown> = {
+    selectedAgentType: 'connect',
+    selectedService: { service_config_id: 'sc-1', deploymentStatus: DEPLOYED },
+    deploymentDetails: { healthcheck: { round: 'x' } },
+    ...over,
+  };
+  const selected = value.selectedService as
+    | { service_config_id?: string; deploymentStatus?: number }
+    | undefined;
+  const id = selected?.service_config_id;
+  if (value.services === undefined && id) {
+    value.services = [
+      {
+        service_config_id: id,
+        service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
+        home_chain: 'polygon',
+      },
+    ];
+    value.allDeployments = { [id]: { status: selected?.deploymentStatus } };
+  }
+  return value;
+};
 
 /** Holds the auto-launch in flight; returns what resolves it. */
 const holdLaunch = () => {
@@ -84,7 +102,12 @@ const renderConnectSession = () => {
   });
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
-  return { queryClient, ...renderHook(() => useConnectSession(), { wrapper }) };
+  // the watcher is what ends a run, mounted app-wide beside the page's hook
+  const session = () => {
+    useEndStoppedConnectRuns();
+    return useConnectSession();
+  };
+  return { queryClient, ...renderHook(session, { wrapper }) };
 };
 
 describe('useConnectSession', () => {
@@ -578,6 +601,26 @@ describe('useConnectSession', () => {
       await waitFor(() => expect(result.current.showAlert).toBe(true));
       expect(result.current.hasSessionThisRun).toBe(true);
       expect(result.current.sessionHarness).toBe('claude_code_desktop');
+    });
+
+    it("keeps the session through a failed Pause's STOPPING override", async () => {
+      const { result, rerender } = renderConnectSession();
+      await waitFor(() => expect(result.current.hasSessionThisRun).toBe(true));
+
+      // the UI's optimistic override; the deployment itself is still running
+      servicesValue = {
+        ...runningConnect(),
+        selectedService: {
+          service_config_id: 'sc-1',
+          deploymentStatus: MiddlewareDeploymentStatusMap.STOPPING,
+        },
+      };
+      rerender();
+      servicesValue = runningConnect();
+      rerender();
+
+      expect(result.current.hasSessionThisRun).toBe(true);
+      expect(mockStartSession).toHaveBeenCalledTimes(1);
     });
 
     it('forgets the opened session once the agent stops', async () => {
