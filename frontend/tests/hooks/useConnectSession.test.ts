@@ -103,11 +103,11 @@ const renderConnectSession = () => {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
   // the watcher is what ends a run, mounted app-wide beside the page's hook
-  const session = () => {
+  const useSessionWithWatcher = () => {
     useEndStoppedConnectRuns();
     return useConnectSession();
   };
-  return { queryClient, ...renderHook(session, { wrapper }) };
+  return { queryClient, ...renderHook(useSessionWithWatcher, { wrapper }) };
 };
 
 describe('useConnectSession', () => {
@@ -859,6 +859,18 @@ describe('useConnectSession', () => {
       });
       const { result } = renderConnectSession();
       expect(result.current.showFirstRunModal).toBe(false);
+    });
+
+    it('launches nothing on a retry without a serviceConfigId, though retry runs a disabled query', async () => {
+      servicesValue = runningConnect({
+        selectedService: { deploymentStatus: DEPLOYED },
+      });
+      const { result } = renderConnectSession();
+      act(() => result.current.retry());
+      await waitFor(() =>
+        expect(result.current.errorKind).toBe('launch-failed'),
+      );
+      expect(mockStartSession).not.toHaveBeenCalled();
     });
 
     it('markFirstRunComplete is a no-op when serviceConfigId is null', () => {

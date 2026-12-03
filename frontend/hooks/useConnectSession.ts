@@ -1,5 +1,5 @@
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
@@ -84,7 +84,7 @@ const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
 export const useEndStoppedConnectRuns = () => {
   const queryClient = useQueryClient();
   const { services, allDeployments } = useServices();
-  const [deployed] = useState(() => new Set<string>());
+  const deployed = useRef(new Set<string>());
   useEffect(() => {
     const connect = AGENT_CONFIG[AgentMap.Connect];
     (services ?? []).forEach((service) => {
@@ -93,12 +93,15 @@ export const useEndStoppedConnectRuns = () => {
       const status = allDeployments?.[id]?.status;
       if (status === undefined) return;
       if (status === MiddlewareDeploymentStatusMap.DEPLOYED) {
-        deployed.add(id);
-      } else if (!isActiveDeploymentStatus(status) && deployed.delete(id)) {
+        deployed.current.add(id);
+      } else if (
+        !isActiveDeploymentStatus(status) &&
+        deployed.current.delete(id)
+      ) {
         endConnectRun(queryClient, id);
       }
     });
-  }, [services, allDeployments, deployed, queryClient]);
+  }, [services, allDeployments, queryClient]);
 };
 
 const recordOpenedSession = (
