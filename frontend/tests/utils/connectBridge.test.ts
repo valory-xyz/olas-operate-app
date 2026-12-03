@@ -1,11 +1,19 @@
 import {
   narrowConnectSessionResult,
   narrowConnectSettingsResult,
-  toRequested,
 } from '../../utils/connectBridge';
 import { resetLoggedErrors } from '../../utils/logOnce';
 
 beforeEach(() => resetLoggedErrors());
+
+const requestedOf = (requested: unknown) => {
+  const result = narrowConnectSessionResult({
+    reachable: true,
+    status: 'not-launched',
+    requested,
+  });
+  return result.reachable ? result.requested : undefined;
+};
 
 describe('narrowConnectSessionResult', () => {
   it('keeps known values and drops ones Pearl has no label for', () => {
@@ -65,13 +73,13 @@ describe('narrowConnectSessionResult', () => {
     ['codex_cli', 'codex_cli'],
     ['brand_new_tool', 'unknown'],
   ])('reads requested %p as %p', (raw, requested) => {
-    expect(toRequested(raw)).toBe(requested);
+    expect(requestedOf(raw)).toBe(requested);
   });
 
   it('logs no drop for a requested tool Pearl has no name for: `unknown` says so', () => {
     const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(toRequested('logged_never_tool')).toBe('unknown');
+    expect(requestedOf('logged_never_tool')).toBe('unknown');
     expect(logError).not.toHaveBeenCalled();
     logError.mockRestore();
   });

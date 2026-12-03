@@ -65,7 +65,7 @@ export const launchStatus = (launched: boolean): ConnectLaunchStatus =>
   launched ? 'launched' : 'not-launched';
 
 /** Not logged: `unknown` already says Pearl has no name for the tool. */
-export const toRequested: (raw: unknown) => ConnectRequested | undefined =
+const toRequested: (raw: unknown) => ConnectRequested | undefined =
   knownOrUnknown(HarnessSchema);
 
 /** Connect's launch fields, as `POST /session` and a chat hand-off both send them. */
