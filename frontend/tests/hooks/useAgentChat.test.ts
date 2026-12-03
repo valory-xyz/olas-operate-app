@@ -6,8 +6,6 @@ import {
 import { renderHook, waitFor } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
-import { AGENT_CONFIG } from '../../config/agents';
-import { AgentMap } from '../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import {
@@ -27,6 +25,7 @@ import {
   makeChatReply,
   makeChatReplyWithLaunch,
   makeConnectChatLaunch,
+  makeConnectDeployment,
 } from '../helpers/factories';
 
 jest.mock('../../service/AgentChat', () => ({
@@ -349,14 +348,7 @@ describe('useAgentChat', () => {
             service_config_id: SERVICE_CONFIG_ID,
             deploymentStatus,
           },
-          services: [
-            {
-              service_config_id: SERVICE_CONFIG_ID,
-              service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
-              home_chain: 'polygon',
-            },
-          ],
-          allDeployments: { [SERVICE_CONFIG_ID]: { status: deploymentStatus } },
+          ...makeConnectDeployment(SERVICE_CONFIG_ID, deploymentStatus),
         });
         connectService = connectAt(MiddlewareDeploymentStatusMap.DEPLOYED);
         const watcher = renderHook(() => useEndStoppedConnectRuns(), {

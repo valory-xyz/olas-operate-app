@@ -218,6 +218,21 @@ export const makeService = (overrides: Partial<Service> = {}): Service => ({
   ...overrides,
 });
 
+/** A Connect instance on Polygon with its deployment status, as `useServices` gives them. */
+export const makeConnectDeployment = (
+  serviceConfigId: string,
+  status: number | undefined,
+) => ({
+  services: [
+    makeService({
+      service_config_id: serviceConfigId,
+      service_public_id: SERVICE_PUBLIC_ID_MAP.CONNECT,
+      home_chain: 'polygon',
+    }),
+  ],
+  allDeployments: { [serviceConfigId]: { status } },
+});
+
 /** Builds a chain_configs entry for a single chain. */
 export const makeChainConfig = (
   chain: SupportedMiddlewareChain,

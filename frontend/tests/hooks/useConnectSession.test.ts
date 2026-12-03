@@ -12,7 +12,10 @@ import {
   useEndStoppedConnectRuns,
 } from '../../hooks/useConnectSession';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
-import { makeConnectChatLaunch } from '../helpers/factories';
+import {
+  makeConnectChatLaunch,
+  makeConnectDeployment,
+} from '../helpers/factories';
 
 const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
   recordConnectChatLaunch(
@@ -71,14 +74,7 @@ const runningConnect = (over: Record<string, unknown> = {}) => {
     | undefined;
   const id = selected?.service_config_id;
   if (value.services === undefined && id) {
-    value.services = [
-      {
-        service_config_id: id,
-        service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
-        home_chain: 'polygon',
-      },
-    ];
-    value.allDeployments = { [id]: { status: selected?.deploymentStatus } };
+    Object.assign(value, makeConnectDeployment(id, selected?.deploymentStatus));
   }
   return value;
 };
@@ -898,15 +894,9 @@ describe('useConnectSession', () => {
 });
 
 describe('useEndStoppedConnectRuns', () => {
-  const connectService = {
-    service_config_id: 'sc-1',
-    service_public_id: AGENT_CONFIG[AgentMap.Connect].servicePublicId,
-    home_chain: 'polygon',
-  };
-  const deploymentsAt = (status: number) => ({
-    services: [connectService],
-    allDeployments: { 'sc-1': { status } },
-  });
+  const deploymentsAt = (status: number) =>
+    makeConnectDeployment('sc-1', status);
+  const [connectService] = deploymentsAt(DEPLOYED).services;
 
   it("ends a stopped run on any page: a restart shows nothing of the old run's session", () => {
     const queryClient = new QueryClient();
