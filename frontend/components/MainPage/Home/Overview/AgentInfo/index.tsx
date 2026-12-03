@@ -111,7 +111,7 @@ export const ChainBadge = () => {
   return (
     <Tooltip title={tooltip}>
       <IconButton align="center" justify="center" style={{ padding: 10 }}>
-        <ChainLogo chainId={chainId} alt={`${chainName} logo`} size={16} />
+        <ChainLogo chainId={chainId} size={16} />
       </IconButton>
     </Tooltip>
   );
@@ -125,7 +125,7 @@ export const HomeChainLogo = () => {
   return (
     <Tooltip title={tooltip}>
       <Flex className="flex-none">
-        <ChainLogo chainId={chainId} alt={`${chainName} logo`} size={16} />
+        <ChainLogo chainId={chainId} size={16} />
       </Flex>
     </Tooltip>
   );

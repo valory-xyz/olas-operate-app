@@ -6,7 +6,7 @@ import styled, { css } from 'styled-components';
 
 import { ChainLogo } from '@/components/ui';
 import { AgentGroupHeader, TreeLine } from '@/components/ui/AgentTree';
-import { COLOR, EvmChainName } from '@/constants';
+import { COLOR } from '@/constants';
 
 import { PulseDot } from './PulseDot';
 import { RewardDot } from './RewardDot';
@@ -220,7 +220,6 @@ export const AgentTreeMenu = ({
                           {instance.logoChainId && (
                             <ChainLogo
                               chainId={instance.logoChainId}
-                              alt={`${EvmChainName[instance.logoChainId]} logo`}
                               size={16}
                               className="flex-none"
                             />

@@ -1,17 +1,18 @@
 import Image from 'next/image';
 
-import { CHAIN_IMAGE_MAP, EvmChainId } from '@/constants/chains';
+import { CHAIN_IMAGE_MAP, EvmChainId, EvmChainName } from '@/constants/chains';
 
 type ChainLogoProps = {
   chainId: EvmChainId;
-  alt: string;
+  /** Defaults to "<chain name> logo". */
+  alt?: string;
   size?: number;
   className?: string;
 };
 
 export const ChainLogo = ({
   chainId,
-  alt,
+  alt = `${EvmChainName[chainId]} logo`,
   size = 20,
   className,
 }: ChainLogoProps) => (

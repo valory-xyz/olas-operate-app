@@ -6,8 +6,7 @@ import { ACTIVE_AGENTS } from '@/config/agents';
 import { FIFTEEN_SECONDS_INTERVAL } from '@/constants/intervals';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { StakingProgramContext } from '@/context/StakingProgramProvider';
-import { asMiddlewareChain } from '@/utils/middlewareHelpers';
-import { getServiceEvmChainId, isServiceOfAgent } from '@/utils/service';
+import { isServiceOfAgent, withServiceHomeChain } from '@/utils/service';
 import {
   deriveIsEpochTargetMet,
   getStakingProgramActivityTarget,
@@ -39,10 +38,11 @@ export const useAllInstancesRewardStatus = (): Map<
 
       const [, agentConfig] = agentEntry;
       // a matched service is already on one of its agent's chains
-      const chainId = getServiceEvmChainId(service, agentConfig);
+      const { evmHomeChainId: chainId, middlewareHomeChainId } =
+        withServiceHomeChain(agentConfig, service.home_chain);
       const chainDetails = isNil(service.chain_configs)
         ? null
-        : service.chain_configs[asMiddlewareChain(chainId)]?.chain_data;
+        : service.chain_configs[middlewareHomeChainId]?.chain_data;
 
       return [
         {
