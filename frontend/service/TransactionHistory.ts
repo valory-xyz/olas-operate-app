@@ -119,7 +119,9 @@ const FETCH_TRANSACTION_HISTORY_QUERY = gql`
 // `bondMovements` ledger (queried alongside and merged during normalization);
 // OLAS reward sweeps arrive pre-split as AGENT_OLAS_TO_MASTER (excluded by the
 // category filter, matching v1's client-side hiding); service refs carry the
-// numeric id in `serviceId`.
+// numeric id in `serviceId`. agentFundingEvents is unsorted because a desc
+// sort on it times out on transactions-v2-gnosis; buildTransactionHistoryRows
+// orders the rows newest-first.
 const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetTransactionHistoryV2(
     $masterSafe: Bytes!
@@ -205,8 +207,6 @@ const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
     }
     agentFundingEvents(
       where: { masterSafe: $masterSafe }
-      orderBy: blockTimestamp
-      orderDirection: desc
       first: $first
       skip: $skip
     ) {

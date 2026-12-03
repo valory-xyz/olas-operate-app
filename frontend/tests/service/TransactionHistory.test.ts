@@ -308,6 +308,27 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     });
   });
 
+  it('asks for agentFundingEvents unsorted', async () => {
+    mockGraphqlRequest.mockResolvedValueOnce(
+      makeTransactionHistoryResponseV2(),
+    );
+
+    await TransactionHistoryService.get({
+      chainId: EvmChainIdMap.Gnosis,
+      masterSafe: DEFAULT_SAFE_ADDRESS,
+    });
+
+    const query: string = mockGraphqlRequest.mock.calls[0][1];
+    const argsStart = query.indexOf('agentFundingEvents(');
+    const fundingEventsArgs = query.slice(
+      argsStart,
+      query.indexOf(') {', argsStart),
+    );
+    expect(fundingEventsArgs).toContain('first: $first');
+    expect(fundingEventsArgs).not.toContain('orderBy');
+    expect(fundingEventsArgs).not.toContain('orderDirection');
+  });
+
   it('normalizes the v2 response to the domain shape', async () => {
     mockGraphqlRequest.mockResolvedValueOnce(
       makeTransactionHistoryResponseV2({

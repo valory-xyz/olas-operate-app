@@ -486,6 +486,36 @@ describe('buildTransactionHistoryRows', () => {
     expect(rows.map((r) => r.blockTimestamp)).toEqual([300, 200, 100]);
   });
 
+  it('orders funding-event rows newest-first when the events arrive oldest-first', () => {
+    const data = makeTransactionHistoryResponse({
+      fundsMovements: [
+        makeFundsMovement({
+          id: 'withdrawal',
+          transactionHash: MOCK_TX_HASH_3,
+          blockTimestamp: '200',
+          category: 'MASTER_WITHDRAWAL',
+        }),
+      ],
+      agentFundingEvents: [
+        makeAgentFundingEvent({
+          txHash: MOCK_TX_HASH_1,
+          blockTimestamp: '100',
+        }),
+        makeAgentFundingEvent({
+          txHash: MOCK_TX_HASH_2,
+          blockTimestamp: '300',
+        }),
+      ],
+    });
+
+    const rows = buildTransactionHistoryRows(data, DEFAULT_SAFE_ADDRESS);
+    expect(rows.map((r) => r.transactionHash)).toEqual([
+      MOCK_TX_HASH_2,
+      MOCK_TX_HASH_3,
+      MOCK_TX_HASH_1,
+    ]);
+  });
+
   it('marks AGENT_TO_MASTER as inbound and SERVICE_BOND_DEPOSIT as outbound', () => {
     const data = makeTransactionHistoryResponse({
       fundsMovements: [
