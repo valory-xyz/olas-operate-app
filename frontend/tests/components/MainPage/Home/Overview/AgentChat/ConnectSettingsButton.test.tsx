@@ -62,6 +62,16 @@ describe('ConnectSettingsButton', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it('re-reads on opening only, not on closing', () => {
+    renderButton({ data: SETTINGS });
+    const trigger = screen.getByRole('button', { name: 'Agent settings' });
+
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it('links to Profile, where both are changed, and closes', async () => {
     renderButton({ data: SETTINGS });
     fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
