@@ -29,7 +29,6 @@ type TableRow = {
   key: string;
   chain: string;
   evmChainId: EvmChainId;
-  middlewareChain: SupportedMiddlewareChain;
   threshold: string;
   topUpAmount: string;
   tokenSymbol: TokenSymbol;
@@ -151,7 +150,6 @@ export const SettingsDrawer = ({
           key: String(chainConfig.evmChainId),
           chain: chainConfig.name,
           evmChainId: chainConfig.evmChainId,
-          middlewareChain,
           threshold: `${formatUnits(String(refundingThreshold), chainConfig.nativeToken.decimals)} ${chainConfig.nativeToken.symbol}`,
           topUpAmount: `${formatUnits(String(fundingRequirement), chainConfig.nativeToken.decimals)} ${chainConfig.nativeToken.symbol}`,
           tokenSymbol: chainConfig.nativeToken.symbol,
