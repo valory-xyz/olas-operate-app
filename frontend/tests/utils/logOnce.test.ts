@@ -27,6 +27,17 @@ describe('logErrorOnce', () => {
     );
   });
 
+  it('logs each key once, independently of the others', () => {
+    logErrorOnce('k', 'first');
+    logErrorOnce('k2', 'other');
+    logErrorOnce('k2', 'other again');
+
+    expect(consoleError).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenLastCalledWith('other');
+    expect(logEvent).toHaveBeenCalledTimes(2);
+    expect(logEvent).toHaveBeenLastCalledWith('other');
+  });
+
   it('still logs to the console outside Electron', () => {
     Reflect.deleteProperty(window, 'electronAPI');
 

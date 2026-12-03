@@ -1,5 +1,5 @@
 import { StoreService } from '@/service/StoreService';
-import { findElectronApiFunction } from '@/utils/electronWindow';
+import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -30,9 +30,7 @@ type RawStoreSet = (key: string, value: unknown) => Promise<void>;
 
 /** Append to the Pearl log (electron.log) for support diagnostics. */
 export const logStoreEvent = (msg: string) => {
-  findElectronApiFunction<(m: string) => void>('logEvent')?.(
-    `pearl_store: ${msg}`,
-  );
+  logToElectron(`pearl_store: ${msg}`);
 };
 
 let queue: PendingStoreWrite[] = [];
