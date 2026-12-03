@@ -219,13 +219,11 @@ describe('Connect on the native-plus-USDC chains', () => {
     expect(ledgers).toHaveLength(Object.keys(configurations).length);
   });
 
-  it.each([
-    'ETHEREUM_LEDGER_RPC',
-    'CELO_LEDGER_RPC',
-    'ARBITRUM_ONE_LEDGER_RPC',
-    'OPTIMISM_LEDGER_RPC',
-    'BASE_LEDGER_RPC',
-  ])('declares %s as computed by the middleware', (key) => {
+  it.each(
+    Object.keys(CONNECT_SERVICE_TEMPLATE.env_variables).filter((key) =>
+      key.endsWith('_LEDGER_RPC'),
+    ),
+  )('declares %s as computed by the middleware', (key) => {
     expect(CONNECT_SERVICE_TEMPLATE.env_variables[key]?.provision_type).toBe(
       EnvProvisionMap.COMPUTED,
     );

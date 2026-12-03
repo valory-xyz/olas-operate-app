@@ -278,7 +278,6 @@ describe('useConnectSession', () => {
       expect.stringContaining('Connect launch IPC failed for'),
       'no handler',
     );
-    logError.mockRestore();
   });
 
   it('re-launches on retry and clears the alert on success', async () => {
@@ -904,20 +903,27 @@ describe('useEndStoppedConnectRuns', () => {
     makeConnectDeployment('sc-1', status);
   const [connectService] = deploymentsAt(DEPLOYED).services;
 
-  it("ends a stopped run on any page: a restart shows nothing of the old run's session", () => {
+  const renderWatcher = (
+    services: unknown[] = [connectService],
+    status: MiddlewareDeploymentStatus = DEPLOYED,
+  ) => {
     const queryClient = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
     queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
       harness: 'codex_cli',
     });
-    const oldRun = getConnectRunToken(queryClient, 'sc-1');
-
-    // Home is not mounted: only the app-wide watcher sees the stop.
-    servicesValue = deploymentsAt(DEPLOYED);
+    servicesValue = { services, allDeployments: { 'sc-1': { status } } };
     const { rerender } = renderHook(() => useEndStoppedConnectRuns(), {
       wrapper,
     });
+    return { queryClient, rerender };
+  };
+
+  it("ends a stopped run on any page: a restart shows nothing of the old run's session", () => {
+    // Home is not mounted: only the app-wide watcher sees the stop.
+    const { queryClient, rerender } = renderWatcher();
+    const oldRun = getConnectRunToken(queryClient, 'sc-1');
     servicesValue = deploymentsAt(STOPPED);
     rerender();
     servicesValue = deploymentsAt(DEPLOYED);
@@ -931,23 +937,6 @@ describe('useEndStoppedConnectRuns', () => {
       queryClient.getQueryData(['connectSession', 'sc-1']),
     ).toBeUndefined();
   });
-
-  const renderWatcher = (services: unknown[] = [connectService]) => {
-    const queryClient = new QueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client: queryClient }, children);
-    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
-      harness: 'codex_cli',
-    });
-    servicesValue = {
-      services,
-      allDeployments: { 'sc-1': { status: DEPLOYED } },
-    };
-    const { rerender } = renderHook(() => useEndStoppedConnectRuns(), {
-      wrapper,
-    });
-    return { queryClient, rerender };
-  };
 
   it.each([
     ['its deployments entry is missing', { 'sc-1': undefined }],
@@ -1000,14 +989,7 @@ describe('useEndStoppedConnectRuns', () => {
   });
 
   it('ends nothing for an instance it never saw running', () => {
-    const queryClient = new QueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client: queryClient }, children);
-    queryClient.setQueryData(['connectOpenedSession', 'sc-1'], {
-      harness: 'codex_cli',
-    });
-    servicesValue = deploymentsAt(STOPPED);
-    renderHook(() => useEndStoppedConnectRuns(), { wrapper });
+    const { queryClient } = renderWatcher([connectService], STOPPED);
     expect(queryClient.getQueryData(['connectOpenedSession', 'sc-1'])).toEqual({
       harness: 'codex_cli',
     });

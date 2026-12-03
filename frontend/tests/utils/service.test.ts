@@ -1105,21 +1105,22 @@ describe('withServiceHomeChain', () => {
     supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Gnosis],
   } as unknown as AgentConfig;
 
-  it("moves a multi-chain agent's home to its instance's agent chain", () => {
-    expect(
-      withServiceHomeChain(connect, MiddlewareChainMap.CELO),
-    ).toMatchObject({
-      evmHomeChainId: EvmChainIdMap.Celo,
-      middlewareHomeChainId: MiddlewareChainMap.CELO,
-    });
-  });
-
   beforeEach(() => {
     resetLoggedErrors();
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  it("moves a multi-chain agent's home to its instance's agent chain, unlogged", () => {
+    expect(
+      withServiceHomeChain(connect, MiddlewareChainMap.CELO),
+    ).toMatchObject({
+      evmHomeChainId: EvmChainIdMap.Celo,
+      middlewareHomeChainId: MiddlewareChainMap.CELO,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
 
   it('keeps the configured home, unlogged, for an instance without a home chain', () => {
     expect(withServiceHomeChain(connect, undefined)).toBe(connect);

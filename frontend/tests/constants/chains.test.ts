@@ -239,10 +239,11 @@ describe('asAgentEvmChainId', () => {
     expect(asAgentEvmChainId(chain)).toBe(chainId);
   });
 
-  it('has no Ethereum among the agent chains', () => {
-    const agentChains = Object.values(SupportedMiddlewareChainMap).filter(
-      isAgentMiddlewareChain,
-    );
-    expect(agentChains).not.toContain(MiddlewareChainMap.ETHEREUM);
+  it('converts every agent middleware chain to an agent chain id', () => {
+    Object.values(SupportedMiddlewareChainMap)
+      .filter(isAgentMiddlewareChain)
+      .forEach((chain) => {
+        expect(isAgentEvmChainId(asAgentEvmChainId(chain))).toBe(true);
+      });
   });
 });

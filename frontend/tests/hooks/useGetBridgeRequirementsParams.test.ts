@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
 import {
+  BASE_TOKEN_CONFIG,
   ETHEREUM_TOKEN_CONFIG,
   GNOSIS_TOKEN_CONFIG,
   TokenSymbolMap,
@@ -412,7 +413,7 @@ describe('useGetBridgeRequirementsParams', () => {
     expect(request!.bridge_requests[0].from.token).toBe(UNKNOWN_TOKEN_ADDRESS);
   });
 
-  it('uses non-Ethereum fromChainConfig (TOKEN_CONFIG branch)', () => {
+  it("bridges from the source chain's own token", () => {
     const refillRequirements: AddressBalanceRecord = {
       [DEFAULT_SAFE_ADDRESS]: {
         [GNOSIS_OLAS_ADDRESS]: '40000000000000000000', // 40 OLAS
@@ -427,8 +428,10 @@ describe('useGetBridgeRequirementsParams', () => {
     const request = result.current();
     expect(request).not.toBeNull();
     expect(request!.bridge_requests).toHaveLength(1);
-    // from.chain should be the Base middleware chain, not Ethereum
     expect(request!.bridge_requests[0].from.chain).toBe('base');
+    expect(request!.bridge_requests[0].from.token).toBe(
+      BASE_TOKEN_CONFIG[TokenSymbolMap.OLAS]!.address,
+    );
   });
 
   it('does not combine native token amounts when isMasterWalletsFetched is false', () => {

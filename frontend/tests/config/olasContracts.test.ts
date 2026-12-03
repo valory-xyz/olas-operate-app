@@ -23,6 +23,8 @@ jest.mock(
     require('../mocks/ethersMulticall').ethersMulticallMock,
 );
 
+const AGENT_CHAIN_IDS = Object.values(EvmChainIdMap).filter(isAgentEvmChainId);
+
 describe('OLAS_CONTRACTS', () => {
   it('has no entry for a funding-only chain', () => {
     expect(Object.keys(OLAS_CONTRACTS)).not.toContain(
@@ -40,9 +42,7 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('has entries for every agent chain', () => {
-    for (const chainId of Object.values(EvmChainIdMap).filter(
-      isAgentEvmChainId,
-    )) {
+    for (const chainId of AGENT_CHAIN_IDS) {
       expect(OLAS_CONTRACTS[chainId]).toBeDefined();
     }
   });
@@ -52,9 +52,7 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('every chain has a ServiceRegistryL2 contract', () => {
-    for (const chainId of Object.values(EvmChainIdMap).filter(
-      isAgentEvmChainId,
-    )) {
+    for (const chainId of AGENT_CHAIN_IDS) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryL2],
       ).toBeDefined();
@@ -62,9 +60,7 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('every chain has a ServiceRegistryTokenUtility contract', () => {
-    for (const chainId of Object.values(EvmChainIdMap).filter(
-      isAgentEvmChainId,
-    )) {
+    for (const chainId of AGENT_CHAIN_IDS) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryTokenUtility],
       ).toBeDefined();
