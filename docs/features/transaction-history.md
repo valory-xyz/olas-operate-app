@@ -39,6 +39,8 @@ pearl-transactions — graph-node: Gnosis v2 | Optimism v2 — SQD squid: Polygo
                           and <AgentTransactionHistory /> (Agent Wallet BalancesAndAssets)
 ```
 
+`TransactionHistoryView` shows "There are no transaction records yet." only when the query succeeded with no rows (`isSuccess`). While a request is in flight without data, including a refetch after a failure, it shows the spinner, and a failed request shows "Error loading transaction history."
+
 ## Schema revisions (v1 / v2 / sqd)
 
 The app supports three incompatible revisions: Gnosis/Optimism read the `transactions-v2-{gnosis,optimism}.subgraph.autonolas.tech` proxies, which serve subgraph **v0.0.9 (v2)** (so the Agent Wallet query can ask for `AGENT_SAFE_TO_AGENT_EOA`); Polygon, Base and Robinhood are served by the **SQD squid (sqd)** at `autonolas-subgraph/squids/pearl-transactions` (Polygon: OPE-1905, the graph-node deployment indexed too slowly to be usable, see the squid's `MIGRATION.md`; Base: [BDMARK-2309](https://linear.app/valory-xyz/issue/BDMARK-2309), endpoint `…/squid/transactions-base/graphql`; Robinhood: OPE-1995, endpoint `…/squid/transactions-robinhood/graphql`, whose squid does not index Stock Tokens, so their transfers never reach the app). **v1 (v0.0.6)** was Gnosis/Optimism's revision; no chain uses it now, but the code path is kept for rollback, and the old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds released before the switch (rollback: those URLs + `v1`). v2 was first Base's graph-node revision (v0.0.7; rollback: Base → `https://transactions-base.subgraph.autonolas.tech/` + `v2`). Differences (verified against the live Base deployment and the live Polygon squid, not READMEs):
@@ -54,6 +56,8 @@ The app supports three incompatible revisions: Gnosis/Optimism read the `transac
 Mechanism: `TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN` (`frontend/constants/urls.ts`) maps chain → revision (absent = v1). Both services pick the matching query document, Zod-parse with the matching schema, and — for v2/sqd — normalize to the v1-shaped domain types via `normalize*V2` / `normalize*Sqd` in `frontend/utils/transactionHistory.ts` (bond rows merged into `fundsMovements`, sweep rows dropped, `service.id` mapped from `serviceId`). Hooks and components are revision-agnostic.
 
 The sqd revision is deliberately thin: its query documents alias `masterSafeById` → `masterSafe` and `indexerStatusById` → `indexerStatus`, so the response wrapper matches v2 apart from meta. Its Zod schemas are `*V2Schema.omit({ _meta }).extend({ indexerStatus })`, and its normalizer maps `IndexerStatus → SubgraphMeta` (`hasIndexingErrors` synthesised `false`) then delegates to the v2 normalizer — so `computeIsDataDelayed` is untouched. The `first`/`skip` params on `get`/`getAll` are kept for all revisions; the sqd branch maps them to `limit`/`offset` internally. The squid URLs are path-style (`…/squid/transactions-<chain>/graphql`) rather than a `transactions-<chain>.` host — that difference is deliberate, not a typo.
+
+The v2 document asks for `agentFundingEvents` with no `orderBy`: on `transactions-v2-gnosis` the `orderDirection: desc` sort timed out (~16 s, 504), while the unsorted query returns in ~0.5 s. `buildTransactionHistoryRows` sorts the rows newest-first.
 
 ## Files (as shipped)
 
