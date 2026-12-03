@@ -1,14 +1,18 @@
 import { CloseOutlined } from '@ant-design/icons';
 import { Button, Drawer, Flex, Typography } from 'antd';
-import { kebabCase } from 'lodash';
 import Image from 'next/image';
 import { useMemo } from 'react';
 import { TbArrowsSplit2 } from 'react-icons/tb';
 
-import { IconContainer, Table } from '@/components/ui';
+import { ChainLogo, IconContainer, Table } from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
-import { AddressZero, COLOR, SupportedMiddlewareChain } from '@/constants';
+import {
+  AddressZero,
+  COLOR,
+  EvmChainId,
+  SupportedMiddlewareChain,
+} from '@/constants';
 import { useMasterWalletContext, useServices } from '@/hooks';
 import { formatUnits } from '@/utils';
 
@@ -24,6 +28,7 @@ type SettingsDrawerProps = {
 type TableRow = {
   key: string;
   chain: string;
+  evmChainId: EvmChainId;
   middlewareChain: SupportedMiddlewareChain;
   threshold: string;
   topUpAmount: string;
@@ -57,16 +62,10 @@ const columns = [
   {
     title: 'Chain',
     key: 'chain',
-    dataIndex: 'middlewareChain',
-    render: (chain: SupportedMiddlewareChain, record: TableRow) => (
+    dataIndex: 'evmChainId',
+    render: (evmChainId: EvmChainId, record: TableRow) => (
       <Flex align="center" gap={8}>
-        <Image
-          src={`/chains/${kebabCase(chain)}-chain.png`}
-          alt={chain}
-          width={20}
-          height={20}
-          className="flex"
-        />
+        <ChainLogo chainId={evmChainId} className="flex" />
         <Text>{record.chain}</Text>
       </Flex>
     ),
@@ -151,6 +150,7 @@ export const SettingsDrawer = ({
         return {
           key: String(chainConfig.evmChainId),
           chain: chainConfig.name,
+          evmChainId: chainConfig.evmChainId,
           middlewareChain,
           threshold: `${formatUnits(String(refundingThreshold), chainConfig.nativeToken.decimals)} ${chainConfig.nativeToken.symbol}`,
           topUpAmount: `${formatUnits(String(fundingRequirement), chainConfig.nativeToken.decimals)} ${chainConfig.nativeToken.symbol}`,
