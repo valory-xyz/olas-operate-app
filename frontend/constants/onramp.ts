@@ -37,7 +37,7 @@ export const ON_RAMP_CHAIN_MAP: Record<
   [SupportedMiddlewareChainMap.base]: EvmChainIdMap.Base,
   [SupportedMiddlewareChainMap.mode]: EvmChainIdMap.Optimism,
   [SupportedMiddlewareChainMap.polygon]: EvmChainIdMap.Polygon,
-  // TODO(robinhood): before Transak returns, give Base a USDG source token, or getFromToken throws for Connect's 5 USDG.
+  // TODO(robinhood): before Transak returns, give Base a USDG source token, or getFromToken throws for Connect's USDG requirement.
   [SupportedMiddlewareChainMap.robinhood]: EvmChainIdMap.Base,
   [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
   [SupportedMiddlewareChainMap.arbitrum_one]: EvmChainIdMap.Arbitrum,

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
 import { useConnectSettings } from '../../hooks/useConnectSettings';
+import { resetLoggedErrors } from '../../utils/logOnce';
 import { createTestQueryClient } from '../helpers/queryClient';
 
 const mockGetSettings = jest.fn();
@@ -128,19 +129,37 @@ describe('useConnectSettings', () => {
     );
   });
 
-  it('logs a rejected settings call and reads it as unreachable', async () => {
-    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockGetSettings.mockRejectedValue(new Error('ipc'));
-    const { result } = renderSettings(true);
+  describe('when the settings call rejects', () => {
+    const logEvent = jest.fn();
 
-    await waitFor(() =>
-      expect(result.current.data).toEqual({ reachable: false }),
-    );
-    expect(logError).toHaveBeenCalledWith(
-      'Connect settings IPC failed for sc-1:',
-      'ipc',
-    );
-    logError.mockRestore();
+    beforeEach(() => {
+      resetLoggedErrors();
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      Object.assign(window, { electronAPI: { logEvent } });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      Reflect.deleteProperty(window, 'electronAPI');
+    });
+
+    it('reads it as unreachable and logs it to electron.log once', async () => {
+      mockGetSettings.mockRejectedValue(new Error('ipc'));
+      const { result } = renderSettings(true);
+
+      await waitFor(() =>
+        expect(result.current.data).toEqual({ reachable: false }),
+      );
+      await act(async () => {
+        await result.current.refetch();
+      });
+
+      expect(mockGetSettings).toHaveBeenCalledTimes(2);
+      expect(logEvent).toHaveBeenCalledTimes(1);
+      expect(logEvent).toHaveBeenCalledWith(
+        'Connect settings IPC failed for sc-1: ipc',
+      );
+    });
   });
 
   it('reads as unreachable without the Electron bridge', async () => {

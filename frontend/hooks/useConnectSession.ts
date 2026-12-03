@@ -15,10 +15,10 @@ import {
   PearlStore,
 } from '@/types';
 import {
+  callConnectBridge,
   launchStatus,
   narrowConnectSessionResult,
 } from '@/utils/connectBridge';
-import { logErrorOnce } from '@/utils/logOnce';
 import { isServiceOfAgent } from '@/utils/service';
 
 import { useAgentRunning } from './useAgentRunning';
@@ -231,15 +231,11 @@ export const useConnectSession = () => {
       if (!serviceConfigId) return { reachable: false };
       const id = serviceConfigId;
       const started = { ...countersOf(queryClient, id) };
-      const raw = await connect?.startSession?.().catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        logErrorOnce(
-          `connect-session-invoke:${id}:${message}`,
-          `Connect launch IPC failed for ${id}:`,
-          message,
-        );
-        return undefined;
-      });
+      const raw = await callConnectBridge(
+        connect?.startSession,
+        'Connect launch',
+        id,
+      );
       const result = narrowConnectSessionResult(raw ?? { reachable: false });
       const now = countersOf(queryClient, id);
       // A session that opened belongs to the run, however new the answer.

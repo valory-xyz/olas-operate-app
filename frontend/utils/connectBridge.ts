@@ -99,3 +99,22 @@ export const narrowConnectSettingsResult = (
         minutesPerRun: LenientMinutesSchema.parse(result.minutesPerRun),
       }
     : result;
+
+/** Calls a Connect bridge function; a rejected call is logged once and reads as no answer. */
+export const callConnectBridge = async <T>(
+  call: (() => Promise<T>) | undefined,
+  label: string,
+  serviceConfigId: string | undefined,
+): Promise<T | undefined> => {
+  try {
+    return await call?.();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logErrorOnce(
+      `${label}:${serviceConfigId}:${message}`,
+      `${label} IPC failed for ${serviceConfigId}:`,
+      message,
+    );
+    return undefined;
+  }
+};

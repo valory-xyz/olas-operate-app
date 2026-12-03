@@ -427,24 +427,31 @@ describe('AgentChatService', () => {
       expect(actedOf(error)).toEqual({ kind: 'applied' });
     });
 
-    it('logs a failed answer Connect acted on, naming the client_id and what it did', async () => {
-      mockFetch.mockReturnValue(
-        mockResponse({ error: 'not saved', launch: null }, 503),
-      );
-
+    describe('in Electron', () => {
       const logEvent = jest.fn();
-      Object.assign(window, { electronAPI: { logEvent } });
 
-      await sendHi().catch(() => undefined);
-      await sendHi().catch(() => undefined);
+      beforeEach(() => {
+        logEvent.mockClear();
+        Object.assign(window, { electronAPI: { logEvent } });
+      });
 
-      expect(logEvent).toHaveBeenCalledTimes(1);
-      expect(logEvent).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /^Connect acted on client_id client-1 but its .* 503 failed: applied$/,
-        ),
-      );
-      Reflect.deleteProperty(window, 'electronAPI');
+      afterEach(() => Reflect.deleteProperty(window, 'electronAPI'));
+
+      it('logs a failed answer Connect acted on to electron.log once, naming the client_id and what it did', async () => {
+        mockFetch.mockReturnValue(
+          mockResponse({ error: 'not saved', launch: null }, 503),
+        );
+
+        await sendHi().catch(() => undefined);
+        await sendHi().catch(() => undefined);
+
+        expect(logEvent).toHaveBeenCalledTimes(1);
+        expect(logEvent).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /^Connect acted on client_id client-1 but its .* 503 failed: applied$/,
+          ),
+        );
+      });
     });
 
     it('marks nothing acted on a 503 with neither a launch key nor the decline words', async () => {
