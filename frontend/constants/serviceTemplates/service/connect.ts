@@ -12,7 +12,7 @@ import {
 import { AgentMap, EnvProvisionMap as EnvProvisionType } from '@/constants';
 import { ServiceTemplate } from '@/types';
 import { Address } from '@/types/Address';
-import { asAgentEvmChainId, parseEther, parseUnits } from '@/utils';
+import { parseEther, parseUnits } from '@/utils';
 
 import {
   AgentEvmChainId,
@@ -77,7 +77,8 @@ export const CONNECT_USDC_CHAINS = Object.keys(
 
 export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
   CONNECT_USDC_CHAINS.flatMap((chain) =>
-    isAgentMiddlewareChain(chain) ? [asAgentEvmChainId(chain)] : [],
+    // not asAgentEvmChainId: utils imports this module, so it is not loaded yet here
+    isAgentMiddlewareChain(chain) ? [MIDDLEWARE_CHAIN_IDS[chain]] : [],
   );
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
