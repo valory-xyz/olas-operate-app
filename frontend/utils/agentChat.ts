@@ -31,7 +31,7 @@ export type LocalChatMessage = {
   ts: number;
   /** Milliseconds; when the current request for it started. */
   sentAt: number;
-  /** `sent`: answered before the feed loaded, so the feed doesn't show it yet. */
+  /** `sent`: saved by the agent, but its reply is not merged into the feed yet: the feed hadn't loaded, or the reply was unreadable. */
   state: 'pending' | 'sent' | ChatFailure;
 };
 

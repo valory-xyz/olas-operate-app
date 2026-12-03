@@ -574,8 +574,27 @@ describe('AgentChatService', () => {
         expect(logEvent).toHaveBeenCalledTimes(1);
         expect(logEvent).toHaveBeenCalledWith(
           expect.stringMatching(
-            new RegExp(`^Unexpected ${SERVICE_CONFIG_ID} chat answer 200: `),
+            new RegExp(
+              `^Unexpected ${SERVICE_CONFIG_ID} chat answer 200 for client_id client-1: `,
+            ),
           ),
+        );
+      });
+
+      it('logs the same unreadable answer again for another message', async () => {
+        mockFetch.mockImplementation(() =>
+          mockResponse({ reasoning: 'old agent' }),
+        );
+
+        await sendHi().catch((e: unknown) => e);
+        await AgentChatService.sendAgentChat(SERVICE_CONFIG_ID, {
+          text: 'Hi',
+          client_id: 'client-2',
+        }).catch((e: unknown) => e);
+
+        expect(logEvent).toHaveBeenCalledTimes(2);
+        expect(logEvent).toHaveBeenLastCalledWith(
+          expect.stringMatching(/ for client_id client-2: /),
         );
       });
 
@@ -588,7 +607,7 @@ describe('AgentChatService', () => {
         expect((error as AgentChatError).status).toBe(200);
         expect(logEvent).toHaveBeenCalledWith(
           expect.stringMatching(
-            /^Unexpected .* chat answer 200: not JSON: <html>oops<\/html>$/,
+            /^Unexpected .* chat answer 200 for client_id client-1: not JSON: <html>oops<\/html>$/,
           ),
         );
       });

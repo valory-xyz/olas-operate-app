@@ -108,7 +108,7 @@ const RawChatReplySchema = z.object({
 });
 
 /** What a failed request still did: Connect acted on a non-2xx, or saved a 2xx Pearl cannot read. */
-export type ChatErrorOutcome =
+type ChatErrorOutcome =
   | { kind: 'acted'; acted: ChatActed }
   | { kind: 'saved-unreadable'; launch?: ConnectChatLaunch };
 
@@ -142,12 +142,6 @@ const CONNECT_DECLINED_UNSAVED =
 const CONNECT_STILL_ACTING =
   'Started, but it is taking a while. Check your coding tool before asking again.';
 
-const handoffOn = (where: string, launch: unknown): ChatActed | undefined => {
-  if (isNil(launch)) return undefined;
-  const parsed = parseLaunch(where, launch);
-  return parsed ? { kind: 'read', launch: parsed } : { kind: 'unreadable' };
-};
-
 /** Connect's failed answer: a `launch` key, even `null`, means it acted. */
 const actedOn = (
   where: string,
@@ -156,7 +150,9 @@ const actedOn = (
 ): ChatActed | undefined => {
   if (message === CONNECT_STILL_ACTING) return { kind: 'still-acting' };
   if (isObject(failure) && 'launch' in failure) {
-    return handoffOn(where, failure.launch) ?? { kind: 'applied' };
+    if (isNil(failure.launch)) return { kind: 'applied' };
+    const launch = parseLaunch(where, failure.launch);
+    return launch ? { kind: 'read', launch } : { kind: 'unreadable' };
   }
   return message === CONNECT_DECLINED_UNSAVED
     ? { kind: 'declined' }
@@ -300,8 +296,8 @@ const sendAgentChat = async (
         ? `not JSON: ${text.slice(0, MAX_LOGGED_BODY_CHARS)}`
         : reply.error.issues;
     logErrorOnce(
-      `reply:${answerLabel}:${JSON.stringify(logged)}`,
-      `Unexpected ${answerLabel}:`,
+      `reply:${answerLabel}:${body.client_id}:${JSON.stringify(logged)}`,
+      `Unexpected ${answerLabel} for client_id ${body.client_id}:`,
       logged,
     );
     // A JSON 2xx comes from Connect once it saved both lines; a non-JSON one may be a proxy's.

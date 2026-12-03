@@ -344,6 +344,16 @@ describe('useAgentChat', () => {
         (pending: ReturnType<typeof deferred<ChatReply>>) =>
           pending.resolve(chatReplyWithLaunch(handOff)),
       ],
+      [
+        'a saved reply Pearl cannot read',
+        (pending: ReturnType<typeof deferred<ChatReply>>) =>
+          pending.reject(
+            new AgentChatError('Unexpected agent chat reply', {
+              status: 200,
+              outcome: { kind: 'saved-unreadable', launch: handOff },
+            }),
+          ),
+      ],
     ])(
       'records nothing when %s lands after Connect stopped',
       async (_case, land) => {
