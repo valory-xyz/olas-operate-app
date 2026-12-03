@@ -360,10 +360,7 @@ export const getServiceEvmChainId = (
 ): AgentEvmChainId =>
   withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
 
-/**
- * `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains.
- * A home chain the agent does not support keeps the config's chain and is logged.
- */
+/** `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains. */
 export const withServiceHomeChain = (
   config: AgentConfig,
   homeChain: Maybe<string>,

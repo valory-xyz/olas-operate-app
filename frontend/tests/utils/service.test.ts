@@ -1100,6 +1100,7 @@ describe('getServiceEvmChainId', () => {
 describe('withServiceHomeChain', () => {
   const connect = {
     evmHomeChainId: EvmChainIdMap.Gnosis,
+    servicePublicId: 'valory/connect:0.1.0',
     middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
     supportedChains: [EvmChainIdMap.Celo, EvmChainIdMap.Gnosis],
   } as unknown as AgentConfig;
@@ -1147,5 +1148,13 @@ describe('withServiceHomeChain', () => {
       middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
     } as unknown as AgentConfig;
     expect(withServiceHomeChain(trader, MiddlewareChainMap.CELO)).toBe(trader);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs the same unsupported chain once per agent', () => {
+    const otherAgent = { ...connect, servicePublicId: 'other/agent:0.1.0' };
+    withServiceHomeChain(connect, MiddlewareChainMap.BASE);
+    withServiceHomeChain(otherAgent, MiddlewareChainMap.BASE);
+    expect(console.error).toHaveBeenCalledTimes(2);
   });
 });

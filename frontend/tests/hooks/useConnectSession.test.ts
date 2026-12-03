@@ -272,7 +272,10 @@ describe('useConnectSession', () => {
     mockStartSession.mockRejectedValue(new Error('no handler'));
     const { result } = renderConnectSession();
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
-    expect(logError).toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining('Connect launch IPC failed for'),
+      'no handler',
+    );
     logError.mockRestore();
   });
 

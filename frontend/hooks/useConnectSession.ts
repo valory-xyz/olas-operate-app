@@ -233,10 +233,12 @@ export const useConnectSession = () => {
       const started = { ...countersOf(queryClient, id) };
       const result = narrowConnectSessionResult(
         (await connect?.startSession?.().catch((error: unknown) => {
+          const message =
+            error instanceof Error ? error.message : String(error);
           logErrorOnce(
-            `connect-session-invoke:${error}`,
-            'Connect launch IPC failed:',
-            error,
+            `connect-session-invoke:${id}:${message}`,
+            `Connect launch IPC failed for ${id}:`,
+            message,
           );
           return undefined;
         })) ?? { reachable: false },
