@@ -7,6 +7,7 @@ import { TransactionHistoryService } from '../../service/TransactionHistory';
 import { Address } from '../../types/Address';
 import {
   DEFAULT_SAFE_ADDRESS,
+  makeAgentFundingEventHeaderV2,
   makeAgentFundingLegV2,
   makeBondMovementV2,
   makeFundsMovement,
@@ -347,21 +348,53 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     );
   });
 
+  const rows = <T>(count: number, make: (i: number) => T) =>
+    Array.from({ length: count }, (_, i) => make(i));
+
   it.each([
-    { legCount: 1000, logsCap: true },
-    { legCount: 999, logsCap: false },
+    {
+      page: '1000 funding legs',
+      overrides: {
+        agentFundingLegs: rows(1000, (i) =>
+          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+        ),
+      },
+      logsCap: true,
+    },
+    {
+      page: '999 funding legs',
+      overrides: {
+        agentFundingLegs: rows(999, (i) =>
+          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+        ),
+      },
+      logsCap: false,
+    },
+    {
+      page: '1000 funding events, all dropped for missing legs',
+      overrides: {
+        agentFundingEvents: rows(1000, (i) =>
+          makeAgentFundingEventHeaderV2({ id: `event-${i}` }),
+        ),
+      },
+      logsCap: true,
+    },
+    {
+      page: '600 funds rows and 500 bond rows',
+      overrides: {
+        fundsMovements: rows(600, (i) => makeFundsMovementV2({ id: `f-${i}` })),
+        bondMovements: rows(500, (i) => makeBondMovementV2({ id: `b-${i}` })),
+      },
+      logsCap: false,
+    },
   ])(
-    'getAll with $legCount funding legs and short other lists logs the pagination cap: $logsCap',
-    async ({ legCount, logsCap }) => {
+    'getAll with $page logs the pagination cap: $logsCap',
+    async ({ overrides, logsCap }) => {
       const consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});
       mockGraphqlRequest.mockResolvedValueOnce(
-        makeTransactionHistoryResponseV2({
-          agentFundingLegs: Array.from({ length: legCount }, (_, i) =>
-            makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
-          ),
-        }),
+        makeTransactionHistoryResponseV2(overrides),
       );
 
       await TransactionHistoryService.getAll({
@@ -595,4 +628,37 @@ describe('TransactionHistoryService.getAll (sqd schema)', () => {
     expect(result.fundsMovements.map((m) => m.id)).toEqual(['only']);
     expect(result._meta).toEqual(makeSubgraphMeta());
   });
+
+  it.each([
+    { funds: 600, bonds: 500, logsCap: false },
+    { funds: 0, bonds: 1000, logsCap: true },
+  ])(
+    'getAll with $funds funds rows and $bonds bond rows logs the pagination cap: $logsCap',
+    async ({ funds, bonds, logsCap }) => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGraphqlRequest.mockResolvedValueOnce(
+        makeTransactionHistoryResponseSqd({
+          fundsMovements: Array.from({ length: funds }, (_, i) =>
+            makeFundsMovementV2({ id: `f-${i}` }),
+          ),
+          bondMovements: Array.from({ length: bonds }, (_, i) =>
+            makeBondMovementV2({ id: `b-${i}` }),
+          ),
+        }),
+      );
+
+      await TransactionHistoryService.getAll({
+        chainId: EvmChainIdMap.Polygon,
+        masterSafe: DEFAULT_SAFE_ADDRESS,
+      });
+
+      const capLogged = consoleErrorSpy.mock.calls.some(([message]) =>
+        String(message).includes('pagination cap'),
+      );
+      expect(capLogged).toBe(logsCap);
+      consoleErrorSpy.mockRestore();
+    },
+  );
 });

@@ -400,9 +400,13 @@ type GetTransactionHistoryParams = {
 
 type TransactionHistoryPage = {
   response: TransactionHistoryResponse;
-  // Normalization drops the raw v2 legs count, which getAll's cap check needs.
-  isLegsPageFull: boolean;
+  // From the raw lists: normalization merges bonds into fundsMovements and
+  // drops incomplete funding txs, so its lengths misreport the cap.
+  isPageFull: boolean;
 };
+
+const isAnyListFull = (lists: unknown[][], first: number) =>
+  lists.some((list) => list.length >= first);
 
 const fetchPage = async ({
   chainId,
@@ -428,11 +432,17 @@ const fetchPage = async ({
       limit: first,
       offset: skip,
     });
+    const parsed = TransactionHistoryResponseSqdSchema.parse(raw);
     return {
-      response: normalizeTransactionHistoryResponseSqd(
-        TransactionHistoryResponseSqdSchema.parse(raw),
+      response: normalizeTransactionHistoryResponseSqd(parsed),
+      isPageFull: isAnyListFull(
+        [
+          parsed.fundsMovements,
+          parsed.bondMovements,
+          parsed.agentFundingEvents,
+        ],
+        first,
       ),
-      isLegsPageFull: false,
     };
   }
 
@@ -447,14 +457,26 @@ const fetchPage = async ({
     const parsed = TransactionHistoryResponseV2Schema.parse(raw);
     return {
       response: normalizeTransactionHistoryResponseV2(parsed),
-      isLegsPageFull: parsed.agentFundingLegs.length >= first,
+      isPageFull: isAnyListFull(
+        [
+          parsed.fundsMovements,
+          parsed.bondMovements,
+          parsed.agentFundingEvents,
+          parsed.agentFundingLegs,
+        ],
+        first,
+      ),
     };
   }
 
   const raw = await request(url, FETCH_TRANSACTION_HISTORY_QUERY, variables);
+  const parsed = TransactionHistoryResponseSchema.parse(raw);
   return {
-    response: TransactionHistoryResponseSchema.parse(raw),
-    isLegsPageFull: false,
+    response: parsed,
+    isPageFull: isAnyListFull(
+      [parsed.fundsMovements, parsed.agentFundingEvents],
+      first,
+    ),
   };
 };
 
@@ -493,7 +515,7 @@ const getAll = async ({
     [];
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const { response: res, isLegsPageFull } = await fetchPage({
+    const { response: res, isPageFull } = await fetchPage({
       chainId,
       masterSafe,
       first: PAGE_SIZE,
@@ -505,11 +527,7 @@ const getAll = async ({
     fundsMovements.push(...res.fundsMovements);
     agentFundingEvents.push(...res.agentFundingEvents);
 
-    const exhausted =
-      res.fundsMovements.length < PAGE_SIZE &&
-      res.agentFundingEvents.length < PAGE_SIZE &&
-      !isLegsPageFull;
-    if (exhausted) break;
+    if (!isPageFull) break;
 
     if (page === MAX_PAGES - 1) {
       console.error(
