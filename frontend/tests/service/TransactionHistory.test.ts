@@ -347,28 +347,35 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     );
   });
 
-  it('getAll logs the pagination cap when only the funding-legs page is full', async () => {
-    const consoleErrorSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    mockGraphqlRequest.mockResolvedValueOnce(
-      makeTransactionHistoryResponseV2({
-        agentFundingLegs: Array.from({ length: 1000 }, (_, i) =>
-          makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
-        ),
-      }),
-    );
+  it.each([
+    { legCount: 1000, logsCap: true },
+    { legCount: 999, logsCap: false },
+  ])(
+    'getAll with $legCount funding legs and short other lists logs the pagination cap: $logsCap',
+    async ({ legCount, logsCap }) => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGraphqlRequest.mockResolvedValueOnce(
+        makeTransactionHistoryResponseV2({
+          agentFundingLegs: Array.from({ length: legCount }, (_, i) =>
+            makeAgentFundingLegV2(`event-${i}`, { id: `leg-${i}` }),
+          ),
+        }),
+      );
 
-    await TransactionHistoryService.getAll({
-      chainId: EvmChainIdMap.Gnosis,
-      masterSafe: DEFAULT_SAFE_ADDRESS,
-    });
+      await TransactionHistoryService.getAll({
+        chainId: EvmChainIdMap.Gnosis,
+        masterSafe: DEFAULT_SAFE_ADDRESS,
+      });
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('pagination cap'),
-    );
-    consoleErrorSpy.mockRestore();
-  });
+      const capLogged = consoleErrorSpy.mock.calls.some(([message]) =>
+        String(message).includes('pagination cap'),
+      );
+      expect(capLogged).toBe(logsCap);
+      consoleErrorSpy.mockRestore();
+    },
+  );
 
   it('normalizes the v2 response to the domain shape', async () => {
     mockGraphqlRequest.mockResolvedValueOnce(

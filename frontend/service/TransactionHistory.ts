@@ -400,8 +400,7 @@ type GetTransactionHistoryParams = {
 
 type TransactionHistoryPage = {
   response: TransactionHistoryResponse;
-  // v2 only: the raw funding-legs page is full, so legs (and the events they
-  // complete) may be missing. Normalization hides that count from getAll.
+  // Normalization drops the raw v2 legs count, which getAll's cap check needs.
   isLegsPageFull: boolean;
 };
 
@@ -469,7 +468,8 @@ const get = async (
 // dropped (error logged): the oldest for sorted lists, an arbitrary set for the
 // unsorted v2 agentFundingEvents and their legs. The real fix (server-side
 // filtering of reward sweeps + pagination) is a subgraph follow-up. getAll keeps
-// the page loop so the cap is a one-line bump (MAX_PAGES) once that lands.
+// the page loop for that; on v2, legs must first be nested across all pages
+// rather than per page (fetchPage) before MAX_PAGES can go up.
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 1;
 

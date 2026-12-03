@@ -25,6 +25,7 @@ import {
   makeTransactionHistoryResponseSqd,
   makeTransactionHistoryResponseV2,
   MOCK_OLAS_TOKEN_ADDRESS,
+  MOCK_TX_HASH_1,
   MOCK_USDC_E_TOKEN_ADDRESS,
 } from '../helpers/factories';
 
@@ -274,6 +275,28 @@ describe('nestAgentFundingLegsV2', () => {
 
     expect(nestAgentFundingLegsV2([stablecoinOnly], [])).toEqual([]);
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a complete event of another tx when one tx is incomplete', () => {
+    const otherTx = makeAgentFundingEventHeaderV2({
+      txHash: MOCK_TX_HASH_1,
+      totalNativeAmount: '50',
+      totalOlasAmount: '0',
+    });
+
+    const nested = nestAgentFundingLegsV2(
+      [event, otherTx],
+      [
+        safeLeg,
+        olasLeg,
+        makeAgentFundingLegV2(otherTx.id, { token: null, amount: '50' }),
+      ],
+    );
+
+    expect(nested.map((e) => e.id)).toEqual([otherTx.id]);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.not.stringContaining(MOCK_TX_HASH_1.toLowerCase()),
+    );
   });
 
   it('drops a complete event that shares its tx with an incomplete one', () => {

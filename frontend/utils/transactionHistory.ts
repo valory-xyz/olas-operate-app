@@ -137,10 +137,7 @@ const hasAllLegs = (
   );
 };
 
-// An event without all its legs is dropped, with every other event of its tx:
-// the Pearl Wallet hides standalone MASTER_TO_AGENT legs by txHash, so only a
-// tx with no events left falls back to standalone rows rather than an
-// under-summed or missing one.
+// Drop every event of an incomplete tx: the Pearl Wallet hides standalone legs by txHash.
 export const nestAgentFundingLegsV2 = (
   events: AgentFundingEventHeaderV2[],
   legs: AgentFundingLegV2[],
