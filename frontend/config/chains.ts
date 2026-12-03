@@ -127,8 +127,7 @@ const CELO_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.CELO
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.CELO,
-  // Autonolas' Celo proxy, for builds without CELO_RPC: the endpoint Celo
-  // agents are meant to use, in place of the middleware's forno default.
+  // Autonolas' Celo proxy, not the middleware's forno default, when CELO_RPC is unset
   rpc: (process.env.CELO_RPC ||
     'https://proxy.autonolas.tech/mech/celo-rpc') as HttpUrl,
   safeCreationThreshold: BigInt(parseEther(1.5)),

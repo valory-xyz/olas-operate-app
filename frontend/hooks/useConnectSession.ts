@@ -69,18 +69,13 @@ const endConnectRun = (queryClient: QueryClient, serviceConfigId: string) => {
   queryClient.removeQueries({
     queryKey: REACT_QUERY_KEYS.CONNECT_OPENED_SESSION_KEY(serviceConfigId),
   });
-  // Lift the first-run suppression too: that is what turns a completed first
-  // run into an auto-launching subsequent one.
+  // without the suppression, the next run after a first one auto-launches
   queryClient.removeQueries({
     queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
   });
 };
 
-/**
- * Ends each Connect instance's run when its deployment goes from `DEPLOYED` to
- * a status that is no longer active. A missing entry or a transitional status
- * is not a stop, so neither ends a run.
- */
+/** Ends a Connect run on `DEPLOYED` → inactive; a missing entry or a transitional status is not a stop. */
 export const useEndStoppedConnectRuns = () => {
   const queryClient = useQueryClient();
   const { services, allDeployments } = useServices();
@@ -171,7 +166,6 @@ const toErrorKind = (
       ? 'ocb-install-failed'
       : 'ocb-launch-failed';
   }
-  // install advice only when no tool would open, or Connect gave no reason
   const isNotInstalled =
     !res.reason ||
     res.reason === 'not_installed' ||

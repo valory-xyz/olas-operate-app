@@ -115,8 +115,6 @@ const startConnectSession = async ({ log, fetchImpl }) => {
     log,
     fetchImpl,
   });
-  // `callConnect` logs only unusable answers; a 2xx that did not launch is
-  // usable, so log why here.
   if (result.reachable && result.status === 'not-launched') {
     log(
       `[connect] /session did not launch: requested=${result.requested} reason=${result.reason} error=${JSON.stringify(result.error)}`,

@@ -1,5 +1,3 @@
-/** Contracts for the Connect agent's local server. */
-
 /**
  * Harness the agent launched (or attempted to launch) — every value in the
  * agent server's `HARNESSES` tuple, Claude Code and Codex alike. Listed in

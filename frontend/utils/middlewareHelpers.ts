@@ -98,7 +98,6 @@ export const getTokenDetailsFromAddress = (
   return details;
 };
 
-/** What the on-ramp buys for a home chain, and on which Transak network. */
 export const onRampTargetOf = (
   homeChain: SupportedMiddlewareChain,
 ): {

@@ -73,7 +73,7 @@ export const useInitialFundingRequirements = (
   /**
    * Optional chain filter. Multi-chain agents (e.g. Connect) have one
    * `configurations` block per chain; pass a chain to compute requirements for
-   * just that chain (used by `ConnectChainSelect`). Omit to compute for every
+   * just that chain. Omit to compute for every
    * configured chain (existing single-chain callers are unaffected).
    */
   chainId?: EvmChainId,

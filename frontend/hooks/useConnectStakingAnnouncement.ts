@@ -84,8 +84,6 @@ export const useConnectStakingAnnouncement = () => {
       gotoPage(PAGES.SelectStaking);
       return;
     }
-    // No Connect agent on a chain in `stakingChains`: Connect setup, with no
-    // chain preselected.
     selectAgentTypeForSetup(AgentMap.Connect);
     setPreselectedAgentType(AgentMap.Connect);
     gotoPage(PAGES.Setup);

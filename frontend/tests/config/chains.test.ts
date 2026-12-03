@@ -222,13 +222,15 @@ describe('CHAIN_CONFIG', () => {
       'ARBITRUM_ONE_RPC',
       EvmChainIdMap.Arbitrum,
       'https://arb1.arbitrum.io/rpc',
+      "the middleware's default",
     ],
     [
       'CELO_RPC',
       EvmChainIdMap.Celo,
       'https://proxy.autonolas.tech/mech/celo-rpc',
+      "Autonolas' Celo proxy",
     ],
-  ])('%s', (envVar, chainId, fallback) => {
+  ])('%s', (envVar, chainId, fallback, fallbackName) => {
     const setEnv = (value: string | undefined) => {
       if (value === undefined) delete process.env[envVar];
       else process.env[envVar] = value;
@@ -249,7 +251,7 @@ describe('CHAIN_CONFIG', () => {
       return rpc;
     };
 
-    it("falls back to the middleware's default when unset", () => {
+    it(`falls back to ${fallbackName} when unset`, () => {
       expect(rpcWith(undefined)).toBe(fallback);
     });
 

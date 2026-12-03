@@ -29,10 +29,7 @@ import { asEvmChainDetails, asEvmChainId, matchesAgentConfig } from '@/utils';
 
 import { InstanceCount } from './SelectAgent';
 
-/**
- * Chains offered for Connect, in display order — read from the agent config
- * rather than restated, so adding a chain stays a one-line change there.
- */
+/** Chains offered for Connect, in display order, as the agent config lists them. */
 const CONNECT_CHAIN_OPTIONS: AgentEvmChainId[] =
   AGENT_CONFIG[AgentMap.Connect].supportedChains ?? [];
 

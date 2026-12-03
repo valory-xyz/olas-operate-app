@@ -244,7 +244,6 @@ const CONNECT_CONFIGURATIONS = {
   [MiddlewareChainMap.ROBINHOOD]: stablecoinConfiguration(ROBINHOOD_TOPUPS),
 };
 
-/** One `<CHAIN>_LEDGER_RPC` per configured chain, filled by the middleware. */
 const LEDGER_RPC_VARIABLES: ServiceTemplate['env_variables'] =
   Object.fromEntries(
     (Object.keys(CONNECT_CONFIGURATIONS) as SupportedMiddlewareChain[]).map(
@@ -260,14 +259,7 @@ const LEDGER_RPC_VARIABLES: ServiceTemplate['env_variables'] =
     ),
   );
 
-/**
- * Connect service template.
- *
- * One `configurations` block per chain Connect has amounts for, each created
- * with `staking_program_id: 'no_staking'`; on the chains in
- * `AgentConfig.stakingChains` the user may then stake it. The same `name` is shared across chains;
- * the chain is selected at setup time (see `ConnectChainSelect`).
- */
+/** Connect service template: one `configurations` block per chain, which setup prunes to the one chain picked. */
 export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   agentType: AgentMap.Connect,
   name: 'Connect', // should be unique across all services and not be updated
