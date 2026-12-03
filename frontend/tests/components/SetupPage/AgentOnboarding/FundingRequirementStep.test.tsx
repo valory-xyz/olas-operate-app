@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { FundingRequirementStep } from '../../../../components/SetupPage/AgentOnboarding/FundingRequirementStep';
+import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +34,8 @@ jest.mock('../../../../hooks', () => ({
 }));
 
 describe('FundingRequirementStep — maintenance alert copy', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('omits the "existing agents continue to run" line for a phased-out agent', () => {
     render(<FundingRequirementStep agentType={AgentMap.AgentsFun} />);
 
@@ -48,15 +51,29 @@ describe('FundingRequirementStep — maintenance alert copy', () => {
   });
 
   it('keeps the "existing agents continue to run" line for a blocked-but-not-phased-out agent', () => {
-    // Optimus blocks new instances (isAddingNewBlocked) but is not phased out —
-    // so existing instances still run.
-    render(<FundingRequirementStep agentType={AgentMap.Optimus} />);
+    jest.replaceProperty(
+      AGENT_CONFIG[AgentMap.Basius],
+      'isAddingNewBlocked',
+      true,
+    );
+    render(<FundingRequirementStep agentType={AgentMap.Basius} />);
 
     expect(
       screen.getByText(/cannot be created at this time/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Existing agents continue to run as usual/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no maintenance alert for Optimus', () => {
+    render(<FundingRequirementStep agentType={AgentMap.Optimus} />);
+
+    expect(
+      screen.queryByText(/cannot be created at this time/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Minimum funding requirements/i),
     ).toBeInTheDocument();
   });
 });

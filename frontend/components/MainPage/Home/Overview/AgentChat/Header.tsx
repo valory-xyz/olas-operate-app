@@ -8,13 +8,15 @@ import styled from 'styled-components';
 import {
   CardFlex,
   InfoTooltip,
+  LegacyTag,
   Tooltip,
   useContentTransitionValue,
 } from '@/components/ui';
+import { AGENT_CONFIG } from '@/config/agents';
 import { COLOR, PAGES } from '@/constants';
 import { useAutoRunContext } from '@/context/AutoRunProvider';
 import { useAgentPerformance, usePageState, useServices } from '@/hooks';
-import { sanitizeHtml } from '@/utils';
+import { isLegacyTagShown, sanitizeHtml } from '@/utils';
 
 import {
   AboutAgent,
@@ -135,6 +137,9 @@ export const AgentChatHeader = () => {
               {displayedAgentName}
             </Title>
             <HomeChainLogo />
+            {isLegacyTagShown(AGENT_CONFIG[displayedAgentType]) && (
+              <LegacyTag />
+            )}
           </Flex>
           {isAutoRunEnabled ? <AutoRunAlert /> : <AgentRunButton />}
         </Flex>

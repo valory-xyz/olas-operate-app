@@ -90,6 +90,8 @@ export type AgentConfig = {
   isFullyRetired?: boolean;
   /** Renders a "Beta" tag next to the agent name (agent selection + sidebar) */
   isBeta?: boolean;
+  /** Renders a "Legacy" tag next to the agent name (agent selection + agent page header) */
+  isLegacy?: boolean;
   /**
    * Keeps the agent's instances out of the auto-run rotation (never
    * auto-included; the include button is disabled). Manual start still works.

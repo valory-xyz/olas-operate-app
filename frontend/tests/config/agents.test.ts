@@ -250,6 +250,26 @@ describe('lifecycle flag invariants', () => {
   });
 });
 
+describe('legacy agents', () => {
+  it('marks exactly Omenstrat, Optimus and Basius as legacy', () => {
+    const legacy = Object.entries(AGENT_CONFIG)
+      .filter(([, config]) => config.isLegacy)
+      .map(([agentType]) => agentType);
+    expect(legacy).toEqual([
+      AgentMap.PredictTrader,
+      AgentMap.Optimus,
+      AgentMap.Basius,
+    ]);
+  });
+});
+
+describe('Optimus creation', () => {
+  it('allows creating new Optimus agents', () => {
+    expect(AGENT_CONFIG[AgentMap.Optimus].isAddingNewBlocked).toBe(false);
+    expect(AGENT_CONFIG[AgentMap.Optimus].isUnderConstruction).toBeFalsy();
+  });
+});
+
 describe('PettAi phase-out', () => {
   it('is marked phased out', () => {
     expect(AGENT_CONFIG[AgentMap.PettAi].isPhasedOut).toBe(true);

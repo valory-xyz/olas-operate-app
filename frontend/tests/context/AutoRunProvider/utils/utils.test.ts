@@ -314,6 +314,13 @@ describe('getInstanceDisplayNames', () => {
 });
 
 describe('getDecommissionedInstances', () => {
+  it('keeps Optimus instances in the auto-run rotation', () => {
+    const agents = [
+      makeAutoRunAgentMeta(AgentMap.Optimus, AGENT_CONFIG[AgentMap.Optimus]),
+    ];
+    expect(getDecommissionedInstances(agents)).toEqual([]);
+  });
+
   it('returns serviceConfigIds of agents that are under construction', () => {
     const agents = [
       {

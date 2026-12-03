@@ -36,6 +36,8 @@ jest.mock('../../../../config/agents', () => ({
       isGeoLocationRestricted: false,
       isAddingNewBlocked: false,
     },
+    optimus: jest.requireActual('../../../../config/agents').AGENT_CONFIG
+      .optimus,
     connect: {
       displayName: 'Connect',
       servicePublicId: 'valory/connect:0.1.0',
@@ -135,6 +137,12 @@ jest.mock(
               Mock Select Trader
             </button>
             <button
+              data-testid="mock-select-optimus"
+              onClick={() => onSelectYourAgent('optimus')}
+            >
+              Mock Select Optimus
+            </button>
+            <button
               data-testid="mock-select-connect"
               onClick={() => onSelectYourAgent('connect')}
             >
@@ -232,6 +240,13 @@ describe('AgentOnboarding', () => {
     ).not.toBeInTheDocument();
 
     AGENT_CONFIG.trader.isAddingNewBlocked = false;
+  });
+
+  it('shows an enabled "Select Agent" button for Optimus', () => {
+    render(<AgentOnboarding />);
+    fireEvent.click(screen.getByTestId('mock-select-optimus'));
+
+    expect(screen.getByRole('button', { name: 'Select Agent' })).toBeEnabled();
   });
 
   describe('Connect — connectAllChainsOccupied', () => {

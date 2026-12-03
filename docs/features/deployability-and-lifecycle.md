@@ -159,6 +159,13 @@ Step 4 and the withdrawal-only exemptions are explained in [staking-and-rewards.
 
 The `safeEligibility` parameter is optional. Currently only auto-run's `useSelectedEligibility` passes it — `useServiceDeployment` calls `useDeployability()` with no argument, so manual deployment is **not** pre-blocked by safe eligibility at this level (safe eligibility is instead checked inside `createSafeIfNeeded` during the start flow). When provided, it's checked first, even before loading state.
 
+### Legacy agents
+
+`AgentConfig.isLegacy` (set on **Omenstrat**, **Optimus** and **Basius**) is a label only — it changes no run, auto-run, staking, funding or withdraw behaviour. `utils/agentStatus.ts` owns both rules that use it:
+
+- `isLegacyTagShown` — a `LegacyTag` (pill + "still maintained / no longer actively developed" tooltip) renders beside the agent name on "Select Your Agent" and beside the instance name in the agent page header (`AgentChatHeader`). Never in the sidebar, the agent details panel or the auto-run list. Any blocking state (`isUnderConstruction`, `isAddingNewBlocked`, `isPhasedOut`, `isFullyRetired`) hides the tag.
+- `getAgentListRank` — "Select Your Agent" order: Connect, current agents, legacy agents, then blocked or phased-out agents; config order within a rank.
+
 ### Phased-out agents (retirement stage 1)
 
 `AgentConfig.isPhasedOut` marks an agent as permanently retired — existing instances can no longer be run, only their funds withdrawn (set on **Agents.fun** and **Pett.ai**). It is distinct from `isUnderConstruction` (temporary/technical, also hides the staking section) and `shutdownDate` (sunsetting — the agent still runs until the date). Behavior when set:
@@ -166,7 +173,7 @@ The `safeEligibility` parameter is optional. Currently only auto-run's `useSelec
 - **`useDeployability`** returns `canRun: false, reason: 'Phased out'` (step 3 above), disabling the Start button.
 - **Auto-run** excludes the instances two ways: `getDecommissionedInstances` (`AutoRunProvider/utils/utils.ts`) marks them `canRun: false, reason: 'Decommissioned'` and hides them from the popover entirely (merged into the `hiddenInstances` argument of `getExcludedInstances`, so they don't render even as blocked rows in the "Excluded from auto-run" section), and the scanner's `fetchDeployabilityForAgent` (`autoRunHelpers.ts`) returns `'Phased out'` — kept in parity with `useDeployability`.
 - **Agent page** shows `AgentPhasedOutAlert` ("…has been phased out and is no longer supported. You can still withdraw funds from your Agent Wallet." + Withdraw CTA), rendered as the first/pre-empting branch in `AgentDisabledAlert`.
-- **Select Agent** still lists the agent (pushed to the end as decommissioned); its maintenance alert drops the "Existing agents continue to run as usual." line (`FundingRequirementStep`).
+- **Select Agent** still lists the agent (pushed to the end as decommissioned, `getAgentListRank`); its maintenance alert drops the "Existing agents continue to run as usual." line (`FundingRequirementStep`).
 - **New-epoch notifications** are skipped (`useNotifyOnNewEpoch`).
 
 `isAgentEnabled` and `isAddingNewBlocked` are deliberately kept `true`, so the sidebar entry, the staking section, and balance polling (for the withdraw flow) remain available. A currently-running instance is **not** force-stopped — restart is blocked and the user off-ramps via Withdraw.

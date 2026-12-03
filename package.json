@@ -7,6 +7,7 @@
     "bn.js": "5.2.3",
     "builder-util-runtime": "9.7.0",
     "cookie": "0.7.0",
+    "cross-spawn": "7.1.2",
     "dayjs": "1.11.13",
     "fast-uri": "3.1.8",
     "flatted": "3.4.2",
@@ -25,7 +26,7 @@
     "source-map-js": "1.2.2",
     "tar": "7.5.16",
     "tmp": "0.2.6",
-    "ws": "8.21.0"
+    "ws": "8.23.1"
   },
   "dependencies": {
     "@ant-design/cssinjs": "1.24.0",
