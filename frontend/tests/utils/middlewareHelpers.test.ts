@@ -195,11 +195,11 @@ describe('getTokenDetailsFromAddress', () => {
 
 describe('onRampTargetOf', () => {
   it.each([
-    [EvmChainIdMap.Gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
-    [EvmChainIdMap.Polygon, EvmChainIdMap.Polygon, 'polygon', 'POL'],
+    ['Gnosis', EvmChainIdMap.Gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
+    ['Polygon', EvmChainIdMap.Polygon, EvmChainIdMap.Polygon, 'polygon', 'POL'],
   ] as const)(
     "buys a %s agent the on-ramp chain's native token on its Transak network",
-    (homeChain, chainId, networkName, cryptoCurrencyCode) => {
+    (_label, homeChain, chainId, networkName, cryptoCurrencyCode) => {
       expect(onRampTargetOf(homeChain)).toEqual({
         chainId,
         networkName,
