@@ -21,7 +21,6 @@ type BridgeState = 'depositing' | 'in_progress' | 'completed';
 
 type BridgeProps = {
   mode?: BridgeMode;
-  fromChain?: MiddlewareChain;
   bridgeToChain: MiddlewareChain;
   /**
    * Function to get the bridge requirements params. We are passing the function
@@ -42,7 +41,6 @@ type BridgeProps = {
  */
 export const Bridge = ({
   mode = 'deposit',
-  fromChain,
   bridgeToChain,
   getBridgeRequirementsParams,
   onPrevBeforeBridging,
@@ -50,8 +48,6 @@ export const Bridge = ({
   showAgentCustodyAlert,
 }: BridgeProps) => {
   const { goto } = usePageState();
-
-  const resolvedFromChain = fromChain || BRIDGE_SOURCE_CHAIN;
 
   const [bridgeState, setBridgeState] = useState<BridgeState>('depositing');
   const [quoteId, setQuoteId] = useState<Nullable<string>>(null);
@@ -115,7 +111,7 @@ export const Bridge = ({
     case bridgeState === 'depositing':
       return (
         <BridgeOnEvm
-          fromChain={resolvedFromChain}
+          fromChain={BRIDGE_SOURCE_CHAIN}
           bridgeToChain={bridgeToChain}
           getBridgeRequirementsParams={getBridgeRequirementsParams}
           updateQuoteId={updateQuoteId}

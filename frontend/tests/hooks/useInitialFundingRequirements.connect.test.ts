@@ -34,6 +34,8 @@ describe('useInitialFundingRequirements for Connect on the new chains', () => {
     [EvmChainIdMap.Base, 'ETH', 0.001],
     [EvmChainIdMap.Arbitrum, 'ETH', 0.001],
     [EvmChainIdMap.Celo, 'CELO', 27],
+    // 0.004 + 2 × 0.0015 is exactly 0.007, so the 2 wei bonds round it up
+    [EvmChainIdMap.Ethereum, 'ETH', 0.0071],
   ])(
     'asks %s for its native amount and 5 USDC when the Pearl Safe exists',
     (chainId, symbol, native) => {

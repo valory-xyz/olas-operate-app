@@ -181,7 +181,7 @@ describe('FundingRequirementStep — Connect chain select', () => {
     expect(screen.getByText('5 USDC')).toBeInTheDocument();
   });
 
-  it("resolves Ethereum's chain details and logo when it is chosen", () => {
+  it("shows Ethereum's name and logo when chosen (its amounts are pinned in the hook's test)", () => {
     render(
       <FundingRequirementStep
         agentType={AgentMap.Connect}

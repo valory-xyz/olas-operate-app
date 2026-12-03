@@ -5,7 +5,6 @@ import { Bridge } from '@/components/Bridge';
 import { AgentSetupCompleteModal } from '@/components/ui';
 import { AgentMap, BRIDGE_SOURCE_CHAIN_ID, SETUP_SCREEN } from '@/constants';
 import { useGetBridgeRequirementsParams, useServices, useSetup } from '@/hooks';
-import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 
 import { BackupSignerGate } from '../../BackupSignerGate';
 
@@ -15,13 +14,11 @@ export const SetupBridgeOnboarding = () => {
   const { goto: gotoSetup, prevState } = useSetup();
   const { selectedAgentConfig, selectedAgentType } = useServices();
 
-  // Determine the from chain based on the agent's home chain
   const toMiddlewareChain = selectedAgentConfig.middlewareHomeChainId;
-  const fromChainId = BRIDGE_SOURCE_CHAIN_ID;
-  const fromChain = asMiddlewareChain(fromChainId);
 
-  const getBridgeRequirementsParams =
-    useGetBridgeRequirementsParams(fromChainId);
+  const getBridgeRequirementsParams = useGetBridgeRequirementsParams(
+    BRIDGE_SOURCE_CHAIN_ID,
+  );
 
   const handlePrevStep = useCallback(() => {
     gotoSetup(prevState ?? SETUP_SCREEN.FundYourAgent);
@@ -38,7 +35,6 @@ export const SetupBridgeOnboarding = () => {
         {() => (
           <Bridge
             mode="onboard"
-            fromChain={fromChain}
             bridgeToChain={toMiddlewareChain}
             getBridgeRequirementsParams={getBridgeRequirementsParams}
             onPrevBeforeBridging={handlePrevStep}

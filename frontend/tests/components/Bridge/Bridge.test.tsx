@@ -90,14 +90,9 @@ describe('Bridge', () => {
       expect(getByTestId('bridge-on-evm')).toBeTruthy();
     });
 
-    it('defaults fromChain to ethereum when not specified', () => {
+    it('always bridges from the bridge source chain', () => {
       renderBridge();
       expect(bridgeOnEvmProps.fromChain).toBe(MiddlewareChainMap.ETHEREUM);
-    });
-
-    it('uses provided fromChain', () => {
-      renderBridge({ fromChain: MiddlewareChainMap.BASE });
-      expect(bridgeOnEvmProps.fromChain).toBe(MiddlewareChainMap.BASE);
     });
 
     it('defaults mode to deposit', () => {
