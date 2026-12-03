@@ -267,14 +267,14 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   description: `${KPI_DESC_PREFIX} An agent that provides on-chain wallet and agent capabilities for your AI agent`,
   image:
     'https://gateway.autonolas.tech/ipfs/bafybeidldvcrd7exlqwutoa5fj7nh6mjrkh7w6tuuwofwdifavvezj6g2e',
-  hash: 'bafybeid2cbheg4esc4bz4w57l3ruxtdmxdfacormrt3sdx5rgjshyeyms4',
-  service_version: 'v0.1.22',
+  hash: 'bafybeiddyiplfcdu5roulfw2gpwiq4in7gipjzuhdhnnw24ugq5vycn3ym',
+  service_version: 'v0.1.23-rc1',
   agent_release: {
     is_aea: false,
     repository: {
       owner: 'valory-xyz',
       name: 'connect',
-      version: 'v0.1.22',
+      version: 'v0.1.23-rc1',
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
