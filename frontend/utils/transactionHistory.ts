@@ -3,7 +3,9 @@ import { EvmChainId } from '@/constants/chains';
 import { TWELVE_HOURS_IN_SECONDS } from '@/constants/intervals';
 import {
   AgentFundingEvent,
+  AgentFundingEventHeaderV2,
   AgentFundingEventV2,
+  AgentFundingLegV2,
   AgentTransactionHistoryResponse,
   AgentTransactionHistoryResponseSqd,
   AgentTransactionHistoryResponseV2,
@@ -103,8 +105,43 @@ const normalizeAgentFundingEventV2 = (
 const byBlockTimestampDesc = (a: FundsMovement, b: FundsMovement) =>
   Number(b.blockTimestamp) - Number(a.blockTimestamp);
 
-export const normalizeTransactionHistoryResponseV2 = (
-  response: TransactionHistoryResponseV2,
+// v2 and sqd responses once each funding event carries its legs.
+type NestedTransactionHistoryResponseV2 = Omit<
+  TransactionHistoryResponseV2,
+  'agentFundingEvents' | 'agentFundingLegs'
+> & { agentFundingEvents: AgentFundingEventV2[] };
+
+/**
+ * Attaches each flat funding leg to its event. An event whose legs fell
+ * outside the fetched page is dropped: with it gone, its MASTER_TO_AGENT legs
+ * that did arrive in `fundsMovements` show as a standalone row instead of an
+ * amountless one.
+ */
+export const nestAgentFundingLegsV2 = (
+  events: AgentFundingEventHeaderV2[],
+  legs: AgentFundingLegV2[],
+): AgentFundingEventV2[] => {
+  const legsByEventId = new Map<string, FundsMovementV2[]>();
+  for (const { agentFundingEvent, ...leg } of legs) {
+    const eventLegs = legsByEventId.get(agentFundingEvent.id) ?? [];
+    eventLegs.push(leg);
+    legsByEventId.set(agentFundingEvent.id, eventLegs);
+  }
+
+  const nested = events.flatMap((event) => {
+    const transfers = legsByEventId.get(event.id);
+    return transfers ? [{ ...event, transfers }] : [];
+  });
+  if (nested.length < events.length) {
+    console.error(
+      `[TransactionHistory] dropped ${events.length - nested.length} funding event(s) whose legs were past the row cap.`,
+    );
+  }
+  return nested;
+};
+
+const normalizeNestedTransactionHistoryResponseV2 = (
+  response: NestedTransactionHistoryResponseV2,
 ): TransactionHistoryResponse => ({
   masterSafe: response.masterSafe,
   // A complete v2 wallet ledger is fundsMovements ∪ bondMovements; merged here
@@ -120,6 +157,19 @@ export const normalizeTransactionHistoryResponseV2 = (
   ),
   _meta: response._meta,
 });
+
+export const normalizeTransactionHistoryResponseV2 = ({
+  agentFundingEvents,
+  agentFundingLegs,
+  ...response
+}: TransactionHistoryResponseV2): TransactionHistoryResponse =>
+  normalizeNestedTransactionHistoryResponseV2({
+    ...response,
+    agentFundingEvents: nestAgentFundingLegsV2(
+      agentFundingEvents,
+      agentFundingLegs,
+    ),
+  });
 
 export const normalizeAgentTransactionHistoryResponseV2 = (
   response: AgentTransactionHistoryResponseV2,
@@ -155,7 +205,7 @@ export const normalizeTransactionHistoryResponseSqd = ({
   indexerStatus,
   ...response
 }: TransactionHistoryResponseSqd): TransactionHistoryResponse =>
-  normalizeTransactionHistoryResponseV2({
+  normalizeNestedTransactionHistoryResponseV2({
     ...response,
     _meta: indexerStatusToSubgraphMeta(indexerStatus),
   });

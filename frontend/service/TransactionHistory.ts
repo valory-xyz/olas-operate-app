@@ -119,8 +119,10 @@ const FETCH_TRANSACTION_HISTORY_QUERY = gql`
 // `bondMovements` ledger (queried alongside and merged during normalization);
 // OLAS reward sweeps arrive pre-split as AGENT_OLAS_TO_MASTER (excluded by the
 // category filter, matching v1's client-side hiding); service refs carry the
-// numeric id in `serviceId`. agentFundingEvents is unsorted: a desc sort on
-// it times out on the Gnosis indexer, so rows are sorted client-side.
+// numeric id in `serviceId`. On the Gnosis indexer both a desc sort on
+// agentFundingEvents and its nested `transfers` time out, so the events come
+// unsorted (rows are sorted client-side) and their legs come as the flat
+// `agentFundingLegs` list, nested back during normalization.
 const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetTransactionHistoryV2(
     $masterSafe: Bytes!
@@ -214,29 +216,36 @@ const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
       blockTimestamp
       totalNativeAmount
       totalOlasAmount
-      transfers {
+    }
+    agentFundingLegs: fundsMovements(
+      where: { masterSafe: $masterSafe, agentFundingEvent_not: null }
+      first: $first
+      skip: $skip
+    ) {
+      id
+      category
+      source
+      token
+      amount
+      from
+      to
+      blockTimestamp
+      transactionHash
+      agentSafe {
         id
-        category
-        source
-        token
-        amount
-        from
-        to
-        blockTimestamp
-        transactionHash
-        agentSafe {
-          id
-          service {
-            id
-            serviceId
-            agentIds
-          }
-        }
         service {
           id
           serviceId
           agentIds
         }
+      }
+      service {
+        id
+        serviceId
+        agentIds
+      }
+      agentFundingEvent {
+        id
       }
     }
     _meta {
@@ -439,7 +448,7 @@ const get = async ({
 // bound there). We fetch a single 1000-row page per list for now — plenty for
 // the 10-at-a-time view and bounds gateway cost. Rows beyond 1000 per list are
 // dropped (error logged): the oldest for sorted lists, an arbitrary set for the
-// unsorted v2 agentFundingEvents. The real fix (server-side
+// unsorted v2 agentFundingEvents and their legs. The real fix (server-side
 // filtering of reward sweeps + pagination) is a subgraph follow-up. getAll keeps
 // the page loop so the cap is a one-line bump (MAX_PAGES) once that lands.
 const PAGE_SIZE = 1000;

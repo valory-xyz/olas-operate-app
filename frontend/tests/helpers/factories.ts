@@ -48,7 +48,9 @@ import { FundingRun, FundingRunStep } from '../../types/FundingRun';
 import { MiddlewareServiceResponse, Service } from '../../types/Service';
 import {
   AgentFundingEvent,
+  AgentFundingEventHeaderV2,
   AgentFundingEventV2,
+  AgentFundingLegV2,
   AgentTransactionHistoryResponseSqd,
   AgentTransactionHistoryResponseV2,
   BondMovementV2,
@@ -857,6 +859,25 @@ export const makeAgentFundingEventV2 = (
   };
 };
 
+/** The Graph v2 wire shape: the event without its nested `transfers`. */
+export const makeAgentFundingEventHeaderV2 = (
+  overrides: Partial<AgentFundingEventHeaderV2> = {},
+): AgentFundingEventHeaderV2 => {
+  const { transfers: _transfers, ...header } =
+    makeAgentFundingEventV2(overrides);
+  return header;
+};
+
+/** A flat Graph v2 funding leg, linked to its event by id. */
+export const makeAgentFundingLegV2 = (
+  eventId: string,
+  overrides: Partial<FundsMovementV2> = {},
+): AgentFundingLegV2 => ({
+  ...makeAgentFundingEventV2().transfers[0],
+  ...overrides,
+  agentFundingEvent: { id: eventId },
+});
+
 export const makeTransactionHistoryResponseV2 = (
   overrides: Partial<TransactionHistoryResponseV2> = {},
 ): TransactionHistoryResponseV2 => ({
@@ -864,6 +885,7 @@ export const makeTransactionHistoryResponseV2 = (
   fundsMovements: [],
   bondMovements: [],
   agentFundingEvents: [],
+  agentFundingLegs: [],
   _meta: makeSubgraphMeta(),
   ...overrides,
 });

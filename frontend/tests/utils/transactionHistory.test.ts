@@ -3,6 +3,7 @@ import {
   computeIsDataDelayed,
   indexerStatusToSubgraphMeta,
   isOlasAgentToMaster,
+  nestAgentFundingLegsV2,
   normalizeAgentTransactionHistoryResponseSqd,
   normalizeAgentTransactionHistoryResponseV2,
   normalizeFundsMovementV2,
@@ -10,7 +11,9 @@ import {
   normalizeTransactionHistoryResponseV2,
 } from '../../utils/transactionHistory';
 import {
+  makeAgentFundingEventHeaderV2,
   makeAgentFundingEventV2,
+  makeAgentFundingLegV2,
   makeAgentTransactionHistoryResponseSqd,
   makeAgentTransactionHistoryResponseV2,
   makeBondMovementV2,
@@ -22,6 +25,8 @@ import {
   makeTransactionHistoryResponseSqd,
   makeTransactionHistoryResponseV2,
   MOCK_OLAS_TOKEN_ADDRESS,
+  MOCK_TX_HASH_1,
+  MOCK_TX_HASH_2,
   MOCK_USDC_E_TOKEN_ADDRESS,
 } from '../helpers/factories';
 
@@ -173,18 +178,45 @@ describe('normalizeTransactionHistoryResponseV2', () => {
     expect(normalized.fundsMovements[0].category).toBe('SERVICE_BOND_DEPOSIT');
   });
 
-  it('normalizes agentFundingEvent transfers and passes through meta/masterSafe', () => {
+  it('nests the flat legs into their funding events and passes through meta/masterSafe', () => {
+    const event = makeAgentFundingEventHeaderV2();
     const response = makeTransactionHistoryResponseV2({
-      agentFundingEvents: [makeAgentFundingEventV2()],
+      agentFundingEvents: [event],
+      agentFundingLegs: [
+        makeAgentFundingLegV2(event.id, { id: 'safe-leg' }),
+        makeAgentFundingLegV2('another-event', { id: 'other-leg' }),
+        makeAgentFundingLegV2(event.id, { id: 'signer-leg' }),
+      ],
     });
 
     const normalized = normalizeTransactionHistoryResponseV2(response);
 
-    expect(
-      normalized.agentFundingEvents[0].transfers[0].agentSafe?.service?.id,
-    ).toBe('42');
+    expect(normalized.agentFundingEvents).toHaveLength(1);
+    const [{ transfers }] = normalized.agentFundingEvents;
+    expect(transfers.map((t) => t.id)).toEqual(['safe-leg', 'signer-leg']);
+    expect(transfers[0].agentSafe?.service?.id).toBe('42');
+    expect(transfers[0]).not.toHaveProperty('agentFundingEvent');
     expect(normalized.masterSafe).toEqual(response.masterSafe);
     expect(normalized._meta).toEqual(response._meta);
+  });
+});
+
+describe('nestAgentFundingLegsV2', () => {
+  it('drops, and logs, a funding event whose legs were not fetched', () => {
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const kept = makeAgentFundingEventHeaderV2({ txHash: MOCK_TX_HASH_1 });
+    const legless = makeAgentFundingEventHeaderV2({ txHash: MOCK_TX_HASH_2 });
+
+    const nested = nestAgentFundingLegsV2(
+      [kept, legless],
+      [makeAgentFundingLegV2(kept.id)],
+    );
+
+    expect(nested.map((e) => e.id)).toEqual([kept.id]);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
   });
 });
 

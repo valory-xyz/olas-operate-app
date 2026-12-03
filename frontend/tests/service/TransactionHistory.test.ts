@@ -329,6 +329,23 @@ describe('TransactionHistoryService.get (v2 schema)', () => {
     expect(fundingEventsArgs).not.toContain('orderDirection');
   });
 
+  it('asks for funding-event legs as a flat list, not nested transfers', async () => {
+    mockGraphqlRequest.mockResolvedValueOnce(
+      makeTransactionHistoryResponseV2(),
+    );
+
+    await TransactionHistoryService.get({
+      chainId: EvmChainIdMap.Gnosis,
+      masterSafe: DEFAULT_SAFE_ADDRESS,
+    });
+
+    const query: string = mockGraphqlRequest.mock.calls[0][1];
+    expect(query).not.toMatch(/transfers\s*{/);
+    expect(query).toMatch(
+      /agentFundingLegs: fundsMovements\(\s*where: { masterSafe: \$masterSafe, agentFundingEvent_not: null }/,
+    );
+  });
+
   it('normalizes the v2 response to the domain shape', async () => {
     mockGraphqlRequest.mockResolvedValueOnce(
       makeTransactionHistoryResponseV2({

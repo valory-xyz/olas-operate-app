@@ -1,6 +1,8 @@
 // Responses from the live transactions-v2-optimism proxy (subgraph v0.0.9),
 // captured 2026-12-02 with the shipped 'v2' query documents for an Optimus
-// Pearl Safe. Shape, categories, sources, tokens and amounts are verbatim;
+// Pearl Safe. Funding-event legs sit in the flat `agentFundingLegs` list the
+// query now asks for; the live proxy returns the same legs as the old nested
+// `transfers`. Shape, categories, sources, tokens and amounts are verbatim;
 // wallet addresses, tx hashes and the service id are replaced with synthetic
 // values, and timestamps shifted. _meta is supplied at test time.
 export const V2_MASTER_SAFE = '0x000000000000000000000000000000000000a001';
@@ -168,58 +170,6 @@ export const V2_MASTER_RESPONSE = {
       blockTimestamp: '1791679587',
       totalNativeAmount: '317000000000000',
       totalOlasAmount: '0',
-      transfers: [
-        {
-          id: '0x00000000000000000000000000000000000000000000000000000000feed000049000000',
-          category: 'MASTER_TO_AGENT',
-          source: 'RAW_TRANSFER',
-          token: null,
-          amount: '41660984845',
-          from: '0x000000000000000000000000000000000000a001',
-          to: '0x000000000000000000000000000000000000a005',
-          blockTimestamp: '1791679587',
-          transactionHash:
-            '0x00000000000000000000000000000000000000000000000000000000feed0000',
-          agentSafe: {
-            id: '0x000000000000000000000000000000000000a005',
-            service: {
-              id: '0x2a',
-              serviceId: '42',
-              agentIds: [40],
-            },
-          },
-          service: {
-            id: '0x2a',
-            serviceId: '42',
-            agentIds: [40],
-          },
-        },
-        {
-          id: '0x7369676e65723a00000000000000000000000000000000000000000000000000000000feed000000000000',
-          category: 'MASTER_TO_AGENT',
-          source: 'SEMANTIC',
-          token: null,
-          amount: '316958339015155',
-          from: '0x000000000000000000000000000000000000a001',
-          to: '0x000000000000000000000000000000000000a004',
-          blockTimestamp: '1791679587',
-          transactionHash:
-            '0x00000000000000000000000000000000000000000000000000000000feed0000',
-          agentSafe: {
-            id: '0x000000000000000000000000000000000000a005',
-            service: {
-              id: '0x2a',
-              serviceId: '42',
-              agentIds: [40],
-            },
-          },
-          service: {
-            id: '0x2a',
-            serviceId: '42',
-            agentIds: [40],
-          },
-        },
-      ],
     },
     {
       id: '0x00000000000000000000000000000000000000000000000000000000feed0002000000000000000000000000000000000000a001002a',
@@ -228,33 +178,6 @@ export const V2_MASTER_RESPONSE = {
       blockTimestamp: '1772668107',
       totalNativeAmount: '200000000000000',
       totalOlasAmount: '0',
-      transfers: [
-        {
-          id: '0x7369676e65723a00000000000000000000000000000000000000000000000000000000feed000200000000',
-          category: 'MASTER_TO_AGENT',
-          source: 'SEMANTIC',
-          token: null,
-          amount: '200000000000000',
-          from: '0x000000000000000000000000000000000000a001',
-          to: '0x000000000000000000000000000000000000a004',
-          blockTimestamp: '1772668107',
-          transactionHash:
-            '0x00000000000000000000000000000000000000000000000000000000feed0002',
-          agentSafe: {
-            id: '0x000000000000000000000000000000000000a005',
-            service: {
-              id: '0x2a',
-              serviceId: '42',
-              agentIds: [40],
-            },
-          },
-          service: {
-            id: '0x2a',
-            serviceId: '42',
-            agentIds: [40],
-          },
-        },
-      ],
     },
     {
       id: '0x00000000000000000000000000000000000000000000000000000000feed0003000000000000000000000000000000000000a001002a',
@@ -263,33 +186,120 @@ export const V2_MASTER_RESPONSE = {
       blockTimestamp: '1772668101',
       totalNativeAmount: '0',
       totalOlasAmount: '0',
-      transfers: [
-        {
-          id: '0x00000000000000000000000000000000000000000000000000000000feed00037d000000',
-          category: 'MASTER_TO_AGENT',
-          source: 'RAW_TRANSFER',
-          token: '0x0b2c639c533813f4aa9d7837caf62653d097ff85',
-          amount: '16000000',
-          from: '0x000000000000000000000000000000000000a001',
-          to: '0x000000000000000000000000000000000000a005',
-          blockTimestamp: '1772668101',
-          transactionHash:
-            '0x00000000000000000000000000000000000000000000000000000000feed0003',
-          agentSafe: {
-            id: '0x000000000000000000000000000000000000a005',
-            service: {
-              id: '0x2a',
-              serviceId: '42',
-              agentIds: [40],
-            },
-          },
-          service: {
-            id: '0x2a',
-            serviceId: '42',
-            agentIds: [40],
-          },
+    },
+  ],
+  agentFundingLegs: [
+    {
+      id: '0x00000000000000000000000000000000000000000000000000000000feed000049000000',
+      category: 'MASTER_TO_AGENT',
+      source: 'RAW_TRANSFER',
+      token: null,
+      amount: '41660984845',
+      from: '0x000000000000000000000000000000000000a001',
+      to: '0x000000000000000000000000000000000000a005',
+      blockTimestamp: '1791679587',
+      transactionHash:
+        '0x00000000000000000000000000000000000000000000000000000000feed0000',
+      agentSafe: {
+        id: '0x000000000000000000000000000000000000a005',
+        service: {
+          id: '0x2a',
+          serviceId: '42',
+          agentIds: [40],
         },
-      ],
+      },
+      service: {
+        id: '0x2a',
+        serviceId: '42',
+        agentIds: [40],
+      },
+      agentFundingEvent: {
+        id: '0x00000000000000000000000000000000000000000000000000000000feed0000000000000000000000000000000000000000a001002a',
+      },
+    },
+    {
+      id: '0x7369676e65723a00000000000000000000000000000000000000000000000000000000feed000000000000',
+      category: 'MASTER_TO_AGENT',
+      source: 'SEMANTIC',
+      token: null,
+      amount: '316958339015155',
+      from: '0x000000000000000000000000000000000000a001',
+      to: '0x000000000000000000000000000000000000a004',
+      blockTimestamp: '1791679587',
+      transactionHash:
+        '0x00000000000000000000000000000000000000000000000000000000feed0000',
+      agentSafe: {
+        id: '0x000000000000000000000000000000000000a005',
+        service: {
+          id: '0x2a',
+          serviceId: '42',
+          agentIds: [40],
+        },
+      },
+      service: {
+        id: '0x2a',
+        serviceId: '42',
+        agentIds: [40],
+      },
+      agentFundingEvent: {
+        id: '0x00000000000000000000000000000000000000000000000000000000feed0000000000000000000000000000000000000000a001002a',
+      },
+    },
+    {
+      id: '0x7369676e65723a00000000000000000000000000000000000000000000000000000000feed000200000000',
+      category: 'MASTER_TO_AGENT',
+      source: 'SEMANTIC',
+      token: null,
+      amount: '200000000000000',
+      from: '0x000000000000000000000000000000000000a001',
+      to: '0x000000000000000000000000000000000000a004',
+      blockTimestamp: '1772668107',
+      transactionHash:
+        '0x00000000000000000000000000000000000000000000000000000000feed0002',
+      agentSafe: {
+        id: '0x000000000000000000000000000000000000a005',
+        service: {
+          id: '0x2a',
+          serviceId: '42',
+          agentIds: [40],
+        },
+      },
+      service: {
+        id: '0x2a',
+        serviceId: '42',
+        agentIds: [40],
+      },
+      agentFundingEvent: {
+        id: '0x00000000000000000000000000000000000000000000000000000000feed0002000000000000000000000000000000000000a001002a',
+      },
+    },
+    {
+      id: '0x00000000000000000000000000000000000000000000000000000000feed00037d000000',
+      category: 'MASTER_TO_AGENT',
+      source: 'RAW_TRANSFER',
+      token: '0x0b2c639c533813f4aa9d7837caf62653d097ff85',
+      amount: '16000000',
+      from: '0x000000000000000000000000000000000000a001',
+      to: '0x000000000000000000000000000000000000a005',
+      blockTimestamp: '1772668101',
+      transactionHash:
+        '0x00000000000000000000000000000000000000000000000000000000feed0003',
+      agentSafe: {
+        id: '0x000000000000000000000000000000000000a005',
+        service: {
+          id: '0x2a',
+          serviceId: '42',
+          agentIds: [40],
+        },
+      },
+      service: {
+        id: '0x2a',
+        serviceId: '42',
+        agentIds: [40],
+      },
+      agentFundingEvent: {
+        id: '0x00000000000000000000000000000000000000000000000000000000feed0003000000000000000000000000000000000000a001002a',
+      },
     },
   ],
 };

@@ -2,17 +2,21 @@ import {
   AgentTransactionHistoryResponseSchema,
   AgentTransactionHistoryResponseV2Schema,
   TransactionHistoryResponseSchema,
+  TransactionHistoryResponseSqdSchema,
   TransactionHistoryResponseV2Schema,
 } from '../../types/TransactionHistory';
 import {
   makeAgentFundingEvent,
+  makeAgentFundingEventHeaderV2,
   makeAgentFundingEventV2,
+  makeAgentFundingLegV2,
   makeAgentTransactionHistoryResponseV2,
   makeFundsMovement,
   makeFundsMovementV2,
   makeServiceRefV2,
   makeSubgraphMeta,
   makeTransactionHistoryResponse,
+  makeTransactionHistoryResponseSqd,
   makeTransactionHistoryResponseV2,
   MOCK_INSTANCE_ADDRESS,
   MOCK_MULTISIG_ADDRESS,
@@ -67,11 +71,23 @@ describe('AGENT_SAFE_TO_AGENT_EOA category parsing', () => {
     expect(parsed.fundsMovements[0].category).toBe('AGENT_SAFE_TO_AGENT_EOA');
   });
 
-  it('v2/sqd: the master history schema accepts it in fundsMovements and funding-event transfers', () => {
+  it('v2: the master history schema accepts it in fundsMovements and funding legs', () => {
+    const event = makeAgentFundingEventHeaderV2();
     expect(() =>
       TransactionHistoryResponseV2Schema.parse(
         makeTransactionHistoryResponseV2({
           fundsMovements: [topUpV2],
+          agentFundingEvents: [event],
+          agentFundingLegs: [makeAgentFundingLegV2(event.id, topUpV2)],
+        }),
+      ),
+    ).not.toThrow();
+  });
+
+  it('sqd: the master history schema accepts it in funding-event transfers', () => {
+    expect(() =>
+      TransactionHistoryResponseSqdSchema.parse(
+        makeTransactionHistoryResponseSqd({
           agentFundingEvents: [
             makeAgentFundingEventV2({ transfers: [topUpV2] }),
           ],
