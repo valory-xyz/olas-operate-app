@@ -12,7 +12,10 @@ import {
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../constants/chains';
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import {
+  MiddlewareDeploymentStatus,
+  MiddlewareDeploymentStatusMap,
+} from '../../constants/deployment';
 import { ERROR_CODE, InsufficientGasErrorBody } from '../../constants/errors';
 import {
   STAKING_PROGRAM_IDS,
@@ -221,13 +224,14 @@ export const makeService = (overrides: Partial<Service> = {}): Service => ({
 /** A Connect instance on Polygon with its deployment status, as `useServices` gives them. */
 export const makeConnectDeployment = (
   serviceConfigId: string,
-  status: number | undefined,
+  status: MiddlewareDeploymentStatus | undefined,
 ) => ({
   services: [
     makeService({
       service_config_id: serviceConfigId,
       service_public_id: SERVICE_PUBLIC_ID_MAP.CONNECT,
       home_chain: 'polygon',
+      deploymentStatus: status,
     }),
   ],
   allDeployments: { [serviceConfigId]: { status } },

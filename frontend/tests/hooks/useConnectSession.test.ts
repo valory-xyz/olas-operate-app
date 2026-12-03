@@ -4,7 +4,10 @@ import { createElement, type ReactNode } from 'react';
 
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import {
+  MiddlewareDeploymentStatus,
+  MiddlewareDeploymentStatusMap,
+} from '../../constants/deployment';
 import {
   getConnectRunToken,
   recordConnectChatLaunch,
@@ -70,7 +73,10 @@ const runningConnect = (over: Record<string, unknown> = {}) => {
     ...over,
   };
   const selected = value.selectedService as
-    | { service_config_id?: string; deploymentStatus?: number }
+    | {
+        service_config_id?: string;
+        deploymentStatus?: MiddlewareDeploymentStatus;
+      }
     | undefined;
   const id = selected?.service_config_id;
   if (value.services === undefined && id) {
@@ -894,7 +900,7 @@ describe('useConnectSession', () => {
 });
 
 describe('useEndStoppedConnectRuns', () => {
-  const deploymentsAt = (status: number) =>
+  const deploymentsAt = (status: MiddlewareDeploymentStatus) =>
     makeConnectDeployment('sc-1', status);
   const [connectService] = deploymentsAt(DEPLOYED).services;
 

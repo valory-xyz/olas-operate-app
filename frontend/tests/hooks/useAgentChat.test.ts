@@ -6,7 +6,10 @@ import {
 import { renderHook, waitFor } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import {
+  MiddlewareDeploymentStatus,
+  MiddlewareDeploymentStatusMap,
+} from '../../constants/deployment';
 import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import {
   BUSY_NOTICE_DURATION_MS,
@@ -342,7 +345,7 @@ describe('useAgentChat', () => {
         const wrapper = ({ children }: PropsWithChildren) =>
           createElement(QueryClientProvider, { client: queryClient }, children);
 
-        const connectAt = (deploymentStatus: number) => ({
+        const connectAt = (deploymentStatus: MiddlewareDeploymentStatus) => ({
           selectedAgentType: 'connect',
           selectedService: {
             service_config_id: SERVICE_CONFIG_ID,

@@ -7,6 +7,7 @@
  */
 
 import {
+  asAgentEvmChainId,
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
@@ -221,5 +222,27 @@ describe('MIDDLEWARE_CHAIN_IDS', () => {
       arbitrum_one: 42161,
       celo: 42220,
     });
+  });
+});
+
+describe('asAgentEvmChainId', () => {
+  it.each([
+    [MiddlewareChainMap.GNOSIS, 100],
+    [MiddlewareChainMap.BASE, 8453],
+    [MiddlewareChainMap.MODE, 34443],
+    [MiddlewareChainMap.OPTIMISM, 10],
+    [MiddlewareChainMap.POLYGON, 137],
+    [MiddlewareChainMap.ROBINHOOD, 4663],
+    [MiddlewareChainMap.ARBITRUM_ONE, 42161],
+    [MiddlewareChainMap.CELO, 42220],
+  ] as const)('converts %s, an agent chain, to %s', (chain, chainId) => {
+    expect(asAgentEvmChainId(chain)).toBe(chainId);
+  });
+
+  it('has no Ethereum among the agent chains', () => {
+    const agentChains = Object.values(SupportedMiddlewareChainMap).filter(
+      isAgentMiddlewareChain,
+    );
+    expect(agentChains).not.toContain(MiddlewareChainMap.ETHEREUM);
   });
 });

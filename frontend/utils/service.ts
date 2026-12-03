@@ -8,7 +8,11 @@ import {
   NO_STAKING_PROGRAM_ID,
   StakingProgramId,
 } from '@/constants';
-import { isAgentMiddlewareChain, MiddlewareChain } from '@/constants/chains';
+import {
+  asAgentEvmChainId,
+  isAgentMiddlewareChain,
+  MiddlewareChain,
+} from '@/constants/chains';
 import { EnvProvisionMap } from '@/constants/envVariables';
 import {
   KPI_DESC_PREFIX,
@@ -27,7 +31,7 @@ import {
 
 import { generateAgentName } from './generateAgentName';
 import { logErrorOnce } from './logOnce';
-import { asAgentEvmChainId, asMiddlewareChain } from './middlewareHelpers';
+import { asMiddlewareChain } from './middlewareHelpers';
 import { isNoStakingProgram } from './stakingProgram';
 
 /**

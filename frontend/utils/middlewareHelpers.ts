@@ -22,8 +22,6 @@ import { Address } from '@/types/Address';
 
 import { areAddressesEqual } from './address';
 
-export { asAgentEvmChainId } from '@/constants/chains';
-
 /**
  * Converts middleware chain enums to chain ids
  * @param chain
