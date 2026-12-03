@@ -7,7 +7,6 @@ import { EvmChainIdMap } from '../../../../../constants/chains';
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../../config/providers', () => ({ providers: [] }));
 
-// Rendered as it will be once Transak is back.
 jest.mock('../../../../../constants/onramp', () => ({
   ...jest.requireActual('../../../../../constants/onramp'),
   IS_TRANSAK_UNAVAILABLE: false,
@@ -38,7 +37,7 @@ jest.mock('../../../../../components/ui', () => ({
   TokenRequirements: () => null,
 }));
 
-describe('OnRampMethodCard', () => {
+describe('OnRampMethodCard with Transak available', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("names the onboarding on-ramp network as Transak does, not by Pearl's chain name", () => {

@@ -29,7 +29,7 @@ type OpenedSession = { harness?: ConnectHarness };
 
 type Counters = { run: number; attempt: number };
 
-/** Per service: `run` is bumped when the run stops, `attempt` by each chat hand-off; a launch resolving under older values is stale. */
+/** A launch that resolves under older counters is stale. */
 const counters = new WeakMap<QueryClient, Map<string, Counters>>();
 
 const countersOf = (queryClient: QueryClient, serviceConfigId: string) => {
