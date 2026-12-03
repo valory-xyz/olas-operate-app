@@ -18,6 +18,7 @@ import {
   launchStatus,
   narrowConnectSessionResult,
 } from '@/utils/connectBridge';
+import { logErrorOnce } from '@/utils/logOnce';
 import { isServiceOfAgent } from '@/utils/service';
 
 import { useAgentRunning } from './useAgentRunning';
@@ -231,7 +232,14 @@ export const useConnectSession = () => {
       const id = serviceConfigId;
       const started = { ...countersOf(queryClient, id) };
       const result = narrowConnectSessionResult(
-        (await connect?.startSession?.()) ?? { reachable: false },
+        (await connect?.startSession?.().catch((error: unknown) => {
+          logErrorOnce(
+            `connect-session-invoke:${error}`,
+            'Connect launch IPC failed:',
+            error,
+          );
+          return undefined;
+        })) ?? { reachable: false },
       );
       const now = countersOf(queryClient, id);
       // A session that opened belongs to the run, however new the answer.

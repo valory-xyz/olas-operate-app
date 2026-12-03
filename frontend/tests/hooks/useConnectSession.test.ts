@@ -267,6 +267,15 @@ describe('useConnectSession', () => {
     await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
   });
 
+  it('treats a rejected launch call as a retryable launch failure', async () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockStartSession.mockRejectedValue(new Error('no handler'));
+    const { result } = renderConnectSession();
+    await waitFor(() => expect(result.current.errorKind).toBe('launch-failed'));
+    expect(logError).toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
   it('re-launches on retry and clears the alert on success', async () => {
     mockStartSession.mockResolvedValue({
       reachable: true,
