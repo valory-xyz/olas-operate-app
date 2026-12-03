@@ -55,6 +55,10 @@ const callConnect = async ({
     ),
   );
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const unreachable = (e) => {
+    log(`[connect] ${path} unreachable: ${e}`);
+    return { reachable: false };
+  };
   try {
     let response;
     try {
@@ -66,17 +70,13 @@ const callConnect = async ({
         timedOut,
       ]);
     } catch (e) {
-      log(`[connect] ${path} unreachable: ${e}`);
-      return { reachable: false };
+      return unreachable(e);
     }
     let body;
     try {
       body = await Promise.race([response.json(), timedOut]);
     } catch (e) {
-      if (controller.signal.aborted) {
-        log(`[connect] ${path} unreachable: ${e}`);
-        return { reachable: false };
-      }
+      if (controller.signal.aborted) return unreachable(e);
       log(`[connect] ${path} body is not JSON: ${e}`);
     }
     if (!response.ok) {

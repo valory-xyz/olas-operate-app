@@ -6,11 +6,13 @@ import {
   TokenSymbolConfigMap,
   TokenType,
 } from '@/config/tokens';
-import { AddressZero, CHAIN_IMAGE_MAP, MiddlewareChain } from '@/constants';
 import {
+  AddressZero,
+  CHAIN_IMAGE_MAP,
   isSupportedMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
-} from '@/constants/chains';
+  MiddlewareChain,
+} from '@/constants';
 import { Address } from '@/types/Address';
 import {
   FundingRun,
