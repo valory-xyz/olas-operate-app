@@ -57,7 +57,7 @@ Mechanism: `TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN` (`frontend/constan
 
 The sqd revision is deliberately thin: its query documents alias `masterSafeById` → `masterSafe` and `indexerStatusById` → `indexerStatus`, so the response wrapper matches v2 apart from meta. Its Zod schemas are `*V2Schema.omit({ _meta }).extend({ indexerStatus })`, and its normalizer maps `IndexerStatus → SubgraphMeta` (`hasIndexingErrors` synthesised `false`) then delegates to the v2 normalizer — so `computeIsDataDelayed` is untouched. The `first`/`skip` params on `get`/`getAll` are kept for all revisions; the sqd branch maps them to `limit`/`offset` internally. The squid URLs are path-style (`…/squid/transactions-<chain>/graphql`) rather than a `transactions-<chain>.` host — that difference is deliberate, not a typo.
 
-The v2 document asks for `agentFundingEvents` with no `orderBy`: on `transactions-v2-gnosis` the `orderDirection: desc` sort timed out (~16 s, 504), while the unsorted query returns in ~0.5 s. `buildTransactionHistoryRows` sorts the rows newest-first.
+The v2 document asks for `agentFundingEvents` unsorted (a desc sort on it timed out on the Gnosis indexer); rows are sorted newest-first client-side. Past the 1000-row cap, the events kept are therefore an arbitrary set rather than the newest.
 
 ## Files (as shipped)
 

@@ -155,7 +155,6 @@ export const TransactionHistoryView = ({
           </CenteredPad>
         ) : null}
 
-        {/* isFetched stays true while refetching after a failure. */}
         {isSuccess && rows.length === 0 ? (
           <EmptyState>
             {emptyIcon}

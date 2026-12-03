@@ -119,9 +119,8 @@ const FETCH_TRANSACTION_HISTORY_QUERY = gql`
 // `bondMovements` ledger (queried alongside and merged during normalization);
 // OLAS reward sweeps arrive pre-split as AGENT_OLAS_TO_MASTER (excluded by the
 // category filter, matching v1's client-side hiding); service refs carry the
-// numeric id in `serviceId`. agentFundingEvents is unsorted because a desc
-// sort on it times out on transactions-v2-gnosis; buildTransactionHistoryRows
-// orders the rows newest-first.
+// numeric id in `serviceId`. agentFundingEvents is unsorted: a desc sort on
+// it times out on the Gnosis indexer, so rows are sorted client-side.
 const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetTransactionHistoryV2(
     $masterSafe: Bytes!
@@ -438,8 +437,9 @@ const get = async ({
 
 // The Graph caps `first` at 1000 (OpenReader/sqd has no cap — 1000 is our own
 // bound there). We fetch a single 1000-row page per list for now — plenty for
-// the 10-at-a-time view and bounds gateway cost. Older history
-// beyond 1000 raw movements is dropped (a warn fires); the real fix (server-side
+// the 10-at-a-time view and bounds gateway cost. Rows beyond 1000 per list are
+// dropped (a warn fires): the oldest for sorted lists, an arbitrary set for the
+// unsorted v2 agentFundingEvents. The real fix (server-side
 // filtering of reward sweeps + pagination) is a subgraph follow-up. getAll keeps
 // the page loop so the cap is a one-line bump (MAX_PAGES) once that lands.
 const PAGE_SIZE = 1000;
@@ -484,7 +484,7 @@ const getAll = async ({
 
     if (page === MAX_PAGES - 1) {
       console.error(
-        `[TransactionHistory] hit the ${MAX_PAGES * PAGE_SIZE}-row pagination cap for ${masterSafe}; older history may be truncated.`,
+        `[TransactionHistory] hit the ${MAX_PAGES * PAGE_SIZE}-row pagination cap for ${masterSafe}; history may be truncated.`,
       );
     }
   }

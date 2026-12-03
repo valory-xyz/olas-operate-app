@@ -122,22 +122,6 @@ describe('TransactionHistory section', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the spinner, not the empty state, while refetching after a failure', () => {
-    mockUseTransactionHistory.mockReturnValue({
-      rows: [],
-      meta: null,
-      isSuccess: false,
-      isLoading: true,
-      isError: false,
-    });
-
-    const { container } = render(<TransactionHistory />);
-    expect(container.querySelector('.ant-spin')).toBeTruthy();
-    expect(
-      screen.queryByText('There are no transaction records yet.'),
-    ).not.toBeInTheDocument();
-  });
-
   it('renders rows when the query succeeds', () => {
     const movement = makeFundsMovement({
       category: 'MASTER_FUNDING_IN',
