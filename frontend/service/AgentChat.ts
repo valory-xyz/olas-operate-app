@@ -269,7 +269,7 @@ const sendAgentChat = async (
       cause,
     });
   }
-  // A non-JSON body fails the schema below rather than throwing a raw SyntaxError.
+  // A non-JSON body reads as undefined rather than throwing a raw SyntaxError.
   const answer = parseJson(text);
   if (!response.ok) {
     const message = errorMessageOf(

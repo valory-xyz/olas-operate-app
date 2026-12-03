@@ -31,7 +31,7 @@ describe('isRetiredStakingProgram', () => {
     // A retired id on a chain it does not belong to.
     [EvmChainIdMap.Polygon, STAKING_PROGRAM_IDS.OmenstratVII, false],
     // A chain with no programs at all.
-    [EvmChainIdMap.Robinhood, STAKING_PROGRAM_IDS.PolystratI, false],
+    [EvmChainIdMap.Celo, STAKING_PROGRAM_IDS.PolystratI, false],
     [999 as EvmChainId, STAKING_PROGRAM_IDS.PolystratI, false],
     [EvmChainIdMap.Gnosis, STAKING_PROGRAM_IDS.OmenstratVIII, false],
     [EvmChainIdMap.Polygon, STAKING_PROGRAM_IDS.PolystratI, true],

@@ -48,7 +48,7 @@ const callConnect = async ({
   fetchImpl = fetch,
 }) => {
   const controller = new AbortController();
-  // Also bounds a body read that ignores the abort.
+  // Bounds a fetch or body read that ignores the abort.
   const timedOut = new Promise((_resolve, reject) =>
     controller.signal.addEventListener('abort', () =>
       reject(new Error(`no answer within ${timeoutMs} ms`)),

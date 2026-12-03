@@ -29,7 +29,7 @@ describe('TRANSAK_NETWORKS', () => {
 });
 
 describe('ON_RAMP_CHAIN_MAP', () => {
-  it('on-ramps each agent chain on its own chain, or on one with a fiat ramp', () => {
+  it('on-ramps each supported chain on its own chain, or on one with a fiat ramp', () => {
     expect(ON_RAMP_CHAIN_MAP).toEqual({
       [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
       [SupportedMiddlewareChainMap.gnosis]: EvmChainIdMap.Base,

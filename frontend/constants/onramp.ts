@@ -37,15 +37,7 @@ export const ON_RAMP_CHAIN_MAP: Record<
   [SupportedMiddlewareChainMap.base]: EvmChainIdMap.Base,
   [SupportedMiddlewareChainMap.mode]: EvmChainIdMap.Optimism,
   [SupportedMiddlewareChainMap.polygon]: EvmChainIdMap.Polygon,
-  // Robinhood has no fiat ramp: like Gnosis and Mode, ETH is bought on an
-  // on-ramp chain and bridged. The on-ramp only ever buys the native token,
-  // so USDG (Transak lists it on Ethereum only) is a bridge-only asset.
-  //
-  // TODO(robinhood): this entry is inert while `IS_TRANSAK_UNAVAILABLE` is
-  // true, and cannot be used as-is when Transak returns. Connect on Robinhood
-  // needs 5 USDG, `BASE_TOKEN_CONFIG` has no USDG, so `getFromToken` throws
-  // "Failed to get source token for the destination token": that source-token
-  // gap has to be closed before re-enabling the ramp here.
+  // TODO(robinhood): before Transak returns, give Base a USDG source token, or getFromToken throws for Connect's 5 USDG.
   [SupportedMiddlewareChainMap.robinhood]: EvmChainIdMap.Base,
   [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
   [SupportedMiddlewareChainMap.arbitrum_one]: EvmChainIdMap.Arbitrum,
