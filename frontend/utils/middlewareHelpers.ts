@@ -14,6 +14,12 @@ import {
   MiddlewareChain,
   SupportedMiddlewareChain,
 } from '@/constants/chains';
+import {
+  ON_RAMP_CHAIN_MAP,
+  OnRampChainId,
+  TRANSAK_NETWORKS,
+  TransakNetwork,
+} from '@/constants/onramp';
 import { Address } from '@/types/Address';
 
 import { areAddressesEqual } from './address';
@@ -90,4 +96,20 @@ export const getTokenDetailsFromAddress = (
   }
 
   return details;
+};
+
+/** What the on-ramp buys for a home chain, and on which Transak network. */
+export const onRampTargetOf = (
+  homeChain: SupportedMiddlewareChain,
+): {
+  chainId: OnRampChainId;
+  networkName: TransakNetwork;
+  cryptoCurrencyCode: TokenSymbol;
+} => {
+  const chainId = ON_RAMP_CHAIN_MAP[homeChain];
+  return {
+    chainId,
+    networkName: TRANSAK_NETWORKS[chainId],
+    cryptoCurrencyCode: getNativeTokenSymbol(chainId),
+  };
 };

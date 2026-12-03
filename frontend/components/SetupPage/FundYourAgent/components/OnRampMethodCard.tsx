@@ -7,7 +7,6 @@ import {
   COLOR,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
-  onRampTargetOf,
   SETUP_SCREEN,
 } from '@/constants';
 import {
@@ -18,7 +17,7 @@ import {
   useTotalFiatFromNativeToken,
   useTotalNativeTokenRequired,
 } from '@/hooks';
-import { asMiddlewareChain } from '@/utils/middlewareHelpers';
+import { asMiddlewareChain, onRampTargetOf } from '@/utils/middlewareHelpers';
 
 import { Alert, CardFlex, CardTitle, TokenRequirements } from '../../../ui';
 

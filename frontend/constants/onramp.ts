@@ -1,5 +1,3 @@
-import { getNativeTokenSymbol, TokenSymbol } from '@/config/tokens';
-
 import {
   EvmChainIdMap,
   SupportedMiddlewareChain,
@@ -29,7 +27,7 @@ export const TRANSAK_NETWORKS = {
 export type OnRampChainId = keyof typeof TRANSAK_NETWORKS;
 export type TransakNetwork = (typeof TRANSAK_NETWORKS)[OnRampChainId];
 
-/** The chain each supported chain on-ramps on, buying that chain's native token (Gnosis: ETH on Base). */
+/** The chain each supported chain on-ramps on (Gnosis: Base). */
 export const ON_RAMP_CHAIN_MAP: Record<
   SupportedMiddlewareChain,
   OnRampChainId
@@ -52,20 +50,4 @@ export const ON_RAMP_CHAIN_MAP: Record<
   [SupportedMiddlewareChainMap.ethereum]: EvmChainIdMap.Ethereum,
   [SupportedMiddlewareChainMap.arbitrum_one]: EvmChainIdMap.Arbitrum,
   [SupportedMiddlewareChainMap.celo]: EvmChainIdMap.Base,
-};
-
-/** What the on-ramp buys for a home chain: that on-ramp chain's native token, on its Transak network. */
-export const onRampTargetOf = (
-  homeChain: SupportedMiddlewareChain,
-): {
-  chainId: OnRampChainId;
-  networkName: TransakNetwork;
-  cryptoCurrencyCode: TokenSymbol;
-} => {
-  const chainId = ON_RAMP_CHAIN_MAP[homeChain];
-  return {
-    chainId,
-    networkName: TRANSAK_NETWORKS[chainId],
-    cryptoCurrencyCode: getNativeTokenSymbol(chainId),
-  };
 };

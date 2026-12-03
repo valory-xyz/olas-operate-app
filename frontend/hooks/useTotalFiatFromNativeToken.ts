@@ -3,10 +3,10 @@ import { round } from 'lodash';
 
 import { OnRampNetworkConfig } from '@/components/OnRamp';
 import { TokenSymbol } from '@/config/tokens';
-import { onRampTargetOf, REACT_QUERY_KEYS, TransakNetwork } from '@/constants';
+import { REACT_QUERY_KEYS, TransakNetwork } from '@/constants';
 import { ON_RAMP_GATEWAY_URL } from '@/constants/urls';
 import { ensureRequired, Nullable } from '@/types';
-import { asMiddlewareChain } from '@/utils';
+import { asMiddlewareChain, onRampTargetOf } from '@/utils';
 
 /**
  * Adds a buffer to the total fiat amount calculated from the native token amount

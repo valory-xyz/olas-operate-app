@@ -13,6 +13,7 @@ import {
   asEvmChainId,
   asMiddlewareChain,
   getTokenDetailsFromAddress,
+  onRampTargetOf,
 } from '../../utils/middlewareHelpers';
 import { INVALID_CHAIN_ID, UNKNOWN_TOKEN_ADDRESS } from '../helpers/factories';
 
@@ -222,4 +223,25 @@ describe('asAgentEvmChainId', () => {
     );
     expect(agentChains).not.toContain(MiddlewareChainMap.ETHEREUM);
   });
+});
+
+describe('onRampTargetOf', () => {
+  it.each([
+    [SupportedMiddlewareChainMap.gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
+    [
+      SupportedMiddlewareChainMap.polygon,
+      EvmChainIdMap.Polygon,
+      'polygon',
+      'POL',
+    ],
+  ] as const)(
+    "buys a %s agent the on-ramp chain's native token on its Transak network",
+    (homeChain, chainId, networkName, cryptoCurrencyCode) => {
+      expect(onRampTargetOf(homeChain)).toEqual({
+        chainId,
+        networkName,
+        cryptoCurrencyCode,
+      });
+    },
+  );
 });

@@ -71,6 +71,8 @@ jest.mock('../../../../utils', () => ({
   formatNumber: (value: number, digits: number) =>
     mockFormatNumber(value, digits),
   parseEther: (value: number) => `${value}`,
+  onRampTargetOf: jest.requireActual('../../../../utils/middlewareHelpers')
+    .onRampTargetOf,
 }));
 
 let bridgeCryptoOnProps: Record<string, unknown> | null = null;

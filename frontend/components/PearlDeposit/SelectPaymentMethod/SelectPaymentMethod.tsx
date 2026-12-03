@@ -17,8 +17,6 @@ import {
   EvmChainId,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
-  ON_RAMP_CHAIN_MAP,
-  onRampTargetOf,
 } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import {
@@ -30,7 +28,12 @@ import {
 } from '@/hooks';
 import { BridgeRefillRequirementsRequest, BridgeRequest } from '@/types/Bridge';
 import { TokenAmountDetails } from '@/types/Wallet';
-import { asEvmChainDetails, asMiddlewareChain, formatNumber } from '@/utils';
+import {
+  asEvmChainDetails,
+  asMiddlewareChain,
+  formatNumber,
+  onRampTargetOf,
+} from '@/utils';
 
 import { BridgeCryptoOn } from './BridgeCryptoOn';
 import { OnRampCryptoOn } from './OnRampCryptoOn';
@@ -320,11 +323,10 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
   );
 
   // Calculate the onRamp chain based on the wallet chain
-  const onRampChainId = useMemo(() => {
-    if (!chainId) return null;
-    const middlewareChain = asMiddlewareChain(chainId);
-    return ON_RAMP_CHAIN_MAP[middlewareChain];
-  }, [chainId]);
+  const onRampChainId = useMemo(
+    () => (chainId ? onRampTargetOf(asMiddlewareChain(chainId)).chainId : null),
+    [chainId],
+  );
 
   // If no chain is selected, we cannot proceed.
   if (!chainId) return null;
