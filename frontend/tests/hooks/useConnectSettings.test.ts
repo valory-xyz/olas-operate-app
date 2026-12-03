@@ -128,6 +128,21 @@ describe('useConnectSettings', () => {
     );
   });
 
+  it('logs a rejected settings call and reads it as unreachable', async () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetSettings.mockRejectedValue(new Error('ipc'));
+    const { result } = renderSettings(true);
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual({ reachable: false }),
+    );
+    expect(logError).toHaveBeenCalledWith(
+      'Connect settings IPC failed for sc-1:',
+      'ipc',
+    );
+    logError.mockRestore();
+  });
+
   it('reads as unreachable without the Electron bridge', async () => {
     connectApi = undefined;
     const { result } = renderSettings(true);
