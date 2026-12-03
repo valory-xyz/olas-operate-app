@@ -17,7 +17,7 @@ import {
   useTotalFiatFromNativeToken,
   useTotalNativeTokenRequired,
 } from '@/hooks';
-import { asMiddlewareChain, onRampTargetOf } from '@/utils/middlewareHelpers';
+import { onRampTargetOf } from '@/utils/middlewareHelpers';
 
 import { Alert, CardFlex, CardTitle, TokenRequirements } from '../../../ui';
 
@@ -44,7 +44,7 @@ const useOnRampNetworkConfig = () => {
     chainId: onRampChainId,
     networkName,
     cryptoCurrencyCode,
-  } = onRampTargetOf(asMiddlewareChain(selectedChainId));
+  } = onRampTargetOf(selectedChainId);
 
   useEffect(() => {
     updateNetworkConfig({
@@ -61,7 +61,7 @@ const useOnRampNetworkConfig = () => {
     selectedChainId,
   ]);
 
-  return { selectedChainId, onRampChainId, networkName, cryptoCurrencyCode };
+  return { selectedChainId, onRampChainId };
 };
 
 export const OnRampMethodCard = () => {

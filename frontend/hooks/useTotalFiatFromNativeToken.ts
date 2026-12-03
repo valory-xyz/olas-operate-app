@@ -107,11 +107,9 @@ export const useTotalFiatFromNativeToken = ({
   selectedChainId,
   skip = false,
 }: UseTotalFiatFromNativeTokenProps) => {
-  const selectedChainName = asMiddlewareChain(
+  const { chainId, networkName, cryptoCurrencyCode } = onRampTargetOf(
     ensureRequired(selectedChainId, "Chain ID can't be empty"),
   );
-  const { chainId, networkName, cryptoCurrencyCode } =
-    onRampTargetOf(selectedChainName);
   const fromChain = asMiddlewareChain(chainId);
 
   return useQuery({

@@ -93,13 +93,13 @@ export const getTokenDetailsFromAddress = (
 };
 
 export const onRampTargetOf = (
-  homeChain: SupportedMiddlewareChain,
+  homeChainId: EvmChainId,
 ): {
   chainId: OnRampChainId;
   networkName: TransakNetwork;
   cryptoCurrencyCode: TokenSymbol;
 } => {
-  const chainId = ON_RAMP_CHAIN_MAP[homeChain];
+  const chainId = ON_RAMP_CHAIN_MAP[asMiddlewareChain(homeChainId)];
   return {
     chainId,
     networkName: TRANSAK_NETWORKS[chainId],

@@ -15,6 +15,7 @@ import {
   AddressZero,
   COLOR,
   EvmChainId,
+  EvmChainName,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
 } from '@/constants';
@@ -28,12 +29,7 @@ import {
 } from '@/hooks';
 import { BridgeRefillRequirementsRequest, BridgeRequest } from '@/types/Bridge';
 import { TokenAmountDetails } from '@/types/Wallet';
-import {
-  asEvmChainDetails,
-  asMiddlewareChain,
-  formatNumber,
-  onRampTargetOf,
-} from '@/utils';
+import { asMiddlewareChain, formatNumber, onRampTargetOf } from '@/utils';
 
 import { BridgeCryptoOn } from './BridgeCryptoOn';
 import { OnRampCryptoOn } from './OnRampCryptoOn';
@@ -80,7 +76,7 @@ const ShowAmountsToDeposit = ({
 
 type TransferMethodProps = { chainId: EvmChainId; onSelect: () => void };
 const TransferMethod = ({ chainId, onSelect }: TransferMethodProps) => {
-  const chainName = asEvmChainDetails(asMiddlewareChain(chainId)).displayName;
+  const chainName = EvmChainName[chainId];
 
   return (
     <SelectPaymentMethodCard>
@@ -152,7 +148,7 @@ const OnRampMethod = ({ chainId, onSelect }: OnRampMethodProps) => {
     chainId: onRampChainId,
     networkName,
     cryptoCurrencyCode,
-  } = onRampTargetOf(asMiddlewareChain(chainId));
+  } = onRampTargetOf(chainId);
 
   // Set network config early so that getBridgeParamsExceptNativeToken works correctly
   useEffect(() => {
@@ -317,14 +313,13 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
   const onPaymentMethodBack = useCallback(() => setPaymentMethod(null), []);
 
   const chainName = useMemo(
-    () =>
-      chainId ? asEvmChainDetails(asMiddlewareChain(chainId)).displayName : '',
+    () => (chainId ? EvmChainName[chainId] : ''),
     [chainId],
   );
 
   // Calculate the onRamp chain based on the wallet chain
   const onRampChainId = useMemo(
-    () => (chainId ? onRampTargetOf(asMiddlewareChain(chainId)).chainId : null),
+    () => (chainId ? onRampTargetOf(chainId).chainId : null),
     [chainId],
   );
 

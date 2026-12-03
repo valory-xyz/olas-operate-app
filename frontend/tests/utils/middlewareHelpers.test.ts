@@ -1,10 +1,6 @@
 import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../config/tokens';
 import { AddressZero } from '../../constants/address';
-import {
-  EvmChainIdMap,
-  MiddlewareChainMap,
-  SupportedMiddlewareChainMap,
-} from '../../constants/chains';
+import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
 import { Address } from '../../types';
 import {
   asEvmChainDetails,
@@ -199,13 +195,8 @@ describe('getTokenDetailsFromAddress', () => {
 
 describe('onRampTargetOf', () => {
   it.each([
-    [SupportedMiddlewareChainMap.gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
-    [
-      SupportedMiddlewareChainMap.polygon,
-      EvmChainIdMap.Polygon,
-      'polygon',
-      'POL',
-    ],
+    [EvmChainIdMap.Gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
+    [EvmChainIdMap.Polygon, EvmChainIdMap.Polygon, 'polygon', 'POL'],
   ] as const)(
     "buys a %s agent the on-ramp chain's native token on its Transak network",
     (homeChain, chainId, networkName, cryptoCurrencyCode) => {

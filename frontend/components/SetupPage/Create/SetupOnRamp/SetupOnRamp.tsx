@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { OnRamp } from '@/components/OnRamp';
 import { AddressZero, SETUP_SCREEN } from '@/constants';
 import { useGetBridgeRequirementsParams, useServices, useSetup } from '@/hooks';
-import { asMiddlewareChain, onRampTargetOf } from '@/utils';
+import { onRampTargetOf } from '@/utils';
 
 import { BackupSignerGate } from '../../BackupSignerGate';
 
@@ -13,7 +13,7 @@ export const SetupOnRamp = () => {
 
   // Calculate onRampChainId based on agent's home chain
   const { chainId: onRampChainId } = onRampTargetOf(
-    asMiddlewareChain(selectedAgentConfig.evmHomeChainId),
+    selectedAgentConfig.evmHomeChainId,
   );
 
   // Get requirements params function (use 'to' direction for on-ramping)
