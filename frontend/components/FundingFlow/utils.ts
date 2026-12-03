@@ -7,6 +7,10 @@ import {
   TokenType,
 } from '@/config/tokens';
 import { AddressZero, CHAIN_IMAGE_MAP, MiddlewareChain } from '@/constants';
+import {
+  isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
+} from '@/constants/chains';
 import { Address } from '@/types/Address';
 import {
   FundingRun,
@@ -15,20 +19,15 @@ import {
   FundingRunStep,
 } from '@/types/FundingRun';
 import { areAddressesEqual } from '@/utils/address';
-import { asEvmChainDetails, asEvmChainId } from '@/utils/middlewareHelpers';
+import { asEvmChainDetails } from '@/utils/middlewareHelpers';
 import { formatAmount, formatUnits } from '@/utils/numberFormatters';
 
 import { STEP_COPY } from './constants';
 
 type TokenMeta = { symbol: string; decimals: number };
 
-export const tryEvmChainId = (chain: MiddlewareChain) => {
-  try {
-    return asEvmChainId(chain);
-  } catch {
-    return null;
-  }
-};
+export const tryEvmChainId = (chain: MiddlewareChain) =>
+  isSupportedMiddlewareChain(chain) ? MIDDLEWARE_CHAIN_IDS[chain] : null;
 
 export const getChainName = (chain: MiddlewareChain) => {
   try {

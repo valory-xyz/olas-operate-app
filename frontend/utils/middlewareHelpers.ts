@@ -59,7 +59,7 @@ export const asEvmChainDetails = (
  * Converts chain ids to middleware chain enums
  * @example asMiddlewareChain(1) => 'ethereum'
  */
-export const asMiddlewareChain = (chainId?: EvmChainId) => {
+export const asMiddlewareChain = (chainId: EvmChainId) => {
   const chain = (
     Object.keys(MIDDLEWARE_CHAIN_IDS) as SupportedMiddlewareChain[]
   ).find(

@@ -156,10 +156,6 @@ describe('asMiddlewareChain', () => {
       'Invalid chain id',
     );
   });
-
-  it('throws for undefined', () => {
-    expect(() => asMiddlewareChain(undefined)).toThrow('Invalid chain id');
-  });
 });
 
 describe('getTokenDetailsFromAddress', () => {
