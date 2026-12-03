@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { AgentTransactionHistory } from '../../../../components/AgentWallet/BalancesAndAssets/AgentTransactionHistory';
@@ -6,7 +7,10 @@ import { TransactionHistory } from '../../../../components/PearlWallet/History/T
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { EvmChainIdMap } from '../../../../constants/chains';
-import { createQueryClientWrapper } from '../../../helpers/queryClient';
+import {
+  createQueryClientWrapper,
+  createTestQueryClient,
+} from '../../../helpers/queryClient';
 import {
   V2_AGENT_RESPONSE,
   V2_AGENT_SAFE,
@@ -125,5 +129,35 @@ describe('Optimism transaction history — v0.0.9 response replay', () => {
     expect(text).toContain('+16.00');
     // The top-up is internal, so unsigned.
     expect(screen.getByText('<0.00001')).toBeInTheDocument();
+  });
+
+  it('shows the spinner, not the empty state, while refetching after a failed fetch', async () => {
+    mockUsePearlWallet.mockReturnValue({
+      walletChainId: EvmChainIdMap.Gnosis,
+      masterSafeAddress: V2_MASTER_SAFE,
+    });
+    mockGraphqlRequest.mockRejectedValueOnce(new Error('504 Gateway Timeout'));
+    const queryClient = createTestQueryClient();
+
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <TransactionHistory />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText('Error loading transaction history.'),
+    ).toBeInTheDocument();
+
+    mockGraphqlRequest.mockReturnValueOnce(new Promise(() => {}));
+    act(() => {
+      void queryClient.refetchQueries();
+    });
+
+    await waitFor(() =>
+      expect(container.querySelector('.ant-spin')).toBeTruthy(),
+    );
+    expect(
+      screen.queryByText('There are no transaction records yet.'),
+    ).not.toBeInTheDocument();
   });
 });

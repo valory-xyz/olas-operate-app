@@ -133,7 +133,7 @@ export const useAgentTransactionHistory = ({
     meta: query.data?._meta ?? null,
     isDataDelayed,
     isLoading: query.isLoading,
-    isFetched: query.isFetched,
+    isSuccess: query.isSuccess,
     isError: query.isError,
     isUnavailable,
     refetch: query.refetch,

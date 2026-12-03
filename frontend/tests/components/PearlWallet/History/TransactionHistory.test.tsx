@@ -52,7 +52,7 @@ describe('TransactionHistory section', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
       meta: null,
-      isFetched: false,
+      isSuccess: false,
       isLoading: false,
       isError: false,
     });
@@ -65,7 +65,7 @@ describe('TransactionHistory section', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
       meta: { block: { number: 1 }, hasIndexingErrors: false },
-      isFetched: true,
+      isSuccess: true,
       isLoading: false,
       isError: false,
     });
@@ -80,7 +80,7 @@ describe('TransactionHistory section', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
       meta: { block: { number: 1 }, hasIndexingErrors: false },
-      isFetched: true,
+      isSuccess: true,
       isLoading: false,
       isError: false,
     });
@@ -91,11 +91,11 @@ describe('TransactionHistory section', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the loading state when isLoading and not yet fetched', () => {
+  it('renders the loading state while loading', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
       meta: null,
-      isFetched: false,
+      isSuccess: false,
       isLoading: true,
       isError: false,
     });
@@ -108,7 +108,7 @@ describe('TransactionHistory section', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
       meta: null,
-      isFetched: true,
+      isSuccess: false,
       isLoading: false,
       isError: true,
     });
@@ -117,6 +117,25 @@ describe('TransactionHistory section', () => {
     expect(
       screen.getByText('Error loading transaction history.'),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('There are no transaction records yet.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the spinner, not the empty state, while refetching after a failure', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: null,
+      isSuccess: false,
+      isLoading: true,
+      isError: false,
+    });
+
+    const { container } = render(<TransactionHistory />);
+    expect(container.querySelector('.ant-spin')).toBeTruthy();
+    expect(
+      screen.queryByText('There are no transaction records yet.'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders rows when the query succeeds', () => {
@@ -144,7 +163,7 @@ describe('TransactionHistory section', () => {
         },
       ],
       meta: { block: { number: 1 }, hasIndexingErrors: false },
-      isFetched: true,
+      isSuccess: true,
       isLoading: false,
       isError: false,
       isDataDelayed: true,
@@ -183,7 +202,7 @@ describe('TransactionHistory section', () => {
           },
         ],
         meta: { block: { number: 1 }, hasIndexingErrors: false },
-        isFetched: true,
+        isSuccess: true,
         isLoading: false,
         isError: false,
       });
@@ -218,7 +237,7 @@ describe('TransactionHistory section', () => {
         },
       ],
       meta: { block: { number: 1 }, hasIndexingErrors: false },
-      isFetched: true,
+      isSuccess: true,
       isLoading: false,
       isError: false,
     });
@@ -248,7 +267,7 @@ describe('TransactionHistory section', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows,
       meta: { block: { number: 1 }, hasIndexingErrors: false },
-      isFetched: true,
+      isSuccess: true,
       isLoading: false,
       isError: false,
       isUnavailable: false,

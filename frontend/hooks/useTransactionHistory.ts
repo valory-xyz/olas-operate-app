@@ -223,7 +223,7 @@ export const useTransactionHistory = ({
     masterSafeEntity: query.data?.masterSafe ?? null,
     isDataDelayed,
     isLoading: query.isLoading,
-    isFetched: query.isFetched,
+    isSuccess: query.isSuccess,
     isError: query.isError,
     isUnavailable,
     refetch: query.refetch,

@@ -601,7 +601,7 @@ describe('useTransactionHistory', () => {
 
     expect(mockedGet).not.toHaveBeenCalled();
     expect(result.current.rows).toEqual([]);
-    expect(result.current.isFetched).toBe(false);
+    expect(result.current.isSuccess).toBe(false);
   });
 
   it('reports isUnavailable when the chain has no subgraph URL', async () => {
@@ -639,7 +639,7 @@ describe('useTransactionHistory', () => {
       { wrapper },
     );
 
-    await waitFor(() => expect(result.current.isFetched).toBe(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(mockedGet).toHaveBeenCalledWith({
       chainId: EvmChainIdMap.Gnosis,
@@ -686,7 +686,7 @@ describe('useTransactionHistory', () => {
       },
     );
 
-    await waitFor(() => expect(result.current.isFetched).toBe(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
     rerender({ masterSafe: undefined });
     expect(result.current.rows).toEqual([]);
   });
