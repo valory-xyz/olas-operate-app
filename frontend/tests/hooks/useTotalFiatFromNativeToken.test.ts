@@ -445,4 +445,28 @@ describe('useTotalFiatFromNativeToken', () => {
     expect(url).toContain('cryptoCurrency=POL');
     expect(url).toContain('cryptoAmount=10');
   });
+
+  it("quotes Arbitrum under Transak's network name, not the middleware's", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(makeTransakQuoteResponse()),
+    });
+
+    renderHook(
+      () =>
+        useTotalFiatFromNativeToken({
+          nativeTokenAmount: 1,
+          selectedChainId: EvmChainIdMap.Arbitrum,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    const [url] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(url).toContain('network=arbitrum&');
+    expect(url).toContain('cryptoCurrency=ETH');
+  });
 });

@@ -115,16 +115,16 @@ Directory: `frontend/public/introduction/`
 
 ## Section 10 — New chain (if applicable)
 
-Read the `evmHomeChainId` from the agent config. Check whether it is one of the known supported chains (Gnosis=100, Base=8453, Mode=34443, Optimism=10, Polygon=137).
+Read the `evmHomeChainId` from the agent config. Check whether `STAKING_PROGRAMS[chainId]` in `frontend/config/stakingPrograms/index.ts` is non-empty.
 
-If NOT one of those:
-- Check `frontend/constants/chains.ts` for the chain in `EvmChainIdMap`, `MiddlewareChainMap`, `CHAIN_IMAGE_MAP`.
+If it is empty or missing:
+- Check `frontend/constants/chains.ts` for the chain in `EvmChainIdMap`, `MiddlewareChainMap`, `SupportedMiddlewareChainMap`, `MIDDLEWARE_CHAIN_IDS` and `CHAIN_IMAGE_MAP`.
 - Check `frontend/config/chains.ts` for the chain's RPC env var.
 - Check `frontend/config/tokens.ts` for chain-specific token config.
-- Check `frontend/config/olasContracts.ts` for `ServiceRegistryL2` and `ServiceRegistryTokenUtility`.
+- Check `frontend/constants/serviceRegistry.ts` for the chain's `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses.
 - Check `frontend/public/chains/` for a chain image asset.
 
-If it IS one of the known chains, mark this section as N/A.
+If it is non-empty, mark this section as N/A.
 
 ---
 

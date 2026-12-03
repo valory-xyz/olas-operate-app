@@ -144,6 +144,9 @@ const OPTIMISM_EXPLORER_URL: Url = 'https://optimistic.etherscan.io';
 const POLYGON_EXPLORER_URL: Url = 'https://polygonscan.com';
 // Blockscout is the only explorer on Robinhood Chain.
 const ROBINHOOD_EXPLORER_URL: Url = 'https://robinhoodchain.blockscout.com';
+const ETHEREUM_EXPLORER_URL: Url = 'https://etherscan.io';
+const ARBITRUM_EXPLORER_URL: Url = 'https://arbiscan.io';
+const CELO_EXPLORER_URL: Url = 'https://celoscan.io';
 
 export const EXPLORER_URL_BY_MIDDLEWARE_CHAIN: Record<
   SupportedMiddlewareChain,
@@ -155,6 +158,9 @@ export const EXPLORER_URL_BY_MIDDLEWARE_CHAIN: Record<
   [MiddlewareChainMap.OPTIMISM]: OPTIMISM_EXPLORER_URL,
   [MiddlewareChainMap.POLYGON]: POLYGON_EXPLORER_URL,
   [MiddlewareChainMap.ROBINHOOD]: ROBINHOOD_EXPLORER_URL,
+  [MiddlewareChainMap.ETHEREUM]: ETHEREUM_EXPLORER_URL,
+  [MiddlewareChainMap.ARBITRUM_ONE]: ARBITRUM_EXPLORER_URL,
+  [MiddlewareChainMap.CELO]: CELO_EXPLORER_URL,
 };
 
 export const BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN: Record<
@@ -167,6 +173,9 @@ export const BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN: Record<
   [MiddlewareChainMap.OPTIMISM]: 'https://optimism.blockscout.com',
   [MiddlewareChainMap.POLYGON]: 'https://polygon.blockscout.com',
   [MiddlewareChainMap.ROBINHOOD]: ROBINHOOD_EXPLORER_URL,
+  [MiddlewareChainMap.ETHEREUM]: 'https://eth.blockscout.com',
+  [MiddlewareChainMap.ARBITRUM_ONE]: 'https://arbitrum.blockscout.com',
+  [MiddlewareChainMap.CELO]: 'https://celo.blockscout.com',
 };
 
 // on-ramp

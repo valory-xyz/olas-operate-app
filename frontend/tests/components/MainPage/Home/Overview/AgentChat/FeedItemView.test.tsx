@@ -145,6 +145,29 @@ describe('FeedItemView text selection', () => {
     ].forEach((node) => expect(node.closest('.can-select-text')).toBeNull());
   });
 
+  it.each([
+    ['unsaved', CHAT_COPY.unsaved],
+    ['cancelled-unsaved', CHAT_COPY.cancelledUnsaved],
+    ['still-acting', CHAT_COPY.stillActing],
+  ] as const)(
+    'offers Dismiss but no Try again on a %s message',
+    (failure, copy) => {
+      renderItem({
+        key: 'entry-1',
+        entry: makeFeedUserMessage(1),
+        failure,
+      });
+
+      expect(screen.getByText(copy)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: CHAT_COPY.tryAgain }),
+      ).toBeNull();
+      expect(
+        screen.getByRole('button', { name: CHAT_COPY.dismiss }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it('lets the reply be selected, including its markdown, but not its time', () => {
     renderAgentReply('Send to `0xabc`');
 

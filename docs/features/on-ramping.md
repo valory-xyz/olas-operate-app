@@ -47,24 +47,28 @@ OnRampIframe (Transak widget in Electron window)
 - `frontend/components/OnRamp/types.ts` — `OnRampMode`, `GetOnRampRequirementsParams`, `OnRampNetworkConfig`
 - `frontend/components/OnRampIframe/OnRampIframe.tsx` — Transak iframe widget
 - `frontend/pages/onramp.tsx` — Next.js page hosting the iframe
-- `frontend/constants/onramp.ts` — `MIN_ONRAMP_AMOUNT`, `ON_RAMP_CHAIN_MAP`
+- `frontend/constants/onramp.ts` — `MIN_ONRAMP_AMOUNT`, `ON_RAMP_CHAIN_MAP`, `TRANSAK_NETWORKS`
 - `frontend/constants/urls.ts` — `ON_RAMP_GATEWAY_URL` (Transak proxy)
 
 ## Contract / schema
 
 ### On-ramp chain mapping (`ON_RAMP_CHAIN_MAP`)
 
-Maps each agent operating chain to its on-ramp source chain. Users buy crypto on the source chain, then bridge to the operating chain:
+Maps each supported chain to its on-ramp source chain. Users buy crypto on the source chain, then bridge to the chain they fund:
 
-| Agent chain | On-ramp chain | Crypto |
+| Supported chain | On-ramp chain | Crypto |
 |---|---|---|
 | Gnosis | Base | ETH |
 | Optimism | Optimism | ETH |
 | Base | Base | ETH |
 | Mode | Optimism | ETH |
 | Polygon | Polygon | POL |
+| Robinhood | Base | ETH |
+| Ethereum | Ethereum | ETH |
+| Arbitrum | Arbitrum | ETH |
+| Celo | Base | ETH |
 
-When the on-ramp chain matches the agent chain (e.g., Optimism, Base, Polygon), native tokens don't need bridging.
+When the on-ramp chain matches the supported chain being funded (e.g., Optimism, Base, Polygon, Ethereum, Arbitrum), native tokens don't need bridging. Celo and Robinhood have no fiat ramp, so ETH is bought on Base and bridged, as for Gnosis. Robinhood's on-ramp is not usable yet (see `TODO(robinhood)` on `ON_RAMP_CHAIN_MAP`).
 
 ### Minimum on-ramp amount
 
@@ -81,6 +85,8 @@ The iframe URL is built from `ON_RAMP_GATEWAY_URL` with query params:
 ```
 https://proxy.transak.autonolas.tech/?productsAvailed=BUY&paymentMethod=credit_debit_card&network={networkName}&cryptoCurrencyCode={cryptoCurrencyCode}&fiatCurrency=USD&fiatAmount={usdAmountToPay}&walletAddress={masterEoaAddress}&hideMenu=true
 ```
+
+`networkName` is Transak's name for the on-ramp chain, from `TRANSAK_NETWORKS` (`arbitrum`, not Pearl's `arbitrum_one`); an on-ramp chain must have an entry there.
 
 `walletAddress` is always the master EOA — funds are on-ramped to the EOA, then bridged/transferred to the safe.
 
@@ -276,7 +282,7 @@ This hook creates the single deposit-mode `BridgeRequest` used by the on-ramp qu
 - `PayingReceivingTable` freezes `tokensRequired` in state — test that displayed tokens don't change after `isTransactionSuccessfulButFundsNotReceived` or `isOnRampingStepCompleted` (NOT when `isBuyCryptoBtnLoading` becomes true).
 - `PayingReceivingTable` updates `usdAmountToPay` to null during loading — test the loading→ready transition.
 - `OnRampIframe` URL construction — test query param generation with various inputs. Test that it returns spinner when required params are missing.
-- `ON_RAMP_CHAIN_MAP` — verify each agent chain maps to the correct on-ramp chain and crypto currency.
+- `ON_RAMP_CHAIN_MAP` — verify each supported chain maps to the correct on-ramp chain.
 - `OnRamp` back-navigation modal — test that `resetOnRampState()` is called on confirm, and that the modal prevents accidental exit.
 - `OnRampProvider.resetOnRampState()` — test that it clears `nativeAmountToPay`, `usdAmountToPay`, loading flags, transaction state, and `initialBalanceRef`, but does NOT clear `nativeTotalAmountRequired` or `networkConfig`.
 - `MIN_ONRAMP_AMOUNT` floor — test that `useTotalFiatFromNativeToken` returns at least $5 regardless of computed amount.

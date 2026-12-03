@@ -1,8 +1,5 @@
 import { MechType } from '../../../config/mechs';
-import {
-  isRetiredStakingProgram,
-  STAKING_PROGRAMS,
-} from '../../../config/stakingPrograms';
+import { STAKING_PROGRAMS } from '../../../config/stakingPrograms';
 import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
 import { STAKING_PROGRAM_IDS } from '../../../constants/stakingProgram';
 
@@ -190,24 +187,4 @@ describe('retired staking programs', () => {
       expect(program.mechType).toBe(MechType.MarketplaceV2);
     },
   );
-});
-
-describe('isRetiredStakingProgram', () => {
-  it.each([
-    [EvmChainIdMap.Gnosis, STAKING_PROGRAM_IDS.OmenstratVII, true],
-    // A retired id on a chain it does not belong to.
-    [EvmChainIdMap.Polygon, STAKING_PROGRAM_IDS.OmenstratVII, false],
-    // A chain with no programs at all.
-    [EvmChainIdMap.Robinhood, STAKING_PROGRAM_IDS.PolystratI, false],
-    [999 as EvmChainId, STAKING_PROGRAM_IDS.PolystratI, false],
-    [EvmChainIdMap.Gnosis, STAKING_PROGRAM_IDS.OmenstratVIII, false],
-    [EvmChainIdMap.Polygon, STAKING_PROGRAM_IDS.PolystratI, true],
-    [EvmChainIdMap.Base, STAKING_PROGRAM_IDS.AgentsFun1, false],
-    [EvmChainIdMap.Base, STAKING_PROGRAM_IDS.MemeBaseBeta, false],
-    [EvmChainIdMap.Gnosis, 'no_staking', false],
-    [EvmChainIdMap.Gnosis, null, false],
-    [EvmChainIdMap.Gnosis, undefined, false],
-  ] as const)('%s / %s → %s', (chainId, programId, expected) => {
-    expect(isRetiredStakingProgram(chainId, programId)).toBe(expected);
-  });
 });

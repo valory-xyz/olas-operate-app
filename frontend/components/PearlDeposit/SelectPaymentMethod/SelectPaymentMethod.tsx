@@ -13,11 +13,12 @@ import {
 } from '@/config/tokens';
 import {
   AddressZero,
+  BRIDGE_SOURCE_CHAIN_ID,
   COLOR,
   EvmChainId,
+  EvmChainName,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
-  ON_RAMP_CHAIN_MAP,
 } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import {
@@ -29,7 +30,7 @@ import {
 } from '@/hooks';
 import { BridgeRefillRequirementsRequest, BridgeRequest } from '@/types/Bridge';
 import { TokenAmountDetails } from '@/types/Wallet';
-import { asEvmChainDetails, asMiddlewareChain, formatNumber } from '@/utils';
+import { asMiddlewareChain, formatNumber, onRampTargetOf } from '@/utils';
 
 import { BridgeCryptoOn } from './BridgeCryptoOn';
 import { OnRampCryptoOn } from './OnRampCryptoOn';
@@ -76,7 +77,7 @@ const ShowAmountsToDeposit = ({
 
 type TransferMethodProps = { chainId: EvmChainId; onSelect: () => void };
 const TransferMethod = ({ chainId, onSelect }: TransferMethodProps) => {
-  const chainName = asEvmChainDetails(asMiddlewareChain(chainId)).displayName;
+  const chainName = EvmChainName[chainId];
 
   return (
     <SelectPaymentMethodCard>
@@ -144,21 +145,27 @@ type OnRampMethodProps = {
 const OnRampMethod = ({ chainId, onSelect }: OnRampMethodProps) => {
   const { amountsToDeposit } = usePearlWallet();
   const { updateNetworkConfig } = useOnRampContext();
-  const chainName = asMiddlewareChain(chainId);
-  const onRampChainId = ON_RAMP_CHAIN_MAP[chainName].chain;
+  const {
+    chainId: onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+  } = onRampTargetOf(chainId);
 
   // Set network config early so that getBridgeParamsExceptNativeToken works correctly
   useEffect(() => {
-    const toChain = asMiddlewareChain(onRampChainId);
-    const chainDetails = asEvmChainDetails(toChain);
-
     updateNetworkConfig({
       networkId: onRampChainId,
-      networkName: chainDetails.name,
-      cryptoCurrencyCode: chainDetails.symbol,
+      networkName,
+      cryptoCurrencyCode,
       selectedChainId: chainId,
     });
-  }, [chainId, onRampChainId, updateNetworkConfig]);
+  }, [
+    chainId,
+    onRampChainId,
+    networkName,
+    cryptoCurrencyCode,
+    updateNetworkConfig,
+  ]);
 
   // Get on-ramp requirements params based on user-provided amounts
   const getOnRampRequirementsParams =
@@ -307,17 +314,15 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
   const onPaymentMethodBack = useCallback(() => setPaymentMethod(null), []);
 
   const chainName = useMemo(
-    () =>
-      chainId ? asEvmChainDetails(asMiddlewareChain(chainId)).displayName : '',
+    () => (chainId ? EvmChainName[chainId] : ''),
     [chainId],
   );
 
   // Calculate the onRamp chain based on the wallet chain
-  const onRampChainId = useMemo(() => {
-    if (!chainId) return null;
-    const middlewareChain = asMiddlewareChain(chainId);
-    return ON_RAMP_CHAIN_MAP[middlewareChain].chain;
-  }, [chainId]);
+  const onRampChainId = useMemo(
+    () => (chainId ? onRampTargetOf(chainId).chainId : null),
+    [chainId],
+  );
 
   // If no chain is selected, we cannot proceed.
   if (!chainId) return null;
@@ -365,7 +370,7 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
           chainId={chainId}
           onSelect={() => setPaymentMethod('TRANSFER')}
         />
-        {isBridgingEnabled && (
+        {isBridgingEnabled && chainId !== BRIDGE_SOURCE_CHAIN_ID && (
           <BridgeMethod onSelect={() => setPaymentMethod('BRIDGE')} />
         )}
       </Flex>

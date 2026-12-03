@@ -59,7 +59,7 @@ import {
   isRunProcessing,
   isRunStarted,
   resolveDisplayedRun,
-  tryAllEvmChainId,
+  tryEvmChainId,
 } from './utils';
 
 const { Text, Title } = Typography;
@@ -264,7 +264,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
     : (step ?? (run || pendingSelection ? 'quote' : 'chain'));
   const tokenStepChain = selectedChain ?? run?.source.chain ?? null;
 
-  const destinationChainId = tryAllEvmChainId(destinationChain);
+  const destinationChainId = tryEvmChainId(destinationChain);
   const hasMasterSafe =
     !isNil(destinationChainId) && !!getMasterSafeOf?.(destinationChainId);
   const depositAmounts =

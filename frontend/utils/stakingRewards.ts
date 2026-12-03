@@ -1,4 +1,4 @@
-import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
+import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
 import { EvmChainId, StakingProgramId } from '@/constants';
 import { Address, Nullable } from '@/types';
 import { AgentConfig } from '@/types/Agent';
@@ -50,7 +50,7 @@ export const getStakingProgramActivityTarget = (
   stakingProgramId: Nullable<StakingProgramId>,
 ): number | undefined => {
   if (!stakingProgramId) return undefined;
-  return STAKING_PROGRAMS[chainId]?.[stakingProgramId]?.activityTarget;
+  return stakingProgramsOn(chainId)[stakingProgramId]?.activityTarget;
 };
 
 /**

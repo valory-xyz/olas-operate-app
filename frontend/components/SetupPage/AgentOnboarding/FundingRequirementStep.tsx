@@ -28,10 +28,6 @@ import { asEvmChainDetails, asEvmChainId, matchesAgentConfig } from '@/utils';
 
 import { InstanceCount } from './SelectAgent';
 
-/**
- * Chains offered for Connect, in display order — read from the agent config
- * rather than restated, so adding a chain stays a one-line change there.
- */
 const CONNECT_CHAIN_OPTIONS: EvmChainId[] =
   AGENT_CONFIG[AgentMap.Connect].supportedChains ?? [];
 
@@ -241,11 +237,11 @@ const ConnectChainSelect = ({
   return (
     <Flex vertical gap={8}>
       <Text className="text-neutral-tertiary">Operating chain</Text>
-      <Select
+      <Select<EvmChainId>
         size="large"
         placeholder="Select a chain"
         value={selectedChain}
-        onChange={(value) => onSelectChain?.(value as EvmChainId)}
+        onChange={(value) => onSelectChain?.(value)}
         status={showError ? 'error' : undefined}
         style={{ width: '100%' }}
       >

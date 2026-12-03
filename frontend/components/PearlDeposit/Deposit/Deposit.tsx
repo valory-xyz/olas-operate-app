@@ -13,14 +13,11 @@ import {
   Tooltip,
   WalletTransferDirection,
 } from '@/components/ui';
+import { EvmChainName } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import { useFundingRun } from '@/hooks/useFundingRun';
 import { FundingRun, FundingRunMode } from '@/types/FundingRun';
-import {
-  asEvmChainDetails,
-  asMiddlewareChain,
-  tokenBalancesToSentence,
-} from '@/utils';
+import { tokenBalancesToSentence } from '@/utils';
 
 const { Title, Text } = Typography;
 
@@ -53,9 +50,7 @@ const LowPearlWalletBalanceAlertForCurrentChain = () => {
       message={
         <Flex vertical gap={4}>
           <Text className="text-sm font-weight-500">
-            Low Pearl Wallet Balance on{' '}
-            {asEvmChainDetails(asMiddlewareChain(walletChainId)).displayName}{' '}
-            Chain
+            Low Pearl Wallet Balance on {EvmChainName[walletChainId]} Chain
           </Text>
           <Text className="text-sm">
             To continue using Pearl without interruption, deposit{' '}

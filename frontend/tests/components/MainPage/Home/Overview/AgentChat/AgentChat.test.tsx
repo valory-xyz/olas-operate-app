@@ -43,6 +43,22 @@ jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
   () => ({ LoaderRow: () => null }),
 );
+jest.mock(
+  '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton',
+  () => ({
+    ConnectSettingsButton: ({
+      isAgentReachable,
+      openProfile,
+    }: {
+      isAgentReachable: boolean;
+      openProfile: () => void;
+    }) => (
+      <button data-reachable={String(isAgentReachable)} onClick={openProfile}>
+        Connect settings
+      </button>
+    ),
+  }),
+);
 
 const mockUseServices = useServices as jest.Mock;
 const mockUseAgentActivity = useAgentActivity as jest.Mock;
@@ -87,6 +103,8 @@ type Setup = {
   chatOverrides?: Partial<typeof chat>;
 };
 
+const openProfile = jest.fn();
+
 const renderChat = ({
   agentType = AgentMap.Polystrat,
   deploymentStatus = MiddlewareDeploymentStatusMap.DEPLOYED,
@@ -115,7 +133,7 @@ const renderChat = ({
     fetchOlder: jest.fn(),
   });
   mockUseAgentChat.mockReturnValue({ ...chat, ...chatOverrides });
-  return render(<AgentChat />);
+  return render(<AgentChat openProfile={openProfile} />);
 };
 
 const messageInput = () => screen.getByLabelText('Message');
@@ -188,6 +206,65 @@ describe('AgentChat', () => {
       expect(
         screen.getByRole('button', { name: 'Dismiss' }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('Connect', () => {
+    it('shows its own 4 suggested questions', () => {
+      renderChat({ agentType: AgentMap.Connect, entries: [] });
+
+      [
+        'What can you do?',
+        'What did you do today?',
+        "What's in my wallet?",
+        'How long do you run?',
+      ].forEach((question) =>
+        expect(
+          screen.getByRole('button', { name: question }),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('puts its settings button in the input, linked to Profile', () => {
+      renderChat({ agentType: AgentMap.Connect });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Connect settings' }));
+      expect(openProfile).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['reachable', { isAgentActive: true, isAgentStarting: false }, 'true'],
+      ['starting', { isAgentActive: true, isAgentStarting: true }, 'false'],
+      ['down', { isAgentActive: false, isAgentStarting: false }, 'false'],
+    ])(
+      'tells the settings button whether the agent is reachable (%s)',
+      (_state, activity, reachable) => {
+        renderChat({ agentType: AgentMap.Connect, ...activity });
+
+        expect(
+          screen.getByRole('button', { name: 'Connect settings' }),
+        ).toHaveAttribute('data-reachable', reachable);
+      },
+    );
+
+    it('keeps the feed readable and asks to start the agent when Connect is stopped', () => {
+      renderChat({
+        agentType: AgentMap.Connect,
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+      });
+
+      expect(screen.getByText('Start the agent to chat')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Message')).toBeNull();
+      expect(screen.getByText('Placed a trade')).toBeInTheDocument();
+    });
+
+    it('shows no settings button for other agents', () => {
+      renderChat();
+
+      expect(
+        screen.queryByRole('button', { name: 'Connect settings' }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -292,7 +369,7 @@ describe('AgentChat', () => {
           isAgentStarting: false,
           isAgentReachable: true,
         });
-        rerender(<AgentChat />);
+        rerender(<AgentChat openProfile={openProfile} />);
 
         fireEvent.change(messageInput(), { target: { value: 'Hi' } });
 

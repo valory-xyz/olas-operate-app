@@ -1,5 +1,5 @@
 import { Button, Flex, Input, Popover, Typography } from 'antd';
-import { KeyboardEvent } from 'react';
+import { KeyboardEvent, ReactNode } from 'react';
 import { LuMessageCircleMore } from 'react-icons/lu';
 import { TbArrowUp, TbX } from 'react-icons/tb';
 import styled from 'styled-components';
@@ -53,6 +53,7 @@ type ChatInputProps = {
   onMessagesOnlyChange: (isOn: boolean) => void;
   isBusyNoticeOpen: boolean;
   onBusyNoticeClose: () => void;
+  extraAction?: ReactNode;
 };
 
 export const ChatInput = ({
@@ -64,6 +65,7 @@ export const ChatInput = ({
   onMessagesOnlyChange,
   isBusyNoticeOpen,
   onBusyNoticeClose,
+  extraAction,
 }: ChatInputProps) => {
   const canSend = availability === 'ready';
   const canSubmit = canSend && text.trim().length > 0;
@@ -110,27 +112,30 @@ export const ChatInput = ({
           {CHAT_COPY.messagesOnly}
           {isMessagesOnly && <TbX />}
         </MessagesOnlyToggle>
-        <Popover
-          open={isBusyNoticeOpen}
-          placement="topRight"
-          onOpenChange={(isOpen) => {
-            if (!isOpen) onBusyNoticeClose();
-          }}
-          content={
-            <PopoverContent>
-              <Text>{CHAT_COPY.busy}</Text>
-            </PopoverContent>
-          }
-        >
-          <Button
-            type="primary"
-            size="small"
-            icon={<TbArrowUp />}
-            aria-label="Send"
-            disabled={!canSubmit}
-            onClick={send}
-          />
-        </Popover>
+        <Flex align="center" gap={8}>
+          {extraAction}
+          <Popover
+            open={isBusyNoticeOpen}
+            placement="topRight"
+            onOpenChange={(isOpen) => {
+              if (!isOpen) onBusyNoticeClose();
+            }}
+            content={
+              <PopoverContent>
+                <Text>{CHAT_COPY.busy}</Text>
+              </PopoverContent>
+            }
+          >
+            <Button
+              type="primary"
+              size="small"
+              icon={<TbArrowUp />}
+              aria-label="Send"
+              disabled={!canSubmit}
+              onClick={send}
+            />
+          </Popover>
+        </Flex>
       </Flex>
     </InputBox>
   );

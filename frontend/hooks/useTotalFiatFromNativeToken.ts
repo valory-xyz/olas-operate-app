@@ -3,14 +3,10 @@ import { round } from 'lodash';
 
 import { OnRampNetworkConfig } from '@/components/OnRamp';
 import { TokenSymbol } from '@/config/tokens';
-import {
-  ON_RAMP_CHAIN_MAP,
-  REACT_QUERY_KEYS,
-  SupportedMiddlewareChain,
-} from '@/constants';
+import { REACT_QUERY_KEYS, TransakNetwork } from '@/constants';
 import { ON_RAMP_GATEWAY_URL } from '@/constants/urls';
 import { ensureRequired, Nullable } from '@/types';
-import { asMiddlewareChain } from '@/utils';
+import { asMiddlewareChain, onRampTargetOf } from '@/utils';
 
 /**
  * Adds a buffer to the total fiat amount calculated from the native token amount
@@ -62,13 +58,13 @@ type Quote = {
 const transakPriceUrl = `${ON_RAMP_GATEWAY_URL}price-quote`;
 
 type FetchTransakQuoteParams = {
-  network: SupportedMiddlewareChain;
+  network: TransakNetwork;
   amount: number | string;
-  cryptoCurrency?: TokenSymbol;
+  cryptoCurrency: TokenSymbol;
 };
 
 const fetchTransakQuote = async (
-  { network, amount, cryptoCurrency = 'ETH' }: FetchTransakQuoteParams,
+  { network, amount, cryptoCurrency }: FetchTransakQuoteParams,
   signal: AbortSignal,
 ): Promise<{ response: Quote }> => {
   const options = {
@@ -111,11 +107,10 @@ export const useTotalFiatFromNativeToken = ({
   selectedChainId,
   skip = false,
 }: UseTotalFiatFromNativeTokenProps) => {
-  const selectedChainName = asMiddlewareChain(
+  const { chainId, networkName, cryptoCurrencyCode } = onRampTargetOf(
     ensureRequired(selectedChainId, "Chain ID can't be empty"),
   );
-  const { chain, cryptoCurrency } = ON_RAMP_CHAIN_MAP[selectedChainName];
-  const fromChain = asMiddlewareChain(chain);
+  const fromChain = asMiddlewareChain(chainId);
 
   return useQuery({
     queryKey: REACT_QUERY_KEYS.ON_RAMP_QUOTE_KEY(fromChain, nativeTokenAmount!),
@@ -123,9 +118,9 @@ export const useTotalFiatFromNativeToken = ({
       try {
         const { response } = await fetchTransakQuote(
           {
-            network: fromChain,
+            network: networkName,
             amount: nativeTokenAmount!,
-            cryptoCurrency,
+            cryptoCurrency: cryptoCurrencyCode,
           },
           signal,
         );

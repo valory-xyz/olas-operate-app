@@ -334,6 +334,35 @@ describe('EXPLORER_URL_BY_MIDDLEWARE_CHAIN', () => {
   });
 });
 
+describe('URLs for the chains Connect added', () => {
+  let urls: typeof import('../../constants/urls');
+
+  beforeAll(async () => {
+    urls = await import('../../constants/urls');
+  });
+
+  it.each([
+    [
+      MiddlewareChainMap.ETHEREUM,
+      'https://etherscan.io',
+      'https://eth.blockscout.com',
+    ],
+    [
+      MiddlewareChainMap.ARBITRUM_ONE,
+      'https://arbiscan.io',
+      'https://arbitrum.blockscout.com',
+    ],
+    [
+      MiddlewareChainMap.CELO,
+      'https://celoscan.io',
+      'https://celo.blockscout.com',
+    ],
+  ])('%s explores on %s and %s', (chain, explorer, blockscout) => {
+    expect(urls.EXPLORER_URL_BY_MIDDLEWARE_CHAIN[chain]).toBe(explorer);
+    expect(urls.BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN[chain]).toBe(blockscout);
+  });
+});
+
 describe('BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN', () => {
   let urls: typeof import('../../constants/urls');
 
@@ -349,9 +378,9 @@ describe('BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN', () => {
     }
   });
 
-  it('covers exactly 6 chains', () => {
+  it('covers exactly 9 chains', () => {
     expect(Object.keys(urls.BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN)).toHaveLength(
-      6,
+      9,
     );
   });
 

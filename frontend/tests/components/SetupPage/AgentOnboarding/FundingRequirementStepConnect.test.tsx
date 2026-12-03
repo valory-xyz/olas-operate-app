@@ -47,9 +47,9 @@ jest.mock('../../../../config/agents', () => ({
     connect: {
       displayName: 'Connect',
       servicePublicId: 'valory/connect:0.1.0',
-      // The component reads the offered chains straight from this list, so it
-      // must match what ships: Polygon, Gnosis, Robinhood, in display order.
-      supportedChains: [137, 100, 4663],
+      // what ships: the component lists the offered chains in this order
+      supportedChains: jest.requireActual('../../../../config/agents')
+        .AGENT_CONFIG.connect.supportedChains,
       evmHomeChainId: 100,
       middlewareHomeChainId: 'gnosis',
     },
@@ -63,6 +63,7 @@ const CHAIN_ID_BY_MIDDLEWARE: Record<string, number> = {
 };
 
 jest.mock('../../../../utils', () => ({
+  ...jest.requireActual('../../../../utils'),
   asEvmChainDetails: () => ({ name: 'gnosis', displayName: 'Gnosis' }),
   asEvmChainId: (chain: string) => CHAIN_ID_BY_MIDDLEWARE[chain],
   matchesAgentConfig: (
@@ -95,13 +96,18 @@ describe('FundingRequirementStep — Connect chain select', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('lists the chains in order: Polygon, Gnosis, Robinhood', () => {
+  it('lists the supported chains in their configured order', () => {
     render(<FundingRequirementStep agentType={AgentMap.Connect} />);
     openDropdown();
     expect(getOptions().map((el) => el.textContent?.trim())).toEqual([
       'Polygon',
       'Gnosis',
       'Robinhood',
+      'Ethereum',
+      'Celo',
+      'Arbitrum',
+      'Optimism',
+      'Base',
     ]);
   });
 
@@ -173,6 +179,20 @@ describe('FundingRequirementStep — Connect chain select', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('15 POL')).toBeInTheDocument();
     expect(screen.getByText('5 USDC')).toBeInTheDocument();
+  });
+
+  it("shows Ethereum's name and logo when chosen (its amounts are pinned in the hook's test)", () => {
+    render(
+      <FundingRequirementStep
+        agentType={AgentMap.Connect}
+        selectedChain={EvmChainIdMap.Ethereum}
+      />,
+    );
+    expect(screen.getAllByText('Ethereum').length).toBeGreaterThan(0);
+    expect(screen.getByAltText('Ethereum')).toBeInTheDocument();
+    expect(
+      screen.getByText(/minimum funding requirements/i),
+    ).toBeInTheDocument();
   });
 });
 

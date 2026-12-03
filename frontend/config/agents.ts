@@ -2,6 +2,7 @@ import { formatUnits } from 'ethers/lib/utils';
 import { entries } from 'lodash';
 
 import {
+  EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
   NO_STAKING_PROGRAM_ID,
@@ -14,7 +15,10 @@ import {
   MODIUS_SERVICE_TEMPLATE,
   OPTIMUS_SERVICE_TEMPLATE,
 } from '@/constants/serviceTemplates';
-import { CONNECT_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/connect';
+import {
+  CONNECT_SERVICE_TEMPLATE,
+  CONNECT_USDC_CHAIN_IDS,
+} from '@/constants/serviceTemplates/service/connect';
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '@/constants/serviceTemplates/service/trader';
 import { X402_ENABLED_FLAGS } from '@/constants/x402';
 import { AgentsFunBaseService } from '@/service/agents/AgentsFunBase';
@@ -27,6 +31,7 @@ import { Polystrat } from '@/service/agents/Polystrat';
 import { PredictTraderService } from '@/service/agents/PredictTrader';
 import { Address } from '@/types/Address';
 import { AgentConfig } from '@/types/Agent';
+import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 
 import {
   BASE_TOKEN_CONFIG,
@@ -34,6 +39,7 @@ import {
   OPTIMISM_TOKEN_CONFIG,
   POLYGON_TOKEN_CONFIG,
   ROBINHOOD_TOKEN_CONFIG,
+  TOKEN_CONFIG,
   TokenConfig,
   TokenSymbolMap,
 } from './tokens';
@@ -121,6 +127,16 @@ const getConnectStablecoinConfig = (
     fundRequirements?.[tokenConfig.address as Address]?.safe || 0;
   return Number(formatUnits(safeRequirement, tokenConfig.decimals));
 };
+
+// Order is the chain menu's display order.
+const CONNECT_SUPPORTED_CHAINS: EvmChainId[] = [
+  EvmChainIdMap.Polygon,
+  EvmChainIdMap.Gnosis,
+  EvmChainIdMap.Robinhood,
+  ...CONNECT_USDC_CHAIN_IDS.filter(
+    (chainId) => chainId !== EvmChainIdMap.Polygon,
+  ),
+];
 
 export const AGENT_CONFIG: {
   [_key in AgentType]: AgentConfig;
@@ -332,6 +348,7 @@ export const AGENT_CONFIG: {
     isAgentEnabled: true,
     hasStaking: false,
     hasPerformance: false,
+    hasAgentChat: true,
     isBeta: true,
     requiresSetup: false,
     isX402Enabled: X402_ENABLED_FLAGS[AgentMap.Connect],
@@ -342,19 +359,20 @@ export const AGENT_CONFIG: {
     // chain the user picks in the funding-requirements step.
     evmHomeChainId: EvmChainIdMap.Gnosis,
     middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
-    supportedChains: [
-      EvmChainIdMap.Polygon,
-      EvmChainIdMap.Gnosis,
-      EvmChainIdMap.Robinhood,
-    ],
+    supportedChains: CONNECT_SUPPORTED_CHAINS,
     agentIds: [116],
     additionalRequirements: {
-      [EvmChainIdMap.Polygon]: {
-        [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
-          MiddlewareChainMap.POLYGON,
-          POLYGON_TOKEN_CONFIG[TokenSymbolMap.USDC],
-        ),
-      },
+      ...Object.fromEntries(
+        CONNECT_USDC_CHAIN_IDS.map((evmChainId) => [
+          evmChainId,
+          {
+            [TokenSymbolMap.USDC]: getConnectStablecoinConfig(
+              asMiddlewareChain(evmChainId),
+              TOKEN_CONFIG[evmChainId][TokenSymbolMap.USDC],
+            ),
+          },
+        ]),
+      ),
       [EvmChainIdMap.Robinhood]: {
         [TokenSymbolMap.USDG]: getConnectStablecoinConfig(
           MiddlewareChainMap.ROBINHOOD,
@@ -375,9 +393,15 @@ export const AGENT_CONFIG: {
     doesChatUiRequireApiKey: false,
     // PLACEHOLDER: real public id lands with the minted Connect package (PR2).
     servicePublicId: 'valory/connect:0.1.0',
-    // Per-chain: Connect uses USDC and pUSD on Polygon and USDG on Robinhood.
     // Gnosis runs on native xDAI, so no ERC20 may appear in its agent wallet.
     erc20Tokens: {
+      ...Object.fromEntries(
+        CONNECT_USDC_CHAIN_IDS.map((evmChainId) => [
+          evmChainId,
+          [TokenSymbolMap.USDC],
+        ]),
+      ),
+      // Polymarket, on Polygon, settles in pUSD.
       [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
     },

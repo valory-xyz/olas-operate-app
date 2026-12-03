@@ -11,6 +11,10 @@ import {
   NO_STAKING_PROGRAM_ID,
   STAKING_PROGRAM_IDS,
 } from '../../constants/stakingProgram';
+import {
+  stubConnectTemplate,
+  unstubGuardMocks,
+} from '../helpers/connectTemplate';
 
 describe('AGENT_CONFIG', () => {
   it('has an entry for every agent type', () => {
@@ -75,11 +79,16 @@ describe('AGENT_CONFIG', () => {
     }
   });
 
-  it('Connect lists USDC and pUSD on Polygon and USDG on Robinhood, no ERC20s on Gnosis', () => {
+  it('Connect lists USDC and pUSD on Polygon, USDG on Robinhood, USDC on the new chains and no ERC20s on Gnosis', () => {
     const connectErc20Tokens = AGENT_CONFIG[AgentMap.Connect].erc20Tokens;
     expect(connectErc20Tokens).toEqual({
       [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
+      [EvmChainIdMap.Ethereum]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Celo]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Arbitrum]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Optimism]: [TokenSymbolMap.USDC],
+      [EvmChainIdMap.Base]: [TokenSymbolMap.USDC],
     });
   });
 
@@ -87,22 +96,29 @@ describe('AGENT_CONFIG', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].isExcludedFromAutoRun).toBeFalsy();
   });
 
-  it('Connect supports Polygon, Gnosis and Robinhood', () => {
+  it('Connect supports every chain with a chat mech, Ethereum included', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].supportedChains).toEqual([
       EvmChainIdMap.Polygon,
       EvmChainIdMap.Gnosis,
       EvmChainIdMap.Robinhood,
+      EvmChainIdMap.Ethereum,
+      EvmChainIdMap.Celo,
+      EvmChainIdMap.Arbitrum,
+      EvmChainIdMap.Optimism,
+      EvmChainIdMap.Base,
     ]);
   });
 
-  it('Connect additionalRequirements surface the stablecoin safe amounts from the service template', () => {
-    const requirements = AGENT_CONFIG[AgentMap.Connect].additionalRequirements;
-    expect(requirements?.[EvmChainIdMap.Polygon]?.[TokenSymbolMap.USDC]).toBe(
-      5,
-    );
-    expect(requirements?.[EvmChainIdMap.Robinhood]?.[TokenSymbolMap.USDG]).toBe(
-      5,
-    );
+  it('Connect additionalRequirements surface the stablecoin safe amounts from the service template, and none on Gnosis', () => {
+    expect(AGENT_CONFIG[AgentMap.Connect].additionalRequirements).toEqual({
+      [EvmChainIdMap.Polygon]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Ethereum]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Celo]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Arbitrum]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Optimism]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Base]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Robinhood]: { [TokenSymbolMap.USDG]: 5 },
+    });
   });
 
   it('Polystrat additionalRequirements surfaces pUSD safe amount from service template', () => {
@@ -169,7 +185,7 @@ describe('AGENT_CONFIG Connect staking', () => {
 });
 
 describe('AGENT_CONFIG hasAgentChat', () => {
-  it('shows the agent chat Overview only for Omenstrat, Polystrat, Optimus and Basius', () => {
+  it('shows the agent chat Overview only for Omenstrat, Polystrat, Optimus, Basius and Connect', () => {
     const agentsWithChat = Object.entries(AGENT_CONFIG)
       .filter(([, config]) => config.hasAgentChat)
       .map(([agentType]) => agentType);
@@ -180,6 +196,7 @@ describe('AGENT_CONFIG hasAgentChat', () => {
         AgentMap.Polystrat,
         AgentMap.Optimus,
         AgentMap.Basius,
+        AgentMap.Connect,
       ].sort(),
     );
   });
@@ -329,6 +346,8 @@ describe('defensive guard: getModiusUsdcConfig throws when USDC config is missin
 });
 
 describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missing', () => {
+  afterEach(unstubGuardMocks);
+
   it('throws "Optimus USDC config not found"', () => {
     expect(() => {
       jest.isolateModules(() => {
@@ -339,6 +358,7 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
             OPTIMISM_TOKEN_CONFIG: {},
           };
         });
+        stubConnectTemplate();
         require('../../config/agents');
       });
     }).toThrow('Optimus USDC config not found');
@@ -346,6 +366,8 @@ describe('defensive guard: getOptimusUsdcConfig throws when USDC config is missi
 });
 
 describe('defensive guard: getPolystratPusdConfig throws when pUSD config is missing', () => {
+  afterEach(unstubGuardMocks);
+
   it('throws "Polystrat pUSD config not found"', () => {
     expect(() => {
       jest.isolateModules(() => {
@@ -356,6 +378,7 @@ describe('defensive guard: getPolystratPusdConfig throws when pUSD config is mis
             POLYGON_TOKEN_CONFIG: {},
           };
         });
+        stubConnectTemplate();
         require('../../config/agents');
       });
     }).toThrow('Polystrat pUSD config not found');

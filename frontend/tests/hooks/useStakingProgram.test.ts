@@ -12,6 +12,7 @@ import { useServices } from '../../hooks/useServices';
 import { useStakingProgram } from '../../hooks/useStakingProgram';
 import { createStakingProgramContextWrapper } from '../helpers/contextDefaults';
 import {
+  makeEmptyStakingPrograms,
   makeStakingProgramConfig,
   SECOND_STAKING_CONTRACT_ADDRESS,
 } from '../helpers/factories';
@@ -61,17 +62,13 @@ const OPTIMUS_ALPHA_2_CONFIG = makeStakingProgramConfig({
 });
 
 const MOCK_STAKING_PROGRAMS: Record<EvmChainId, StakingProgramMap> = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [MARKETPLACE_3_ID]: MARKETPLACE_3_CONFIG,
     [MARKETPLACE_4_ID]: MARKETPLACE_4_CONFIG,
     [BETA_5_ID]: BETA_5_CONFIG,
     [OPTIMUS_ALPHA_2_ID]: OPTIMUS_ALPHA_2_CONFIG,
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
-  [EvmChainIdMap.Polygon]: {},
 };
 
 // Mock the STAKING_PROGRAMS export from config

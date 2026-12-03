@@ -35,7 +35,7 @@ export const Overview = ({ openProfile, hasVisitedProfile }: OverviewProps) => {
   if (hasAgentChat) {
     return (
       <MainContentContainer vertical>
-        <AgentChat key={selectedServiceConfigId} />
+        <AgentChat key={selectedServiceConfigId} openProfile={openProfile} />
       </MainContentContainer>
     );
   }

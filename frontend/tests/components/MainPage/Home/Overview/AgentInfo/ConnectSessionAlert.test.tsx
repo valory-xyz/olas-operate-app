@@ -118,19 +118,45 @@ describe('ConnectSessionAlert', () => {
 
   it.each([
     ['ocb-install-failed', "Pearl couldn't set up OCB on this machine."],
+    ['ocb-install-pending', 'OCB is still being set up. Retry in a minute.'],
     ['ocb-launch-failed', "Pearl couldn't launch an OCB session."],
-  ])("renders OCB's %s alert with Retry and no download", (errorKind, copy) => {
-    const retry = jest.fn();
-    setup({ errorKind, retry, errorMessage: 'uv download failed' });
-    expect(screen.getByText(copy)).toBeInTheDocument();
-    expect(screen.queryByText(/uv download failed/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: /download/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
-    expect(retry).toHaveBeenCalledTimes(1);
-  });
+  ])(
+    'renders the %s alert with Retry, no download and no Claude',
+    (errorKind, copy) => {
+      const retry = jest.fn();
+      setup({ errorKind, retry, errorMessage: 'uv download failed' });
+      expect(screen.getByText(copy)).toBeInTheDocument();
+      expect(screen.queryByText(/uv download failed/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /download/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [
+      'Connect said',
+      'cursor_cli could not start: no display',
+      'cursor_cli could not start: no display',
+    ],
+    [
+      'Connect said nothing',
+      undefined,
+      "Pearl couldn't open your coding tool.",
+    ],
+  ])(
+    "shows the unknown-tool alert in Connect's words when %s",
+    (_case, errorMessage, shown) => {
+      setup({ errorKind: 'unknown-tool-failed', errorMessage });
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /retry/i }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it('calls dismiss when the alert is closed', () => {
     const dismiss = jest.fn();

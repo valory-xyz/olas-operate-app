@@ -9,11 +9,12 @@ import styled, { css, keyframes } from 'styled-components';
 import { useBoolean } from 'usehooks-ts';
 
 import { Tooltip } from '@/components/ui';
-import { COLOR } from '@/constants';
+import { COLOR, CONNECT_HARNESS_LABELS } from '@/constants';
 import { isActiveDeploymentStatus } from '@/constants/deployment';
 import {
   useActivityGoal,
   useAgentActivity,
+  useConnectSession,
   useEpochWorkStatus,
   useRewardContext,
   useServices,
@@ -139,7 +140,7 @@ export const LoaderRow = ({
   isStillThinking,
   isMessagesOnly,
 }: LoaderRowProps) => {
-  const { selectedService } = useServices();
+  const { selectedService, selectedAgentConfig } = useServices();
   const {
     deploymentDetails,
     isAgentActive,
@@ -147,6 +148,7 @@ export const LoaderRow = ({
     isServiceDeploying,
   } = useAgentActivity();
   const { workStatus } = useEpochWorkStatus();
+  const { isConnect, hasSessionThisRun, sessionHarness } = useConnectSession();
   const {
     value: isModalOpen,
     setTrue: openModal,
@@ -158,7 +160,7 @@ export const LoaderRow = ({
     [deploymentDetails?.healthcheck?.rounds],
   );
   const roundsInfo = deploymentDetails?.healthcheck?.rounds_info;
-  const canOpenModal = isAgentActive && rounds.length > 0;
+  const canOpenModal = !isConnect && isAgentActive && rounds.length > 0;
 
   const state = useMemo((): {
     text: string;
@@ -175,6 +177,18 @@ export const LoaderRow = ({
     if (isServiceDeploying) return { text: CHAT_COPY.loading, tone: 'active' };
     if (!isAgentActive) return { text: CHAT_COPY.notRunning, tone: 'still' };
     if (isAgentStarting) return { text: CHAT_COPY.loading, tone: 'active' };
+    if (isConnect) {
+      if (!hasSessionThisRun) {
+        return { text: CHAT_COPY.connectReady, tone: 'still' };
+      }
+      const tool = sessionHarness && CONNECT_HARNESS_LABELS[sessionHarness];
+      return {
+        text: tool
+          ? CHAT_COPY.connectWorkingIn(tool)
+          : CHAT_COPY.connectWorking,
+        tone: 'active',
+      };
+    }
     if (workStatus === 'no-markets-standby') {
       return {
         text: CHAT_COPY.noMarketsStandby,
@@ -194,14 +208,17 @@ export const LoaderRow = ({
     }
     return { text: CHAT_COPY.running, tone: 'active' };
   }, [
+    hasSessionThisRun,
     isAgentActive,
     isAgentStarting,
+    isConnect,
     isMessagesOnly,
     isPending,
     isServiceDeploying,
     isStillThinking,
     rounds,
     roundsInfo,
+    sessionHarness,
     workStatus,
   ]);
 
@@ -229,7 +246,7 @@ export const LoaderRow = ({
             state.text
           )}
         </RowText>
-        {!isMessagesOnly && <RewardBadges />}
+        {!isMessagesOnly && selectedAgentConfig.hasStaking && <RewardBadges />}
       </Row>
       <AgentActivityModal
         open={isModalOpen && canOpenModal}

@@ -1,0 +1,56 @@
+/** Setup's minimum funding for Connect, read from the real template and config. */
+import { renderHook } from '@testing-library/react';
+
+import { AgentMap } from '../../constants/agent';
+import { EvmChainId, EvmChainIdMap } from '../../constants/chains';
+import { useInitialFundingRequirements } from '../../hooks/useInitialFundingRequirements';
+
+jest.mock(
+  'ethers-multicall',
+  () =>
+    jest.requireActual<typeof import('../mocks/ethersMulticall')>(
+      '../mocks/ethersMulticall',
+    ).ethersMulticallMock,
+);
+jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
+jest.mock('../../config/providers', () => ({ providers: [] }));
+
+const mockGetMasterSafeOf = jest.fn();
+jest.mock('../../hooks/useWallet', () => ({
+  useMasterWalletContext: () => ({
+    getMasterSafeOf: mockGetMasterSafeOf,
+    isFetched: true,
+  }),
+}));
+
+const requirementsOn = (chainId: EvmChainId) =>
+  renderHook(() => useInitialFundingRequirements(AgentMap.Connect, chainId))
+    .result.current[chainId];
+
+describe('useInitialFundingRequirements for Connect on the new chains', () => {
+  // Safe + 2 × agent signer + 2 wei bonds, rounded up to 4 decimals.
+  it.each([
+    [EvmChainIdMap.Optimism, 'ETH', 0.001],
+    [EvmChainIdMap.Base, 'ETH', 0.001],
+    [EvmChainIdMap.Arbitrum, 'ETH', 0.001],
+    [EvmChainIdMap.Celo, 'CELO', 27],
+    // 0.004 + 2 × 0.0015 is exactly 0.007, so the 2 wei bonds round it up
+    [EvmChainIdMap.Ethereum, 'ETH', 0.0071],
+  ])(
+    'asks %s for its native amount and 5 USDC when the Pearl Safe exists',
+    (chainId, symbol, native) => {
+      mockGetMasterSafeOf.mockReturnValue({ address: '0xSafe' });
+
+      const requirements = requirementsOn(chainId);
+
+      expect(requirements[symbol]).toBe(native);
+      expect(requirements.USDC).toBe(5);
+    },
+  );
+
+  it("adds Celo's Pearl Safe creation amount when there is no Pearl Safe", () => {
+    mockGetMasterSafeOf.mockReturnValue(undefined);
+
+    expect(requirementsOn(EvmChainIdMap.Celo).CELO).toBe(28.5);
+  });
+});

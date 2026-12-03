@@ -96,6 +96,43 @@ const ROBINHOOD_CHAIN_CONFIG: ChainConfig = {
   safeCreationThreshold: BigInt(parseEther(0.005)),
 } as const;
 
+const ETHEREUM_CHAIN_CONFIG: ChainConfig = {
+  evmChainId: EvmChainIdMap.Ethereum,
+  name: 'Ethereum',
+  nativeToken: TOKEN_CONFIG[EvmChainIdMap.Ethereum][
+    TokenSymbolMap.ETH
+  ] as TokenConfig,
+  middlewareChain: MiddlewareChainMap.ETHEREUM,
+  rpc: process.env.ETHEREUM_RPC as HttpUrl,
+  safeCreationThreshold: BigInt(parseEther(0.02)),
+} as const;
+
+const ARBITRUM_CHAIN_CONFIG: ChainConfig = {
+  evmChainId: EvmChainIdMap.Arbitrum,
+  name: 'Arbitrum',
+  nativeToken: TOKEN_CONFIG[EvmChainIdMap.Arbitrum][
+    TokenSymbolMap.ETH
+  ] as TokenConfig,
+  middlewareChain: MiddlewareChainMap.ARBITRUM_ONE,
+  // Middleware's default, for builds without ARBITRUM_ONE_RPC.
+  rpc: (process.env.ARBITRUM_ONE_RPC ||
+    'https://arb1.arbitrum.io/rpc') as HttpUrl,
+  safeCreationThreshold: BigInt(parseEther(0.005)),
+} as const;
+
+const CELO_CHAIN_CONFIG: ChainConfig = {
+  evmChainId: EvmChainIdMap.Celo,
+  name: 'Celo',
+  nativeToken: TOKEN_CONFIG[EvmChainIdMap.Celo][
+    TokenSymbolMap.CELO
+  ] as TokenConfig,
+  middlewareChain: MiddlewareChainMap.CELO,
+  // Autonolas' Celo proxy: the endpoint Celo agents are meant to use.
+  rpc: (process.env.CELO_RPC ||
+    'https://proxy.autonolas.tech/mech/celo-rpc') as HttpUrl,
+  safeCreationThreshold: BigInt(parseEther(1.5)),
+} as const;
+
 export const CHAIN_CONFIG: {
   [evmChainId in EvmChainId]: ChainConfig;
 } = {
@@ -105,4 +142,7 @@ export const CHAIN_CONFIG: {
   [EvmChainIdMap.Optimism]: OPTIMISM_CHAIN_CONFIG,
   [EvmChainIdMap.Polygon]: POLYGON_CHAIN_CONFIG,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_CHAIN_CONFIG,
+  [EvmChainIdMap.Ethereum]: ETHEREUM_CHAIN_CONFIG,
+  [EvmChainIdMap.Arbitrum]: ARBITRUM_CHAIN_CONFIG,
+  [EvmChainIdMap.Celo]: CELO_CHAIN_CONFIG,
 } as const;

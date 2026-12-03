@@ -14,7 +14,15 @@ const DEFI_QUESTIONS = [
   "What's my daily activity target?",
 ];
 
+const CONNECT_QUESTIONS = [
+  'What can you do?',
+  'What did you do today?',
+  "What's in my wallet?",
+  'How long do you run?',
+];
+
 export const SUGGESTED_QUESTIONS: Partial<Record<AgentType, string[]>> = {
+  [AgentMap.Connect]: CONNECT_QUESTIONS,
   [AgentMap.PredictTrader]: PREDICTION_QUESTIONS,
   [AgentMap.Polystrat]: PREDICTION_QUESTIONS,
   [AgentMap.Optimus]: DEFI_QUESTIONS,
@@ -29,6 +37,10 @@ export const CHAT_COPY = {
   busy: 'Your agent is still thinking. Send your message after it answers.',
   failed: "Couldn't get an answer.",
   noFunds: 'Not enough funds to send this message.',
+  unsaved: "Your agent acted on this, but couldn't save its reply.",
+  cancelledUnsaved: "Cancelled, but your agent couldn't save its reply.",
+  stillActing:
+    'Started, but it is taking a while. Check your coding tool before asking again.',
   tryAgain: 'Try again',
   dismiss: 'Dismiss',
   startToChat: 'Start the agent to chat',
@@ -41,6 +53,16 @@ export const CHAT_COPY = {
   loading: 'Agent is loading',
   notRunning: 'Agent is not running',
   running: 'Agent is running',
+  connectReady: 'Ready. Start a session from Profile or ask me here.',
+  connectWorkingIn: (tool: string) => `Working in ${tool}...`,
+  connectWorking: 'Working in your coding tool...',
+  agentSettings: 'Agent settings',
+  minutesPerRun: 'Minutes per run',
+  codingTool: 'Coding tool',
+  minutes: (minutes: number) => `${minutes} min`,
+  changeInProfile: 'Change in Profile',
+  settingsUnavailable: "Couldn't load the settings.",
+  settingsLoading: 'Loading the settings...',
   activityRewards: 'Activity rewards',
   dailyActivityTarget: 'Daily activity target',
   earned: 'earned',

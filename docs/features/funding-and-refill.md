@@ -215,7 +215,7 @@ Returns `{ [chainId]: { [tokenSymbol]: amount } }` with formatted (not wei) amou
 
 Converts refill requirements into bridge request parameters. Accepts three arguments:
 
-- `fromChainId` — source chain for bridging (can be `AllEvmChainId`, including Ethereum)
+- `fromChainId` — source chain for bridging (an `EvmChainId`)
 - `defaultFromToken` — optional override for the source token address. When provided, all requests use this token instead of resolving via `getFromToken`
 - `transferDirection` — `'from'` (default) or `'to'`: controls which side of the bridge request is checked when combining native token requirements
 

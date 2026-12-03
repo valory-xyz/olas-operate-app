@@ -22,7 +22,7 @@ import {
   AboutAgent,
   AgentInfoAlerts,
   AutoRunAlert,
-  ChainLogo,
+  HomeChainLogo,
   IconButton,
 } from '../AgentInfo';
 import { AgentRunButton } from '../AgentInfo/AgentRunButton';
@@ -103,10 +103,6 @@ const PerformanceAlert = () => {
   return null;
 };
 
-/**
- * Compact agent header: name, run button, wallet and streak shortcuts, the
- * agent's two key metrics, and the Overview's banners at the bottom.
- */
 export const AgentChatHeader = () => {
   const { goto } = usePageState();
   const {
@@ -140,7 +136,7 @@ export const AgentChatHeader = () => {
             <Title level={5} className="m-0">
               {displayedAgentName}
             </Title>
-            <ChainLogo />
+            <HomeChainLogo />
             {isLegacyTagShown(AGENT_CONFIG[displayedAgentType]) && (
               <LegacyTag />
             )}
@@ -172,16 +168,18 @@ export const AgentChatHeader = () => {
                 <TbWallet fontSize={20} />
               </IconButton>
             </Tooltip>
-            <IconButton
-              align="center"
-              justify="center"
-              role="button"
-              aria-label="Manage Staking"
-              aria-disabled={!canManageStaking}
-              onClick={() => canManageStaking && goto(PAGES.AgentStaking)}
-            >
-              <Streak isCompact />
-            </IconButton>
+            {selectedAgentConfig.hasStaking && (
+              <IconButton
+                align="center"
+                justify="center"
+                role="button"
+                aria-label="Manage Staking"
+                aria-disabled={!canManageStaking}
+                onClick={() => canManageStaking && goto(PAGES.AgentStaking)}
+              >
+                <Streak isCompact />
+              </IconButton>
+            )}
           </Flex>
           <HeaderMetrics />
         </SidePanel>

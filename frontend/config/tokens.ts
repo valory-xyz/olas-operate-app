@@ -1,9 +1,4 @@
-import {
-  AllEvmChainId,
-  AllEvmChainIdMap,
-  EvmChainId,
-  EvmChainIdMap,
-} from '@/constants/chains';
+import { EvmChainId, EvmChainIdMap } from '@/constants/chains';
 import { Address } from '@/types/Address';
 
 export const TokenSymbolMap = {
@@ -18,6 +13,7 @@ export const TokenSymbolMap = {
   pUSD: 'pUSD',
   /** USDG: Paxos Global Dollar, the stablecoin of Robinhood Chain (no canonical USDC there) */
   USDG: 'USDG',
+  CELO: 'CELO',
 } as const;
 
 export type TokenSymbol = keyof typeof TokenSymbolMap;
@@ -32,6 +28,7 @@ export const TokenSymbolConfigMap: Record<TokenSymbol, { image: string }> = {
   [TokenSymbolMap['USDC.e']]: { image: '/tokens/usdc-icon.png' },
   [TokenSymbolMap.pUSD]: { image: '/tokens/pusd-icon.png' },
   [TokenSymbolMap.USDG]: { image: '/tokens/usdg-icon.png' },
+  [TokenSymbolMap.CELO]: { image: '/chains/celo-chain.png' },
 } as const;
 
 export enum TokenType {
@@ -294,12 +291,17 @@ export const ROBINHOOD_TOKEN_CONFIG: ChainTokenConfig = {
   },
 };
 
-/** Arbitrum One is a funding source only: native ETH and Circle USDC. */
 export const ARBITRUM_TOKEN_CONFIG: ChainTokenConfig = {
   [TokenSymbolMap.ETH]: {
     tokenType: TokenType.NativeGas,
     symbol: TokenSymbolMap.ETH,
     decimals: 18,
+  },
+  [TokenSymbolMap.OLAS]: {
+    tokenType: TokenType.Erc20,
+    symbol: TokenSymbolMap.OLAS,
+    decimals: 18,
+    address: '0x064F8B858C2A603e1b106a2039f5446D32dc81c1',
   },
   [TokenSymbolMap.USDC]: {
     tokenType: TokenType.Erc20,
@@ -309,9 +311,27 @@ export const ARBITRUM_TOKEN_CONFIG: ChainTokenConfig = {
   },
 };
 
-// TODO
-// 1. combine EvmChainIdMap and AllEvmChainId into one thing to avoid confusion
-// 2. include ethereum config into this and make it so balances are not requested for it
+/** @warning Never list CELO's ERC-20 face (`0x471E…`): its balance is the native one. */
+export const CELO_TOKEN_CONFIG: ChainTokenConfig = {
+  [TokenSymbolMap.CELO]: {
+    tokenType: TokenType.NativeGas,
+    symbol: TokenSymbolMap.CELO,
+    decimals: 18,
+  },
+  [TokenSymbolMap.OLAS]: {
+    tokenType: TokenType.Erc20,
+    symbol: TokenSymbolMap.OLAS,
+    decimals: 18,
+    address: '0xaCFfAe8e57Ec6E394Eb1b41939A8CF7892DbDc51',
+  },
+  [TokenSymbolMap.USDC]: {
+    tokenType: TokenType.Erc20,
+    symbol: TokenSymbolMap.USDC,
+    decimals: 6,
+    address: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C',
+  },
+};
+
 export const TOKEN_CONFIG: Record<EvmChainId, ChainTokenConfig> = {
   [EvmChainIdMap.Gnosis]: GNOSIS_TOKEN_CONFIG,
   [EvmChainIdMap.Base]: BASE_TOKEN_CONFIG,
@@ -319,12 +339,9 @@ export const TOKEN_CONFIG: Record<EvmChainId, ChainTokenConfig> = {
   [EvmChainIdMap.Optimism]: OPTIMISM_TOKEN_CONFIG,
   [EvmChainIdMap.Polygon]: POLYGON_TOKEN_CONFIG,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_TOKEN_CONFIG,
-} as const;
-
-export const ALL_TOKEN_CONFIG: Record<AllEvmChainId, ChainTokenConfig> = {
-  [AllEvmChainIdMap.Ethereum]: ETHEREUM_TOKEN_CONFIG,
-  [AllEvmChainIdMap.Arbitrum]: ARBITRUM_TOKEN_CONFIG,
-  ...TOKEN_CONFIG,
+  [EvmChainIdMap.Ethereum]: ETHEREUM_TOKEN_CONFIG,
+  [EvmChainIdMap.Arbitrum]: ARBITRUM_TOKEN_CONFIG,
+  [EvmChainIdMap.Celo]: CELO_TOKEN_CONFIG,
 } as const;
 
 type ChainErc20TokenConfig = {

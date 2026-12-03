@@ -4,7 +4,7 @@ import { act, createElement } from 'react';
 import { TokenSymbolMap } from '../../../../config/tokens';
 import { AddressZero } from '../../../../constants/address';
 import {
-  AllEvmChainIdMap,
+  EvmChainIdMap,
   MiddlewareChainMap,
 } from '../../../../constants/chains';
 import {
@@ -90,7 +90,7 @@ const mockAreAddressesEqual = jest.fn(
 const mockAsEvmChainDetails = jest.fn((chain: string) => {
   if (chain === MiddlewareChainMap.ETHEREUM) {
     return {
-      chainId: AllEvmChainIdMap.Ethereum,
+      chainId: EvmChainIdMap.Ethereum,
       name: 'ethereum',
       displayName: 'Ethereum',
       symbol: TokenSymbolMap.ETH,

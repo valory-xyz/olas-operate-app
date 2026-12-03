@@ -1,4 +1,7 @@
-import { StakingProgramConfig } from '../../config/stakingPrograms';
+import {
+  StakingProgramConfig,
+  StakingProgramMap,
+} from '../../config/stakingPrograms';
 import { ACHIEVEMENT_TYPE } from '../../constants/achievement';
 import { AgentMap, AgentType } from '../../constants/agent';
 import {
@@ -7,7 +10,10 @@ import {
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../constants/chains';
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import {
+  MiddlewareDeploymentStatus,
+  MiddlewareDeploymentStatusMap,
+} from '../../constants/deployment';
 import { ERROR_CODE, InsufficientGasErrorBody } from '../../constants/errors';
 import {
   STAKING_PROGRAM_IDS,
@@ -43,6 +49,7 @@ import {
   StakingState,
 } from '../../types/Autonolas';
 import { WalletBalance } from '../../types/Balance';
+import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { OnboardingSurveyState, PearlStore } from '../../types/ElectronApi';
 import { FundingRun, FundingRunStep } from '../../types/FundingRun';
 import { MiddlewareServiceResponse, Service } from '../../types/Service';
@@ -214,6 +221,22 @@ export const makeService = (overrides: Partial<Service> = {}): Service => ({
   ...overrides,
 });
 
+/** A Connect instance on Polygon with its deployment status, as `useServices` gives them. */
+export const makeConnectDeployment = (
+  serviceConfigId: string,
+  status: MiddlewareDeploymentStatus | undefined,
+) => ({
+  services: [
+    makeService({
+      service_config_id: serviceConfigId,
+      service_public_id: SERVICE_PUBLIC_ID_MAP.CONNECT,
+      home_chain: 'polygon',
+      deploymentStatus: status,
+    }),
+  ],
+  allDeployments: { [serviceConfigId]: { status } },
+});
+
 /** Builds a chain_configs entry for a single chain. */
 export const makeChainConfig = (
   chain: SupportedMiddlewareChain,
@@ -312,6 +335,15 @@ export const makeConnectService = (
     description: 'Connect agent',
     ...overrides,
   });
+
+/** `STAKING_PROGRAMS` with no programme on any chain; spread it, then override a chain. */
+export const makeEmptyStakingPrograms = (): Record<
+  EvmChainId,
+  StakingProgramMap
+> =>
+  Object.fromEntries(
+    Object.values(EvmChainIdMap).map((chainId) => [chainId, {}]),
+  ) as Record<EvmChainId, StakingProgramMap>;
 
 /** Creates a StakingProgramConfig for tests (defaults based on PearlBetaMechMarketplace3). */
 export const makeStakingProgramConfig = (
@@ -984,6 +1016,10 @@ export const makeElectronApiMock = () => ({
     close: jest.fn(),
     authSuccess: jest.fn(),
   },
+  connect: {
+    startSession: jest.fn(),
+    getSettings: jest.fn(),
+  },
   web3AuthSwapOwnerWindow: {
     show: jest.fn(),
     close: jest.fn(),
@@ -1156,6 +1192,28 @@ export const makeChatReply = (
   message: makeFeedUserMessage(10, { text: 'Why?', client_id: clientId }),
   reply: makeFeedAgentMessage(11, { text: 'Because.', client_id: clientId }),
 });
+
+/** A chat hand-off's launch that opened Codex CLI, as Connect reports it. */
+export const makeConnectChatLaunch = (
+  overrides: Partial<ConnectChatLaunch> = {},
+): ConnectChatLaunch => ({
+  launched: true,
+  harness: 'codex_cli',
+  requested: 'codex_cli',
+  ...overrides,
+});
+
+/** `makeChatReply` whose agent line carries `launch`, as served. */
+export const makeChatReplyWithLaunch = (
+  launch: unknown,
+  clientId: string = DEFAULT_CHAT_CLIENT_ID,
+): ChatReply => {
+  const reply = makeChatReply(clientId);
+  return {
+    ...reply,
+    reply: { ...reply.reply, launch } as ChatReply['reply'],
+  };
+};
 
 export const makeLocalChatMessage = (
   overrides: Partial<LocalChatMessage> = {},

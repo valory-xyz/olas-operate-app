@@ -25,6 +25,7 @@ import { useStakingProgram } from '../../hooks/useStakingProgram';
 import { Address } from '../../types/Address';
 import {
   makeChainConfig,
+  makeEmptyStakingPrograms,
   makeService,
   makeStakingProgramConfig,
 } from '../helpers/factories';
@@ -66,13 +67,10 @@ const MOCK_STAKING_PROGRAMS: Record<
   EvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [STAKING_PROGRAM_IDS.PearlBetaMechMarketplace3]: makeStakingProgramConfig(),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
   [EvmChainIdMap.Polygon]: {
     [POLY_SAFE_PROGRAM]: makeStakingProgramConfig({
       chainId: EvmChainIdMap.Polygon,
@@ -92,6 +90,9 @@ jest.mock('../../config/stakingPrograms', () => ({
   get STAKING_PROGRAMS() {
     return MOCK_STAKING_PROGRAMS;
   },
+}));
+jest.mock('../../config/stakingPrograms/byChain', () => ({
+  ...jest.requireActual('../../config/stakingPrograms/byChain'),
   isRetiredStakingProgram: (...args: unknown[]) =>
     mockIsRetiredStakingProgram(...args),
 }));
@@ -119,8 +120,10 @@ const setupMocks = ({
   activeStakingProgramId = null as StakingProgramId | null,
   isActiveStakingProgramLoaded = true,
   isRetired = false,
+  supportedChains,
 }: {
   evmHomeChainId?: EvmChainId;
+  supportedChains?: EvmChainId[];
   serviceHomeChain?: SupportedMiddlewareChain;
   hasService?: boolean;
   hasMultisig?: boolean;
@@ -130,7 +133,7 @@ const setupMocks = ({
   isRetired?: boolean;
 } = {}) => {
   mockUseServices.mockReturnValue({
-    selectedAgentConfig: { evmHomeChainId },
+    selectedAgentConfig: { evmHomeChainId, supportedChains },
     selectedService: hasService
       ? makeService({
           home_chain: serviceHomeChain,
@@ -280,6 +283,7 @@ describe('useIsPolySafeService', () => {
     // Multi-chain agent configured on Gnosis, instance living on Polygon.
     setupMocks({
       evmHomeChainId: EvmChainIdMap.Gnosis,
+      supportedChains: [EvmChainIdMap.Gnosis, EvmChainIdMap.Polygon],
       serviceHomeChain: MiddlewareChainMap.POLYGON,
     });
 

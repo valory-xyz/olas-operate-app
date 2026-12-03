@@ -11,16 +11,6 @@ jest.mock('next/image', () => ({
 const mockUseOnRampContext = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsAllMiddlewareChain = jest.fn((chainId: number) =>
-  chainId === EvmChainIdMap.Base ? 'base' : 'gnosis',
-);
-const mockAsEvmChainDetails = jest.fn((chain: string) => {
-  if (chain === 'base') {
-    return { name: 'base', displayName: 'Base', symbol: 'ETH' };
-  }
-
-  return { name: 'gnosis', displayName: 'Gnosis', symbol: 'XDAI' };
-});
 const mockFormatAmountNormalized = jest.fn((value: number, digits: number) =>
   value.toFixed(digits),
 );
@@ -42,11 +32,6 @@ jest.mock('../../../../hooks/useTotalFiatFromNativeToken', () => ({
 jest.mock('../../../../utils', () => ({
   formatAmountNormalized: (value: number, digits: number) =>
     mockFormatAmountNormalized(value, digits),
-}));
-
-jest.mock('../../../../utils/middlewareHelpers', () => ({
-  asAllMiddlewareChain: (chainId: number) => mockAsAllMiddlewareChain(chainId),
-  asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
 }));
 
 jest.mock('../../../../components/ui/Table', () => ({
@@ -180,6 +165,61 @@ describe('PayingReceivingTable', () => {
     consoleErrorSpy.mockRestore();
   });
 
+  it('shows the on-ramp chain under Paying and the agent chain under Receiving', () => {
+    setupMocks({ selectedChainId: EvmChainIdMap.Gnosis });
+
+    render(
+      createElement(PayingReceivingTable, {
+        onRampChainId: EvmChainIdMap.Base,
+        mode: 'deposit',
+        getOnRampRequirementsParams: mockGetOnRampRequirementsParams,
+      }),
+    );
+
+    expect(screen.getByAltText('Base')).toHaveAttribute(
+      'src',
+      '/chains/base-chain.png',
+    );
+    expect(screen.getByAltText('Gnosis')).toHaveAttribute(
+      'src',
+      '/chains/gnosis-chain.png',
+    );
+  });
+
+  it("shows Arbitrum's logo, whatever its middleware name", () => {
+    setupMocks({ selectedChainId: EvmChainIdMap.Arbitrum });
+
+    render(
+      createElement(PayingReceivingTable, {
+        onRampChainId: EvmChainIdMap.Arbitrum,
+        mode: 'deposit',
+        getOnRampRequirementsParams: mockGetOnRampRequirementsParams,
+      }),
+    );
+
+    for (const logo of screen.getAllByAltText('Arbitrum')) {
+      expect(logo).toHaveAttribute('src', '/chains/arbitrum-chain.png');
+    }
+  });
+
+  it("pays in the on-ramp chain's own native token: POL on Polygon", () => {
+    setupMocks({ selectedChainId: EvmChainIdMap.Gnosis });
+
+    render(
+      createElement(PayingReceivingTable, {
+        onRampChainId: EvmChainIdMap.Polygon,
+        mode: 'deposit',
+        getOnRampRequirementsParams: mockGetOnRampRequirementsParams,
+      }),
+    );
+
+    expect(screen.getByText('0.4567 POL')).toBeInTheDocument();
+    expect(screen.getByAltText('Polygon')).toHaveAttribute(
+      'src',
+      '/chains/polygon-chain.png',
+    );
+  });
+
   it('renders the payment quote and updates the USD amount in context', () => {
     render(
       createElement(PayingReceivingTable, {
@@ -267,7 +307,6 @@ describe('PayingReceivingTable', () => {
       }),
     );
 
-    // onRampChainId=Base -> asAllMiddlewareChain returns 'base' -> asEvmChainDetails returns symbol 'ETH'
     expect(screen.getByText('0 ETH')).toBeInTheDocument();
   });
 

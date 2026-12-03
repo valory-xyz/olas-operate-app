@@ -32,6 +32,7 @@ import {
   makeAgentLiveness,
   makeAgentService,
   makeChainConfig,
+  makeConnectService,
   makeServiceDeployment,
   MOCK_INSTANCE_ADDRESS,
   MOCK_MULTISIG_ADDRESS,
@@ -181,6 +182,37 @@ describe('ServicesProvider', () => {
   // ─── Agent type selection ───────────────────────────────────────────
 
   describe('instance selection', () => {
+    it.each([
+      [MiddlewareChainMap.CELO, EvmChainIdMap.Celo],
+      [MiddlewareChainMap.ARBITRUM_ONE, EvmChainIdMap.Arbitrum],
+    ])(
+      "resolves a Connect instance on %s to that chain's home chain",
+      async (chain, evmChainId) => {
+        mockGetServices.mockResolvedValue([
+          makeConnectService(chain, {
+            service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+          }),
+        ]);
+        mockStoreState = {
+          lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+        };
+
+        const { result } = renderHook(() => useContext(ServicesContext), {
+          wrapper: createWrapper(),
+        });
+
+        await waitFor(() => {
+          expect(result.current.selectedAgentType).toBe(AgentMap.Connect);
+          expect(result.current.selectedAgentConfig.evmHomeChainId).toBe(
+            evmChainId,
+          );
+          expect(result.current.selectedAgentConfig.middlewareHomeChainId).toBe(
+            chain,
+          );
+        });
+      },
+    );
+
     it('syncs selectedServiceConfigId from store on mount', async () => {
       const optimusService = serviceFor(AgentMap.Optimus, {
         service_config_id: MOCK_SERVICE_CONFIG_ID_2,

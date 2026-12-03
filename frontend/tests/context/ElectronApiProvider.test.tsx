@@ -48,6 +48,9 @@ const OVERRIDDEN_STORE_PATHS = new Set([
   'store.clear',
 ]);
 
+// Connect's bridge is optional (a Pearl without it reads Connect as unreachable).
+const OPTIONAL_PATHS = new Set(['connect.startSession', 'connect.getSettings']);
+
 /** Recursively collect all dot-paths to leaf (function) values. */
 const getLeafPaths = (obj: Record<string, unknown>, prefix = ''): string[] => {
   const paths: string[] = [];
@@ -102,6 +105,22 @@ describe('ElectronApiProvider', () => {
     }
   });
 
+  it.each([...OPTIONAL_PATHS])(
+    'leaves %s undefined, without throwing, when Electron lacks it',
+    (dotPath) => {
+      const partialApi = buildMockElectronApi();
+      unset(partialApi, dotPath);
+      (window as unknown as Record<string, unknown>).electronAPI = partialApi;
+
+      const { result } = renderHook(() => useContext(ElectronApiContext), {
+        wrapper: ({ children }: PropsWithChildren) =>
+          createElement(ElectronApiProvider, null, children),
+      });
+
+      expect(get(result.current, dotPath)).toBeUndefined();
+    },
+  );
+
   it('throws when window.electronAPI is an empty object', () => {
     (window as unknown as Record<string, unknown>).electronAPI = {};
 
@@ -117,9 +136,9 @@ describe('ElectronApiProvider', () => {
   });
 
   it.each(
-    ALL_FUNCTION_PATHS.filter((p) => !OVERRIDDEN_STORE_PATHS.has(p)).map(
-      (p) => ({ dotPath: p }),
-    ),
+    ALL_FUNCTION_PATHS.filter(
+      (p) => !OVERRIDDEN_STORE_PATHS.has(p) && !OPTIONAL_PATHS.has(p),
+    ).map((p) => ({ dotPath: p })),
   )(
     'throws when $dotPath is removed from window.electronAPI',
     ({ dotPath }) => {

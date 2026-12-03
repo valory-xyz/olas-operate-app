@@ -7,16 +7,22 @@
  */
 
 import {
-  AllEvmChainIdMap,
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
   isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChainMap,
   SupportedMiddlewareChainMap,
 } from '../../constants/chains';
 
 describe('EvmChainIdMap', () => {
+  it('includes Ethereum (1), Arbitrum (42161) and Celo (42220)', () => {
+    expect(EvmChainIdMap.Ethereum).toBe(1);
+    expect(EvmChainIdMap.Arbitrum).toBe(42161);
+    expect(EvmChainIdMap.Celo).toBe(42220);
+  });
+
   it('maps Gnosis to chain ID 100', () => {
     expect(EvmChainIdMap.Gnosis).toBe(100);
   });
@@ -41,8 +47,8 @@ describe('EvmChainIdMap', () => {
     expect(EvmChainIdMap.Robinhood).toBe(4663);
   });
 
-  it('covers exactly 6 supported chains', () => {
-    expect(Object.keys(EvmChainIdMap)).toHaveLength(6);
+  it('covers exactly the 9 chains Pearl knows', () => {
+    expect(Object.keys(EvmChainIdMap)).toHaveLength(9);
   });
 
   it('has no duplicate chain IDs', () => {
@@ -77,8 +83,8 @@ describe('EvmChainName', () => {
     expect(EvmChainName[EvmChainIdMap.Robinhood]).toBe('Robinhood');
   });
 
-  it('covers exactly 6 entries (one per supported EVM chain)', () => {
-    expect(Object.keys(EvmChainName)).toHaveLength(6);
+  it('covers exactly 9 entries (one per EVM chain Pearl knows)', () => {
+    expect(Object.keys(EvmChainName)).toHaveLength(9);
   });
 
   it('is consistent with EvmChainIdMap (every chain ID has a name)', () => {
@@ -87,28 +93,6 @@ describe('EvmChainName', () => {
         chainName,
       );
     }
-  });
-});
-
-describe('AllEvmChainIdMap', () => {
-  it('includes Ethereum with chain ID 1', () => {
-    expect(AllEvmChainIdMap.Ethereum).toBe(1);
-  });
-
-  it('includes all chains from EvmChainIdMap with the same IDs', () => {
-    for (const [chainName, chainId] of Object.entries(EvmChainIdMap)) {
-      expect(AllEvmChainIdMap[chainName as keyof typeof AllEvmChainIdMap]).toBe(
-        chainId,
-      );
-    }
-  });
-
-  it('maps Arbitrum, a funding source only, to chain ID 42161', () => {
-    expect(AllEvmChainIdMap.Arbitrum).toBe(42161);
-  });
-
-  it('covers exactly 8 entries (Ethereum + Arbitrum + 6 supported EVM chains)', () => {
-    expect(Object.keys(AllEvmChainIdMap)).toHaveLength(8);
   });
 });
 
@@ -124,10 +108,11 @@ describe('MiddlewareChainMap', () => {
     expect(MiddlewareChainMap.POLYGON).toBe('polygon');
     expect(MiddlewareChainMap.ROBINHOOD).toBe('robinhood');
     expect(MiddlewareChainMap.ARBITRUM_ONE).toBe('arbitrum_one');
+    expect(MiddlewareChainMap.CELO).toBe('celo');
   });
 
-  it('covers 10 middleware chains', () => {
-    expect(Object.keys(MiddlewareChainMap)).toHaveLength(10);
+  it('covers 11 middleware chains', () => {
+    expect(Object.keys(MiddlewareChainMap)).toHaveLength(11);
   });
 
   it('has no duplicate string values', () => {
@@ -158,8 +143,8 @@ describe('SupportedMiddlewareChainMap', () => {
     expect(SupportedMiddlewareChainMap.polygon).toBe('polygon');
   });
 
-  it('covers exactly 6 agent-supported chains (excludes ethereum, goerli, solana)', () => {
-    expect(Object.keys(SupportedMiddlewareChainMap)).toHaveLength(6);
+  it('covers exactly the 9 chains Pearl knows (excludes goerli, solana)', () => {
+    expect(Object.keys(SupportedMiddlewareChainMap)).toHaveLength(9);
   });
 
   it('every value is also present in MiddlewareChainMap', () => {
@@ -175,16 +160,18 @@ describe('isSupportedMiddlewareChain', () => {
     expect(isSupportedMiddlewareChain('polygon')).toBe(true);
   });
 
-  it('rejects a source-only chain, an unknown string and a non-string', () => {
-    expect(isSupportedMiddlewareChain('arbitrum_one')).toBe(false);
-    expect(isSupportedMiddlewareChain('celo')).toBe(false);
+  it('accepts the chains Connect added and rejects an unsupported chain, an unknown string and a non-string', () => {
+    expect(isSupportedMiddlewareChain('arbitrum_one')).toBe(true);
+    expect(isSupportedMiddlewareChain('celo')).toBe(true);
+    expect(isSupportedMiddlewareChain('solana')).toBe(false);
+    expect(isSupportedMiddlewareChain('unknown')).toBe(false);
     expect(isSupportedMiddlewareChain(137)).toBe(false);
   });
 });
 
 describe('CHAIN_IMAGE_MAP', () => {
-  it('provides an image path for every AllEvmChainId entry', () => {
-    for (const chainId of Object.values(AllEvmChainIdMap)) {
+  it('provides an image path for every EvmChainId entry', () => {
+    for (const chainId of Object.values(EvmChainIdMap)) {
       expect(
         CHAIN_IMAGE_MAP[chainId as keyof typeof CHAIN_IMAGE_MAP],
       ).toBeDefined();
@@ -201,5 +188,21 @@ describe('CHAIN_IMAGE_MAP', () => {
     const paths = Object.values(CHAIN_IMAGE_MAP);
     const unique = new Set(paths);
     expect(unique.size).toBe(paths.length);
+  });
+});
+
+describe('MIDDLEWARE_CHAIN_IDS', () => {
+  it('pairs each middleware chain with its chain id', () => {
+    expect(MIDDLEWARE_CHAIN_IDS).toEqual({
+      ethereum: 1,
+      gnosis: 100,
+      base: 8453,
+      mode: 34443,
+      optimism: 10,
+      polygon: 137,
+      robinhood: 4663,
+      arbitrum_one: 42161,
+      celo: 42220,
+    });
   });
 });

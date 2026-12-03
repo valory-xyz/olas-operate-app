@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import {
-  AllEvmChainId,
+  EvmChainId,
   FIVE_SECONDS_INTERVAL,
   MasterEoa,
   MasterSafe,
@@ -31,7 +31,7 @@ type MasterWalletContext = {
   masterSafes?: MasterSafe[];
   masterWallets?: MasterWallet[];
   /** Get the master safe for a specific chain ID */
-  getMasterSafeOf?: (chainId: AllEvmChainId) => MasterSafe | undefined;
+  getMasterSafeOf?: (chainId: EvmChainId) => MasterSafe | undefined;
 } & Partial<QueryObserverBaseResult<MasterWallet[]>>;
 
 export const MasterWalletContext = createContext<MasterWalletContext>({});
@@ -112,7 +112,7 @@ export const MasterWalletProvider = ({ children }: PropsWithChildren) => {
   );
 
   const getMasterSafeOf = useCallback(
-    (chainId: AllEvmChainId) =>
+    (chainId: EvmChainId) =>
       masterSafes?.find((safe) => safe.evmChainId === chainId),
     [masterSafes],
   );

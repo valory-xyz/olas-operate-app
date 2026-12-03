@@ -712,7 +712,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.165.0"
+version = "0.165.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -723,9 +723,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea100bde02d811445bf8e883362d7092b6928767147056/fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab", size = 557984, upload-time = "2026-11-18T19:15:37.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/06/01d4248ce9aa478969328411e9028c04b07df549239f720457e0a3e8c7a7/fastapi-0.165.1.tar.gz", hash = "sha256:d8c10e536963d61a40379cc9e7e3dc677b4be27061aa4c8b5332dea7ec30c4a8", size = 558685, upload-time = "2026-12-03T13:11:39.62Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl", hash = "sha256:67064692e45839910709f7d39e1ebaafcc7af022e3b2e1d3a80eea6baceb3c8b", size = 159878, upload-time = "2026-12-03T13:11:38.202Z" },
 ]
 
 [[package]]
@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc64"
+version = "1.11.3rc65"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.59" },
+    { name = "olas-operate-middleware", specifier = "==0.15.60" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.59"
+version = "0.15.60"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bf/86/5e8a7ee4ff974059b467697a4bbfe410341e00e7ed5c8146690ea16e8dd4/olas_operate_middleware-0.15.59.tar.gz", hash = "sha256:b8566c9d04b45d042f53b8480c782d68edbe7c35f80b3a67e87b0a0a1bc467e6", size = 364002, upload-time = "2026-12-02T13:32:57.326Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/07/9a18bfc21ebf62cfb8e39573370543b5832e99adea971905c73e77972426/olas_operate_middleware-0.15.60.tar.gz", hash = "sha256:4719a268c8cfeba34a14c45a2b8eefe6587a6fde6e8c06c3e9ecdc58459d55c3", size = 364453, upload-time = "2026-12-03T11:15:06.487Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4e/c7/828627d27c8ecb57714f701365a3bc13c61ee86b6215f0f747d4a97b479d/olas_operate_middleware-0.15.59-py3-none-any.whl", hash = "sha256:83a47d27d5496e9e7e805974944993f332e6bed3137c91725eac4331ee795adf", size = 420826, upload-time = "2026-12-02T13:32:55.82Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/49/54d5eea479af6b9bea472a6a8592dc59405aa4bf88edc4e293bc6be1ceee/olas_operate_middleware-0.15.60-py3-none-any.whl", hash = "sha256:761a795f5710552de054ea7340fbe5c57b032e0548da23b2d7aa5b6341cf5af7", size = 421282, upload-time = "2026-12-03T11:15:04.799Z" },
 ]
 
 [[package]]

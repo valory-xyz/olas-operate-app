@@ -1,4 +1,4 @@
-import { EvmChainId } from '@/constants';
+import { EvmChainId, TransakNetwork } from '@/constants';
 import { Nullable } from '@/types';
 import { BridgeRefillRequirementsRequest } from '@/types/Bridge';
 
@@ -15,7 +15,7 @@ export type GetOnRampRequirementsParams = (
 
 export type OnRampNetworkConfig = {
   networkId: Nullable<EvmChainId>;
-  networkName: Nullable<string>;
+  networkName: Nullable<TransakNetwork>;
   cryptoCurrencyCode: Nullable<string>;
   selectedChainId: Nullable<EvmChainId>;
 };

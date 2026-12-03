@@ -14,6 +14,7 @@ import {
   DEFAULT_SAFE_ADDRESS,
   DEFAULT_SERVICE_NFT_TOKEN_ID,
   DEFAULT_STAKING_CONTRACT_ADDRESS,
+  makeEmptyStakingPrograms,
   SECOND_STAKING_CONTRACT_ADDRESS,
 } from '../../../helpers/factories';
 
@@ -51,6 +52,7 @@ const MOCK_STAKING_PROGRAMS: Record<
   EvmChainId,
   Record<string, StakingProgramConfig>
 > = {
+  ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [PROGRAM_A]: makeStubConfig({
       name: 'Program A',
@@ -70,11 +72,6 @@ const MOCK_STAKING_PROGRAMS: Record<
       contract: { getStakingState: jest.fn() },
     }),
   },
-  [EvmChainIdMap.Base]: {},
-  [EvmChainIdMap.Mode]: {},
-  [EvmChainIdMap.Optimism]: {},
-  [EvmChainIdMap.Robinhood]: {},
-  [EvmChainIdMap.Polygon]: {},
 };
 
 jest.mock('../../../../config/stakingPrograms', () => ({

@@ -2,7 +2,7 @@ import { BigNumber } from 'ethers';
 import { isNil } from 'lodash';
 import { MutableRefObject } from 'react';
 
-import { isRetiredStakingProgram } from '@/config/stakingPrograms';
+import { isRetiredStakingProgram } from '@/config/stakingPrograms/byChain';
 import {
   AgentType,
   EvmChainId,

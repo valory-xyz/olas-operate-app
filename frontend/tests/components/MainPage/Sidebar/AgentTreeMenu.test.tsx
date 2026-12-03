@@ -2,8 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 // Import after mocks
 import { AgentTreeMenu } from '../../../../components/MainPage/Sidebar/AgentTreeMenu';
-import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
+import {
+  SidebarAgentGroup,
+  SidebarInstance,
+} from '../../../../components/MainPage/Sidebar/types';
 import { AgentMap } from '../../../../constants/agent';
+import { EvmChainIdMap } from '../../../../constants/chains';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   MOCK_SERVICE_CONFIG_ID_2,
@@ -37,11 +41,7 @@ jest.mock('react-icons/ri', () => ({
 
 const makeGroup = (
   agentType: string,
-  instances: Array<{
-    serviceConfigId: string;
-    name: string;
-    hasEarnedRewards?: boolean;
-  }>,
+  instances: SidebarInstance[],
 ): SidebarAgentGroup => ({
   agentType: agentType as SidebarAgentGroup['agentType'],
   instances,
@@ -74,6 +74,30 @@ describe('AgentTreeMenu', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("shows a chain logo before an instance's name only when it has a chain", () => {
+    render(
+      <AgentTreeMenu
+        {...defaultProps}
+        groups={[
+          makeGroup(AgentMap.Connect, [
+            {
+              serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+              name: 'Connect on Celo',
+              logoChainId: EvmChainIdMap.Celo,
+            },
+          ]),
+          traderGroup,
+        ]}
+      />,
+    );
+
+    expect(screen.getByAltText('Celo logo')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/chains/celo-chain.png'),
+    );
+    expect(screen.getAllByRole('img', { name: /logo$/ })).toHaveLength(1);
   });
 
   it('renders all group headers', () => {

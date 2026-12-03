@@ -11,6 +11,7 @@ import {
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
 const mockGotoSetup = jest.fn();
+const mockUseGetBridgeRequirementsParams = jest.fn();
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../../../../components/SetupPage/BackupSignerGate', () => ({
@@ -20,7 +21,8 @@ jest.mock('../../../../../components/SetupPage/BackupSignerGate', () => ({
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 jest.mock('../../../../../hooks', () => ({
-  useGetBridgeRequirementsParams: () => jest.fn(),
+  useGetBridgeRequirementsParams: (...args: unknown[]) =>
+    mockUseGetBridgeRequirementsParams(...args),
   useServices: () => ({
     selectedAgentConfig: { evmHomeChainId: EvmChainIdMap.Gnosis },
   }),
@@ -39,6 +41,15 @@ describe('SetupOnRamp', () => {
   it('renders the on-ramp inside the backup signer gate', () => {
     render(<SetupOnRamp />);
     expect(screen.getByTestId('on-ramp')).toBeInTheDocument();
+  });
+
+  it("asks for the on-ramp chain's requirements, not the home chain's: Base for Gnosis", () => {
+    render(<SetupOnRamp />);
+    expect(mockUseGetBridgeRequirementsParams).toHaveBeenCalledWith(
+      EvmChainIdMap.Base,
+      expect.anything(),
+      'to',
+    );
   });
 
   it('does not open the on-ramp (which creates the Pearl Safe) until the gate opens', () => {

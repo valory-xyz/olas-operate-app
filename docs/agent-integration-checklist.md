@@ -5,7 +5,7 @@ This is the complete guide for integrating an agent into the OLAS ecosystem and 
 **Works for:** brand new agents and existing agents being integrated for the first time.
 **Who does it:** the agent team, with Pearl team review at Phases 4 and 5.
 
-> **New chain?** If your agent runs on a chain not yet supported in Pearl (currently: Gnosis, Base, Mode, Optimism, Polygon, Robinhood), contact the Pearl team before starting Phase 5. Chain-level infrastructure will be handled internally by the Pearl team.
+> **New chain?** If your agent runs on a chain not yet supported in Pearl (the chains with staking programs in `frontend/config/stakingPrograms`; Pearl also knows other chains for funding and Connect, in `frontend/constants/chains.ts`), contact the Pearl team before starting Phase 5. Chain-level infrastructure will be handled internally by the Pearl team.
 
 > **Stuck at any point?** Reach out to support@valory.zendesk.com, or open an issue at [github.com/valory-xyz/olas-operate-app/issues](https://github.com/valory-xyz/olas-operate-app/issues).
 
@@ -245,10 +245,10 @@ Open a PR on [olas-operate-app](https://github.com/valory-xyz/olas-operate-app) 
 
 If the agent's chain is not yet in Pearl, contact the Pearl team first (support@valory.zendesk.com) — chain infrastructure also requires changes outside the repository such as RPC endpoints and build scripts. Complete this before gathering information or making any agent-specific code changes.
 
-- [ ] Add chain to `EvmChainIdMap` and `MiddlewareChainMap` in [`frontend/constants/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/chains.ts) and add the chain image to `frontend/public/chains/`
+- [ ] Add chain to `EvmChainIdMap`, `MiddlewareChainMap`, `SupportedMiddlewareChainMap` and `MIDDLEWARE_CHAIN_IDS` in [`frontend/constants/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/chains.ts) and add the chain image to `frontend/public/chains/`
 - [ ] Add RPC env var and safe creation threshold in [`frontend/config/chains.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/chains.ts)
 - [ ] Add token config (symbol, address, decimals) to [`frontend/config/tokens.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/tokens.ts)
-- [ ] Add `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses to [`frontend/config/olasContracts.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/olasContracts.ts)
+- [ ] Add `ServiceRegistryL2` and `ServiceRegistryTokenUtility` addresses to [`frontend/constants/serviceRegistry.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/constants/serviceRegistry.ts) (`OLAS_CONTRACTS` in `frontend/config/olasContracts.ts` is built from that table)
 - [ ] Create `frontend/config/stakingPrograms/{chain}.ts` following the pattern in [`polygon.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/stakingPrograms/polygon.ts) and register it in [`index.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/stakingPrograms/index.ts)
 - [ ] Add chain-level activity checker map to [`frontend/config/activityCheckers.ts`](https://github.com/valory-xyz/olas-operate-app/blob/main/frontend/config/activityCheckers.ts)
 

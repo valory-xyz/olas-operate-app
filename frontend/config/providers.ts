@@ -21,6 +21,6 @@ export const providers = Object.entries(PROVIDERS).filter(([key]) => {
     (agentConfig) =>
       agentConfig.isAgentEnabled &&
       (agentConfig.evmHomeChainId === evmChainId ||
-        agentConfig.supportedChains?.includes(evmChainId)),
+        agentConfig.supportedChains?.some((chainId) => chainId === evmChainId)),
   );
 });
