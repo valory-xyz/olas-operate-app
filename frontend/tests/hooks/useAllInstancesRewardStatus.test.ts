@@ -388,13 +388,20 @@ describe('useAllInstancesRewardStatus', () => {
       service_config_id: DEFAULT_SERVICE_CONFIG_ID,
       service_public_id: connectConfig.servicePublicId,
       home_chain: MiddlewareChainMap.CELO,
-      chain_configs: {},
+      chain_configs: makeChainConfig(MiddlewareChainMap.CELO, {
+        multisig: MOCK_MULTISIG_ADDRESS,
+        token: 42,
+      }),
     });
 
     const { result } = renderFor([service]);
 
     expect(mockCreateStakingRewardsQuery).toHaveBeenCalledWith(
-      expect.objectContaining({ chainId: EvmChainIdMap.Celo }),
+      expect.objectContaining({
+        chainId: EvmChainIdMap.Celo,
+        multisig: MOCK_MULTISIG_ADDRESS,
+        serviceNftTokenId: 42,
+      }),
     );
     expect(result.current.size).toBe(1);
   });
