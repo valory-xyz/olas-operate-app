@@ -18,7 +18,6 @@ const makeRow = (
   blockTimestamp: 1_720_000_000,
   transactionHash: MOCK_TX_HASH_1,
   agentSafeAddress: MOCK_MULTISIG_ADDRESS,
-  agentInstanceAddress: null,
   transfers: [],
   ...overrides,
 });
@@ -85,14 +84,13 @@ describe('getTransactionRowLabel', () => {
     const label = getTransactionRowLabel(
       makeRow({
         category: 'MASTER_TO_AGENT',
-        agentInstanceAddress: null,
       }),
       'Polystrat',
     );
     expect(label).toBe('Fund Polystrat');
   });
 
-  it('labels MASTER_TO_AGENT to Agent EOA as "Allocated for execution costs"', () => {
+  it('labels MASTER_TO_AGENT to the Agent Signer as "Fund <agent>" too', () => {
     const label = getTransactionRowLabel(
       makeRow({
         category: 'MASTER_TO_AGENT',
@@ -100,6 +98,6 @@ describe('getTransactionRowLabel', () => {
       }),
       'Polystrat',
     );
-    expect(label).toBe('Allocated for execution costs');
+    expect(label).toBe('Fund Polystrat');
   });
 });

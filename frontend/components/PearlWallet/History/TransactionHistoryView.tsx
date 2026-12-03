@@ -52,7 +52,7 @@ const PAGE_SIZE = 10;
 type TransactionHistoryViewProps = {
   chainId: EvmChainId | undefined;
   rows: TransactionHistoryRowType[];
-  isFetched: boolean;
+  isSuccess: boolean;
   isLoading: boolean;
   isError: boolean;
   isUnavailable: boolean;
@@ -83,7 +83,7 @@ type TransactionHistoryViewProps = {
 export const TransactionHistoryView = ({
   chainId,
   rows,
-  isFetched,
+  isSuccess,
   isLoading,
   isError,
   isUnavailable,
@@ -124,7 +124,7 @@ export const TransactionHistoryView = ({
             it clears on its own once indexing catches up; only shown alongside
             actual history — not in the loading / error / empty / unavailable
             states. */}
-        {isFetched && rows.length > 0 && isDataDelayed ? (
+        {rows.length > 0 && isDataDelayed ? (
           <DataDelayAlert
             type="warning"
             showIcon
@@ -134,7 +134,7 @@ export const TransactionHistoryView = ({
           />
         ) : null}
 
-        {isLoading && !isFetched ? (
+        {isLoading ? (
           <CenteredPad>
             <Spin />
           </CenteredPad>
@@ -155,14 +155,14 @@ export const TransactionHistoryView = ({
           </CenteredPad>
         ) : null}
 
-        {isFetched && !isError && rows.length === 0 ? (
+        {isSuccess && rows.length === 0 ? (
           <EmptyState>
             {emptyIcon}
             <Text type="secondary">There are no transaction records yet.</Text>
           </EmptyState>
         ) : null}
 
-        {isFetched && rows.length > 0 ? (
+        {rows.length > 0 ? (
           <>
             {visibleRows.map((row) => (
               <TransactionHistoryRow

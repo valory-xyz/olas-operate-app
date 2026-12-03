@@ -28,7 +28,7 @@ Acceptance criteria from VLOP-73:
 ## Data flow (as shipped)
 
 ```
-pearl-transactions — graph-node: Gnosis v1 | Optimism v1 — SQD squid: Polygon sqd | Base sqd | Robinhood sqd
+pearl-transactions — graph-node: Gnosis v2 | Optimism v2 — SQD squid: Polygon sqd | Base sqd | Robinhood sqd
   └── TransactionHistoryService / AgentTransactionHistoryService
         (graphql-request; per-revision document + Zod schema + normalizer → v1-shaped domain)
         └── useTransactionHistory / useAgentTransactionHistory (React Query, 15-min refetch)
@@ -39,11 +39,13 @@ pearl-transactions — graph-node: Gnosis v1 | Optimism v1 — SQD squid: Polygo
                           and <AgentTransactionHistory /> (Agent Wallet BalancesAndAssets)
 ```
 
+`TransactionHistoryView` shows "There are no transaction records yet." only when the query succeeded with no rows (`isSuccess`). While a request is in flight without data, including a refetch after a failure, it shows the spinner, and a failed request shows "Error loading transaction history."
+
 ## Schema revisions (v1 / v2 / sqd)
 
-The app supports three incompatible revisions: Gnosis/Optimism proxies pin subgraph **v0.0.6 (v1)**; Polygon, Base and Robinhood are served by the **SQD squid (sqd)** at `autonolas-subgraph/squids/pearl-transactions` (Polygon: OPE-1905, the graph-node deployment indexed too slowly to be usable, see the squid's `MIGRATION.md`; Base: [BDMARK-2309](https://linear.app/valory-xyz/issue/BDMARK-2309), endpoint `…/squid/transactions-base/graphql`; Robinhood: OPE-1995, endpoint `…/squid/transactions-robinhood/graphql`, whose squid does not index Stock Tokens, so their transfers never reach the app). **v0.0.7 (v2)** was Base's graph-node revision; no chain uses it now, but the code path is kept for rollback (Base → `https://transactions-base.subgraph.autonolas.tech/` + `v2`). Differences (verified against the live Base deployment and the live Polygon squid, not READMEs):
+The app supports three incompatible revisions: Gnosis/Optimism read the `transactions-v2-{gnosis,optimism}.subgraph.autonolas.tech` proxies, which serve subgraph **v0.0.9 (v2)** (so the Agent Wallet query can ask for `AGENT_SAFE_TO_AGENT_EOA`); Polygon, Base and Robinhood are served by the **SQD squid (sqd)** at `autonolas-subgraph/squids/pearl-transactions` (Polygon: OPE-1905, the graph-node deployment indexed too slowly to be usable, see the squid's `MIGRATION.md`; Base: [BDMARK-2309](https://linear.app/valory-xyz/issue/BDMARK-2309), endpoint `…/squid/transactions-base/graphql`; Robinhood: OPE-1995, endpoint `…/squid/transactions-robinhood/graphql`, whose squid does not index Stock Tokens, so their transfers never reach the app). **v1 (v0.0.6)** was Gnosis/Optimism's revision; no chain uses it now, but the code path is kept for rollback, and the old `transactions-{gnosis,optimism}` proxies keep serving v0.0.6 for builds released before the switch (rollback: those URLs + `v1`). v2 was first Base's graph-node revision (v0.0.7; rollback: Base → `https://transactions-base.subgraph.autonolas.tech/` + `v2`). Differences (verified against the live Base deployment and the live Polygon squid, not READMEs):
 
-| | v1 (v0.0.6) | v2 (v0.0.7) | sqd (squid) |
+| | v1 (v0.0.6) | v2 (v0.0.7+) | sqd (squid) |
 |---|---|---|---|
 | Bond rows | `fundsMovements` with `bondType` | separate `bondMovements` ledger (carries `bondType`) | as v2 |
 | OLAS reward sweeps | `AGENT_TO_MASTER`, hidden client-side (`isOlasAgentToMaster`) | pre-split `AGENT_OLAS_TO_MASTER`, excluded by the query's category filter | as v2 |
@@ -53,7 +55,9 @@ The app supports three incompatible revisions: Gnosis/Optimism proxies pin subgr
 
 Mechanism: `TRANSACTION_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN` (`frontend/constants/urls.ts`) maps chain → revision (absent = v1). Both services pick the matching query document, Zod-parse with the matching schema, and — for v2/sqd — normalize to the v1-shaped domain types via `normalize*V2` / `normalize*Sqd` in `frontend/utils/transactionHistory.ts` (bond rows merged into `fundsMovements`, sweep rows dropped, `service.id` mapped from `serviceId`). Hooks and components are revision-agnostic.
 
-The sqd revision is deliberately thin: its query documents alias `masterSafeById` → `masterSafe` and `indexerStatusById` → `indexerStatus`, so the response wrapper matches v2 apart from meta. Its Zod schemas are `*V2Schema.omit({ _meta }).extend({ indexerStatus })`, and its normalizer maps `IndexerStatus → SubgraphMeta` (`hasIndexingErrors` synthesised `false`) then delegates to the v2 normalizer — so `computeIsDataDelayed` is untouched. The `first`/`skip` params on `get`/`getAll` are kept for all revisions; the sqd branch maps them to `limit`/`offset` internally. The squid URLs are path-style (`…/squid/transactions-<chain>/graphql`) rather than a `transactions-<chain>.` host — that difference is deliberate, not a typo.
+The sqd revision is deliberately thin: its query documents alias `masterSafeById` → `masterSafe` and `indexerStatusById` → `indexerStatus`, so the response wrapper matches v2 apart from meta and funding events (the squid nests `transfers`; v2 sends flat `agentFundingLegs`). Its Zod schemas are `*V2Schema.omit({ _meta }).extend({ indexerStatus })` (the master one also swaps `agentFundingLegs` for nested `agentFundingEvents`), and its normalizer maps `IndexerStatus → SubgraphMeta` (`hasIndexingErrors` synthesised `false`) then delegates to the normalizer v2 uses after nesting its legs — so `computeIsDataDelayed` is untouched. The `first`/`skip` params on `get`/`getAll` are kept for all revisions; the sqd branch maps them to `limit`/`offset` internally. The squid URLs are path-style (`…/squid/transactions-<chain>/graphql`) rather than a `transactions-<chain>.` host — that difference is deliberate, not a typo.
+
+On the Gnosis indexer, a desc sort on `agentFundingEvents` and its nested `transfers` both time out (504), so the v2 document asks for the events unsorted and without `transfers`. Their legs come as a flat aliased list, `agentFundingLegs: fundsMovements(where: { masterSafe, agentFundingEvent_not: null })`, which `nestAgentFundingLegsV2` groups back onto each event by `agentFundingEvent.id`. The squid still serves nested `transfers`. Rows are sorted newest-first client-side. Past the 1000-row cap, the events and legs kept are an arbitrary set rather than the newest. `getAll`'s cap error fires when any raw list (funds, bonds, events, legs) fills its page, counted before normalization merges bonds and drops incomplete txs. An event whose legs did not all arrive (none, or native/OLAS legs short of `totalNativeAmount`/`totalOlasAmount`) is dropped with every other event of its tx (error logged, naming the tx hashes). The Pearl Wallet hides standalone `MASTER_TO_AGENT` legs by txHash, so this lets any of the tx's legs present in `fundsMovements` show as a standalone row instead of an under-summed or missing one. A missing leg in another token (e.g. USDC) is not caught: the event has no total for it.
 
 ## Files (as shipped)
 
@@ -77,6 +81,14 @@ There is no month grouping, no separate lag hook, and no per-chain tab component
 | `frontend/constants/intervals.ts` | Add `TRANSACTION_HISTORY_REFETCH_INTERVAL` (15s candidate) |
 | `frontend/components/PearlWallet/Withdraw/BalancesAndAssets/BalancesAndAssets.tsx` | Wrap content in tabs when `masterSafeAddress` truthy |
 | `frontend/components/PearlWallet/types.ts` | No change (steps unchanged) |
+
+## Agent Signer funding
+
+A Fund Agent transfer can pay the Agent Signer and the Agent Safe in one MultiSend; a Funding Alert top-up pays the Agent Signer alone; the agent's own Agent Safe → Agent Signer top-up (OPE-1965) is automatic. The indexers book the Pearl Safe → Agent Signer leg as a `MASTER_TO_AGENT` row with `agentSafe` set and `to` = the Agent Signer, in the tx's `AgentFundingEvent`. A row is a Signer leg when `to != agentSafe.id`; no new category.
+
+- **Pearl Wallet** (`useTransactionHistory`): one "Fund \<agent\>" row per funding tx. `buildTransactionHistoryRows` sums the transfers of every `MASTER_TO_AGENT` row per token, funding-event and standalone alike, so the amount is what left the Pearl Safe whichever Agent Wallet address received it. It does not read `totalNativeAmount`, and no Pearl Wallet row sets `agentInstanceAddress` (an optional, Agent-Wallet-only field).
+- **Agent Wallet** (`useAgentTransactionHistory`): rows group by tx, category and recipient side, so a split shows a "Fund agent" row (Agent Safe) and an "Allocated for execution costs" row (Agent Signer, `agentInstanceAddress` set). Both are inflows with the "Fund agent" icon. The automatic top-up (`AGENT_SAFE_TO_AGENT_EOA`) also reads "Allocated for execution costs" but keeps its `'internal'` direction and icon. Only the v2 and sqd queries ask for `AGENT_SAFE_TO_AGENT_EOA`: v1 (v0.0.6) does not have the enum value and would reject the query.
+- **Amounts below display precision** (`formatBelowPrecision`) read `<0.01` (ETH, shown to 5 decimals: `<0.00001`) instead of `0.00`, in both histories. The check runs on the unrounded amount.
 
 ## Subgraph → UI category mapping
 

@@ -119,7 +119,10 @@ const FETCH_TRANSACTION_HISTORY_QUERY = gql`
 // `bondMovements` ledger (queried alongside and merged during normalization);
 // OLAS reward sweeps arrive pre-split as AGENT_OLAS_TO_MASTER (excluded by the
 // category filter, matching v1's client-side hiding); service refs carry the
-// numeric id in `serviceId`.
+// numeric id in `serviceId`. On the Gnosis indexer both a desc sort on
+// agentFundingEvents and its nested `transfers` time out, so the events come
+// unsorted (rows are sorted client-side) and their legs come as the flat
+// `agentFundingLegs` list, nested back during normalization.
 const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetTransactionHistoryV2(
     $masterSafe: Bytes!
@@ -205,8 +208,6 @@ const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
     }
     agentFundingEvents(
       where: { masterSafe: $masterSafe }
-      orderBy: blockTimestamp
-      orderDirection: desc
       first: $first
       skip: $skip
     ) {
@@ -215,29 +216,36 @@ const FETCH_TRANSACTION_HISTORY_QUERY_V2 = gql`
       blockTimestamp
       totalNativeAmount
       totalOlasAmount
-      transfers {
+    }
+    agentFundingLegs: fundsMovements(
+      where: { masterSafe: $masterSafe, agentFundingEvent_not: null }
+      first: $first
+      skip: $skip
+    ) {
+      id
+      category
+      source
+      token
+      amount
+      from
+      to
+      blockTimestamp
+      transactionHash
+      agentSafe {
         id
-        category
-        source
-        token
-        amount
-        from
-        to
-        blockTimestamp
-        transactionHash
-        agentSafe {
-          id
-          service {
-            id
-            serviceId
-            agentIds
-          }
-        }
         service {
           id
           serviceId
           agentIds
         }
+      }
+      service {
+        id
+        serviceId
+        agentIds
+      }
+      agentFundingEvent {
+        id
       }
     }
     _meta {
@@ -390,12 +398,21 @@ type GetTransactionHistoryParams = {
   skip?: number;
 };
 
-const get = async ({
+type TransactionHistoryPage = {
+  response: TransactionHistoryResponse;
+  // Raw lengths: normalization merges bonds and drops incomplete txs, hiding a full page.
+  isPageFull: boolean;
+};
+
+const isAnyListFull = (lists: unknown[][], first: number) =>
+  lists.some((list) => list.length >= first);
+
+const fetchPage = async ({
   chainId,
   masterSafe,
   first = DEFAULT_PAGE_SIZE,
   skip = 0,
-}: GetTransactionHistoryParams): Promise<TransactionHistoryResponse> => {
+}: GetTransactionHistoryParams): Promise<TransactionHistoryPage> => {
   const url = TRANSACTION_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN[chainId];
   if (!url) {
     throw new Error(
@@ -414,9 +431,18 @@ const get = async ({
       limit: first,
       offset: skip,
     });
-    return normalizeTransactionHistoryResponseSqd(
-      TransactionHistoryResponseSqdSchema.parse(raw),
-    );
+    const parsed = TransactionHistoryResponseSqdSchema.parse(raw);
+    return {
+      response: normalizeTransactionHistoryResponseSqd(parsed),
+      isPageFull: isAnyListFull(
+        [
+          parsed.fundsMovements,
+          parsed.bondMovements,
+          parsed.agentFundingEvents,
+        ],
+        first,
+      ),
+    };
   }
 
   const variables = { masterSafe: lowered, first, skip };
@@ -427,21 +453,44 @@ const get = async ({
       FETCH_TRANSACTION_HISTORY_QUERY_V2,
       variables,
     );
-    return normalizeTransactionHistoryResponseV2(
-      TransactionHistoryResponseV2Schema.parse(raw),
-    );
+    const parsed = TransactionHistoryResponseV2Schema.parse(raw);
+    return {
+      response: normalizeTransactionHistoryResponseV2(parsed),
+      isPageFull: isAnyListFull(
+        [
+          parsed.fundsMovements,
+          parsed.bondMovements,
+          parsed.agentFundingEvents,
+          parsed.agentFundingLegs,
+        ],
+        first,
+      ),
+    };
   }
 
   const raw = await request(url, FETCH_TRANSACTION_HISTORY_QUERY, variables);
-  return TransactionHistoryResponseSchema.parse(raw);
+  const parsed = TransactionHistoryResponseSchema.parse(raw);
+  return {
+    response: parsed,
+    isPageFull: isAnyListFull(
+      [parsed.fundsMovements, parsed.agentFundingEvents],
+      first,
+    ),
+  };
 };
+
+const get = async (
+  params: GetTransactionHistoryParams,
+): Promise<TransactionHistoryResponse> => (await fetchPage(params)).response;
 
 // The Graph caps `first` at 1000 (OpenReader/sqd has no cap — 1000 is our own
 // bound there). We fetch a single 1000-row page per list for now — plenty for
-// the 10-at-a-time view and bounds gateway cost. Older history
-// beyond 1000 raw movements is dropped (a warn fires); the real fix (server-side
+// the 10-at-a-time view and bounds gateway cost. Rows beyond 1000 per list are
+// dropped (error logged): the oldest for sorted lists, an arbitrary set for the
+// unsorted v2 agentFundingEvents and their legs. The real fix (server-side
 // filtering of reward sweeps + pagination) is a subgraph follow-up. getAll keeps
-// the page loop so the cap is a one-line bump (MAX_PAGES) once that lands.
+// the page loop for that; on v2, legs must first be nested across all pages
+// rather than per page (fetchPage) before MAX_PAGES can go up.
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 1;
 
@@ -465,7 +514,7 @@ const getAll = async ({
     [];
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const res = await get({
+    const { response: res, isPageFull } = await fetchPage({
       chainId,
       masterSafe,
       first: PAGE_SIZE,
@@ -477,14 +526,11 @@ const getAll = async ({
     fundsMovements.push(...res.fundsMovements);
     agentFundingEvents.push(...res.agentFundingEvents);
 
-    const exhausted =
-      res.fundsMovements.length < PAGE_SIZE &&
-      res.agentFundingEvents.length < PAGE_SIZE;
-    if (exhausted) break;
+    if (!isPageFull) break;
 
     if (page === MAX_PAGES - 1) {
       console.error(
-        `[TransactionHistory] hit the ${MAX_PAGES * PAGE_SIZE}-row pagination cap for ${masterSafe}; older history may be truncated.`,
+        `[TransactionHistory] hit the ${MAX_PAGES * PAGE_SIZE}-row pagination cap for ${masterSafe}; history may be truncated.`,
       );
     }
   }

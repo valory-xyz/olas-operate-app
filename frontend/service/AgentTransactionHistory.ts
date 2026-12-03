@@ -67,10 +67,7 @@ const FETCH_AGENT_TRANSACTION_HISTORY_QUERY = gql`
   }
 `;
 
-// v2 (subgraph v0.0.7) variant: no `bondType` on FundsMovement, service refs
-// carry the numeric id in `serviceId`. The category filter is unchanged — on
-// v2 OLAS reward sweeps are categorized AGENT_OLAS_TO_MASTER, so the same
-// filter now excludes them server-side (v1 hides them client-side).
+// Unlike v1, v2 knows AGENT_SAFE_TO_AGENT_EOA.
 const FETCH_AGENT_TRANSACTION_HISTORY_QUERY_V2 = gql`
   query GetAgentTransactionHistoryV2(
     $agentSafe: Bytes!
@@ -80,7 +77,7 @@ const FETCH_AGENT_TRANSACTION_HISTORY_QUERY_V2 = gql`
     fundsMovements(
       where: {
         agentSafe: $agentSafe
-        category_in: [MASTER_TO_AGENT, AGENT_TO_MASTER]
+        category_in: [MASTER_TO_AGENT, AGENT_TO_MASTER, AGENT_SAFE_TO_AGENT_EOA]
       }
       orderBy: blockTimestamp
       orderDirection: desc
@@ -132,7 +129,7 @@ const FETCH_AGENT_TRANSACTION_HISTORY_QUERY_SQD = gql`
     fundsMovements(
       where: {
         agentSafe: { id_eq: $agentSafe }
-        category_in: [MASTER_TO_AGENT, AGENT_TO_MASTER]
+        category_in: [MASTER_TO_AGENT, AGENT_TO_MASTER, AGENT_SAFE_TO_AGENT_EOA]
       }
       orderBy: blockTimestamp_DESC
       limit: $limit
