@@ -1,5 +1,4 @@
 import { Flex, Tag, Typography } from 'antd';
-import { ceil } from 'lodash';
 import Image from 'next/image';
 import { Fragment, useMemo } from 'react';
 import { FiArrowUpRight } from 'react-icons/fi';
@@ -20,6 +19,7 @@ import {
   formatAmountNormalized,
   formatBelowPrecision,
   formatUnits,
+  formatUnitsToNumber,
 } from '@/utils/numberFormatters';
 import { truncateAddress } from '@/utils/truncate';
 
@@ -197,15 +197,16 @@ export const TransactionHistoryRow = ({
       <TransfersGrid>
         {row.transfers.map((transfer, i) => {
           const tokenInfo = resolveToken(chainId, transfer.tokenAddress);
-          // ETH amounts are often dust-sized (gas top-ups), where the default
-          // 2-decimal rendering collapses to 0.00 — give ETH up to 5 decimals
-          // (the 6th is sub-cent and has no user value).
+          // Sub-cent ETH needs 5 decimals.
           const isEth = tokenInfo?.symbol === TokenSymbolMap.ETH;
           const displayDecimals = isEth ? 5 : 2;
-          const rawAmount = parseFloat(
-            formatUnits(transfer.amount, tokenInfo?.decimals ?? 18),
+          const decimals = tokenInfo?.decimals ?? 18;
+          const rawAmount = parseFloat(formatUnits(transfer.amount, decimals));
+          const amountNumber = formatUnitsToNumber(
+            transfer.amount,
+            decimals,
+            isEth ? 5 : 4,
           );
-          const amountNumber = ceil(rawAmount, Math.max(displayDecimals, 4));
           // On the unrounded amount: the ceil above would round dust up.
           const belowPrecision = formatBelowPrecision(
             rawAmount,
