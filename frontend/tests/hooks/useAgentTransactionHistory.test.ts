@@ -5,6 +5,7 @@ import {
   FundsMovement,
 } from '../../types/TransactionHistory';
 import {
+  DEFAULT_SAFE_ADDRESS,
   makeFundsMovement,
   makeSubgraphMeta,
   MOCK_INSTANCE_ADDRESS,
@@ -137,14 +138,13 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('matches the Agent Safe case-insensitively when splitting by recipient', () => {
-    const agentSafeId = '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd';
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
           category: 'MASTER_TO_AGENT',
-          to: '0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD',
+          to: DEFAULT_SAFE_ADDRESS.toUpperCase().replace('0X', '0x'),
           transactionHash: MOCK_TX_HASH_1,
-          agentSafe: { id: agentSafeId, service: null },
+          agentSafe: { id: DEFAULT_SAFE_ADDRESS.toLowerCase(), service: null },
         }),
       ]),
       EvmChainIdMap.Gnosis,
@@ -155,7 +155,7 @@ describe('buildAgentTransactionHistoryRows', () => {
   });
 
   it('does not mark the automatic Agent Safe -> Agent Signer top-up with an instance address', () => {
-    // Labelled by category, so no instance address.
+    // Labelled by its category, not by recipient side.
     const rows = buildAgentTransactionHistoryRows(
       resp([
         makeFundsMovement({
