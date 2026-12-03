@@ -12,11 +12,6 @@ export const EvmChainIdMap = {
   Celo: 42220,
 } as const;
 export type EvmChainId = (typeof EvmChainIdMap)[keyof typeof EvmChainIdMap];
-/** A chain an agent may run on: Ethereum is a funding chain only. */
-export type AgentEvmChainId = Exclude<
-  EvmChainId,
-  typeof EvmChainIdMap.Ethereum
->;
 
 export const EvmChainName = {
   [EvmChainIdMap.Gnosis]: 'Gnosis',
@@ -67,11 +62,6 @@ export const SupportedMiddlewareChainMap = {
 export type SupportedMiddlewareChain = ValueOf<
   typeof SupportedMiddlewareChainMap
 >;
-/** See `AgentEvmChainId`. */
-export type AgentMiddlewareChain = Exclude<
-  SupportedMiddlewareChain,
-  typeof MiddlewareChainMap.ETHEREUM
->;
 
 export const MIDDLEWARE_CHAIN_IDS = {
   [MiddlewareChainMap.ETHEREUM]: EvmChainIdMap.Ethereum,
@@ -85,10 +75,6 @@ export const MIDDLEWARE_CHAIN_IDS = {
   [MiddlewareChainMap.CELO]: EvmChainIdMap.Celo,
 } as const satisfies Record<SupportedMiddlewareChain, EvmChainId>;
 
-export const asAgentEvmChainId = (
-  chain: AgentMiddlewareChain,
-): AgentEvmChainId => MIDDLEWARE_CHAIN_IDS[chain];
-
 const SUPPORTED_MIDDLEWARE_CHAINS: readonly unknown[] = Object.values(
   SupportedMiddlewareChainMap,
 );
@@ -97,15 +83,6 @@ export const isSupportedMiddlewareChain = (
   value: unknown,
 ): value is SupportedMiddlewareChain =>
   SUPPORTED_MIDDLEWARE_CHAINS.includes(value);
-
-export const isAgentEvmChainId = (
-  chainId: EvmChainId,
-): chainId is AgentEvmChainId => chainId !== EvmChainIdMap.Ethereum;
-
-export const isAgentMiddlewareChain = (
-  value: unknown,
-): value is AgentMiddlewareChain =>
-  isSupportedMiddlewareChain(value) && value !== MiddlewareChainMap.ETHEREUM;
 
 export const CHAIN_IMAGE_MAP = {
   [EvmChainIdMap.Ethereum]: '/chains/ethereum-chain.png',

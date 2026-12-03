@@ -1,11 +1,11 @@
-import { EvmChainId, isAgentEvmChainId, StakingProgramId } from '@/constants';
+import { EvmChainId, StakingProgramId } from '@/constants';
 import { Nullable } from '@/types';
 
 import { STAKING_PROGRAMS, StakingProgramMap } from '.';
 
-/** A chain's programmes; a funding-only chain has none. */
+/** A chain's programmes; none for a chain the table does not list. */
 export const stakingProgramsOn = (chainId: EvmChainId): StakingProgramMap =>
-  (isAgentEvmChainId(chainId) && STAKING_PROGRAMS[chainId]) || {};
+  STAKING_PROGRAMS[chainId] ?? {};
 
 export const isRetiredStakingProgram = (
   chainId: EvmChainId,

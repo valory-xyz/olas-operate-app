@@ -5,7 +5,7 @@ import { MechType } from '@/config/mechs';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import { BASE_STAKING_PROGRAMS } from '@/config/stakingPrograms/base';
 import {
-  AgentEvmChainId,
+  EvmChainId,
   EvmChainIdMap,
   PROVIDERS,
   StakingProgramId,
@@ -36,7 +36,7 @@ export abstract class BasiusService extends StakedAgentService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId;
-    chainId?: AgentEvmChainId;
+    chainId?: EvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!agentMultisigAddress) return;
     if (!isValidServiceId(serviceId)) return;
@@ -140,7 +140,7 @@ export abstract class BasiusService extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Base,
+    chainId: EvmChainId = EvmChainIdMap.Base,
   ): Promise<bigint | undefined> => {
     const stakingTokenProxy =
       STAKING_PROGRAMS[chainId][stakingProgramId]?.contract;
@@ -165,7 +165,7 @@ export abstract class BasiusService extends StakedAgentService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Base,
+    chainId: EvmChainId = EvmChainIdMap.Base,
   ): Promise<ServiceStakingDetails> => {
     const { multicallProvider } = PROVIDERS[chainId];
 
@@ -187,7 +187,7 @@ export abstract class BasiusService extends StakedAgentService {
 
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<StakingContractDetails | undefined> => {
     const { multicallProvider } = PROVIDERS[chainId];
 

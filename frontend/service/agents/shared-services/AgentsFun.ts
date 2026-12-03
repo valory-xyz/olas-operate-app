@@ -4,7 +4,7 @@ import { formatEther } from 'ethers/lib/utils';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import { BASE_STAKING_PROGRAMS } from '@/config/stakingPrograms/base';
 import {
-  AgentEvmChainId,
+  EvmChainId,
   EvmChainIdMap,
   PROVIDERS,
   StakingProgramId,
@@ -31,7 +31,7 @@ export abstract class AgentsFunService extends StakedAgentService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId;
-    chainId: AgentEvmChainId;
+    chainId: EvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!chainId) throw new Error('ChainId is required');
 
@@ -142,7 +142,7 @@ export abstract class AgentsFunService extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<bigint | undefined> => {
     if (!chainId) throw new Error('ChainId is required');
 
@@ -176,7 +176,7 @@ export abstract class AgentsFunService extends StakedAgentService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<ServiceStakingDetails> => {
     if (!chainId) throw new Error('ChainId is required');
 
@@ -205,7 +205,7 @@ export abstract class AgentsFunService extends StakedAgentService {
    */
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<StakingContractDetails | undefined> => {
     if (!chainId) throw new Error('ChainId is required');
 

@@ -14,10 +14,7 @@ jest.mock('ethers-multicall', () => ({
 }));
 
 describe('stakingProgramsOn', () => {
-  it("returns an agent chain's programmes, and none for funding-only Ethereum", () => {
-    expect(Object.keys(STAKING_PROGRAMS)).not.toContain(
-      String(EvmChainIdMap.Ethereum),
-    );
+  it("returns a chain's programmes, and none for Ethereum, where nothing is staked", () => {
     expect(stakingProgramsOn(EvmChainIdMap.Gnosis)).toBe(
       STAKING_PROGRAMS[EvmChainIdMap.Gnosis],
     );

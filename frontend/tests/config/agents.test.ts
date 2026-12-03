@@ -84,6 +84,7 @@ describe('AGENT_CONFIG', () => {
     expect(connectErc20Tokens).toEqual({
       [EvmChainIdMap.Polygon]: [TokenSymbolMap.USDC, TokenSymbolMap.pUSD],
       [EvmChainIdMap.Robinhood]: [TokenSymbolMap.USDG],
+      [EvmChainIdMap.Ethereum]: [TokenSymbolMap.USDC],
       [EvmChainIdMap.Celo]: [TokenSymbolMap.USDC],
       [EvmChainIdMap.Arbitrum]: [TokenSymbolMap.USDC],
       [EvmChainIdMap.Optimism]: [TokenSymbolMap.USDC],
@@ -95,11 +96,12 @@ describe('AGENT_CONFIG', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].isExcludedFromAutoRun).toBeFalsy();
   });
 
-  it('Connect supports every chain with a chat mech, which excludes Ethereum', () => {
+  it('Connect supports every chain with a chat mech, Ethereum included', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].supportedChains).toEqual([
       EvmChainIdMap.Polygon,
       EvmChainIdMap.Gnosis,
       EvmChainIdMap.Robinhood,
+      EvmChainIdMap.Ethereum,
       EvmChainIdMap.Celo,
       EvmChainIdMap.Arbitrum,
       EvmChainIdMap.Optimism,
@@ -110,6 +112,7 @@ describe('AGENT_CONFIG', () => {
   it('Connect additionalRequirements surface the stablecoin safe amounts from the service template, and none on Gnosis', () => {
     expect(AGENT_CONFIG[AgentMap.Connect].additionalRequirements).toEqual({
       [EvmChainIdMap.Polygon]: { [TokenSymbolMap.USDC]: 5 },
+      [EvmChainIdMap.Ethereum]: { [TokenSymbolMap.USDC]: 5 },
       [EvmChainIdMap.Celo]: { [TokenSymbolMap.USDC]: 5 },
       [EvmChainIdMap.Arbitrum]: { [TokenSymbolMap.USDC]: 5 },
       [EvmChainIdMap.Optimism]: { [TokenSymbolMap.USDC]: 5 },

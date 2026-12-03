@@ -1,6 +1,6 @@
 import { MechType } from '../../../config/mechs';
 import { STAKING_PROGRAMS } from '../../../config/stakingPrograms';
-import { AgentEvmChainId, EvmChainIdMap } from '../../../constants/chains';
+import { EvmChainId, EvmChainIdMap } from '../../../constants/chains';
 import { STAKING_PROGRAM_IDS } from '../../../constants/stakingProgram';
 
 // Contracts keep their address, so the activity checkers can be pinned.
@@ -154,7 +154,7 @@ describe('retired staking programs', () => {
     'chain %s retires exactly the middleware list',
     (chainId, expected) => {
       const retired = Object.entries(
-        STAKING_PROGRAMS[Number(chainId) as AgentEvmChainId],
+        STAKING_PROGRAMS[Number(chainId) as EvmChainId],
       )
         .filter(([, program]) => program.retired)
         .map(([id]) => id);

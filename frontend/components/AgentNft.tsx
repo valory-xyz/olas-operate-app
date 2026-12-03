@@ -6,7 +6,6 @@ import {
   BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN,
   CONTRACT_TYPE,
   EvmChainId,
-  isAgentEvmChainId,
   UNICODE_SYMBOLS,
 } from '@/constants';
 import { useService, useServices } from '@/hooks';
@@ -19,8 +18,7 @@ const useAgentNft = (configId?: string, chainId?: EvmChainId) => {
   );
 
   const evmHomeChainId = chainId ?? selectedAgentConfig?.evmHomeChainId;
-  // a service NFT is minted only on an agent chain
-  if (!isAgentEvmChainId(evmHomeChainId)) return undefined;
+  if (!evmHomeChainId) return undefined;
   const blockscoutUrl =
     BLOCKSCOUT_URL_BY_MIDDLEWARE_CHAIN[asMiddlewareChain(evmHomeChainId)];
   const serviceRegistryL2ContractAddress =

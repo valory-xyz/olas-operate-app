@@ -1,5 +1,5 @@
 import { stakingProgramsOn } from '@/config/stakingPrograms/byChain';
-import { AgentEvmChainId, EvmChainId, StakingProgramId } from '@/constants';
+import { EvmChainId, StakingProgramId } from '@/constants';
 import { Address, Nullable } from '@/types';
 import { AgentConfig } from '@/types/Agent';
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/types/Autonolas';
 
 type FetchAgentStakingRewardsInfoParams = {
-  chainId: AgentEvmChainId;
+  chainId: EvmChainId;
   stakingProgramId: Nullable<StakingProgramId>;
   multisig: string;
   serviceNftTokenId: number;

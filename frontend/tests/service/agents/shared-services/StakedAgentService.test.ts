@@ -2,11 +2,7 @@ import { ethers } from 'ethers';
 import { ContractCall, Provider as MulticallProvider } from 'ethers-multicall';
 
 import { StakingProgramConfig } from '../../../../config/stakingPrograms';
-import {
-  AgentEvmChainId,
-  EvmChainId,
-  EvmChainIdMap,
-} from '../../../../constants/chains';
+import { EvmChainId, EvmChainIdMap } from '../../../../constants/chains';
 import { CONTRACT_TYPE } from '../../../../constants/contract';
 import { SERVICE_REGISTRY_L2_SERVICE_STATE } from '../../../../constants/serviceRegistryL2ServiceState';
 import { StakingProgramId } from '../../../../constants/stakingProgram';
@@ -53,7 +49,7 @@ const makeStubConfig = (
   }) as unknown as StakingProgramConfig;
 
 const MOCK_STAKING_PROGRAMS: Record<
-  AgentEvmChainId,
+  EvmChainId,
   Record<string, StakingProgramConfig>
 > = {
   ...makeEmptyStakingPrograms(),
@@ -189,7 +185,7 @@ describe('StakedAgentService', () => {
       const result =
         await StakedAgentService.getCurrentStakingProgramByServiceIdOrNull(
           DEFAULT_SERVICE_NFT_TOKEN_ID,
-          0 as AgentEvmChainId,
+          0 as EvmChainId,
         );
       expect(result).toBeUndefined();
       expect(mockMulticallAll).not.toHaveBeenCalled();

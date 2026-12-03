@@ -2,7 +2,7 @@ import { formatUnits } from 'ethers/lib/utils';
 import { entries } from 'lodash';
 
 import {
-  AgentEvmChainId,
+  EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
   NO_STAKING_PROGRAM_ID,
@@ -129,7 +129,7 @@ const getConnectStablecoinConfig = (
 };
 
 // Order is the chain menu's display order.
-const CONNECT_SUPPORTED_CHAINS: AgentEvmChainId[] = [
+const CONNECT_SUPPORTED_CHAINS: EvmChainId[] = [
   EvmChainIdMap.Polygon,
   EvmChainIdMap.Gnosis,
   EvmChainIdMap.Robinhood,

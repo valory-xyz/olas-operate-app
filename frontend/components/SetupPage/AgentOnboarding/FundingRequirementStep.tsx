@@ -12,7 +12,6 @@ import {
   TokenSymbolMap,
 } from '@/config/tokens';
 import {
-  AgentEvmChainId,
   AgentMap,
   AgentType,
   CHAIN_IMAGE_MAP,
@@ -29,7 +28,7 @@ import { asEvmChainDetails, asEvmChainId, matchesAgentConfig } from '@/utils';
 
 import { InstanceCount } from './SelectAgent';
 
-const CONNECT_CHAIN_OPTIONS: AgentEvmChainId[] =
+const CONNECT_CHAIN_OPTIONS: EvmChainId[] =
   AGENT_CONFIG[AgentMap.Connect].supportedChains ?? [];
 
 const { Text, Title, Link } = Typography;
@@ -199,8 +198,8 @@ const MinimumStakingRequirements = ({
  * have a Connect instance are disabled ("Already added").
  */
 type ConnectChainSelectProps = {
-  selectedChain?: AgentEvmChainId;
-  onSelectChain?: (chain: AgentEvmChainId) => void;
+  selectedChain?: EvmChainId;
+  onSelectChain?: (chain: EvmChainId) => void;
   /** Incrementing value that flags the selector when the user tries to
    * continue without choosing a chain. */
   highlightSignal?: number;
@@ -238,7 +237,7 @@ const ConnectChainSelect = ({
   return (
     <Flex vertical gap={8}>
       <Text className="text-neutral-tertiary">Operating chain</Text>
-      <Select<AgentEvmChainId>
+      <Select<EvmChainId>
         size="large"
         placeholder="Select a chain"
         value={selectedChain}
@@ -396,8 +395,8 @@ type FundingRequirementStepProps = {
   agentType: AgentType;
   desc?: ReactNode;
   /** Connect only: the operating chain chosen in this step, and its setter. */
-  selectedChain?: AgentEvmChainId;
-  onSelectChain?: (chain: AgentEvmChainId) => void;
+  selectedChain?: EvmChainId;
+  onSelectChain?: (chain: EvmChainId) => void;
   /** Connect only: incrementing value that highlights the chain selector. */
   highlightSignal?: number;
   /** Connect only: risk acknowledgement state, and its setter. */

@@ -1,7 +1,6 @@
 import { isEmpty, isEqual } from 'lodash';
 
 import {
-  AgentEvmChainId,
   AgentMap,
   AgentType,
   EvmChainId,
@@ -9,8 +8,8 @@ import {
   StakingProgramId,
 } from '@/constants';
 import {
-  asAgentEvmChainId,
-  isAgentMiddlewareChain,
+  isSupportedMiddlewareChain,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
 } from '@/constants/chains';
 import { EnvProvisionMap } from '@/constants/envVariables';
@@ -327,11 +326,11 @@ export const isValidServiceId = (
 };
 
 const supportedHomeChainOf = (
-  supportedChains: readonly AgentEvmChainId[],
+  supportedChains: readonly EvmChainId[],
   homeChain: Maybe<string>,
 ): Pick<AgentConfig, 'evmHomeChainId' | 'middlewareHomeChainId'> | null => {
-  if (!homeChain || !isAgentMiddlewareChain(homeChain)) return null;
-  const evmHomeChainId = asAgentEvmChainId(homeChain);
+  if (!homeChain || !isSupportedMiddlewareChain(homeChain)) return null;
+  const evmHomeChainId = MIDDLEWARE_CHAIN_IDS[homeChain];
   return supportedChains.includes(evmHomeChainId)
     ? { evmHomeChainId, middlewareHomeChainId: homeChain }
     : null;
@@ -369,7 +368,7 @@ export const isServiceOfAgent = matchesAgentConfig;
 export const getServiceEvmChainId = (
   service: Maybe<Pick<Service, 'home_chain'>>,
   config: AgentConfig,
-): AgentEvmChainId =>
+): EvmChainId =>
   withServiceHomeChain(config, service?.home_chain).evmHomeChainId;
 
 /** `config` with its home chain set to an instance's, for a multi-chain agent on one of its supported chains. */

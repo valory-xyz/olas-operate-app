@@ -1,6 +1,6 @@
 import { Contract as MulticallContract } from 'ethers-multicall';
 
-import { AgentEvmChainId, AgentType, EvmChainIdMap } from '@/constants';
+import { AgentType, EvmChainId, EvmChainIdMap } from '@/constants';
 import { Address } from '@/types';
 
 import { MechType } from '../mechs';
@@ -15,7 +15,7 @@ import { ROBINHOOD_STAKING_PROGRAMS } from './robinhood';
  * Single non-chain specific staking program configuration
  */
 export type StakingProgramConfig = {
-  chainId: AgentEvmChainId;
+  chainId: EvmChainId;
   deprecated?: boolean; // hides program from UI unless user is already staked in this program
   /** No longer staked on or run; must hold the same ids as the middleware's `RETIRED_STAKING_PROGRAMS`. */
   retired?: boolean;
@@ -62,7 +62,7 @@ export type StakingProgramMap = {
 };
 
 export const STAKING_PROGRAMS: {
-  [chainId in AgentEvmChainId]: StakingProgramMap;
+  [chainId in EvmChainId]: StakingProgramMap;
 } = {
   [EvmChainIdMap.Gnosis]: GNOSIS_STAKING_PROGRAMS,
   [EvmChainIdMap.Base]: BASE_STAKING_PROGRAMS,
@@ -70,6 +70,7 @@ export const STAKING_PROGRAMS: {
   [EvmChainIdMap.Optimism]: OPTIMISM_STAKING_PROGRAMS,
   [EvmChainIdMap.Polygon]: POLYGON_STAKING_PROGRAMS,
   [EvmChainIdMap.Robinhood]: ROBINHOOD_STAKING_PROGRAMS,
+  [EvmChainIdMap.Ethereum]: {},
   [EvmChainIdMap.Arbitrum]: {},
   [EvmChainIdMap.Celo]: {},
 };

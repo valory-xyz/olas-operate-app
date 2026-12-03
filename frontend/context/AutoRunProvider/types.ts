@@ -1,5 +1,5 @@
 import { AGENT_CONFIG } from '@/config/agents';
-import { AgentEvmChainId, AgentType, StakingProgramId } from '@/constants';
+import { AgentType, EvmChainId, StakingProgramId } from '@/constants';
 import {
   ActivityGoal,
   Address,
@@ -75,7 +75,7 @@ export type AgentMeta = {
   agentConfig: (typeof AGENT_CONFIG)[AgentType];
   service: Service;
   serviceConfigId: ServiceConfigId;
-  chainId: AgentEvmChainId;
+  chainId: EvmChainId;
   stakingProgramId: StakingProgramId;
   multisig?: Address;
   serviceNftTokenId?: number;

@@ -9,7 +9,7 @@
  */
 
 import { OLAS_CONTRACTS } from '../../config/olasContracts';
-import { EvmChainIdMap, isAgentEvmChainId } from '../../constants/chains';
+import { EvmChainIdMap } from '../../constants/chains';
 import { CONTRACT_TYPE } from '../../constants/contract';
 import {
   SERVICE_REGISTRY_ADDRESSES,
@@ -23,11 +23,11 @@ jest.mock(
     require('../mocks/ethersMulticall').ethersMulticallMock,
 );
 
-const AGENT_CHAIN_IDS = Object.values(EvmChainIdMap).filter(isAgentEvmChainId);
+const EVM_CHAIN_IDS = Object.values(EvmChainIdMap);
 
 describe('OLAS_CONTRACTS', () => {
-  it('has no entry for a funding-only chain', () => {
-    expect(Object.keys(OLAS_CONTRACTS)).not.toContain(
+  it('has an entry for Ethereum, where Connect runs', () => {
+    expect(Object.keys(OLAS_CONTRACTS)).toContain(
       String(EvmChainIdMap.Ethereum),
     );
   });
@@ -42,17 +42,17 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('has entries for every agent chain', () => {
-    for (const chainId of AGENT_CHAIN_IDS) {
+    for (const chainId of EVM_CHAIN_IDS) {
       expect(OLAS_CONTRACTS[chainId]).toBeDefined();
     }
   });
 
-  it('covers exactly the 8 agent chains', () => {
-    expect(Object.keys(OLAS_CONTRACTS)).toHaveLength(8);
+  it('covers every chain, Ethereum included', () => {
+    expect(Object.keys(OLAS_CONTRACTS)).toHaveLength(9);
   });
 
   it('every chain has a ServiceRegistryL2 contract', () => {
-    for (const chainId of AGENT_CHAIN_IDS) {
+    for (const chainId of EVM_CHAIN_IDS) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryL2],
       ).toBeDefined();
@@ -60,7 +60,7 @@ describe('OLAS_CONTRACTS', () => {
   });
 
   it('every chain has a ServiceRegistryTokenUtility contract', () => {
-    for (const chainId of AGENT_CHAIN_IDS) {
+    for (const chainId of EVM_CHAIN_IDS) {
       expect(
         OLAS_CONTRACTS[chainId][CONTRACT_TYPE.ServiceRegistryTokenUtility],
       ).toBeDefined();

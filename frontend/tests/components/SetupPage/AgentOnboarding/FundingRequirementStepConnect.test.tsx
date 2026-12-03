@@ -103,6 +103,7 @@ describe('FundingRequirementStep — Connect chain select', () => {
       'Polygon',
       'Gnosis',
       'Robinhood',
+      'Ethereum',
       'Celo',
       'Arbitrum',
       'Optimism',

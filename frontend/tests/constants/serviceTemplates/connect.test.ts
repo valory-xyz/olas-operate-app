@@ -123,8 +123,10 @@ describe('Connect on Gnosis and Robinhood', () => {
 });
 
 describe('Connect on the native-plus-USDC chains', () => {
-  it('runs on every one of them but funding-only Ethereum', () => {
-    expect(CONNECT_USDC_AGENT_CHAIN_IDS).toEqual([137, 42220, 42161, 10, 8453]);
+  it('runs on every one of them, Ethereum included', () => {
+    expect(CONNECT_USDC_AGENT_CHAIN_IDS).toEqual([
+      137, 1, 42220, 42161, 10, 8453,
+    ]);
   });
 
   it.each(CONNECT_USDC_CHAINS)(

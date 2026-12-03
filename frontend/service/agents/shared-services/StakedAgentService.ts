@@ -21,10 +21,8 @@ import {
   StakingProgramConfig,
 } from '@/config/stakingPrograms';
 import {
-  AgentEvmChainId,
   CONTRACT_TYPE,
   EvmChainId,
-  isAgentEvmChainId,
   PROVIDERS,
   ServiceRegistryL2ServiceState,
   StakingProgramId,
@@ -53,20 +51,20 @@ export abstract class StakedAgentService {
     agentMultisigAddress: Address,
     serviceId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<unknown>;
   abstract getAvailableRewardsForEpoch(
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<unknown>;
   abstract getServiceStakingDetails(
     serviceId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<unknown>;
   abstract getStakingContractDetails(
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<unknown>;
   abstract getInstance(): StakedAgentService;
 
@@ -107,7 +105,7 @@ export abstract class StakedAgentService {
   /** The staked program: `null` when on none, `undefined` for an invalid token or chain; rejects on a failed read. */
   static getCurrentStakingProgramByServiceIdOrThrow = async (
     serviceNftTokenId: number,
-    evmChainId: AgentEvmChainId,
+    evmChainId: EvmChainId,
   ): Promise<Maybe<StakingProgramId>> => {
     if (!serviceNftTokenId || !evmChainId) return;
     if (serviceNftTokenId <= 0) return;
@@ -152,7 +150,7 @@ export abstract class StakedAgentService {
   /** As `getCurrentStakingProgramByServiceIdOrThrow`, but a failed read is logged and returns `null`. */
   static getCurrentStakingProgramByServiceIdOrNull = async (
     serviceNftTokenId: number,
-    evmChainId: AgentEvmChainId,
+    evmChainId: EvmChainId,
   ): Promise<Maybe<StakingProgramId>> => {
     try {
       return await StakedAgentService.getCurrentStakingProgramByServiceIdOrThrow(
@@ -176,7 +174,7 @@ export abstract class StakedAgentService {
     serviceId: number,
     chainId: EvmChainId,
   ): Promise<GetServiceRegistryInfoResponse> => {
-    if (!isAgentEvmChainId(chainId) || !OLAS_CONTRACTS[chainId]) {
+    if (!OLAS_CONTRACTS[chainId]) {
       throw new Error('Chain not supported');
     }
 
@@ -224,7 +222,7 @@ export abstract class StakedAgentService {
    * @example getStakingProgramIdByAddress('0x3052451e1eAee78e62E169AfdF6288F8791F2918') // StakingProgramId.Beta4
    */
   static getStakingProgramIdByAddress = (
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
     contractAddress: Address,
   ): Nullable<StakingProgramId> => {
     const stakingPrograms = STAKING_PROGRAMS[chainId];

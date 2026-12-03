@@ -38,11 +38,14 @@ describe('providers', () => {
     ).toBe(true);
   });
 
-  it('polls no funding-only chain, and the chains only Connect runs on', () => {
+  it('polls the chains only Connect runs on, Ethereum included', () => {
     const chainIds = providers.map(([chainId]) => +chainId);
-    expect(chainIds).not.toContain(EvmChainIdMap.Ethereum);
     expect(chainIds).toEqual(
-      expect.arrayContaining([EvmChainIdMap.Celo, EvmChainIdMap.Arbitrum]),
+      expect.arrayContaining([
+        EvmChainIdMap.Ethereum,
+        EvmChainIdMap.Celo,
+        EvmChainIdMap.Arbitrum,
+      ]),
     );
   });
 

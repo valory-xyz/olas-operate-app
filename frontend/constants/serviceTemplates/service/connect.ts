@@ -15,12 +15,9 @@ import { Address } from '@/types/Address';
 import { parseEther, parseUnits } from '@/utils';
 
 import {
-  AgentEvmChainId,
-  asAgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
   EvmChainName,
-  isAgentMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
   MiddlewareChain,
   MiddlewareChainMap,
@@ -60,7 +57,6 @@ const ROBINHOOD_USDG = requiredToken(
 
 type NativeAmounts = { agent: number; safe: number };
 
-/** Ethereum is listed for funding only: no agent runs on it. */
 const NATIVE_AND_USDC_AMOUNTS = {
   [MiddlewareChainMap.POLYGON]: { agent: 8, safe: 15 },
   [MiddlewareChainMap.ETHEREUM]: { agent: 0.0015, safe: 0.004 },
@@ -76,10 +72,8 @@ export const CONNECT_USDC_CHAINS = Object.keys(
   NATIVE_AND_USDC_AMOUNTS,
 ) as NativeAndUsdcMiddlewareChain[];
 
-export const CONNECT_USDC_AGENT_CHAIN_IDS: AgentEvmChainId[] =
-  CONNECT_USDC_CHAINS.flatMap((chain) =>
-    isAgentMiddlewareChain(chain) ? [asAgentEvmChainId(chain)] : [],
-  );
+export const CONNECT_USDC_AGENT_CHAIN_IDS: EvmChainId[] =
+  CONNECT_USDC_CHAINS.map((chain) => MIDDLEWARE_CHAIN_IDS[chain]);
 
 const LOW_BALANCE_DIVISOR = BigInt(5);
 /** The Safe's stablecoin amount on the chains that hold one: USDC, or Robinhood's USDG. */

@@ -3,11 +3,7 @@ import { isNil } from 'lodash';
 import { useContext, useMemo } from 'react';
 
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
-import {
-  EvmChainId,
-  FIVE_SECONDS_INTERVAL,
-  isAgentEvmChainId,
-} from '@/constants';
+import { EvmChainId, FIVE_SECONDS_INTERVAL } from '@/constants';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { sumBigNumbers } from '@/utils/calculations';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
@@ -73,20 +69,16 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
       );
   }, [chainId, servicesOnChain]);
 
-  // narrows the type: no matched service is on a funding-only chain
-  const agentChainId = isAgentEvmChainId(chainId) ? chainId : null;
   const activeStakingProgramIdQueries = useQueries({
-    queries: agentChainId
-      ? (servicesDetails ?? []).map((serviceDetails) =>
-          createActiveStakingProgramIdQuery({
-            evmHomeChainId: agentChainId,
-            serviceNftTokenId: serviceDetails.serviceNftTokenId,
-            serviceApi: serviceDetails.agentConfig.serviceApi,
-            isServicesLoaded,
-            refetchInterval,
-          }),
-        )
-      : [],
+    queries: (servicesDetails ?? []).map((serviceDetails) =>
+      createActiveStakingProgramIdQuery({
+        evmHomeChainId: chainId,
+        serviceNftTokenId: serviceDetails.serviceNftTokenId,
+        serviceApi: serviceDetails.agentConfig.serviceApi,
+        isServicesLoaded,
+        refetchInterval,
+      }),
+    ),
   });
 
   const serviceDetailsWithStakingProgram = useMemo(() => {
@@ -111,20 +103,18 @@ export const useStakingRewardsOf = (chainId: EvmChainId) => {
   }, [servicesDetails, activeStakingProgramIdQueries, chainId]);
 
   const servicesRewardsDetailsQueries = useQueries({
-    queries: agentChainId
-      ? serviceDetailsWithStakingProgram.map((serviceDetail) =>
-          createStakingRewardsQuery({
-            chainId: agentChainId,
-            serviceNftTokenId: serviceDetail.serviceNftTokenId,
-            stakingProgramId: serviceDetail.selectedStakingProgramId,
-            agentConfig: serviceDetail.agentConfig,
-            isOnline,
-            serviceConfigId: serviceDetail.serviceConfigId,
-            multisig: serviceDetail.multisig,
-            refetchInterval,
-          }),
-        )
-      : [],
+    queries: serviceDetailsWithStakingProgram.map((serviceDetail) =>
+      createStakingRewardsQuery({
+        chainId,
+        serviceNftTokenId: serviceDetail.serviceNftTokenId,
+        stakingProgramId: serviceDetail.selectedStakingProgramId,
+        agentConfig: serviceDetail.agentConfig,
+        isOnline,
+        serviceConfigId: serviceDetail.serviceConfigId,
+        multisig: serviceDetail.multisig,
+        refetchInterval,
+      }),
+    ),
   });
 
   const isLoading = useMemo(() => {

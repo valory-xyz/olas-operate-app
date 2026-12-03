@@ -7,12 +7,9 @@
  */
 
 import {
-  asAgentEvmChainId,
   CHAIN_IMAGE_MAP,
   EvmChainIdMap,
   EvmChainName,
-  isAgentEvmChainId,
-  isAgentMiddlewareChain,
   isSupportedMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
   MiddlewareChainMap,
@@ -194,21 +191,6 @@ describe('CHAIN_IMAGE_MAP', () => {
   });
 });
 
-describe('isAgentMiddlewareChain', () => {
-  it('accepts an agent chain, but not Ethereum, a funding chain only', () => {
-    expect(isAgentMiddlewareChain('celo')).toBe(true);
-    expect(isAgentMiddlewareChain('ethereum')).toBe(false);
-    expect(isAgentMiddlewareChain('solana')).toBe(false);
-  });
-});
-
-describe('isAgentEvmChainId', () => {
-  it('accepts an agent chain, but not Ethereum', () => {
-    expect(isAgentEvmChainId(EvmChainIdMap.Celo)).toBe(true);
-    expect(isAgentEvmChainId(EvmChainIdMap.Ethereum)).toBe(false);
-  });
-});
-
 describe('MIDDLEWARE_CHAIN_IDS', () => {
   it('pairs each middleware chain with its chain id', () => {
     expect(MIDDLEWARE_CHAIN_IDS).toEqual({
@@ -222,28 +204,5 @@ describe('MIDDLEWARE_CHAIN_IDS', () => {
       arbitrum_one: 42161,
       celo: 42220,
     });
-  });
-});
-
-describe('asAgentEvmChainId', () => {
-  it.each([
-    [MiddlewareChainMap.GNOSIS, 100],
-    [MiddlewareChainMap.BASE, 8453],
-    [MiddlewareChainMap.MODE, 34443],
-    [MiddlewareChainMap.OPTIMISM, 10],
-    [MiddlewareChainMap.POLYGON, 137],
-    [MiddlewareChainMap.ROBINHOOD, 4663],
-    [MiddlewareChainMap.ARBITRUM_ONE, 42161],
-    [MiddlewareChainMap.CELO, 42220],
-  ] as const)('converts %s, an agent chain, to %s', (chain, chainId) => {
-    expect(asAgentEvmChainId(chain)).toBe(chainId);
-  });
-
-  it('converts every agent middleware chain to an agent chain id', () => {
-    Object.values(SupportedMiddlewareChainMap)
-      .filter(isAgentMiddlewareChain)
-      .forEach((chain) => {
-        expect(isAgentEvmChainId(asAgentEvmChainId(chain))).toBe(true);
-      });
   });
 });

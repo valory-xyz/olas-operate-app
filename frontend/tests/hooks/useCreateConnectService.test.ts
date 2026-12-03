@@ -2,11 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
-import {
-  AgentEvmChainId,
-  EvmChainIdMap,
-  MiddlewareChainMap,
-} from '../../constants/chains';
+import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
 import { SETUP_SCREEN } from '../../constants/setupScreen';
 import { useCreateConnectService } from '../../hooks/useCreateConnectService';
 
@@ -201,15 +197,27 @@ describe('useCreateConnectService', () => {
     );
   });
 
-  it('refuses Ethereum, configured for funding but no agent chain', async () => {
+  it('refuses a chain Connect has no configuration for', async () => {
     const { result } = renderHook(() => useCreateConnectService());
 
-    // the type refuses it; the guard holds for a caller that casts past it
-    const ethereum = EvmChainIdMap.Ethereum as number as AgentEvmChainId;
-    await expect(result.current(ethereum)).rejects.toThrow(
+    await expect(result.current(EvmChainIdMap.Mode)).rejects.toThrow(
       'No Connect configuration',
     );
     expect(mockOnDummyServiceCreation).not.toHaveBeenCalled();
+  });
+
+  it('creates Connect on Ethereum, its configuration alone', async () => {
+    const { result } = renderHook(() => useCreateConnectService());
+
+    await act(async () => {
+      await result.current(EvmChainIdMap.Ethereum);
+    });
+
+    const template = mockOnDummyServiceCreation.mock.calls[0][1];
+    expect(template.home_chain).toBe(MiddlewareChainMap.ETHEREUM);
+    expect(Object.keys(template.configurations)).toEqual([
+      MiddlewareChainMap.ETHEREUM,
+    ]);
   });
 
   it('prunes configurations to the Polygon chain when Polygon is chosen', async () => {

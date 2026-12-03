@@ -1,10 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
-import {
-  AgentEvmChainId,
-  EvmChainIdMap,
-  REACT_QUERY_KEYS,
-} from '../../constants';
+import { EvmChainId, EvmChainIdMap, REACT_QUERY_KEYS } from '../../constants';
 import { StakingProgramId } from '../../constants/stakingProgram';
 import {
   createActiveStakingProgramIdQuery,
@@ -110,7 +106,7 @@ describe('createActiveStakingProgramIdQuery', () => {
       (chainId) => {
         const result = createActiveStakingProgramIdQuery({
           ...baseParams,
-          evmHomeChainId: chainId as unknown as AgentEvmChainId,
+          evmHomeChainId: chainId as unknown as EvmChainId,
         });
         expect(result.enabled).toBe(false);
       },

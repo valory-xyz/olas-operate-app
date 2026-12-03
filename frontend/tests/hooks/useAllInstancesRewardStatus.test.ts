@@ -366,43 +366,47 @@ describe('useAllInstancesRewardStatus', () => {
     });
   };
 
-  it.each(['unknown_chain', MiddlewareChainMap.ETHEREUM])(
-    'skips a Connect service on %s, a chain no agent runs on',
-    (homeChain) => {
-      const service = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
-        service_config_id: DEFAULT_SERVICE_CONFIG_ID,
-        service_public_id: connectConfig.servicePublicId,
-        home_chain: homeChain as typeof MiddlewareChainMap.GNOSIS,
-        chain_configs: {},
-      });
-
-      const { result } = renderFor([service]);
-
-      expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
-      expect(result.current.size).toBe(0);
-    },
-  );
-
-  it("reads a Connect service's rewards on its own chain", () => {
-    const service = makeMiddlewareService(MiddlewareChainMap.CELO, {
+  it('skips a Connect service on a chain Pearl does not know', () => {
+    const homeChain = 'unknown_chain';
+    const service = makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
       service_config_id: DEFAULT_SERVICE_CONFIG_ID,
       service_public_id: connectConfig.servicePublicId,
-      home_chain: MiddlewareChainMap.CELO,
-      chain_configs: makeChainConfig(MiddlewareChainMap.CELO, {
-        multisig: MOCK_MULTISIG_ADDRESS,
-        token: 42,
-      }),
+      home_chain: homeChain as typeof MiddlewareChainMap.GNOSIS,
+      chain_configs: {},
     });
 
     const { result } = renderFor([service]);
 
-    expect(mockCreateStakingRewardsQuery).toHaveBeenCalledWith(
-      expect.objectContaining({
-        chainId: EvmChainIdMap.Celo,
-        multisig: MOCK_MULTISIG_ADDRESS,
-        serviceNftTokenId: 42,
-      }),
-    );
-    expect(result.current.size).toBe(1);
+    expect(mockCreateStakingRewardsQuery).not.toHaveBeenCalled();
+    expect(result.current.size).toBe(0);
   });
+
+  it.each([
+    [MiddlewareChainMap.CELO, EvmChainIdMap.Celo],
+    [MiddlewareChainMap.ETHEREUM, EvmChainIdMap.Ethereum],
+  ] as const)(
+    "reads a Connect service's rewards on its own chain, %s",
+    (chain, chainId) => {
+      const service = makeMiddlewareService(chain, {
+        service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+        service_public_id: connectConfig.servicePublicId,
+        home_chain: chain,
+        chain_configs: makeChainConfig(chain, {
+          multisig: MOCK_MULTISIG_ADDRESS,
+          token: 42,
+        }),
+      });
+
+      const { result } = renderFor([service]);
+
+      expect(mockCreateStakingRewardsQuery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chainId,
+          multisig: MOCK_MULTISIG_ADDRESS,
+          serviceNftTokenId: 42,
+        }),
+      );
+      expect(result.current.size).toBe(1);
+    },
+  );
 });

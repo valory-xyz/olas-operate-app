@@ -4,7 +4,7 @@ import { formatEther } from 'ethers/lib/utils';
 import { MechType } from '@/config/mechs';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import {
-  AgentEvmChainId,
+  EvmChainId,
   EvmChainIdMap,
   PROVIDERS,
   StakingProgramId,
@@ -34,7 +34,7 @@ export abstract class Polystrat extends StakedAgentService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId;
-    chainId?: AgentEvmChainId;
+    chainId?: EvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     if (!agentMultisigAddress) return;
     if (!serviceId) return;
@@ -127,7 +127,7 @@ export abstract class Polystrat extends StakedAgentService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Polygon,
+    chainId: EvmChainId = EvmChainIdMap.Polygon,
   ): Promise<bigint | undefined> => {
     const stakingTokenProxy =
       STAKING_PROGRAMS[chainId][stakingProgramId]?.contract;
@@ -159,7 +159,7 @@ export abstract class Polystrat extends StakedAgentService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Polygon,
+    chainId: EvmChainId = EvmChainIdMap.Polygon,
   ): Promise<ServiceStakingDetails> => {
     const { multicallProvider } = PROVIDERS[chainId];
 
@@ -186,7 +186,7 @@ export abstract class Polystrat extends StakedAgentService {
    */
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId,
+    chainId: EvmChainId,
   ): Promise<StakingContractDetails | undefined> => {
     const { multicallProvider } = PROVIDERS[chainId];
 

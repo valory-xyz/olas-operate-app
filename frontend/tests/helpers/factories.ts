@@ -5,10 +5,8 @@ import {
 import { ACHIEVEMENT_TYPE } from '../../constants/achievement';
 import { AgentMap, AgentType } from '../../constants/agent';
 import {
-  AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
-  isAgentEvmChainId,
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../constants/chains';
@@ -338,14 +336,12 @@ export const makeConnectService = (
 
 /** `STAKING_PROGRAMS` with no programme on any chain; spread it, then override a chain. */
 export const makeEmptyStakingPrograms = (): Record<
-  AgentEvmChainId,
+  EvmChainId,
   StakingProgramMap
 > =>
   Object.fromEntries(
-    Object.values(EvmChainIdMap)
-      .filter(isAgentEvmChainId)
-      .map((chainId) => [chainId, {}]),
-  ) as Record<AgentEvmChainId, StakingProgramMap>;
+    Object.values(EvmChainIdMap).map((chainId) => [chainId, {}]),
+  ) as Record<EvmChainId, StakingProgramMap>;
 
 /** Creates a StakingProgramConfig for tests (defaults based on PearlBetaMechMarketplace3). */
 export const makeStakingProgramConfig = (

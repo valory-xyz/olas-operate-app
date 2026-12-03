@@ -1,4 +1,4 @@
-import { AgentEvmChainId, EvmChainIdMap, StakingProgramId } from '@/constants';
+import { EvmChainId, EvmChainIdMap, StakingProgramId } from '@/constants';
 import {
   Address,
   ServiceStakingDetails,
@@ -18,7 +18,7 @@ export abstract class AgentsFunBaseService extends AgentsFunService {
     agentMultisigAddress: Address;
     serviceId: number;
     stakingProgramId: StakingProgramId;
-    chainId?: AgentEvmChainId;
+    chainId?: EvmChainId;
   }): Promise<StakingRewardsInfo | undefined> => {
     return await AgentsFunService.getAgentStakingRewardsInfo({
       agentMultisigAddress,
@@ -30,7 +30,7 @@ export abstract class AgentsFunBaseService extends AgentsFunService {
 
   static getAvailableRewardsForEpoch = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Base,
+    chainId: EvmChainId = EvmChainIdMap.Base,
   ): Promise<bigint | undefined> => {
     return await AgentsFunService.getAvailableRewardsForEpoch(
       stakingProgramId,
@@ -41,7 +41,7 @@ export abstract class AgentsFunBaseService extends AgentsFunService {
   static getServiceStakingDetails = async (
     serviceNftTokenId: number,
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Base,
+    chainId: EvmChainId = EvmChainIdMap.Base,
   ): Promise<ServiceStakingDetails> => {
     return await AgentsFunService.getServiceStakingDetails(
       serviceNftTokenId,
@@ -52,7 +52,7 @@ export abstract class AgentsFunBaseService extends AgentsFunService {
 
   static getStakingContractDetails = async (
     stakingProgramId: StakingProgramId,
-    chainId: AgentEvmChainId = EvmChainIdMap.Base,
+    chainId: EvmChainId = EvmChainIdMap.Base,
   ): Promise<StakingContractDetails | undefined> => {
     return await AgentsFunService.getStakingContractDetails(
       stakingProgramId,

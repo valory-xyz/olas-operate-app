@@ -2,7 +2,6 @@ import { renderHook } from '@testing-library/react';
 
 import { StakingProgramMap } from '../../config/stakingPrograms';
 import {
-  AgentEvmChainId,
   AgentType,
   EvmChainId,
   EvmChainIdMap,
@@ -62,7 +61,7 @@ const OPTIMUS_ALPHA_2_CONFIG = makeStakingProgramConfig({
   agentsSupported: [AgentMap.Optimus],
 });
 
-const MOCK_STAKING_PROGRAMS: Record<AgentEvmChainId, StakingProgramMap> = {
+const MOCK_STAKING_PROGRAMS: Record<EvmChainId, StakingProgramMap> = {
   ...makeEmptyStakingPrograms(),
   [EvmChainIdMap.Gnosis]: {
     [MARKETPLACE_3_ID]: MARKETPLACE_3_CONFIG,

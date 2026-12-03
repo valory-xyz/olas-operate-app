@@ -2,7 +2,7 @@ import { isNil } from 'lodash';
 import { useMemo } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
-import { AgentEvmChainId, REACT_QUERY_KEYS } from '@/constants';
+import { EvmChainId, REACT_QUERY_KEYS } from '@/constants';
 import { Address } from '@/types/Address';
 import { AgentConfig } from '@/types/Agent';
 import { Maybe } from '@/types/Util';
@@ -11,7 +11,7 @@ import { isValidServiceId } from '@/utils';
 import { useRewardsHistory } from './useRewardsHistory';
 
 type CreateActiveStakingProgramIdQueryParams = {
-  evmHomeChainId: AgentEvmChainId;
+  evmHomeChainId: EvmChainId;
   serviceNftTokenId: Maybe<number>;
   serviceApi: (typeof AGENT_CONFIG)[keyof typeof AGENT_CONFIG]['serviceApi'];
   isServicesLoaded: Maybe<boolean>;

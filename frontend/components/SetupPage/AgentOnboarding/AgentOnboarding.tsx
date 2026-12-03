@@ -9,7 +9,6 @@ import { Segmented } from '@/components/ui';
 import { BackButton } from '@/components/ui/BackButton';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
-  AgentEvmChainId,
   AgentMap,
   AgentType,
   COLOR,
@@ -163,7 +162,7 @@ export const AgentOnboarding = () => {
   const [activeTab, setActiveTab] = useState<AgentTab>(AGENT_TAB.New);
   // Connect only: the operating chain picked in the funding-requirements step.
   const [selectedConnectChain, setSelectedConnectChain] =
-    useState<Optional<AgentEvmChainId>>();
+    useState<Optional<EvmChainId>>();
   // Connect only: the Connect-specific risk acknowledgement, required before
   // the agent can be created.
   const [hasAcceptedConnectRisks, setHasAcceptedConnectRisks] = useState(false);

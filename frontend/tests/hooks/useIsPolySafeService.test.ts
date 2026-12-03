@@ -6,7 +6,6 @@ import { createElement, PropsWithChildren } from 'react';
 import { StakingProgramConfig } from '../../config/stakingPrograms';
 import { AgentMap } from '../../constants/agent';
 import {
-  AgentEvmChainId,
   EvmChainId,
   EvmChainIdMap,
   MiddlewareChainMap,
@@ -65,7 +64,7 @@ const POLY_SAFE_PROGRAM = STAKING_PROGRAM_IDS.PolystratI;
 const STANDARD_SAFE_PROGRAM = STAKING_PROGRAM_IDS.PolystratIV;
 
 const MOCK_STAKING_PROGRAMS: Record<
-  AgentEvmChainId,
+  EvmChainId,
   Record<string, StakingProgramConfig>
 > = {
   ...makeEmptyStakingPrograms(),
