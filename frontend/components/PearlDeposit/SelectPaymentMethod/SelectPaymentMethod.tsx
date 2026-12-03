@@ -15,6 +15,7 @@ import {
   AddressZero,
   COLOR,
   EvmChainId,
+  EvmChainIdMap,
   EvmChainName,
   IS_TRANSAK_UNAVAILABLE,
   MIN_ONRAMP_AMOUNT,
@@ -369,7 +370,8 @@ export const SelectPaymentMethod = ({ onBack }: { onBack: () => void }) => {
           chainId={chainId}
           onSelect={() => setPaymentMethod('TRANSFER')}
         />
-        {isBridgingEnabled && (
+        {/* BridgeCryptoOn bridges from Ethereum: none into Ethereum itself */}
+        {isBridgingEnabled && chainId !== EvmChainIdMap.Ethereum && (
           <BridgeMethod onSelect={() => setPaymentMethod('BRIDGE')} />
         )}
       </Flex>

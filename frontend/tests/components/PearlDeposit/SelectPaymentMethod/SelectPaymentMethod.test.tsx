@@ -249,6 +249,14 @@ describe('SelectPaymentMethod', () => {
     expect(screen.queryByText('Bridge Crypto from Ethereum')).toBeNull();
   });
 
+  it('offers no bridge into Ethereum, the chain it bridges from', () => {
+    setupMocks({ walletChainId: EvmChainIdMap.Ethereum });
+    render(createElement(SelectPaymentMethod, { onBack: mockOnBack }));
+
+    expect(screen.queryByText('Bridge Crypto from Ethereum')).toBeNull();
+    expect(screen.getByText('Transfer Crypto on Ethereum')).toBeInTheDocument();
+  });
+
   it('shows the minimum on-ramp value warning when the quote is below the threshold', () => {
     setupMocks({ fiatAmount: MIN_ONRAMP_AMOUNT - 0.01 });
 
