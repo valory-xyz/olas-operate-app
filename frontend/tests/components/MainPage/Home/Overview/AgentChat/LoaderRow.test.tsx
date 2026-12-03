@@ -217,7 +217,7 @@ describe('LoaderRow', () => {
         deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
         isAgentActive: false,
         connect: {
-          isConnect: true,
+          ...CONNECT,
           hasSessionThisRun: true,
           sessionHarness: 'codex_cli',
         },

@@ -369,7 +369,7 @@ describe('AgentChat', () => {
           isAgentStarting: false,
           isAgentReachable: true,
         });
-        rerender(<AgentChat openProfile={jest.fn()} />);
+        rerender(<AgentChat openProfile={openProfile} />);
 
         fireEvent.change(messageInput(), { target: { value: 'Hi' } });
 
