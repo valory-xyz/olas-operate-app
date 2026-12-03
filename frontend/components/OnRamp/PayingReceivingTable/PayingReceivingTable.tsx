@@ -8,7 +8,11 @@ import styled from 'styled-components';
 
 import { ChainLogo } from '@/components/ui/ChainLogo';
 import { Table } from '@/components/ui/Table';
-import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
+import {
+  getNativeTokenSymbol,
+  TokenSymbol,
+  TokenSymbolConfigMap,
+} from '@/config/tokens';
 import { EvmChainId, EvmChainName } from '@/constants/chains';
 import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
@@ -17,10 +21,6 @@ import { useTotalFiatFromNativeToken } from '@/hooks/useTotalFiatFromNativeToken
 import { useTotalNativeTokenRequired } from '@/hooks/useTotalNativeTokenRequired';
 import { ReceivingTokens } from '@/types/Bridge';
 import { formatAmountNormalized } from '@/utils';
-import {
-  asEvmChainDetails,
-  asMiddlewareChain,
-} from '@/utils/middlewareHelpers';
 
 import { GetOnRampRequirementsParams, OnRampMode } from '../types';
 
@@ -191,7 +191,8 @@ export const PayingReceivingTable = ({
   ]);
 
   const isReceivingAmountLoading = isFiatLoading || isNativeTokenLoading;
-  const fromChain = asEvmChainDetails(asMiddlewareChain(onRampChainId));
+  const fromChainName = EvmChainName[onRampChainId];
+  const fromChainSymbol = getNativeTokenSymbol(onRampChainId);
 
   // Update the USD amount to pay only if the on-ramping step is not completed.
   // Or if the transaction is successful but funds are not received.
@@ -217,9 +218,9 @@ export const PayingReceivingTable = ({
 
   const totalEthAmountToDisplay = useMemo(() => {
     const native = totalFiatDetails?.nativeAmountToDisplay;
-    if (!native) return `0 ${fromChain.symbol}`;
-    return `${formatAmountNormalized(native, 4)} ${fromChain.symbol}`;
-  }, [totalFiatDetails?.nativeAmountToDisplay, fromChain]);
+    if (!native) return `0 ${fromChainSymbol}`;
+    return `${formatAmountNormalized(native, 4)} ${fromChainSymbol}`;
+  }, [totalFiatDetails?.nativeAmountToDisplay, fromChainSymbol]);
 
   const payingReceivingDataSource = useMemo<PaymentTableDataType[]>(
     () => [
@@ -248,10 +249,7 @@ export const PayingReceivingTable = ({
                         : NA}
                     </Text>
                     <Flex align="center" gap={6}>
-                      <ChainLogo
-                        chainId={onRampChainId}
-                        alt={fromChain.displayName}
-                      />
+                      <ChainLogo chainId={onRampChainId} alt={fromChainName} />
                       <Text>{totalEthAmountToDisplay}</Text>
                     </Flex>
                   </Flex>
@@ -273,7 +271,7 @@ export const PayingReceivingTable = ({
       onRetry,
       isReceivingAmountLoading,
       totalEthAmountToDisplay,
-      fromChain,
+      fromChainName,
       onRampChainId,
     ],
   );

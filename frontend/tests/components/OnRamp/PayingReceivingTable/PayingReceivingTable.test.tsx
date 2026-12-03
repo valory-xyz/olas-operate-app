@@ -11,21 +11,6 @@ jest.mock('next/image', () => ({
 const mockUseOnRampContext = jest.fn();
 const mockUseTotalNativeTokenRequired = jest.fn();
 const mockUseTotalFiatFromNativeToken = jest.fn();
-const mockAsMiddlewareChain = jest.fn((chainId: number) => {
-  if (chainId === EvmChainIdMap.Base) return 'base';
-  if (chainId === EvmChainIdMap.Arbitrum) return 'arbitrum_one';
-  return 'gnosis';
-});
-const mockAsEvmChainDetails = jest.fn((chain: string) => {
-  if (chain === 'base') {
-    return { name: 'base', displayName: 'Base', symbol: 'ETH' };
-  }
-  if (chain === 'arbitrum_one') {
-    return { name: 'arbitrum_one', displayName: 'Arbitrum', symbol: 'ETH' };
-  }
-
-  return { name: 'gnosis', displayName: 'Gnosis', symbol: 'XDAI' };
-});
 const mockFormatAmountNormalized = jest.fn((value: number, digits: number) =>
   value.toFixed(digits),
 );
@@ -47,11 +32,6 @@ jest.mock('../../../../hooks/useTotalFiatFromNativeToken', () => ({
 jest.mock('../../../../utils', () => ({
   formatAmountNormalized: (value: number, digits: number) =>
     mockFormatAmountNormalized(value, digits),
-}));
-
-jest.mock('../../../../utils/middlewareHelpers', () => ({
-  asMiddlewareChain: (chainId: number) => mockAsMiddlewareChain(chainId),
-  asEvmChainDetails: (chain: string) => mockAsEvmChainDetails(chain),
 }));
 
 jest.mock('../../../../components/ui/Table', () => ({
