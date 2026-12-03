@@ -203,7 +203,7 @@ describe('PayingReceivingTable', () => {
   });
 
   it("pays in the on-ramp chain's own native token: POL on Polygon", () => {
-    setupMocks({ selectedChainId: EvmChainIdMap.Polygon });
+    setupMocks({ selectedChainId: EvmChainIdMap.Gnosis });
 
     render(
       createElement(PayingReceivingTable, {
@@ -214,7 +214,10 @@ describe('PayingReceivingTable', () => {
     );
 
     expect(screen.getByText('0.4567 POL')).toBeInTheDocument();
-    expect(screen.getAllByAltText('Polygon').length).toBeGreaterThan(0);
+    expect(screen.getByAltText('Polygon')).toHaveAttribute(
+      'src',
+      '/chains/polygon-chain.png',
+    );
   });
 
   it('renders the payment quote and updates the USD amount in context', () => {
