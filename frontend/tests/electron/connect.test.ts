@@ -21,7 +21,7 @@ const jsonResponse = (ok: boolean, status: number, body: unknown) =>
         : Promise.resolve(body),
   }) as Response;
 
-/** A fetch that answers only when its signal aborts, as a stalled Connect does. */
+/** A fetch that only rejects, on abort, as fetch does when Connect stalls. */
 const neverAnswers = jest.fn(
   (_url: string, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) =>
@@ -355,6 +355,21 @@ describe.each([
     });
     afterEach(() => jest.useRealTimers());
 
+    /** Asserts `call` is still pending 1 ms before the timeout; returns what it settles to at it. */
+    const settleAtTimeout = async (call: Promise<unknown>) => {
+      let settled = false;
+      const result = call.then((value) => {
+        settled = true;
+        return value;
+      });
+
+      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
+      expect(settled).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(1);
+      return result;
+    };
+
     it(`sends ${verb} to ${path} and maps its answer`, async () => {
       const fetchImpl = jest
         .fn()
@@ -387,39 +402,27 @@ describe.each([
     });
 
     it(`reads a Connect that stalls past ${timeoutMs} ms as unreachable, and not before`, async () => {
-      let settled = false;
-      const result = endpoint({
-        log: jest.fn(),
-        fetchImpl: neverAnswers as unknown as typeof fetch,
-      }).then((value) => {
-        settled = true;
-        return value;
-      });
-
-      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
-      expect(settled).toBe(false);
-
-      await jest.advanceTimersByTimeAsync(1);
-      expect(await result).toEqual({ reachable: false });
+      expect(
+        await settleAtTimeout(
+          endpoint({
+            log: jest.fn(),
+            fetchImpl: neverAnswers as unknown as typeof fetch,
+          }),
+        ),
+      ).toEqual({ reachable: false });
     });
 
     it(`reads a fetch that ignores the abort as unreachable at ${timeoutMs} ms`, async () => {
       const log = jest.fn();
-      let settled = false;
-      const result = endpoint({
-        log,
-        // settles never, abort or not: only the raced timeout ends the call
-        fetchImpl: jest.fn(() => new Promise<Response>(() => {})),
-      }).then((value) => {
-        settled = true;
-        return value;
-      });
-
-      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
-      expect(settled).toBe(false);
-
-      await jest.advanceTimersByTimeAsync(1);
-      expect(await result).toEqual({ reachable: false });
+      expect(
+        await settleAtTimeout(
+          endpoint({
+            log,
+            // settles never, abort or not: only the raced timeout ends the call
+            fetchImpl: jest.fn(() => new Promise<Response>(() => {})),
+          }),
+        ),
+      ).toEqual({ reachable: false });
       expect(log).toHaveBeenCalledWith(
         `[connect] ${path} unreachable: Error: no answer within ${timeoutMs} ms`,
       );
@@ -432,20 +435,14 @@ describe.each([
         status: 200,
         json: () => new Promise(() => {}),
       } as unknown as Response;
-      let settled = false;
-      const result = endpoint({
-        log,
-        fetchImpl: jest.fn().mockResolvedValue(stalledBody),
-      }).then((value) => {
-        settled = true;
-        return value;
-      });
-
-      await jest.advanceTimersByTimeAsync(timeoutMs - 1);
-      expect(settled).toBe(false);
-
-      await jest.advanceTimersByTimeAsync(1);
-      expect(await result).toEqual({ reachable: false });
+      expect(
+        await settleAtTimeout(
+          endpoint({
+            log,
+            fetchImpl: jest.fn().mockResolvedValue(stalledBody),
+          }),
+        ),
+      ).toEqual({ reachable: false });
       expect(log).toHaveBeenCalledWith(
         `[connect] ${path} unreachable: Error: no answer within ${timeoutMs} ms`,
       );
