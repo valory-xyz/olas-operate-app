@@ -128,7 +128,6 @@ const resize = (widths: Partial<typeof layout>) =>
       .forEach(({ callback }) => callback());
   });
 
-/** Items of the hidden measuring copy. */
 const hiddenCopyTabs = (container: HTMLElement) =>
   container.querySelectorAll<HTMLElement>(
     '[aria-hidden="true"] .ant-segmented-item',
