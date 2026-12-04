@@ -1,3 +1,4 @@
+// Outside the `@/utils` barrel: `@/config/agents` reaches that barrel through the agent services.
 import { ACTIVE_AGENTS } from '@/config/agents';
 import { MiddlewareServiceResponse } from '@/types';
 import { matchesAgentConfig, sortByCreationTime } from '@/utils';
@@ -12,7 +13,6 @@ const getAgentRank = (service: MiddlewareServiceResponse): number => {
   return config.isUnderConstruction ? ACTIVE_AGENTS.length + index : index;
 };
 
-// Outside the `@/utils` barrel: `@/config/agents` reaches that barrel through the agent services.
 /** Services in the order the sidebar shows them; archived instances last. */
 export const sortServicesAsSidebar = (
   services: MiddlewareServiceResponse[],

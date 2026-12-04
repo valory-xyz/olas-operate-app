@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 
 import { Segmented } from '../../../components/ui/Segmented';
 
-// styled-components unmocked (unlike Segmented.test.tsx): the width is a style rule.
+// Real styled-components: the width comes from a style rule.
 const itemWidths = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('.ant-segmented-item')).map(
     (item) => getComputedStyle(item).width,

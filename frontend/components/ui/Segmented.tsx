@@ -80,7 +80,7 @@ const SegmentedWrapper = styled.div<{
 
 type SegmentedExtraProps = {
   activeIconColored?: boolean;
-  /** Fixed-width icon-only items; the label's content, not the label, is padded. Off by default. */
+  /** Fixed-width icon-only items. */
   iconOnly?: boolean;
 };
 
