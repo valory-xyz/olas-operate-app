@@ -96,8 +96,8 @@ let observers: { callback: () => void; observed: Element[] }[] = [];
 beforeAll(() => {
   global.ResizeObserver = class {
     private entry: { callback: () => void; observed: Element[] };
-    constructor(callback: () => void) {
-      this.entry = { callback, observed: [] };
+    constructor(callback: ResizeObserverCallback) {
+      this.entry = { callback: () => callback([], this), observed: [] };
       observers.push(this.entry);
     }
     observe(element: Element) {
