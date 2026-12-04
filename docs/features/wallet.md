@@ -206,9 +206,11 @@ Manages the chain-aware wallet UI for viewing balances, depositing, and withdraw
 - `walletStep` — current step in the wallet flow (`PEARL_WALLET_SCREEN`, `DEPOSIT`, `WITHDRAW`, etc.)
 - `amountsToWithdraw` / `amountsToDeposit` — per-token amounts (`TokenAmounts` = `Record<TokenSymbol, { amount, withdrawAll? }>`)
 - `defaultRequirementDepositValues` — pre-filled deposit amounts from refill requirements (via `getInitialDepositForMasterSafe`)
-- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs)
+- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs), in sidebar order via `sortServicesAsSidebar`; chains with only archived instances come last
 - `stakedAssets` — OLAS staked per service on the current chain, with agent name and icon
 - `availableAssets` — available master wallet assets on the current chain (via `useAvailableAssets`; excludes master EOA assets during deposit on staking pages)
+
+The Pearl Wallet chain switcher shows icon + name tabs while they fit on one row; otherwise icon-only tabs with the chain name in a tooltip.
 
 `onReset` clears all amounts (`amountsToWithdraw`, `amountsToDeposit`, `defaultDepositValues`) and optionally resets `walletStep` to `PEARL_WALLET_SCREEN` when `canNavigateOnReset` is `true`. It does not navigate pages — actual page navigation is handled by `gotoPearlWallet()`, which calls `goto(PAGES.PearlWallet)` and resets the step. `onWalletChainChange` calls `onReset` then switches chain.
 
@@ -250,5 +252,5 @@ Pure functions for token resolution:
 - **`useMultisig`** depends on `ethers.Contract` — needs mocking of the Contract constructor and `getOwners`. `useMultisig` uses case-insensitive `toLowerCase` to filter backup owners; `useMultisigs` uses strict `!==` — this difference matters for test fixtures.
 - **`useMultisigs`** additionally depends on `ethers-multicall` `MulticallContract` and `multicallProvider.all()`.
 - **`useMasterSafeCreationAndTransfer`** depends on `useBackupSignerState`, `useLatchedBackupSigner` (`LatchedBackupSignerContext`), `useElectronApi`, `useSetup`, `usePageState`, `useServices`, `useBalanceAndRefillRequirementsContext`, and `useMessageApi` — all need mocking. The `TOKEN_CONFIG` lookup and `AddressZero` for native gas tokens are important edge cases.
-- **`PearlWalletProvider`** has many dependencies (`useServices`, `useService`, `useBalanceContext`, `useBalanceAndRefillRequirementsContext`, `useMasterWalletContext`, `usePageState`, `useAvailableAssets`). The chain-stability effect (skip sync on wallet pages) is an important branch. `getChainList` and `getMasterSafeAddress` are internal helpers — test through the provider.
+- **`PearlWalletProvider`** has many dependencies (`useServices`, `useService`, `useArchivedAgents`, `useBalanceContext`, `useBalanceAndRefillRequirementsContext`, `useMasterWalletContext`, `usePageState`, `useAvailableAssets`). The chain-stability effect (skip sync on wallet pages) is an important branch. `getChainList` and `getMasterSafeAddress` are internal helpers — test through the provider.
 - **`utils/wallet.ts`** — pure functions, no mocking needed. Test `tokenBalancesToSentence` with 0/1/2/3+ tokens, `getTokenDetails` with `AddressZero` and real token addresses, `getFromToken` with bridged tokens (`USDC.e` → `USDC`) and error cases.

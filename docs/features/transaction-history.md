@@ -16,14 +16,12 @@ Acceptance criteria from VLOP-73:
 - Confirmed txs only; chronological; no filtering; token amount as primary value
 - Subgraph-lag indicator when indexing is behind
 
-## UI integration point
+## UI integration point (as shipped)
 
-`frontend/components/PearlWallet/` is step-based (`PearlWallet.tsx:47-67`). The `PEARL_WALLET_SCREEN` step renders `BalancesAndAssets.tsx`. Plan:
+`frontend/components/PearlWallet/` is step-based (`PearlWallet.tsx:47-67`). The `PEARL_WALLET_SCREEN` step renders `BalancesAndAssets.tsx`. There are no tabs: `<TransactionHistory />` renders inline below Staked Assets.
 
-- Convert `BalancesAndAssets` content into a 2-tab layout: **Balances** | **History**.
-- Tabs only render when `masterSafeAddress` is defined for the selected chain (`PearlWalletProvider.tsx:191-194` already derives this). When null → render existing EOA-only balances view, no tabs, no History tab.
-- Chain switching stays on the existing `Segmented` control (`BalancesAndAssets.tsx:140-159`). The History tab re-keys its query on `walletChainId`.
-- For a chain with no Pearl service yet (e.g. user has only run PredictTrader, then switches to Base before deploying AgentsFun) — empty-state copy "No transactions yet."
+- Chain switching stays on the existing `Segmented` control (`ChainTabs` in `BalancesAndAssets.tsx`). The history query is keyed on chain and Master Safe, so it refetches when `walletChainId` changes.
+- Pre-Safe, the section is not rendered (see Pre-Safe state).
 
 ## Data flow (as shipped)
 
@@ -169,12 +167,12 @@ Two lists merged client-side into one chronological stream. Pagination: cursor b
 
 No separate lag hook. `computeIsDataDelayed(meta)` (`frontend/utils/transactionHistory.ts`) returns true when the indexed block's **timestamp** is ≥12h behind wall-clock; each hook exposes it as `isDataDelayed`, and `TransactionHistoryView` renders the `DataDelayAlert` above the rows — message "Recent transactions may not appear yet", description "Wallet operations work normally. This usually resolves on its own." It shows only alongside actual history, never in the loading / error / empty / unavailable states. On v1/v2 the timestamp is `_meta.block.timestamp`; on sqd it comes from the squid's `IndexerStatus` singleton mapped into the same `SubgraphMeta` shape, so the helper is revision-agnostic.
 
-## Pre-Safe state
+## Pre-Safe state (as shipped)
 
-Reuse existing `masterSafeAddress` null check (`PearlWalletProvider.tsx:191-194`). When null:
+Uses the existing `masterSafeAddress` null check (the `masterSafeAddress` memo in `PearlWalletProvider.tsx`). When null:
 
-- Tabs not rendered (only Balances content shown)
-- `useTransactionHistory` not called (gated by `enabled: !!masterSafeAddress`)
+- `useTransactionHistory` is still called (`TransactionHistory.tsx:11`); its query is disabled through `enabled`, which needs a chain, a Master Safe and a subgraph URL.
+- `TransactionHistory` returns `null` (`TransactionHistory.tsx:17`), so no history section shows.
 
 ## Token amount rendering
 
