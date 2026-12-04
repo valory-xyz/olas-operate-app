@@ -1,11 +1,8 @@
-import { CHAIN_CONFIG } from '../../config/chains';
 import {
   AgentMap,
   EvmChainIdMap,
-  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChainMap,
   StakingProgramId,
-  SupportedMiddlewareChain,
 } from '../../constants';
 import { AddressZero } from '../../constants/address';
 import { EnvProvisionMap } from '../../constants/envVariables';
@@ -39,8 +36,18 @@ import {
   mockUpdateService,
 } from '../mocks/servicesService';
 
-// Breaks the config/chains circular import; see tests/TEST_PLAN.md.
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
+// This build's RPC per chain, fixed so the suite does not depend on the env.
+// Mode has none, as in a build without MODE_RPC.
+jest.mock('../../config/chains', () => ({
+  CHAIN_CONFIG: {
+    8453: { rpc: 'https://build-rpc.example/base' },
+    42220: { rpc: 'https://build-rpc.example/celo' },
+    34443: { rpc: undefined },
+    137: { rpc: 'https://build-rpc.example/polygon' },
+    4663: { rpc: 'https://build-rpc.example/robinhood' },
+  },
+}));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -52,65 +59,69 @@ jest.mock(
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../constants/serviceTemplates', () => {
   const { AddressZero: addr } = require('../../constants/address');
-  // The real Connect template, so the multi-chain narrowing below is exercised
-  // against the value the app actually ships rather than a hand-written copy.
-  const {
-    CONNECT_SERVICE_TEMPLATE: connectTemplate,
-  } = require('../../constants/serviceTemplates/service/connect');
-  const {
-    PREDICT_POLYMARKET_SERVICE_TEMPLATE: polystratTemplate,
-  } = require('../../constants/serviceTemplates/service/trader');
   return {
     KPI_DESC_PREFIX: '[Pearl service]',
-    SERVICE_TEMPLATES: [
-      {
-        agentType: 'memeooorr',
-        name: 'Agents.Fun',
-        hash: 'bafybeiem4rsgu5ffgllwroru2ahaxb4wcw5zpxfszo6iiki7tvnmvbfe5q',
-        description: '[Pearl service] Agents.Fun @twitter_handle',
-        home_chain: 'base',
-        env_variables: {
-          RESET_PAUSE_DURATION: {
-            name: 'Reset pause duration',
-            description: '',
-            value: '300',
-            provision_type: 'fixed',
+    // A getter, since the real templates below import `@/utils`, which imports
+    // this module: requiring them here eagerly would read them mid-load.
+    get SERVICE_TEMPLATES() {
+      // The real Connect template, so the multi-chain narrowing below is exercised
+      // against the value the app actually ships rather than a hand-written copy.
+      const {
+        CONNECT_SERVICE_TEMPLATE: connectTemplate,
+      } = require('../../constants/serviceTemplates/service/connect');
+      const {
+        PREDICT_POLYMARKET_SERVICE_TEMPLATE: polystratTemplate,
+      } = require('../../constants/serviceTemplates/service/trader');
+      return [
+        {
+          agentType: 'memeooorr',
+          name: 'Agents.Fun',
+          hash: 'bafybeiem4rsgu5ffgllwroru2ahaxb4wcw5zpxfszo6iiki7tvnmvbfe5q',
+          description: '[Pearl service] Agents.Fun @twitter_handle',
+          home_chain: 'base',
+          env_variables: {
+            RESET_PAUSE_DURATION: {
+              name: 'Reset pause duration',
+              description: '',
+              value: '300',
+              provision_type: 'fixed',
+            },
+            STORE_PATH: {
+              name: 'Store path',
+              description: '',
+              value: 'persistent_data/',
+              provision_type: 'computed',
+            },
+            PERSONA: {
+              name: 'Persona description',
+              description: '',
+              value: '',
+              provision_type: 'user',
+            },
           },
-          STORE_PATH: {
-            name: 'Store path',
-            description: '',
-            value: 'persistent_data/',
-            provision_type: 'computed',
-          },
-          PERSONA: {
-            name: 'Persona description',
-            description: '',
-            value: '',
-            provision_type: 'user',
-          },
-        },
-        configurations: {
-          base: {
-            fund_requirements: {
-              [addr]: {
-                agent: '325700000000000',
-                safe: '1628500000000000',
+          configurations: {
+            base: {
+              fund_requirements: {
+                [addr]: {
+                  agent: '325700000000000',
+                  safe: '1628500000000000',
+                },
               },
             },
           },
-        },
-        agent_release: {
-          is_aea: true,
-          repository: {
-            owner: 'valory-xyz',
-            name: 'meme-ooorr',
-            version: 'v2.3.1',
+          agent_release: {
+            is_aea: true,
+            repository: {
+              owner: 'valory-xyz',
+              name: 'meme-ooorr',
+              version: 'v2.3.1',
+            },
           },
         },
-      },
-      connectTemplate,
-      polystratTemplate,
-    ],
+        connectTemplate,
+        polystratTemplate,
+      ];
+    },
   };
 });
 /* eslint-enable @typescript-eslint/no-var-requires */
@@ -136,14 +147,20 @@ const TEMPLATE_AGENT_RELEASE = {
 
 const SERVICE_CONFIG_ID = 'sc-aa001122-bb33-cc44-dd55-eeff66778899';
 
+const BUILD_RPC = {
+  [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
+  [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
+  [MiddlewareChainMap.POLYGON]: 'https://build-rpc.example/polygon',
+  [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
+} as const;
+
 /** A saved ledger config already on this build's RPC for `chain`. */
-const currentLedgerConfig = (chain: SupportedMiddlewareChain) => ({
-  rpc: CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]].rpc,
+const currentLedgerConfig = (chain: keyof typeof BUILD_RPC) => ({
+  rpc: BUILD_RPC[chain],
   chain,
 });
 
-/** Never this build's RPC, whatever the test env sets. */
-const OUTDATED_BASE_RPC = 'https://outdated-rpc.example/base-rpc';
+const OUTDATED_BASE_RPC = 'https://rpc-gate.autonolas.tech/base-rpc/';
 
 const createService = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -224,7 +241,7 @@ const createPolystratService = ({
     },
     chain_configs: {
       [template.home_chain]: {
-        ledger_config: currentLedgerConfig(template.home_chain),
+        ledger_config: currentLedgerConfig(MiddlewareChainMap.POLYGON),
         chain_data: {
           user_params: {
             staking_program_id: stakingProgramId,
@@ -891,7 +908,7 @@ describe('updateServiceIfNeeded', () => {
         chain_data: { user_params: { fund_requirements: fundRequirements } },
       },
     });
-    const currentBaseRpc = currentLedgerConfig(MiddlewareChainMap.BASE).rpc;
+    const currentBaseRpc = BUILD_RPC[MiddlewareChainMap.BASE];
 
     it("sends a chain's rpc when the saved one differs from this build's", async () => {
       const service = createService({
@@ -989,7 +1006,7 @@ describe('updateServiceIfNeeded', () => {
         partialServiceTemplate: {
           configurations: {
             [MiddlewareChainMap.CELO]: {
-              rpc: currentLedgerConfig(MiddlewareChainMap.CELO).rpc,
+              rpc: BUILD_RPC[MiddlewareChainMap.CELO],
             },
           },
         },
@@ -1017,11 +1034,6 @@ describe('updateServiceIfNeeded', () => {
     });
 
     it('skips a chain whose build has no rpc', async () => {
-      const modeRpc = jest.replaceProperty(
-        CHAIN_CONFIG[EvmChainIdMap.Mode],
-        'rpc',
-        undefined as unknown as (typeof CHAIN_CONFIG)[typeof EvmChainIdMap.Mode]['rpc'],
-      );
       const service = createService({
         chain_configs: {
           ...baseChainConfig(currentBaseRpc),
@@ -1037,7 +1049,6 @@ describe('updateServiceIfNeeded', () => {
 
       await updateServiceIfNeeded(service, AgentMap.AgentsFun);
 
-      modeRpc.restore();
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
 
