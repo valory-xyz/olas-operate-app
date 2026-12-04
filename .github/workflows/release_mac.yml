@@ -334,15 +334,15 @@ jobs:
           CELO_RPC: https://proxy.autonolas.tech/pearl/celo-rpc
           ARBITRUM_ONE_RPC: https://proxy.autonolas.tech/pearl/arbitrum-rpc
         run: |
-          echo "OPTIMISM_RPC=https://proxy.autonolas.tech/pearl/optimism-rpc" >> .env
-          echo "BASE_RPC=https://proxy.autonolas.tech/pearl/base-rpc" >> .env
-          echo "GNOSIS_RPC=https://proxy.autonolas.tech/pearl/gnosis-rpc" >> .env
-          echo "ETHEREUM_RPC=https://proxy.autonolas.tech/pearl/ethereum-rpc" >> .env
-          echo "MODE_RPC=https://mainnet.mode.network" >> .env
-          echo "POLYGON_RPC=https://proxy.autonolas.tech/pearl/polygon-rpc" >> .env
-          echo "ROBINHOOD_RPC=https://proxy.autonolas.tech/pearl/robinhood-rpc" >> .env
-          echo "CELO_RPC=https://proxy.autonolas.tech/pearl/celo-rpc" >> .env
-          echo "ARBITRUM_ONE_RPC=https://proxy.autonolas.tech/pearl/arbitrum-rpc" >> .env
+          echo "OPTIMISM_RPC=$OPTIMISM_RPC" >> .env
+          echo "BASE_RPC=$BASE_RPC" >> .env
+          echo "GNOSIS_RPC=$GNOSIS_RPC" >> .env
+          echo "ETHEREUM_RPC=$ETHEREUM_RPC" >> .env
+          echo "MODE_RPC=$MODE_RPC" >> .env
+          echo "POLYGON_RPC=$POLYGON_RPC" >> .env
+          echo "ROBINHOOD_RPC=$ROBINHOOD_RPC" >> .env
+          echo "CELO_RPC=$CELO_RPC" >> .env
+          echo "ARBITRUM_ONE_RPC=$ARBITRUM_ONE_RPC" >> .env
           export GITHUB_REF_TYPE="tag"
           export GITHUB_REF_NAME="${RELEASE_TAG}"
           export GITHUB_REF="refs/tags/${RELEASE_TAG}"

@@ -1,7 +1,6 @@
 import {
   AgentMap,
   EvmChainIdMap,
-  MiddlewareChain,
   MiddlewareChainMap,
   StakingProgramId,
 } from '../../constants';
@@ -27,10 +26,7 @@ import {
   updateServiceIfNeeded,
   withServiceHomeChain,
 } from '../../utils/service';
-import {
-  MOCK_INSTANCE_ADDRESS,
-  MOCK_MULTISIG_ADDRESS,
-} from '../helpers/factories';
+import { makeChainConfig } from '../helpers/factories';
 import {
   mockCreateService,
   mockPutService,
@@ -153,10 +149,11 @@ const BUILD_RPC = {
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
 } as const;
 
-const currentLedgerConfig = (chain: keyof typeof BUILD_RPC) => ({
-  rpc: BUILD_RPC[chain],
-  chain,
-});
+/** A chain_configs entry whose saved rpc matches this build's. */
+const chainConfig = (
+  chain: keyof typeof BUILD_RPC,
+  overrides: Parameters<typeof makeChainConfig>[1] = {},
+) => makeChainConfig(chain, { rpc: BUILD_RPC[chain], ...overrides });
 
 const OUTDATED_BASE_RPC = 'https://rpc-gate.autonolas.tech/base-rpc/';
 
@@ -172,16 +169,9 @@ const createService = (overrides: Record<string, unknown> = {}) =>
       STORE_PATH: { value: 'persistent_data/' },
       PERSONA: { value: '' },
     },
-    chain_configs: {
-      [MiddlewareChainMap.BASE]: {
-        ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
-        chain_data: {
-          user_params: {
-            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
-          },
-        },
-      },
-    },
+    chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+      fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+    }),
     agent_release: TEMPLATE_AGENT_RELEASE,
     ...overrides,
   }) as unknown as Service;
@@ -237,18 +227,11 @@ const createPolystratService = ({
         value: disableTrading,
       },
     },
-    chain_configs: {
-      [template.home_chain]: {
-        ledger_config: currentLedgerConfig(MiddlewareChainMap.POLYGON),
-        chain_data: {
-          user_params: {
-            staking_program_id: stakingProgramId,
-            fund_requirements:
-              template.configurations[template.home_chain]?.fund_requirements,
-          },
-        },
-      },
-    },
+    chain_configs: chainConfig(MiddlewareChainMap.POLYGON, {
+      staking_program_id: stakingProgramId,
+      fund_requirements:
+        template.configurations[template.home_chain]?.fund_requirements,
+    }),
     agent_release: template.agent_release,
   } as unknown as Service;
 };
@@ -653,21 +636,11 @@ describe('updateServiceIfNeeded', () => {
 
   it('updates fund requirements when they differ', async () => {
     const service = createService({
-      chain_configs: {
-        [MiddlewareChainMap.BASE]: {
-          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
-          chain_data: {
-            user_params: {
-              fund_requirements: {
-                [AddressZero]: {
-                  agent: '100000000000000',
-                  safe: '500000000000000',
-                },
-              },
-            },
-          },
+      chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+        fund_requirements: {
+          [AddressZero]: { agent: '100000000000000', safe: '500000000000000' },
         },
-      },
+      }),
     });
 
     await updateServiceIfNeeded(service, AgentMap.AgentsFun);
@@ -727,21 +700,9 @@ describe('updateServiceIfNeeded', () => {
   it('does not update chain_configs metadata when only hash changes', async () => {
     const service = createService({
       hash: 'bafybeiold000000000000000000000000000000000000000000000000000',
-      chain_configs: {
-        [MiddlewareChainMap.BASE]: {
-          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
-          chain_data: {
-            instances: [MOCK_INSTANCE_ADDRESS],
-            token: '999',
-            multisig: MOCK_MULTISIG_ADDRESS,
-            staked: true,
-            on_chain_state: 3,
-            user_params: {
-              fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
-            },
-          },
-        },
-      },
+      chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+        fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+      }),
     });
 
     await updateServiceIfNeeded(service, AgentMap.AgentsFun);
@@ -770,19 +731,11 @@ describe('updateServiceIfNeeded', () => {
       home_chain: MiddlewareChainMap.ROBINHOOD,
       hash: CONNECT_SERVICE_TEMPLATE.hash,
       agent_release: CONNECT_SERVICE_TEMPLATE.agent_release,
-      chain_configs: {
-        [MiddlewareChainMap.ROBINHOOD]: {
-          ledger_config: currentLedgerConfig(MiddlewareChainMap.ROBINHOOD),
-          chain_data: {
-            user_params: {
-              fund_requirements:
-                CONNECT_SERVICE_TEMPLATE.configurations[
-                  MiddlewareChainMap.ROBINHOOD
-                ]?.fund_requirements,
-            },
-          },
-        },
-      },
+      chain_configs: chainConfig(MiddlewareChainMap.ROBINHOOD, {
+        fund_requirements:
+          CONNECT_SERVICE_TEMPLATE.configurations[MiddlewareChainMap.ROBINHOOD]
+            ?.fund_requirements,
+      }),
       env_variables: {
         FUND_REQUIREMENTS: {
           value: connectFundRequirementsFor(MiddlewareChainMap.ROBINHOOD),
@@ -804,19 +757,11 @@ describe('updateServiceIfNeeded', () => {
       home_chain: MiddlewareChainMap.ROBINHOOD,
       hash: CONNECT_SERVICE_TEMPLATE.hash,
       agent_release: CONNECT_SERVICE_TEMPLATE.agent_release,
-      chain_configs: {
-        [MiddlewareChainMap.ROBINHOOD]: {
-          ledger_config: currentLedgerConfig(MiddlewareChainMap.ROBINHOOD),
-          chain_data: {
-            user_params: {
-              fund_requirements:
-                CONNECT_SERVICE_TEMPLATE.configurations[
-                  MiddlewareChainMap.ROBINHOOD
-                ]?.fund_requirements,
-            },
-          },
-        },
-      },
+      chain_configs: chainConfig(MiddlewareChainMap.ROBINHOOD, {
+        fund_requirements:
+          CONNECT_SERVICE_TEMPLATE.configurations[MiddlewareChainMap.ROBINHOOD]
+            ?.fund_requirements,
+      }),
       env_variables: {
         FUND_REQUIREMENTS: {
           value: CONNECT_SERVICE_TEMPLATE.env_variables.FUND_REQUIREMENTS.value,
@@ -860,21 +805,11 @@ describe('updateServiceIfNeeded', () => {
 
   it('merges staking program with existing fund_requirements in configurations', async () => {
     const service = createService({
-      chain_configs: {
-        [MiddlewareChainMap.BASE]: {
-          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
-          chain_data: {
-            user_params: {
-              fund_requirements: {
-                [AddressZero]: {
-                  agent: '100000000000000',
-                  safe: '500000000000000',
-                },
-              },
-            },
-          },
+      chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+        fund_requirements: {
+          [AddressZero]: { agent: '100000000000000', safe: '500000000000000' },
         },
-      },
+      }),
     });
 
     await updateServiceIfNeeded(
@@ -897,25 +832,14 @@ describe('updateServiceIfNeeded', () => {
   });
 
   describe('saved RPCs', () => {
-    const chainConfig = (
-      chain: MiddlewareChain,
-      rpc: string,
-      fundRequirements: unknown = {},
-    ) => ({
-      [chain]: {
-        ledger_config: { rpc, chain },
-        chain_data: { user_params: { fund_requirements: fundRequirements } },
-      },
-    });
     const currentBaseRpc = BUILD_RPC[MiddlewareChainMap.BASE];
 
     it("sends a chain's rpc when the saved one differs from this build's", async () => {
       const service = createService({
-        chain_configs: chainConfig(
-          MiddlewareChainMap.BASE,
-          OUTDATED_BASE_RPC,
-          TEMPLATE_FUND_REQUIREMENTS,
-        ),
+        chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+          rpc: OUTDATED_BASE_RPC,
+          fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+        }),
       });
 
       await updateServiceIfNeeded(service, AgentMap.AgentsFun);
@@ -932,11 +856,9 @@ describe('updateServiceIfNeeded', () => {
 
     it('sends nothing when every saved rpc matches this build', async () => {
       const service = createService({
-        chain_configs: chainConfig(
-          MiddlewareChainMap.BASE,
-          currentBaseRpc,
-          TEMPLATE_FUND_REQUIREMENTS,
-        ),
+        chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+          fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+        }),
       });
 
       await updateServiceIfNeeded(service, AgentMap.AgentsFun);
@@ -946,8 +868,11 @@ describe('updateServiceIfNeeded', () => {
 
     it('sends rpc and fund_requirements in the same configurations entry', async () => {
       const service = createService({
-        chain_configs: chainConfig(MiddlewareChainMap.BASE, OUTDATED_BASE_RPC, {
-          [AddressZero]: { agent: '1', safe: '1' },
+        chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+          rpc: OUTDATED_BASE_RPC,
+          fund_requirements: {
+            [AddressZero]: { agent: '1', safe: '1' },
+          },
         }),
       });
 
@@ -969,11 +894,10 @@ describe('updateServiceIfNeeded', () => {
 
     it('sends rpc with an updated staking program in one update', async () => {
       const service = createService({
-        chain_configs: chainConfig(
-          MiddlewareChainMap.BASE,
-          OUTDATED_BASE_RPC,
-          TEMPLATE_FUND_REQUIREMENTS,
-        ),
+        chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+          rpc: OUTDATED_BASE_RPC,
+          fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+        }),
       });
 
       await updateServiceIfNeeded(
@@ -999,10 +923,14 @@ describe('updateServiceIfNeeded', () => {
     it("merges one chain's rpc with another chain's queued changes", async () => {
       const service = createService({
         chain_configs: {
-          ...chainConfig(MiddlewareChainMap.BASE, currentBaseRpc, {
-            [AddressZero]: { agent: '1', safe: '1' },
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: {
+              [AddressZero]: { agent: '1', safe: '1' },
+            },
           }),
-          ...chainConfig(MiddlewareChainMap.CELO, 'https://forno.celo.org'),
+          ...chainConfig(MiddlewareChainMap.CELO, {
+            rpc: 'https://forno.celo.org',
+          }),
         },
       });
 
@@ -1027,12 +955,12 @@ describe('updateServiceIfNeeded', () => {
     it('moves a saved public Celo rpc on a chain other than the home chain', async () => {
       const service = createService({
         chain_configs: {
-          ...chainConfig(
-            MiddlewareChainMap.BASE,
-            currentBaseRpc,
-            TEMPLATE_FUND_REQUIREMENTS,
-          ),
-          ...chainConfig(MiddlewareChainMap.CELO, 'https://forno.celo.org'),
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+          }),
+          ...chainConfig(MiddlewareChainMap.CELO, {
+            rpc: 'https://forno.celo.org',
+          }),
         },
       });
 
@@ -1053,15 +981,12 @@ describe('updateServiceIfNeeded', () => {
     it('skips a saved chain Pearl has no chain config for', async () => {
       const service = createService({
         chain_configs: {
-          ...chainConfig(
-            MiddlewareChainMap.BASE,
-            currentBaseRpc,
-            TEMPLATE_FUND_REQUIREMENTS,
-          ),
-          ...chainConfig(
-            MiddlewareChainMap.SOLANA,
-            'https://api.mainnet-beta.solana.com',
-          ),
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+          }),
+          ...makeChainConfig(MiddlewareChainMap.SOLANA, {
+            rpc: 'https://api.mainnet-beta.solana.com',
+          }),
         },
       });
 
@@ -1074,15 +999,12 @@ describe('updateServiceIfNeeded', () => {
     it('skips a chain whose build has no rpc', async () => {
       const service = createService({
         chain_configs: {
-          ...chainConfig(
-            MiddlewareChainMap.BASE,
-            currentBaseRpc,
-            TEMPLATE_FUND_REQUIREMENTS,
-          ),
-          ...chainConfig(
-            MiddlewareChainMap.MODE,
-            'https://mainnet.mode.network',
-          ),
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+          }),
+          ...makeChainConfig(MiddlewareChainMap.MODE, {
+            rpc: 'https://mainnet.mode.network',
+          }),
         },
       });
 
@@ -1098,11 +1020,10 @@ describe('updateServiceIfNeeded', () => {
           ...createService().env_variables,
           REMOVED_VARIABLE: { value: 'legacy' },
         },
-        chain_configs: chainConfig(
-          MiddlewareChainMap.BASE,
-          OUTDATED_BASE_RPC,
-          TEMPLATE_FUND_REQUIREMENTS,
-        ),
+        chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+          rpc: OUTDATED_BASE_RPC,
+          fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+        }),
       });
 
       await expect(
