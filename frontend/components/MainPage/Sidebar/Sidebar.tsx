@@ -19,7 +19,7 @@ import {
 import styled from 'styled-components';
 
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
-import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
+import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentMap,
   AgentType,
@@ -43,8 +43,8 @@ import {
   getServiceEvmChainId,
   getServiceInstanceName,
   isServiceOfAgent,
-  sortByCreationTime,
 } from '@/utils';
+import { sortServicesAsSidebar } from '@/utils/serviceOrder';
 
 import { BackupSeedPhraseAlert } from '../BackupSeedPhraseAlert';
 import { useSidebarAgents } from '../hooks/useSidebarAgents';
@@ -176,19 +176,16 @@ export const Sidebar = () => {
 
     const groupMap = new Map<AgentType, SidebarAgentGroup>();
 
-    // Sort services by creation time first so instances are inserted in order
-    const sorted = [...services].sort(sortByCreationTime);
+    for (const service of sortServicesAsSidebar(services, archivedInstances)) {
+      // Hide archived instances from the sidebar
+      if (archivedInstances.includes(service.service_config_id)) continue;
 
-    for (const service of sorted) {
       const agentEntry = ACTIVE_AGENTS.find(([, config]) =>
         isServiceOfAgent(service, config),
       );
       if (!agentEntry) continue;
 
       const [agentType, config] = agentEntry;
-
-      // Hide archived instances from the sidebar
-      if (archivedInstances.includes(service.service_config_id)) continue;
 
       if (!groupMap.has(agentType)) {
         groupMap.set(agentType, { agentType, instances: [] });
@@ -203,21 +200,7 @@ export const Sidebar = () => {
       });
     }
 
-    // Sort groups: active agents in ACTIVE_AGENTS config order,
-    // under-construction agents at the end.
-    const isUnderConstruction = (type: AgentType) =>
-      AGENT_CONFIG[type]?.isUnderConstruction ?? false;
-    const configIndex = (type: AgentType) =>
-      ACTIVE_AGENTS.findIndex(([t]) => t === type);
-
-    return Array.from(groupMap.values()).sort((a, b) => {
-      if (
-        isUnderConstruction(a.agentType) !== isUnderConstruction(b.agentType)
-      ) {
-        return isUnderConstruction(a.agentType) ? 1 : -1;
-      }
-      return configIndex(a.agentType) - configIndex(b.agentType);
-    });
+    return Array.from(groupMap.values());
   }, [services, archivedInstances, rewardStatusByConfigId]);
 
   const { runningServiceConfigId } = useAgentRunning();

@@ -256,6 +256,49 @@ describe('Sidebar chain logos', () => {
   });
 });
 
+describe('Sidebar order', () => {
+  beforeEach(() => {
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+  });
+
+  it('orders agents by config with under-construction last, instances by creation time', () => {
+    const service = (
+      serviceConfigId: string,
+      servicePublicId: string,
+      homeChain: string,
+      createdAtBlock: number,
+    ) => ({
+      ...mockServiceWithConfig(serviceConfigId, servicePublicId),
+      home_chain: homeChain,
+      hash_history: { [createdAtBlock]: 'hash' },
+    });
+    mockUseServices.mockReturnValue({
+      services: [
+        service('sc-modius', 'valory/optimus:0.1.0', 'mode', 1),
+        service('sc-connect-late', 'valory/connect:0.1.0', 'celo', 9),
+        service('sc-trader', 'valory/trader_pearl:0.1.0', 'gnosis', 5),
+        service('sc-connect-early', 'valory/connect:0.1.0', 'base', 2),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-trader',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const groups = Array.from(
+      screen.getByTestId('agent-tree-menu').children,
+    ).map((group) => group.getAttribute('data-testid'));
+    expect(groups).toEqual(['group-trader', 'group-connect', 'group-modius']);
+    const connectChains = Array.from(
+      screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
+    ).map((row) => row.getAttribute('data-chain-id'));
+    expect(connectChains).toEqual(['8453', '42220']);
+  });
+});
+
 describe('Sidebar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
