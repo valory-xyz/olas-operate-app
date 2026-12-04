@@ -47,7 +47,7 @@ SettingsService (backend config)
 - `frontend/hooks/useDeployability.ts` — deployability decision tree (returns `canRun` + `reason`)
 - `frontend/hooks/useStartService.ts` — shared service start logic (safe creation, service create/update, start)
 - `frontend/hooks/useServiceDeployment.ts` — manual deployment workflow (polling control, status overrides, error handling)
-- `frontend/utils/service.ts` — `updateServiceIfNeeded` (hash, env vars, fund requirements, agent release comparison), `isValidServiceId`, `enableWithdrawalOnlyMode` / `isInWithdrawalOnlyMode`
+- `frontend/utils/service.ts` — `updateServiceIfNeeded` (hash, env vars, fund requirements, agent release, saved RPC comparison), `isValidServiceId`, `enableWithdrawalOnlyMode` / `isInWithdrawalOnlyMode`
 - `frontend/utils/safe.ts` — `getSafeEligibility` (safe status derivation), `getSafeEligibilityMessage` (user-facing messages), `BACKUP_SIGNER_STATUS`
 - `frontend/context/SharedProvider/SharedProvider.tsx` — shared context (AgentsFun field check, recovery status, OLAS balance animation)
 - `frontend/hooks/useSharedContext.ts` — context accessor
@@ -98,6 +98,7 @@ When starting a service, `updateServiceIfNeeded` compares the existing service a
 | Fund requirements | Any agent/safe amount differs from template | Replace all fund requirements |
 | Agent release | `service.agent_release` differs | Update release |
 | Staking program | `updatedStakingProgramId` provided | Update program ID |
+| RPC | A saved chain's `ledger_config.rpc` differs from its `CHAIN_CONFIG` rpc (skipped when the build has no config or no rpc for that chain) | Send `configurations.<chain>.rpc`, merged with that chain's other changes |
 
 Skips the API call entirely if no changes detected (`isEmpty(partialServiceTemplate)`).
 
@@ -310,7 +311,7 @@ On mount, SharedProvider queries recovery status once (via React Query with `sta
 - `useServiceDeployment` — test the polling pause/resume lifecycle: all three polling systems are paused before start and resumed after.
 - `useServiceDeployment` — test the status override sequence: DEPLOYING → DEPLOYED → null (after 5s). On error: DEPLOYING → null (immediate).
 - `useServiceDeployment.isLoading` — differs from `useDeployability.isLoading`: also checks `isServiceRunning` and `isAllStakingContractDetailsRecordLoaded`.
-- `updateServiceIfNeeded` — test each comparison independently: hash, name (AgentsFun only), description prefix, env vars (new FIXED/COMPUTED, updated FIXED), fund requirements, agent release. Test that no API call is made when nothing changed.
+- `updateServiceIfNeeded` — test each comparison independently: hash, name (AgentsFun only), description prefix, env vars (new FIXED/COMPUTED, updated FIXED), fund requirements, agent release, saved RPC. Test that no API call is made when nothing changed.
 - `SharedProvider` AgentsFun check — test with all 5 env vars present (false), one missing (true), non-AgentsFun agent (always false), and `selectedService` undefined (no-op).
 - `SharedProvider` recovery query — mock `RecoveryService.getRecoveryStatus`, verify it fires once, and test `has_swaps` → `hasActiveRecoverySwap` mapping.
 - `SettingsService` — mock `fetch`, test request URL and headers, test ok and error responses.

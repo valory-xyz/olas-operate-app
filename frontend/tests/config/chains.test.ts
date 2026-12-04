@@ -221,16 +221,44 @@ describe('CHAIN_CONFIG', () => {
     [
       'ARBITRUM_ONE_RPC',
       EvmChainIdMap.Arbitrum,
-      'https://arb1.arbitrum.io/rpc',
-      "the middleware's default",
+      'https://proxy.autonolas.tech/pearl/arbitrum-rpc',
+    ],
+    [
+      'BASE_RPC',
+      EvmChainIdMap.Base,
+      'https://proxy.autonolas.tech/pearl/base-rpc',
     ],
     [
       'CELO_RPC',
       EvmChainIdMap.Celo,
-      'https://proxy.autonolas.tech/mech/celo-rpc',
-      "Autonolas' Celo proxy",
+      'https://proxy.autonolas.tech/pearl/celo-rpc',
     ],
-  ])('%s', (envVar, chainId, fallback, fallbackName) => {
+    [
+      'ETHEREUM_RPC',
+      EvmChainIdMap.Ethereum,
+      'https://proxy.autonolas.tech/pearl/ethereum-rpc',
+    ],
+    [
+      'GNOSIS_RPC',
+      EvmChainIdMap.Gnosis,
+      'https://proxy.autonolas.tech/pearl/gnosis-rpc',
+    ],
+    [
+      'OPTIMISM_RPC',
+      EvmChainIdMap.Optimism,
+      'https://proxy.autonolas.tech/pearl/optimism-rpc',
+    ],
+    [
+      'POLYGON_RPC',
+      EvmChainIdMap.Polygon,
+      'https://proxy.autonolas.tech/pearl/polygon-rpc',
+    ],
+    [
+      'ROBINHOOD_RPC',
+      EvmChainIdMap.Robinhood,
+      'https://proxy.autonolas.tech/pearl/robinhood-rpc',
+    ],
+  ])('%s', (envVar, chainId, fallback) => {
     const setEnv = (value: string | undefined) => {
       if (value === undefined) delete process.env[envVar];
       else process.env[envVar] = value;
@@ -251,7 +279,7 @@ describe('CHAIN_CONFIG', () => {
       return rpc;
     };
 
-    it(`falls back to ${fallbackName} when unset`, () => {
+    it("falls back to Pearl's proxy route when unset", () => {
       expect(rpcWith(undefined)).toBe(fallback);
     });
 

@@ -14,12 +14,16 @@ import { TOKEN_CONFIG, TokenConfig, TokenSymbolMap } from './tokens';
 
 type HttpUrl = `http${'s' | ''}://${string}`;
 
+/** Falls back to Pearl's route on the shared RPC gateway, so its usage is attributed to Pearl. */
+const pearlRpc = (envRpc: string | undefined, route: string) =>
+  (envRpc || `https://proxy.autonolas.tech/pearl/${route}`) as HttpUrl;
+
 export type ChainConfig = {
   name: string;
   nativeToken: TokenConfig;
   evmChainId: EvmChainId;
   middlewareChain: MiddlewareChain;
-  rpc: HttpUrl;
+  rpc?: HttpUrl;
   /**
    * Least amount of native token required to create a Safe in wei
    * @example for gnosis chain, 1.5 XDAI is required to create a Safe.
@@ -37,7 +41,7 @@ const GNOSIS_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.XDAI
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.GNOSIS,
-  rpc: process.env.GNOSIS_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.GNOSIS_RPC, 'gnosis-rpc'),
   safeCreationThreshold: BigInt(parseEther(1.5)),
 } as const;
 
@@ -48,7 +52,7 @@ const BASE_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.BASE,
-  rpc: process.env.BASE_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.BASE_RPC, 'base-rpc'),
   safeCreationThreshold: BigInt(parseEther(0.005)),
 } as const;
 
@@ -59,7 +63,7 @@ const MODE_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.MODE,
-  rpc: process.env.MODE_RPC as HttpUrl,
+  rpc: process.env.MODE_RPC as HttpUrl | undefined,
   safeCreationThreshold: BigInt(parseEther(0.0005)),
 } as const;
 
@@ -70,7 +74,7 @@ const OPTIMISM_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.OPTIMISM,
-  rpc: process.env.OPTIMISM_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.OPTIMISM_RPC, 'optimism-rpc'),
   safeCreationThreshold: BigInt(parseEther(0.005)),
 } as const;
 
@@ -81,7 +85,7 @@ const POLYGON_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.POL
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.POLYGON,
-  rpc: process.env.POLYGON_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.POLYGON_RPC, 'polygon-rpc'),
   safeCreationThreshold: BigInt(parseEther(16)),
 } as const;
 
@@ -92,7 +96,7 @@ const ROBINHOOD_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.ROBINHOOD,
-  rpc: process.env.ROBINHOOD_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.ROBINHOOD_RPC, 'robinhood-rpc'),
   safeCreationThreshold: BigInt(parseEther(0.005)),
 } as const;
 
@@ -103,7 +107,7 @@ const ETHEREUM_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.ETHEREUM,
-  rpc: process.env.ETHEREUM_RPC as HttpUrl,
+  rpc: pearlRpc(process.env.ETHEREUM_RPC, 'ethereum-rpc'),
   safeCreationThreshold: BigInt(parseEther(0.02)),
 } as const;
 
@@ -114,9 +118,7 @@ const ARBITRUM_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.ARBITRUM_ONE,
-  // Middleware's default, for builds without ARBITRUM_ONE_RPC.
-  rpc: (process.env.ARBITRUM_ONE_RPC ||
-    'https://arb1.arbitrum.io/rpc') as HttpUrl,
+  rpc: pearlRpc(process.env.ARBITRUM_ONE_RPC, 'arbitrum-rpc'),
   safeCreationThreshold: BigInt(parseEther(0.005)),
 } as const;
 
@@ -127,9 +129,7 @@ const CELO_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.CELO
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.CELO,
-  // Autonolas' Celo proxy: the endpoint Celo agents are meant to use.
-  rpc: (process.env.CELO_RPC ||
-    'https://proxy.autonolas.tech/mech/celo-rpc') as HttpUrl,
+  rpc: pearlRpc(process.env.CELO_RPC, 'celo-rpc'),
   safeCreationThreshold: BigInt(parseEther(1.5)),
 } as const;
 

@@ -12,6 +12,8 @@ const mockStoreSet = jest.fn();
 const mockUseStore = jest.fn();
 const mockUseServices = jest.fn();
 
+// Breaks the config/chains ↔ constants/providers cycle; see tests/TEST_PLAN.md.
+jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../hooks/useElectronApi', () => ({
   useElectronApi: () => ({ store: { set: mockStoreSet } }),
 }));
