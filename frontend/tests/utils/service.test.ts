@@ -905,6 +905,12 @@ describe('updateServiceIfNeeded', () => {
         chain_data: { user_params: { fund_requirements: fundRequirements } },
       },
     });
+    const celoChainConfig = (rpc: string) => ({
+      [MiddlewareChainMap.CELO]: {
+        ledger_config: { rpc, chain: MiddlewareChainMap.CELO },
+        chain_data: { user_params: { fund_requirements: {} } },
+      },
+    });
     const currentBaseRpc = BUILD_RPC[MiddlewareChainMap.BASE];
 
     it("sends a chain's rpc when the saved one differs from this build's", async () => {
@@ -988,13 +994,7 @@ describe('updateServiceIfNeeded', () => {
           ...baseChainConfig(currentBaseRpc, {
             [AddressZero]: { agent: '1', safe: '1' },
           }),
-          [MiddlewareChainMap.CELO]: {
-            ledger_config: {
-              rpc: 'https://forno.celo.org',
-              chain: MiddlewareChainMap.CELO,
-            },
-            chain_data: { user_params: { fund_requirements: {} } },
-          },
+          ...celoChainConfig('https://forno.celo.org'),
         },
       });
 
@@ -1020,13 +1020,7 @@ describe('updateServiceIfNeeded', () => {
       const service = createService({
         chain_configs: {
           ...baseChainConfig(currentBaseRpc),
-          [MiddlewareChainMap.CELO]: {
-            ledger_config: {
-              rpc: 'https://forno.celo.org',
-              chain: MiddlewareChainMap.CELO,
-            },
-            chain_data: { user_params: { fund_requirements: {} } },
-          },
+          ...celoChainConfig('https://forno.celo.org'),
         },
       });
 
