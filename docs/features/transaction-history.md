@@ -22,7 +22,7 @@ Acceptance criteria from VLOP-73:
 
 - Convert `BalancesAndAssets` content into a 2-tab layout: **Balances** | **History**.
 - Tabs only render when `masterSafeAddress` is defined for the selected chain (`PearlWalletProvider.tsx:191-194` already derives this). When null → render existing EOA-only balances view, no tabs, no History tab.
-- Chain switching stays on the existing `Segmented` control (`BalancesAndAssets.tsx:140-159`). The History tab re-keys its query on `walletChainId`.
+- Chain switching stays on the existing `Segmented` control (`ChainTabs` in `BalancesAndAssets.tsx`). The History tab re-keys its query on `walletChainId`.
 - For a chain with no Pearl service yet (e.g. user has only run PredictTrader, then switches to Base before deploying AgentsFun) — empty-state copy "No transactions yet."
 
 ## Data flow (as shipped)
