@@ -23,6 +23,24 @@ describe('Segmented iconOnly', () => {
     expect(itemWidths(container)).toEqual(['52px', '52px', '52px']);
   });
 
+  it('pads the label content, not the label, so it fills the item', () => {
+    const { container } = render(
+      <Segmented
+        iconOnly
+        options={[{ value: 'gnosis', label: <span>icon</span> }]}
+      />,
+    );
+    const label = container.querySelector('.ant-segmented-item-label')!;
+
+    expect(getComputedStyle(label).paddingTop).toBe('0px');
+    expect(getComputedStyle(label.firstElementChild!)).toMatchObject({
+      width: '100%',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+      justifyContent: 'center',
+    });
+  });
+
   it('sets no fixed item width by default', () => {
     const { container } = render(
       <Segmented options={options} value="Polygon" />,

@@ -125,23 +125,15 @@ const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
   </Flex>
 );
 
-// Carries the tab's padding so the tooltip triggers across the whole tab.
-const IconTabTrigger = styled.div`
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  padding: 8px 0;
-`;
-
 const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
   <Tooltip title={chain.chainName}>
-    <IconTabTrigger>
+    <div>
       <ChainLogo
         chainId={chain.chainId}
         alt={chain.chainName}
         size={CHAIN_LOGO_SIZE}
       />
-    </IconTabTrigger>
+    </div>
   </Tooltip>
 );
 

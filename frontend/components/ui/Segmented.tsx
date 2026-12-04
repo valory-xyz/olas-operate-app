@@ -12,6 +12,14 @@ const iconOnlyStyles = css`
 
     .ant-segmented-item-label {
       padding: 0;
+
+      /* The label's content carries the padding, so a tooltip around it covers the whole item. */
+      > * {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        padding: 8px 0;
+      }
     }
   }
 `;
@@ -72,7 +80,7 @@ const SegmentedWrapper = styled.div<{
 
 type SegmentedExtraProps = {
   activeIconColored?: boolean;
-  /** Fixed-width icon-only items, no label padding. Off by default. */
+  /** Fixed-width icon-only items; the label's content, not the label, is padded. Off by default. */
   iconOnly?: boolean;
 };
 
