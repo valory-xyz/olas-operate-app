@@ -37,7 +37,7 @@
     "antd": "5.27.4",
     "child_process": "1.0.2",
     "cross-env": "7.0.3",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "dotenv": "16.6.1",
     "electron-log": "5.4.3",
     "electron-store": "8.2.0",
