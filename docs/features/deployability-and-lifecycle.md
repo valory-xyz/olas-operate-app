@@ -98,7 +98,7 @@ When starting a service, `updateServiceIfNeeded` compares the existing service a
 | Fund requirements | Any agent/safe amount differs from template | Replace all fund requirements |
 | Agent release | `service.agent_release` differs | Update release |
 | Staking program | `updatedStakingProgramId` provided | Update program ID |
-| RPC | A saved chain's `ledger_config.rpc` differs from its `CHAIN_CONFIG` rpc (chains without a config are skipped) | Send `configurations.<chain>.rpc`, merged with that chain's other changes |
+| RPC | A saved chain's `ledger_config.rpc` differs from its `CHAIN_CONFIG` rpc (skipped when the build has no config or no rpc for that chain) | Send `configurations.<chain>.rpc`, merged with that chain's other changes |
 
 Skips the API call entirely if no changes detected (`isEmpty(partialServiceTemplate)`).
 

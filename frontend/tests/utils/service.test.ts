@@ -37,8 +37,7 @@ import {
 } from '../mocks/servicesService';
 
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
-// This build's RPC per chain, fixed so the suite does not depend on the env.
-// Mode has none, as in a build without MODE_RPC.
+// Fixed per-chain RPCs so the suite does not depend on the build env.
 jest.mock('../../config/chains', () => ({
   CHAIN_CONFIG: {
     8453: { rpc: 'https://build-rpc.example/base' },
@@ -61,8 +60,7 @@ jest.mock('../../constants/serviceTemplates', () => {
   const { AddressZero: addr } = require('../../constants/address');
   return {
     KPI_DESC_PREFIX: '[Pearl service]',
-    // A getter, since the real templates below import `@/utils`, which imports
-    // this module: requiring them here eagerly would read them mid-load.
+    // Getter: the real templates import @/utils, which imports this module.
     get SERVICE_TEMPLATES() {
       // The real Connect template, so the multi-chain narrowing below is exercised
       // against the value the app actually ships rather than a hand-written copy.
@@ -154,7 +152,6 @@ const BUILD_RPC = {
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
 } as const;
 
-/** A saved ledger config already on this build's RPC for `chain`. */
 const currentLedgerConfig = (chain: keyof typeof BUILD_RPC) => ({
   rpc: BUILD_RPC[chain],
   chain,
@@ -985,6 +982,40 @@ describe('updateServiceIfNeeded', () => {
       });
     });
 
+    it("merges one chain's rpc with another chain's queued changes", async () => {
+      const service = createService({
+        chain_configs: {
+          ...baseChainConfig(currentBaseRpc, {
+            [AddressZero]: { agent: '1', safe: '1' },
+          }),
+          [MiddlewareChainMap.CELO]: {
+            ledger_config: {
+              rpc: 'https://forno.celo.org',
+              chain: MiddlewareChainMap.CELO,
+            },
+            chain_data: { user_params: { fund_requirements: {} } },
+          },
+        },
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledTimes(1);
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.BASE]: {
+              fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+            },
+            [MiddlewareChainMap.CELO]: {
+              rpc: BUILD_RPC[MiddlewareChainMap.CELO],
+            },
+          },
+        },
+      });
+    });
+
     it('moves a saved public Celo rpc on a chain other than the home chain', async () => {
       const service = createService({
         chain_configs: {
@@ -1055,6 +1086,10 @@ describe('updateServiceIfNeeded', () => {
     it('propagates a failed update and sends nothing else', async () => {
       mockUpdateService.mockRejectedValueOnce(new Error('update failed'));
       const service = createService({
+        env_variables: {
+          ...createService().env_variables,
+          REMOVED_VARIABLE: { value: 'legacy' },
+        },
         chain_configs: baseChainConfig(OUTDATED_BASE_RPC),
       });
 
