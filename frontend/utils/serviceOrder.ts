@@ -1,7 +1,6 @@
 import { ACTIVE_AGENTS } from '@/config/agents';
 import { MiddlewareServiceResponse } from '@/types';
-
-import { matchesAgentConfig, sortByCreationTime } from './service';
+import { matchesAgentConfig, sortByCreationTime } from '@/utils';
 
 /** Agents in `ACTIVE_AGENTS` order, under-construction agents last, unmatched services after both. */
 const getAgentRank = (service: MiddlewareServiceResponse): number => {
