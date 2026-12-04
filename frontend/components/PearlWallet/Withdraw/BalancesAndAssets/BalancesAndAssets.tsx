@@ -1,24 +1,27 @@
 import { Button, Flex, Typography } from 'antd';
-import { kebabCase } from 'lodash';
-import Image from 'next/image';
 import { useEffect } from 'react';
+import styled from 'styled-components';
 
 import {
   CardFlex,
+  ChainLogo,
   InfoTooltip,
   Segmented,
   Tooltip,
   WalletsTooltip,
 } from '@/components/ui';
-import { COLOR } from '@/constants';
+import { CHAIN_CONFIG } from '@/config/chains';
+import { COLOR, EvmChainId } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import { useMasterWalletContext } from '@/hooks';
 import { asMiddlewareChain } from '@/utils';
 
 import { TransactionHistory } from '../../History';
+import { WalletChain } from '../../types';
 import { AvailableAssetsTable } from './AvailableAssetsTable';
 import { LowPearlWalletBalanceAlert } from './LowPearlWalletBalanceAlert';
 import { StakedAssetsTable } from './StakedAssetsTable';
+import { useChainTabsMode } from './useChainTabsMode';
 
 const { Text, Title } = Typography;
 
@@ -61,11 +64,11 @@ const PearlWalletTitle = () => (
   </Flex>
 );
 
-const AvailableAssets = () => (
+const AvailableAssets = ({ chainName }: { chainName?: string }) => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
       <Title level={5} className="m-0 text-lg">
-        Available Assets
+        {chainName ? `Available Assets on ${chainName}` : 'Available Assets'}
       </Title>
       <AvailableAssetsTooltip />
     </Flex>
@@ -89,6 +92,80 @@ const StakedAssets = () => (
   </Flex>
 );
 
+const ChainTabsRow = styled.div`
+  position: relative;
+`;
+
+const HiddenNamedTabs = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+`;
+
+const CHAIN_LOGO_SIZE = 24;
+
+const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
+  <Flex gap={8}>
+    <ChainLogo
+      chainId={chain.chainId}
+      alt={chain.chainName}
+      size={CHAIN_LOGO_SIZE}
+    />
+    <Text>{chain.chainName}</Text>
+  </Flex>
+);
+
+const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
+  <Tooltip title={chain.chainName}>
+    <Flex justify="center">
+      <ChainLogo
+        chainId={chain.chainId}
+        alt={chain.chainName}
+        size={CHAIN_LOGO_SIZE}
+      />
+    </Flex>
+  </Tooltip>
+);
+
+type ChainTabsProps = {
+  chains: WalletChain[];
+  value: EvmChainId;
+  onChange: (chainId: EvmChainId) => void;
+};
+
+/** Icon + name tabs while they all fit the row, otherwise icon-only tabs with the name in a tooltip. */
+const ChainTabs = ({ chains, value, onChange }: ChainTabsProps) => {
+  const { mode, rowRef, namedTabsRef } = useChainTabsMode();
+  const namedOptions = chains.map((chain) => ({
+    value: chain.chainId,
+    label: <NamedChainLabel chain={chain} />,
+  }));
+
+  return (
+    <ChainTabsRow ref={rowRef}>
+      <HiddenNamedTabs ref={namedTabsRef} aria-hidden>
+        <Segmented value={value} options={namedOptions} />
+      </HiddenNamedTabs>
+      <Segmented
+        value={value}
+        onChange={onChange}
+        iconOnly={mode === 'icons'}
+        options={
+          mode === 'icons'
+            ? chains.map((chain) => ({
+                value: chain.chainId,
+                label: <IconChainLabel chain={chain} />,
+              }))
+            : namedOptions
+        }
+      />
+    </ChainTabsRow>
+  );
+};
+
 type BalancesAndAssetsProps = {
   onWithdraw: () => void;
   onDeposit: () => void;
@@ -105,6 +182,8 @@ export const BalancesAndAssets = ({
     onReset,
     masterSafeAddress,
   } = usePearlWallet();
+
+  const hasChainTabs = !!walletChainId && chains.length >= 2;
 
   // reset the state when we enter the pearl wallet screen
   useEffect(() => {
@@ -138,28 +217,17 @@ export const BalancesAndAssets = ({
         </Flex>
       </CardFlex>
 
-      {walletChainId && chains.length >= 2 && (
-        <Segmented
+      {hasChainTabs && (
+        <ChainTabs
+          chains={chains}
           value={walletChainId}
           onChange={(chainId) => onWalletChainChange(chainId)}
-          options={chains.map((chain) => ({
-            value: chain.chainId,
-            label: (
-              <Flex gap={8}>
-                <Image
-                  src={`/chains/${kebabCase(chain.chainName)}-chain.png`}
-                  alt={chain.chainName}
-                  width={24}
-                  height={24}
-                />
-                <Text>{chain.chainName}</Text>
-              </Flex>
-            ),
-          }))}
         />
       )}
 
-      <AvailableAssets />
+      <AvailableAssets
+        chainName={hasChainTabs ? CHAIN_CONFIG[walletChainId].name : undefined}
+      />
       <StakedAssets />
       <TransactionHistory />
     </Flex>
