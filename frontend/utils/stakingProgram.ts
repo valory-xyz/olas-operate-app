@@ -286,6 +286,7 @@ export const getRetiredProgramReason = (
     case 'stakingDetailsLoading':
       return null;
     case 'awaitingUnstake':
+      return RETIRED_STAKING_PROGRAM_COPY.UNSTAKING;
     case 'switch':
       return RETIRED_STAKING_PROGRAM_COPY.SWITCH;
   }

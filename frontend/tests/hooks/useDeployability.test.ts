@@ -399,7 +399,7 @@ describe('useDeployability', () => {
       [
         'awaitingUnstake',
         { state: 'loaded', placement: 'pastMinimumPeriod' },
-        RETIRED_STAKING_PROGRAM_COPY.SWITCH,
+        RETIRED_STAKING_PROGRAM_COPY.UNSTAKING,
       ],
       [
         'switch',

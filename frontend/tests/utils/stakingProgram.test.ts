@@ -377,7 +377,7 @@ describe('getRetiredProgramReason', () => {
       { kind: 'stakingDetailsUnknown' },
       RETIRED_STAKING_PROGRAM_COPY.STAKING_DETAILS_UNKNOWN,
     ],
-    [{ kind: 'awaitingUnstake' }, RETIRED_STAKING_PROGRAM_COPY.SWITCH],
+    [{ kind: 'awaitingUnstake' }, RETIRED_STAKING_PROGRAM_COPY.UNSTAKING],
     [{ kind: 'switch' }, RETIRED_STAKING_PROGRAM_COPY.SWITCH],
     [{ kind: 'safeTypeLoading' }, null],
     [{ kind: 'stakingDetailsLoading' }, null],
