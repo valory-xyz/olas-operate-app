@@ -220,8 +220,7 @@ export const updateServiceIfNeeded = async (
     };
   }
 
-  // Pearl has no custom-RPC setting, so a saved RPC that differs from this
-  // build's is outdated (e.g. a route the gateway no longer bills to Pearl).
+  // Pearl has no custom-RPC setting, so a saved RPC that differs from this build's is outdated.
   Object.entries(service.chain_configs).forEach(([chain, chainConfig]) => {
     if (!isSupportedMiddlewareChain(chain)) return;
     const { rpc } = CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]];

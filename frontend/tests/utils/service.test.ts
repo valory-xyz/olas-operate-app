@@ -39,8 +39,7 @@ import {
   mockUpdateService,
 } from '../mocks/servicesService';
 
-// Break the circular dep: config/chains → @/utils → constants/index →
-// constants/providers → config/chains (not yet initialized at require time).
+// Breaks the config/chains circular import; see tests/TEST_PLAN.md.
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -1014,6 +1013,31 @@ describe('updateServiceIfNeeded', () => {
       await expect(
         updateServiceIfNeeded(service, AgentMap.AgentsFun),
       ).resolves.toBeUndefined();
+      expect(mockUpdateService).not.toHaveBeenCalled();
+    });
+
+    it('skips a chain whose build has no rpc', async () => {
+      const modeRpc = jest.replaceProperty(
+        CHAIN_CONFIG[EvmChainIdMap.Mode],
+        'rpc',
+        undefined as unknown as (typeof CHAIN_CONFIG)[typeof EvmChainIdMap.Mode]['rpc'],
+      );
+      const service = createService({
+        chain_configs: {
+          ...baseChainConfig(currentBaseRpc),
+          [MiddlewareChainMap.MODE]: {
+            ledger_config: {
+              rpc: 'https://mainnet.mode.network',
+              chain: MiddlewareChainMap.MODE,
+            },
+            chain_data: { user_params: { fund_requirements: {} } },
+          },
+        },
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      modeRpc.restore();
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
 
