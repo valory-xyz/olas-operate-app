@@ -1,8 +1,11 @@
+import { CHAIN_CONFIG } from '../../config/chains';
 import {
   AgentMap,
   EvmChainIdMap,
+  MIDDLEWARE_CHAIN_IDS,
   MiddlewareChainMap,
   StakingProgramId,
+  SupportedMiddlewareChain,
 } from '../../constants';
 import { AddressZero } from '../../constants/address';
 import { EnvProvisionMap } from '../../constants/envVariables';
@@ -35,6 +38,10 @@ import {
   mockPutService,
   mockUpdateService,
 } from '../mocks/servicesService';
+
+// Break the circular dep: config/chains → @/utils → constants/index →
+// constants/providers → config/chains (not yet initialized at require time).
+jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -130,6 +137,15 @@ const TEMPLATE_AGENT_RELEASE = {
 
 const SERVICE_CONFIG_ID = 'sc-aa001122-bb33-cc44-dd55-eeff66778899';
 
+/** A saved ledger config already on this build's RPC for `chain`. */
+const currentLedgerConfig = (chain: SupportedMiddlewareChain) => ({
+  rpc: CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]].rpc,
+  chain,
+});
+
+/** Never this build's RPC, whatever the test env sets. */
+const OUTDATED_BASE_RPC = 'https://outdated-rpc.example/base-rpc';
+
 const createService = (overrides: Record<string, unknown> = {}) =>
   ({
     service_config_id: SERVICE_CONFIG_ID,
@@ -144,6 +160,7 @@ const createService = (overrides: Record<string, unknown> = {}) =>
     },
     chain_configs: {
       [MiddlewareChainMap.BASE]: {
+        ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
         chain_data: {
           user_params: {
             fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
@@ -208,6 +225,7 @@ const createPolystratService = ({
     },
     chain_configs: {
       [template.home_chain]: {
+        ledger_config: currentLedgerConfig(template.home_chain),
         chain_data: {
           user_params: {
             staking_program_id: stakingProgramId,
@@ -623,6 +641,7 @@ describe('updateServiceIfNeeded', () => {
     const service = createService({
       chain_configs: {
         [MiddlewareChainMap.BASE]: {
+          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
           chain_data: {
             user_params: {
               fund_requirements: {
@@ -696,10 +715,7 @@ describe('updateServiceIfNeeded', () => {
       hash: 'bafybeiold000000000000000000000000000000000000000000000000000',
       chain_configs: {
         [MiddlewareChainMap.BASE]: {
-          ledger_config: {
-            rpc: 'https://custom-rpc.example.com',
-            chain: 'base',
-          },
+          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
           chain_data: {
             instances: [MOCK_INSTANCE_ADDRESS],
             token: '999',
@@ -742,6 +758,7 @@ describe('updateServiceIfNeeded', () => {
       agent_release: CONNECT_SERVICE_TEMPLATE.agent_release,
       chain_configs: {
         [MiddlewareChainMap.ROBINHOOD]: {
+          ledger_config: currentLedgerConfig(MiddlewareChainMap.ROBINHOOD),
           chain_data: {
             user_params: {
               fund_requirements:
@@ -775,6 +792,7 @@ describe('updateServiceIfNeeded', () => {
       agent_release: CONNECT_SERVICE_TEMPLATE.agent_release,
       chain_configs: {
         [MiddlewareChainMap.ROBINHOOD]: {
+          ledger_config: currentLedgerConfig(MiddlewareChainMap.ROBINHOOD),
           chain_data: {
             user_params: {
               fund_requirements:
@@ -830,6 +848,7 @@ describe('updateServiceIfNeeded', () => {
     const service = createService({
       chain_configs: {
         [MiddlewareChainMap.BASE]: {
+          ledger_config: currentLedgerConfig(MiddlewareChainMap.BASE),
           chain_data: {
             user_params: {
               fund_requirements: {
@@ -860,6 +879,154 @@ describe('updateServiceIfNeeded', () => {
           },
         },
       }),
+    });
+  });
+
+  describe('saved RPCs', () => {
+    const baseChainConfig = (
+      rpc: string,
+      fundRequirements: unknown = TEMPLATE_FUND_REQUIREMENTS,
+    ) => ({
+      [MiddlewareChainMap.BASE]: {
+        ledger_config: { rpc, chain: MiddlewareChainMap.BASE },
+        chain_data: { user_params: { fund_requirements: fundRequirements } },
+      },
+    });
+    const currentBaseRpc = currentLedgerConfig(MiddlewareChainMap.BASE).rpc;
+
+    it("sends a chain's rpc when the saved one differs from this build's", async () => {
+      const service = createService({
+        chain_configs: baseChainConfig(OUTDATED_BASE_RPC),
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.BASE]: { rpc: currentBaseRpc },
+          },
+        },
+      });
+    });
+
+    it('sends nothing when every saved rpc matches this build', async () => {
+      const service = createService({
+        chain_configs: baseChainConfig(currentBaseRpc),
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).not.toHaveBeenCalled();
+    });
+
+    it('sends rpc and fund_requirements in the same configurations entry', async () => {
+      const service = createService({
+        chain_configs: baseChainConfig(OUTDATED_BASE_RPC, {
+          [AddressZero]: { agent: '1', safe: '1' },
+        }),
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledTimes(1);
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.BASE]: {
+              fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+              rpc: currentBaseRpc,
+            },
+          },
+        },
+      });
+    });
+
+    it('sends rpc with an updated staking program in one update', async () => {
+      const service = createService({
+        chain_configs: baseChainConfig(OUTDATED_BASE_RPC),
+      });
+
+      await updateServiceIfNeeded(
+        service,
+        AgentMap.AgentsFun,
+        'staking-program-v3' as StakingProgramId,
+      );
+
+      expect(mockUpdateService).toHaveBeenCalledTimes(1);
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.BASE]: {
+              staking_program_id: 'staking-program-v3',
+              rpc: currentBaseRpc,
+            },
+          },
+        },
+      });
+    });
+
+    it('moves a saved public Celo rpc on a chain other than the home chain', async () => {
+      const service = createService({
+        chain_configs: {
+          ...baseChainConfig(currentBaseRpc),
+          [MiddlewareChainMap.CELO]: {
+            ledger_config: {
+              rpc: 'https://forno.celo.org',
+              chain: MiddlewareChainMap.CELO,
+            },
+            chain_data: { user_params: { fund_requirements: {} } },
+          },
+        },
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.CELO]: {
+              rpc: currentLedgerConfig(MiddlewareChainMap.CELO).rpc,
+            },
+          },
+        },
+      });
+    });
+
+    it('skips a saved chain Pearl has no chain config for', async () => {
+      const service = createService({
+        chain_configs: {
+          ...baseChainConfig(currentBaseRpc),
+          [MiddlewareChainMap.SOLANA]: {
+            ledger_config: {
+              rpc: 'https://api.mainnet-beta.solana.com',
+              chain: MiddlewareChainMap.SOLANA,
+            },
+            chain_data: { user_params: { fund_requirements: {} } },
+          },
+        },
+      });
+
+      await expect(
+        updateServiceIfNeeded(service, AgentMap.AgentsFun),
+      ).resolves.toBeUndefined();
+      expect(mockUpdateService).not.toHaveBeenCalled();
+    });
+
+    it('propagates a failed update and sends nothing else', async () => {
+      mockUpdateService.mockRejectedValueOnce(new Error('update failed'));
+      const service = createService({
+        chain_configs: baseChainConfig(OUTDATED_BASE_RPC),
+      });
+
+      await expect(
+        updateServiceIfNeeded(service, AgentMap.AgentsFun),
+      ).rejects.toThrow('update failed');
+      expect(mockPutService).not.toHaveBeenCalled();
     });
   });
 });

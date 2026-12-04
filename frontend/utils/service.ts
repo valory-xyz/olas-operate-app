@@ -1,5 +1,6 @@
 import { isEmpty, isEqual } from 'lodash';
 
+import { CHAIN_CONFIG } from '@/config/chains';
 import {
   AgentMap,
   AgentType,
@@ -218,6 +219,18 @@ export const updateServiceIfNeeded = async (
       },
     };
   }
+
+  // Pearl has no custom-RPC setting, so a saved RPC that differs from this
+  // build's is outdated (e.g. a route the gateway no longer bills to Pearl).
+  Object.entries(service.chain_configs).forEach(([chain, chainConfig]) => {
+    if (!isSupportedMiddlewareChain(chain)) return;
+    const { rpc } = CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]];
+    if (!rpc || chainConfig.ledger_config.rpc === rpc) return;
+    partialServiceTemplate.configurations = {
+      ...partialServiceTemplate.configurations,
+      [chain]: { ...partialServiceTemplate.configurations?.[chain], rpc },
+    };
+  });
 
   if (!isEmpty(partialServiceTemplate)) {
     await ServicesService.updateService({
