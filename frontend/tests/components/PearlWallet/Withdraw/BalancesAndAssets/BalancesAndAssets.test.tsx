@@ -278,9 +278,9 @@ describe('BalancesAndAssets chain tabs', () => {
       EvmChainIdMap.Celo,
     );
 
-    const selectedTab = container.querySelector(
-      '.ant-segmented:not([aria-hidden="true"] .ant-segmented) .ant-segmented-item-selected',
-    ) as HTMLElement;
+    const selectedTab = Array.from(visibleTabs(container)).find((tab) =>
+      tab.classList.contains('ant-segmented-item-selected'),
+    )!;
     expect(within(selectedTab).getByText('Celo')).toBeInTheDocument();
     expect(screen.getByText('Available Assets on Celo')).toBeInTheDocument();
     expect(screen.getByText('Staked Assets')).toBeInTheDocument();
