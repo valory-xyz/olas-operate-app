@@ -206,7 +206,7 @@ Manages the chain-aware wallet UI for viewing balances, depositing, and withdraw
 - `walletStep` — current step in the wallet flow (`PEARL_WALLET_SCREEN`, `DEPOSIT`, `WITHDRAW`, etc.)
 - `amountsToWithdraw` / `amountsToDeposit` — per-token amounts (`TokenAmounts` = `Record<TokenSymbol, { amount, withdrawAll? }>`)
 - `defaultRequirementDepositValues` — pre-filled deposit amounts from refill requirements (via `getInitialDepositForMasterSafe`)
-- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs), in sidebar order (`sortServicesAsSidebar` in `utils/serviceOrder.ts`); chains with only archived instances come last. The Pearl Wallet switcher shows icon + name tabs while they fit the row and 52 px icon-only tabs with a name tooltip otherwise (`useChainTabsMode`)
+- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs), in sidebar order (`sortServicesAsSidebar` in `utils/serviceOrder.ts`); chains with only archived instances come last. The Pearl Wallet switcher shows icon + name tabs while they fit the row and fixed-width icon-only tabs (`ICON_ONLY_ITEM_WIDTH`) with a name tooltip otherwise (`useChainTabsMode`)
 - `stakedAssets` — OLAS staked per service on the current chain, with agent name and icon
 - `availableAssets` — available master wallet assets on the current chain (via `useAvailableAssets`; excludes master EOA assets during deposit on staking pages)
 

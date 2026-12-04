@@ -96,13 +96,20 @@ const ChainTabsRow = styled.div`
   position: relative;
 `;
 
-const HiddenNamedTabs = styled.div`
+// Zero-size clip, so the wider-than-the-row copy adds no page overflow.
+const HiddenNamedTabsClip = styled.div`
   position: absolute;
   top: 0;
   left: 0;
-  width: max-content;
+  width: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+`;
+
+const HiddenNamedTabs = styled.div`
+  width: max-content;
 `;
 
 const CHAIN_LOGO_SIZE = 24;
@@ -136,7 +143,6 @@ type ChainTabsProps = {
   onChange: (chainId: EvmChainId) => void;
 };
 
-/** Icon + name tabs while they all fit the row, otherwise icon-only tabs with the name in a tooltip. */
 const ChainTabs = ({ chains, value, onChange }: ChainTabsProps) => {
   const { mode, rowRef, namedTabsRef } = useChainTabsMode();
   const namedOptions = chains.map((chain) => ({
@@ -146,9 +152,11 @@ const ChainTabs = ({ chains, value, onChange }: ChainTabsProps) => {
 
   return (
     <ChainTabsRow ref={rowRef}>
-      <HiddenNamedTabs ref={namedTabsRef} aria-hidden>
-        <Segmented value={value} options={namedOptions} />
-      </HiddenNamedTabs>
+      <HiddenNamedTabsClip aria-hidden>
+        <HiddenNamedTabs ref={namedTabsRef}>
+          <Segmented value={value} options={namedOptions} />
+        </HiddenNamedTabs>
+      </HiddenNamedTabsClip>
       <Segmented
         value={value}
         onChange={onChange}

@@ -12,12 +12,8 @@ const getAgentRank = (service: MiddlewareServiceResponse): number => {
   return config.isUnderConstruction ? ACTIVE_AGENTS.length + index : index;
 };
 
-/**
- * Services in the order the sidebar shows them; archived instances last.
- *
- * Kept out of the `@/utils` barrel: `@/config/agents` imports the agent
- * services, which import that barrel.
- */
+// Outside the `@/utils` barrel: `@/config/agents` reaches that barrel through the agent services.
+/** Services in the order the sidebar shows them; archived instances last. */
 export const sortServicesAsSidebar = (
   services: MiddlewareServiceResponse[],
   archivedInstances: string[],

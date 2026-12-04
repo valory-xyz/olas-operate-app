@@ -9,10 +9,7 @@ export const getChainTabsMode = (
   availableWidth: number,
 ): ChainTabsMode => (namedWidth <= availableWidth ? 'names' : 'icons');
 
-/**
- * Measures a hidden named copy of the tabs against the row holding them.
- * The copy never changes with the mode, so the mode cannot oscillate.
- */
+/** Measures a hidden named copy that never changes with the mode, so the mode cannot oscillate. */
 export const useChainTabsMode = () => {
   const rowRef = useRef<HTMLDivElement>(null);
   const namedTabsRef = useRef<HTMLDivElement>(null);

@@ -177,7 +177,6 @@ export const Sidebar = () => {
     const groupMap = new Map<AgentType, SidebarAgentGroup>();
 
     for (const service of sortServicesAsSidebar(services, archivedInstances)) {
-      // Hide archived instances from the sidebar
       if (archivedInstances.includes(service.service_config_id)) continue;
 
       const agentEntry = ACTIVE_AGENTS.find(([, config]) =>

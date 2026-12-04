@@ -84,36 +84,48 @@ const ALL_CHAINS: WalletChain[] = [
   { chainId: EvmChainIdMap.Mode, chainName: 'Mode' },
 ];
 
-// jsdom has no layout: the hidden named copy (aria-hidden) reports
-// `namedWidth`, the row holding it reports `availableWidth`.
+// jsdom has no layout: the copy inside the aria-hidden clip reports namedWidth, the row availableWidth.
 const layout = { namedWidth: 300, availableWidth: 744 };
-let resizeCallbacks: (() => void)[] = [];
+const isNamedCopy = (element: Element) =>
+  element.parentElement?.getAttribute('aria-hidden') === 'true';
+const isRow = (element: Element) =>
+  !!element.querySelector(':scope > [aria-hidden="true"]');
+
+let observers: { callback: () => void; observed: Element[] }[] = [];
 
 beforeAll(() => {
   global.ResizeObserver = class {
+    private entry: { callback: () => void; observed: Element[] };
     constructor(callback: () => void) {
-      resizeCallbacks.push(callback);
+      this.entry = { callback, observed: [] };
+      observers.push(this.entry);
     }
-    observe() {}
+    observe(element: Element) {
+      this.entry.observed.push(element);
+    }
     unobserve() {}
-    disconnect() {}
+    disconnect() {
+      this.entry.observed = [];
+    }
   };
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
     configurable: true,
     get(this: HTMLElement) {
-      if (this.getAttribute('aria-hidden') === 'true') return layout.namedWidth;
-      if (this.querySelector(':scope > [aria-hidden="true"]')) {
-        return layout.availableWidth;
-      }
+      if (isNamedCopy(this)) return layout.namedWidth;
+      if (isRow(this)) return layout.availableWidth;
       return 0;
     },
   });
 });
 
+/** Fires only the observers watching the element whose width changed. */
 const resize = (widths: Partial<typeof layout>) =>
   act(() => {
     Object.assign(layout, widths);
-    resizeCallbacks.forEach((callback) => callback());
+    const changed = widths.namedWidth === undefined ? isRow : isNamedCopy;
+    observers
+      .filter(({ observed }) => observed.some(changed))
+      .forEach(({ callback }) => callback());
   });
 
 /** The visible switcher, not its hidden measuring copy. */
@@ -140,7 +152,7 @@ const renderWith = (
 
 describe('BalancesAndAssets chain tabs', () => {
   beforeEach(() => {
-    resizeCallbacks = [];
+    observers = [];
     Object.assign(layout, { namedWidth: 300, availableWidth: 744 });
   });
 
@@ -166,6 +178,9 @@ describe('BalancesAndAssets chain tabs', () => {
 
     const tabs = visibleTabs(container);
     expect(tabs).toHaveLength(9);
+    expect(tabs[0].closest('.ant-segmented')).not.toHaveClass(
+      'ant-segmented-block',
+    );
     tabs.forEach((tab, index) => {
       expect(
         within(tab).getByAltText(ALL_CHAINS[index].chainName),
@@ -189,6 +204,16 @@ describe('BalancesAndAssets chain tabs', () => {
     expect(
       within(visibleTabs(container)[0]).getByText('Ethereum'),
     ).toBeTruthy();
+  });
+
+  it('flips to icons when the named tabs grow past an unchanged row', () => {
+    const { container } = renderWith(ALL_CHAINS.slice(0, 3));
+
+    resize({ namedWidth: 745 });
+
+    expect(
+      within(visibleTabs(container)[0]).queryByText('Ethereum'),
+    ).toBeNull();
   });
 
   it('shows the chain name in a tooltip on hovering an icon-only tab, selected or not', async () => {

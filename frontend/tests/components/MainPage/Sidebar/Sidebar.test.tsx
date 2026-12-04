@@ -127,13 +127,14 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
   AutoRunControl: () => <div data-testid="auto-run-control" />,
 }));
 
+let mockArchivedInstances: string[] = [];
 jest.mock('../../../../components/MainPage/hooks/useSidebarAgents', () => ({
   useSidebarAgents: () => ({
     pendingArchiveInstanceId: undefined,
     setPendingArchiveInstanceId: jest.fn(),
     pendingArchiveInstanceName: null,
     handleArchiveConfirm: jest.fn(),
-    archivedInstances: [],
+    archivedInstances: mockArchivedInstances,
   }),
 }));
 
@@ -258,6 +259,7 @@ describe('Sidebar chain logos', () => {
 
 describe('Sidebar order', () => {
   beforeEach(() => {
+    mockArchivedInstances = [];
     mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
     mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
   });
@@ -296,6 +298,34 @@ describe('Sidebar order', () => {
       screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
     ).map((row) => row.getAttribute('data-chain-id'));
     expect(connectChains).toEqual(['8453', '42220']);
+  });
+
+  it('hides archived instances and keeps the order of the rest', () => {
+    mockArchivedInstances = ['sc-trader'];
+    mockUseServices.mockReturnValue({
+      services: [
+        {
+          ...mockServiceWithConfig('sc-modius', 'valory/optimus:0.1.0'),
+          home_chain: 'mode',
+        },
+        mockServiceWithConfig('sc-trader', 'valory/trader_pearl:0.1.0'),
+        {
+          ...mockServiceWithConfig('sc-connect', 'valory/connect:0.1.0'),
+          home_chain: 'celo',
+        },
+      ],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-connect',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    const groups = Array.from(
+      screen.getByTestId('agent-tree-menu').children,
+    ).map((group) => group.getAttribute('data-testid'));
+    expect(groups).toEqual(['group-connect', 'group-modius']);
   });
 });
 
