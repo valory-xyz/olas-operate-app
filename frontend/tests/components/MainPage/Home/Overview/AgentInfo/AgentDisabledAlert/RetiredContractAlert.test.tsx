@@ -56,7 +56,7 @@ describe('RetiredContractAlert', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('offers no button while the switch would be refused', () => {
+  it('says Pearl is unstaking the agent, with no button, while awaiting the unstake', () => {
     render(
       <RetiredContractAlert
         stakingProgramName="Polystrat III"
@@ -65,7 +65,7 @@ describe('RetiredContractAlert', () => {
     );
 
     expect(alertText()).toBe(
-      'Polystrat III contract is deprecatedSwitch to one of the available contracts to run your agent. Pearl no longer supports deprecated contracts.',
+      "Polystrat III contract is deprecatedPearl no longer supports deprecated contracts. Pearl is unstaking your agent from this contract. Once that's done, you can switch to one of the available contracts.",
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

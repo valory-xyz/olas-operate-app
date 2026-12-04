@@ -99,17 +99,20 @@ export const RetiredContractAlert = ({
         // The title only, until both are known.
         return null;
       case 'awaitingUnstake':
-      case 'switch': {
-        const canSwitch = state.kind === 'switch';
+        return (
+          <Text className="text-sm flex mt-4">
+            {RETIRED_STAKING_PROGRAM_COPY.UNSTAKING}
+          </Text>
+        );
+      case 'switch':
         return (
           <>
-            <Text className={`text-sm flex mt-4 ${canSwitch ? 'mb-8' : ''}`}>
+            <Text className="text-sm flex mt-4 mb-8">
               {RETIRED_STAKING_PROGRAM_COPY.SWITCH}
             </Text>
-            {canSwitch && <SwitchStakingContractButton />}
+            <SwitchStakingContractButton />
           </>
         );
-      }
     }
   };
 
