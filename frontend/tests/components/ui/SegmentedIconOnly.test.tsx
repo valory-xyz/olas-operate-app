@@ -1,9 +1,6 @@
 import { render } from '@testing-library/react';
 
-import {
-  ICON_ONLY_ITEM_WIDTH,
-  Segmented,
-} from '../../../components/ui/Segmented';
+import { Segmented } from '../../../components/ui/Segmented';
 
 // styled-components unmocked (unlike Segmented.test.tsx): the width is a style rule.
 const itemWidths = (container: HTMLElement) =>
@@ -19,7 +16,6 @@ describe('Segmented iconOnly', () => {
       <Segmented iconOnly options={options} value="Polygon" />,
     );
 
-    expect(ICON_ONLY_ITEM_WIDTH).toBe(52);
     expect(itemWidths(container)).toEqual(['52px', '52px', '52px']);
   });
 

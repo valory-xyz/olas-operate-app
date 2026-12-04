@@ -4,7 +4,7 @@ import styled, { css } from 'styled-components';
 import { COLOR } from '@/constants';
 import { ValueOf } from '@/types';
 
-export const ICON_ONLY_ITEM_WIDTH = 52;
+const ICON_ONLY_ITEM_WIDTH = 52;
 
 const iconOnlyStyles = css`
   .ant-segmented-item {

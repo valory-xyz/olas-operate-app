@@ -46,6 +46,14 @@ jest.mock('../../config/agents', () => {
           ],
         },
       ],
+      [
+        'memeooorr',
+        {
+          servicePublicId: ids.MEMOOORR,
+          middlewareHomeChainId: chains.BASE,
+          isUnderConstruction: true,
+        },
+      ],
     ],
   };
 });
@@ -95,6 +103,18 @@ describe('sortServicesAsSidebar', () => {
       'sc-connect-polygon',
       'sc-modius',
     ]);
+  });
+
+  it('orders under-construction agents by config, not creation time', () => {
+    const memeooorr = makeMiddlewareService(MiddlewareChainMap.BASE, {
+      service_public_id: SERVICE_PUBLIC_ID_MAP.MEMOOORR,
+      service_config_id: 'sc-memeooorr',
+      ...createdAt(0),
+    });
+
+    const sorted = sortServicesAsSidebar([memeooorr, modius, trader], []);
+
+    expect(ids(sorted)).toEqual(['sc-trader', 'sc-modius', 'sc-memeooorr']);
   });
 
   it('puts archived instances after all others', () => {

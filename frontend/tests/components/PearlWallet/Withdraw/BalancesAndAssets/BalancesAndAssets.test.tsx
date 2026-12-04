@@ -128,6 +128,21 @@ const resize = (widths: Partial<typeof layout>) =>
       .forEach(({ callback }) => callback());
   });
 
+/** Items of the hidden measuring copy. */
+const hiddenCopyTabs = (container: HTMLElement) =>
+  container.querySelectorAll<HTMLElement>(
+    '[aria-hidden="true"] .ant-segmented-item',
+  );
+
+/** The hidden copy must stay named in either mode, or the measured width would follow the mode. */
+const expectHiddenCopyNamed = (container: HTMLElement, chainName: string) => {
+  const hiddenTabs = Array.from(hiddenCopyTabs(container));
+  expect(hiddenTabs.some((tab) => within(tab).queryByText(chainName))).toBe(
+    true,
+  );
+  hiddenTabs.forEach((tab) => expect(getComputedStyle(tab).width).toBe(''));
+};
+
 /** The visible switcher, not its hidden measuring copy. */
 const visibleTabs = (container: HTMLElement) =>
   container.querySelectorAll<HTMLElement>(
@@ -192,6 +207,7 @@ describe('BalancesAndAssets chain tabs', () => {
       ).toBeInTheDocument();
       expect(within(tab).queryByText(ALL_CHAINS[index].chainName)).toBeNull();
     });
+    expectHiddenCopyNamed(container, ALL_CHAINS[0].chainName);
   });
 
   it('flips to icons when the row narrows and back to names when it widens', () => {
@@ -204,6 +220,7 @@ describe('BalancesAndAssets chain tabs', () => {
     expect(
       within(visibleTabs(container)[0]).queryByText('Ethereum'),
     ).toBeNull();
+    expectHiddenCopyNamed(container, 'Ethereum');
 
     resize({ availableWidth: 300 });
     expect(
