@@ -30,4 +30,28 @@ describe('Segmented iconOnly', () => {
 
     expect(itemWidths(container)).toEqual(['', '', '']);
   });
+
+  it.each([
+    { mode: 'icon-only', iconOnly: true },
+    { mode: 'named', iconOnly: false },
+  ])(
+    'styles the selected $mode item label like an unselected one',
+    ({ iconOnly }) => {
+      const { container } = render(
+        <Segmented iconOnly={iconOnly} options={options} value="Polygon" />,
+      );
+      const labelStyle = (item: Element) => {
+        const style = getComputedStyle(
+          item.querySelector('.ant-segmented-item-label')!,
+        );
+        return { padding: style.padding, fontWeight: style.fontWeight };
+      };
+      const [unselected, selected] = Array.from(
+        container.querySelectorAll('.ant-segmented-item'),
+      );
+
+      expect(selected).toHaveClass('ant-segmented-item-selected');
+      expect(labelStyle(selected)).toEqual(labelStyle(unselected));
+    },
+  );
 });

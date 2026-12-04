@@ -116,6 +116,7 @@ jest.mock('../../utils', () => {
   return {
     generateAgentName: jest.fn(() => 'Agent Name'),
     isValidServiceId: jest.fn(() => false),
+    // Not requireActual: utils/service loads the service templates, which need the real barrel.
     sortByCreationTime: (
       a: { hash_history?: Record<number, string> },
       b: { hash_history?: Record<number, string> },

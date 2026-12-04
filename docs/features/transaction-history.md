@@ -21,7 +21,7 @@ Acceptance criteria from VLOP-73:
 `frontend/components/PearlWallet/` is step-based (`PearlWallet.tsx:47-67`). The `PEARL_WALLET_SCREEN` step renders `BalancesAndAssets.tsx`. Plan:
 
 - Convert `BalancesAndAssets` content into a 2-tab layout: **Balances** | **History**.
-- Tabs only render when `masterSafeAddress` is defined for the selected chain (`PearlWalletProvider.tsx:191-194` already derives this). When null → render existing EOA-only balances view, no tabs, no History tab.
+- Tabs only render when `masterSafeAddress` is defined for the selected chain (the `masterSafeAddress` memo in `PearlWalletProvider.tsx` already derives this). When null → render existing EOA-only balances view, no tabs, no History tab.
 - Chain switching stays on the existing `Segmented` control (`ChainTabs` in `BalancesAndAssets.tsx`). The History tab re-keys its query on `walletChainId`.
 - For a chain with no Pearl service yet (e.g. user has only run PredictTrader, then switches to Base before deploying AgentsFun) — empty-state copy "No transactions yet."
 
@@ -171,7 +171,7 @@ No separate lag hook. `computeIsDataDelayed(meta)` (`frontend/utils/transactionH
 
 ## Pre-Safe state
 
-Reuse existing `masterSafeAddress` null check (`PearlWalletProvider.tsx:191-194`). When null:
+Reuse existing `masterSafeAddress` null check (the `masterSafeAddress` memo in `PearlWalletProvider.tsx`). When null:
 
 - Tabs not rendered (only Balances content shown)
 - `useTransactionHistory` not called (gated by `enabled: !!masterSafeAddress`)

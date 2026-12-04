@@ -128,6 +128,9 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
 }));
 
 let mockArchivedInstances: string[] = [];
+beforeEach(() => {
+  mockArchivedInstances = [];
+});
 jest.mock('../../../../components/MainPage/hooks/useSidebarAgents', () => ({
   useSidebarAgents: () => ({
     pendingArchiveInstanceId: undefined,
@@ -258,8 +261,12 @@ describe('Sidebar chain logos', () => {
 });
 
 describe('Sidebar order', () => {
+  const renderedGroups = () =>
+    Array.from(screen.getByTestId('agent-tree-menu').children).map((group) =>
+      group.getAttribute('data-testid'),
+    );
+
   beforeEach(() => {
-    mockArchivedInstances = [];
     mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
     mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
   });
@@ -290,10 +297,11 @@ describe('Sidebar order', () => {
 
     render(<Sidebar />);
 
-    const groups = Array.from(
-      screen.getByTestId('agent-tree-menu').children,
-    ).map((group) => group.getAttribute('data-testid'));
-    expect(groups).toEqual(['group-trader', 'group-connect', 'group-modius']);
+    expect(renderedGroups()).toEqual([
+      'group-trader',
+      'group-connect',
+      'group-modius',
+    ]);
     const connectChains = Array.from(
       screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
     ).map((row) => row.getAttribute('data-chain-id'));
@@ -322,10 +330,7 @@ describe('Sidebar order', () => {
 
     render(<Sidebar />);
 
-    const groups = Array.from(
-      screen.getByTestId('agent-tree-menu').children,
-    ).map((group) => group.getAttribute('data-testid'));
-    expect(groups).toEqual(['group-connect', 'group-modius']);
+    expect(renderedGroups()).toEqual(['group-connect', 'group-modius']);
   });
 });
 

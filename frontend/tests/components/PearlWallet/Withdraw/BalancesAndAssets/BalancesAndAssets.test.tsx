@@ -9,7 +9,7 @@ import { act } from 'react';
 
 import { WalletChain } from '../../../../../components/PearlWallet/types';
 import { BalancesAndAssets } from '../../../../../components/PearlWallet/Withdraw/BalancesAndAssets/BalancesAndAssets';
-import { EvmChainIdMap } from '../../../../../constants/chains';
+import { EvmChainId, EvmChainIdMap } from '../../../../../constants/chains';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -134,10 +134,7 @@ const visibleTabs = (container: HTMLElement) =>
     '.ant-segmented:not([aria-hidden="true"] .ant-segmented) .ant-segmented-item',
   );
 
-const renderWith = (
-  chains: WalletChain[],
-  walletChainId = chains[0].chainId,
-) => {
+const mockWallet = (chains: WalletChain[], walletChainId: EvmChainId) =>
   mockUsePearlWallet.mockReturnValue({
     chains,
     walletChainId,
@@ -145,6 +142,12 @@ const renderWith = (
     onReset: jest.fn(),
     masterSafeAddress: null,
   });
+
+const renderWith = (
+  chains: WalletChain[],
+  walletChainId = chains[0].chainId,
+) => {
+  mockWallet(chains, walletChainId);
   return render(
     <BalancesAndAssets onWithdraw={jest.fn()} onDeposit={jest.fn()} />,
   );
@@ -168,6 +171,7 @@ describe('BalancesAndAssets chain tabs', () => {
 
     const tabs = visibleTabs(container);
     expect(tabs).toHaveLength(2);
+    expect(getComputedStyle(tabs[1]).width).toBe('');
     expect(within(tabs[1]).getByText('Celo')).toBeInTheDocument();
     expect(within(tabs[1]).getByAltText('Celo')).toBeInTheDocument();
   });
@@ -182,6 +186,7 @@ describe('BalancesAndAssets chain tabs', () => {
       'ant-segmented-block',
     );
     tabs.forEach((tab, index) => {
+      expect(getComputedStyle(tab).width).toBe('52px');
       expect(
         within(tab).getByAltText(ALL_CHAINS[index].chainName),
       ).toBeInTheDocument();
@@ -232,22 +237,52 @@ describe('BalancesAndAssets chain tabs', () => {
     );
   });
 
-  it('shows no tooltip in name mode', async () => {
+  it('lets the whole icon tab, padding included, trigger the tooltip', () => {
+    layout.namedWidth = 900;
     const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+    const label = visibleTabs(container)[1].querySelector(
+      '.ant-segmented-item-label',
+    ) as HTMLElement;
+    const trigger = within(label).getByAltText('Celo').parentElement!;
 
-    fireEvent.mouseEnter(
-      within(visibleTabs(container)[1]).getByAltText('Celo'),
-    );
-    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(trigger.parentElement).toBe(label);
+    expect(getComputedStyle(label).paddingTop).toBe('0px');
+    expect(getComputedStyle(trigger)).toMatchObject({
+      width: '100%',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+    });
+  });
+
+  it('shows no tooltip in name mode', () => {
+    jest.useFakeTimers();
+    try {
+      const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+
+      fireEvent.mouseEnter(
+        within(visibleTabs(container)[1]).getByAltText('Celo'),
+      );
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('names the selected chain in the first title and keeps the other titles', () => {
-    renderWith(ALL_CHAINS.slice(0, 3), EvmChainIdMap.Robinhood);
+    const { container } = renderWith(
+      ALL_CHAINS.slice(0, 3),
+      EvmChainIdMap.Celo,
+    );
 
-    expect(
-      screen.getByText('Available Assets on Robinhood'),
-    ).toBeInTheDocument();
+    const selectedTab = container.querySelector(
+      '.ant-segmented:not([aria-hidden="true"] .ant-segmented) .ant-segmented-item-selected',
+    ) as HTMLElement;
+    expect(within(selectedTab).getByText('Celo')).toBeInTheDocument();
+    expect(screen.getByText('Available Assets on Celo')).toBeInTheDocument();
     expect(screen.getByText('Staked Assets')).toBeInTheDocument();
     expect(screen.getByText('Transaction History')).toBeInTheDocument();
   });
@@ -259,13 +294,7 @@ describe('BalancesAndAssets chain tabs', () => {
       screen.getByText('Available Assets on Ethereum'),
     ).toBeInTheDocument();
 
-    mockUsePearlWallet.mockReturnValue({
-      chains,
-      walletChainId: EvmChainIdMap.Celo,
-      onWalletChainChange: jest.fn(),
-      onReset: jest.fn(),
-      masterSafeAddress: null,
-    });
+    mockWallet(chains, EvmChainIdMap.Celo);
     rerender(
       <BalancesAndAssets onWithdraw={jest.fn()} onDeposit={jest.fn()} />,
     );

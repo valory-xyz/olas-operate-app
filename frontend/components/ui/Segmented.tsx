@@ -11,8 +11,7 @@ const iconOnlyStyles = css`
     width: ${ICON_ONLY_ITEM_WIDTH}px;
 
     .ant-segmented-item-label {
-      justify-content: center;
-      padding: 8px 0;
+      padding: 0;
     }
   }
 `;
