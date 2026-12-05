@@ -153,6 +153,7 @@ const STAKING_DETAILS_NOT_LOADED =
 /** Copy of the retired-contract alert, also used as start-gate and Auto-run skip reasons. */
 export const RETIRED_STAKING_PROGRAM_COPY = {
   SWITCH: `Switch to one of the available contracts to run your agent. ${NO_LONGER_SUPPORTED}`,
+  UNSTAKING: `${NO_LONGER_SUPPORTED} Pearl is unstaking your agent from this contract. Once that's done, you can switch to one of the available contracts.`,
   /** Around the cooldown's end date, which the alert renders between the two. */
   COOLDOWN_PREFIX: `${NO_LONGER_SUPPORTED} Your agent is in a cooldown period until`,
   COOLDOWN_SUFFIX:

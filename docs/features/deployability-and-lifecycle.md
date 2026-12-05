@@ -120,7 +120,7 @@ The hook evaluates conditions in priority order. The first failing condition det
 4. isOnRetiredProgram, by getRetiredProgramStatus (the alert's classifier):
    - `withdrawalOnly` → goes on: a withdrawal-only service starts unstaked (isWithdrawalOnlyStart)
    - any other status → canRun: false, reason: getRetiredProgramReason(status), the alert's copy
-     (cooldown with its end date, STAKING_DETAILS_UNKNOWN, SAFE_TYPE_UNKNOWN, or SWITCH)
+     (cooldown with its end date, STAKING_DETAILS_UNKNOWN, SAFE_TYPE_UNKNOWN, UNSTAKING, or SWITCH)
    (`safeTypeLoading` and `stakingDetailsLoading` are loading sources, below)
 
 5. selectedAgentConfig.isUnderConstruction

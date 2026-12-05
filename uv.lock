@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.15.1"
+version = "1.16.0"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.60" },
+    { name = "olas-operate-middleware", specifier = "==0.15.61" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.60"
+version = "0.15.61"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5e/07/9a18bfc21ebf62cfb8e39573370543b5832e99adea971905c73e77972426/olas_operate_middleware-0.15.60.tar.gz", hash = "sha256:4719a268c8cfeba34a14c45a2b8eefe6587a6fde6e8c06c3e9ecdc58459d55c3", size = 364453, upload-time = "2026-12-03T11:15:06.487Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/60/3c/b15a8d450f73abd054de4eea6742730e5ae362e50b76e72191438c6d6c7e/olas_operate_middleware-0.15.61.tar.gz", hash = "sha256:0c63821e7ccce85e3a2c0aac6e009b7b65a32dc4d9290114a9b4d14b956767bf", size = 364652, upload-time = "2026-12-04T18:15:14.205Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5a/49/54d5eea479af6b9bea472a6a8592dc59405aa4bf88edc4e293bc6be1ceee/olas_operate_middleware-0.15.60-py3-none-any.whl", hash = "sha256:761a795f5710552de054ea7340fbe5c57b032e0548da23b2d7aa5b6341cf5af7", size = 421282, upload-time = "2026-12-03T11:15:04.799Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/aa/7f377bf20c88800c50a12374a8defe19e8b8727b16bc860b0679a0421adc/olas_operate_middleware-0.15.61-py3-none-any.whl", hash = "sha256:d52784b131bf0e6496f8e767a873507055e14dca1d53660440941bb6e609366b", size = 421465, upload-time = "2026-12-04T18:15:12.501Z" },
 ]
 
 [[package]]
@@ -1195,14 +1195,14 @@ docker = [
 
 [[package]]
 name = "opentelemetry-api"
-version = "1.45.3"
+version = "1.46.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c1/6f/232335085d0f5b1fd61fcbae1099a2d433ac4d0e5ab5f8423a1a9861a8d8/opentelemetry_api-1.45.3.tar.gz", hash = "sha256:3b8b2769fffe5118a310c93639da9c02cbbcfde488866c721b0e7bc0d67a4ab5", size = 73279, upload-time = "2026-12-01T09:38:28.314Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/9e/8c3bd9f67025179a78f8221bc0dd0648c0c614cc771f9cc8e0bfa1c0b8e9/opentelemetry_api-1.46.0.tar.gz", hash = "sha256:025be7226aaeb4dec00dcfd21d63fd6a71741482a53ebd730e023b5883527f36", size = 85312, upload-time = "2026-12-04T17:20:42.58Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/20/9cae605f31522831fdda12161c543b011295177d5179dcf48b3f3d89913c/opentelemetry_api-1.45.3-py3-none-any.whl", hash = "sha256:7b9fcabfdfda5167446caa86641f085915fc1eb7ea9cbd23038c861f6a3c02bf", size = 60336, upload-time = "2026-12-01T09:38:07.013Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/e8/e4f24f2d146620190358fa7b06a853e0d13a466738e572dfcd8654399d33/opentelemetry_api-1.46.0-py3-none-any.whl", hash = "sha256:1f9654bd32d1f7ec00966009ac5c40a8d800d961ab67d73fb835fccb3e206e21", size = 65381, upload-time = "2026-12-04T17:20:17.953Z" },
 ]
 
 [[package]]

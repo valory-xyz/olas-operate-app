@@ -13,6 +13,7 @@ import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbol } from '@/config/tokens';
 import { EvmChainId, type EvmChainName, MasterSafe, PAGES } from '@/constants';
 import {
+  useArchivedAgents,
   useAvailableAssets,
   useBalanceAndRefillRequirementsContext,
   useBalanceContext,
@@ -40,6 +41,7 @@ import {
   matchesAgentConfig,
 } from '@/utils';
 import { asEvmChainId, asMiddlewareChain } from '@/utils/middlewareHelpers';
+import { sortServicesAsSidebar } from '@/utils/serviceOrder';
 
 import { STEPS, WalletChain } from '../components/PearlWallet/types';
 import { getInitialDepositForMasterSafe } from '../components/PearlWallet/utils';
@@ -50,16 +52,19 @@ const getMasterSafeAddress = (
 ) => masterSafes?.find((safe) => safe.evmChainId === chainId)?.address ?? null;
 
 /**
- * Get the unique list of chains from the middleware services.
+ * Get the unique list of chains from the middleware services, in sidebar order.
  */
-const getChainList = (services?: MiddlewareServiceResponse[]) => {
+const getChainList = (
+  services: MiddlewareServiceResponse[] | undefined,
+  archivedInstances: string[],
+) => {
   if (!services) return [];
   const chainMap = new Map<
     EvmChainId,
     { chainId: EvmChainId; chainName: EvmChainName }
   >();
 
-  services.forEach((service) => {
+  sortServicesAsSidebar(services, archivedInstances).forEach((service) => {
     const agent = ACTIVE_AGENTS.find(([, agentConfig]) =>
       matchesAgentConfig(service, agentConfig),
     );
@@ -147,6 +152,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     useBalanceContext();
   const { getRefillRequirementsOf } = useBalanceAndRefillRequirementsContext();
   const { masterSafes } = useMasterWalletContext();
+  const { archivedInstances } = useArchivedAgents();
   const { pageState, goto } = usePageState();
 
   const [walletStep, setWalletStep] = useState<ValueOf<typeof STEPS>>(
@@ -224,7 +230,10 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
   ]);
 
   // list of unique chains where the user has services
-  const chains = useMemo(() => getChainList(services), [services]);
+  const chains = useMemo(
+    () => getChainList(services, archivedInstances),
+    [services, archivedInstances],
+  );
 
   // staked OLAS
   const stakedAssets: StakedAsset[] = useMemo(() => {

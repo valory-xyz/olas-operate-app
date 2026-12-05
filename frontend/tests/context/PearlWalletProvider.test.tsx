@@ -11,6 +11,7 @@ import {
   usePearlWallet,
 } from '../../context/PearlWalletProvider';
 import {
+  useArchivedAgents,
   useAvailableAssets,
   useBalanceAndRefillRequirementsContext,
   useBalanceContext,
@@ -54,6 +55,7 @@ const mockGetFundingEligibleServiceConfigIdsOf = jest.fn((): string[] => []);
 const mockIsFundingEligible = jest.fn(() => true);
 
 jest.mock('../../hooks', () => ({
+  useArchivedAgents: jest.fn(() => ({ archivedInstances: [] })),
   useAvailableAssets: jest.fn(() => ({
     isLoading: false,
     availableAssets: [],
@@ -114,6 +116,15 @@ jest.mock('../../utils', () => {
   return {
     generateAgentName: jest.fn(() => 'Agent Name'),
     isValidServiceId: jest.fn(() => false),
+    // Not requireActual: utils/service loads the service templates, which need the real barrel.
+    sortByCreationTime: (
+      a: { hash_history?: Record<number, string> },
+      b: { hash_history?: Record<number, string> },
+    ) => {
+      const createdAt = ({ hash_history }: typeof a) =>
+        Math.min(...Object.keys(hash_history ?? {}).map(Number));
+      return createdAt(a) - createdAt(b);
+    },
     matchesAgentConfig: (
       service: { service_public_id: string; home_chain: string },
       config: {
@@ -134,6 +145,7 @@ jest.mock('../../utils', () => {
 });
 
 const mockUseServices = useServices as jest.Mock;
+const mockUseArchivedAgents = useArchivedAgents as jest.Mock;
 const mockUsePageState = usePageState as jest.Mock;
 const mockUseMasterWalletContext = useMasterWalletContext as jest.Mock;
 const mockUseService = useService as jest.Mock;
@@ -159,6 +171,7 @@ describe('PearlWalletProvider', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetFundingEligibleServiceConfigIdsOf.mockReturnValue([]);
+    mockUseArchivedAgents.mockReturnValue({ archivedInstances: [] });
 
     mockUseServices.mockReturnValue({
       isLoading: false,
@@ -548,6 +561,88 @@ describe('PearlWalletProvider', () => {
       const { result } = renderHook(() => usePearlWallet(), { wrapper });
       expect(result.current.chains).toHaveLength(1);
       expect(result.current.chains[0].chainId).toBe(EvmChainIdMap.Base);
+    });
+
+    const mockServicesOn = (
+      services: {
+        service_public_id: string;
+        home_chain: string;
+        service_config_id: string;
+        hash_history?: Record<number, string>;
+      }[],
+    ) =>
+      mockUseServices.mockReturnValue({
+        isLoading: false,
+        selectedAgentConfig: {
+          evmHomeChainId: EvmChainIdMap.Gnosis,
+          middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
+          displayName: 'Omenstrat',
+        },
+        selectedService: null,
+        services,
+        availableServiceConfigIds: [],
+        getServiceConfigIdsOf: jest.fn(() => []),
+      });
+
+    it('orders chains as the sidebar orders agents, whatever the middleware order', () => {
+      mockServicesOn([
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.CONNECT,
+          home_chain: MiddlewareChainMap.POLYGON,
+          service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+          hash_history: { 3: 'hash' },
+        },
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.MEMOOORR,
+          home_chain: MiddlewareChainMap.BASE,
+          service_config_id: 'sc-memeooorr',
+          hash_history: { 1: 'hash' },
+        },
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.CONNECT,
+          home_chain: MiddlewareChainMap.ROBINHOOD,
+          service_config_id: 'sc-connect-robinhood',
+          hash_history: { 2: 'hash' },
+        },
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.TRADER,
+          home_chain: MiddlewareChainMap.GNOSIS,
+          service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+          hash_history: { 5: 'hash' },
+        },
+      ]);
+
+      const { result } = renderHook(() => usePearlWallet(), { wrapper });
+      expect(result.current.chains.map(({ chainId }) => chainId)).toEqual([
+        EvmChainIdMap.Gnosis,
+        EvmChainIdMap.Base,
+        EvmChainIdMap.Robinhood,
+        EvmChainIdMap.Polygon,
+      ]);
+    });
+
+    it('keeps a chain with only archived instances, after the others', () => {
+      mockUseArchivedAgents.mockReturnValue({
+        archivedInstances: [DEFAULT_SERVICE_CONFIG_ID],
+      });
+      mockServicesOn([
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.TRADER,
+          home_chain: MiddlewareChainMap.GNOSIS,
+          service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+        },
+        {
+          service_public_id: SERVICE_PUBLIC_ID_MAP.MEMOOORR,
+          home_chain: MiddlewareChainMap.BASE,
+          service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+        },
+      ]);
+
+      const { result } = renderHook(() => usePearlWallet(), { wrapper });
+      expect(result.current.chains.map(({ chainId }) => chainId)).toEqual([
+        EvmChainIdMap.Base,
+        EvmChainIdMap.Gnosis,
+      ]);
     });
 
     it('skips services not matching any ACTIVE_AGENTS entry', () => {

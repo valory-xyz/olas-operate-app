@@ -127,13 +127,17 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
   AutoRunControl: () => <div data-testid="auto-run-control" />,
 }));
 
+let mockArchivedInstances: string[] = [];
+beforeEach(() => {
+  mockArchivedInstances = [];
+});
 jest.mock('../../../../components/MainPage/hooks/useSidebarAgents', () => ({
   useSidebarAgents: () => ({
     pendingArchiveInstanceId: undefined,
     setPendingArchiveInstanceId: jest.fn(),
     pendingArchiveInstanceName: null,
     handleArchiveConfirm: jest.fn(),
-    archivedInstances: [],
+    archivedInstances: mockArchivedInstances,
   }),
 }));
 
@@ -253,6 +257,80 @@ describe('Sidebar chain logos', () => {
       screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
     ).map((row) => row.getAttribute('data-chain-id'));
     expect(chainIds.sort()).toEqual(['42161', '42220']);
+  });
+});
+
+describe('Sidebar order', () => {
+  const renderedGroups = () =>
+    Array.from(screen.getByTestId('agent-tree-menu').children).map((group) =>
+      group.getAttribute('data-testid'),
+    );
+
+  beforeEach(() => {
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+  });
+
+  it('orders agents by config with under-construction last, instances by creation time', () => {
+    const service = (
+      serviceConfigId: string,
+      servicePublicId: string,
+      homeChain: string,
+      createdAtBlock: number,
+    ) => ({
+      ...mockServiceWithConfig(serviceConfigId, servicePublicId),
+      home_chain: homeChain,
+      hash_history: { [createdAtBlock]: 'hash' },
+    });
+    mockUseServices.mockReturnValue({
+      services: [
+        service('sc-modius', 'valory/optimus:0.1.0', 'mode', 1),
+        service('sc-connect-late', 'valory/connect:0.1.0', 'celo', 9),
+        service('sc-trader', 'valory/trader_pearl:0.1.0', 'gnosis', 5),
+        service('sc-connect-early', 'valory/connect:0.1.0', 'base', 2),
+      ],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-trader',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    expect(renderedGroups()).toEqual([
+      'group-trader',
+      'group-connect',
+      'group-modius',
+    ]);
+    const connectChains = Array.from(
+      screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
+    ).map((row) => row.getAttribute('data-chain-id'));
+    expect(connectChains).toEqual(['8453', '42220']);
+  });
+
+  it('hides archived instances and keeps the order of the rest', () => {
+    mockArchivedInstances = ['sc-trader'];
+    mockUseServices.mockReturnValue({
+      services: [
+        {
+          ...mockServiceWithConfig('sc-modius', 'valory/optimus:0.1.0'),
+          home_chain: 'mode',
+        },
+        mockServiceWithConfig('sc-trader', 'valory/trader_pearl:0.1.0'),
+        {
+          ...mockServiceWithConfig('sc-connect', 'valory/connect:0.1.0'),
+          home_chain: 'celo',
+        },
+      ],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-connect',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+    });
+
+    render(<Sidebar />);
+
+    expect(renderedGroups()).toEqual(['group-connect', 'group-modius']);
   });
 });
 

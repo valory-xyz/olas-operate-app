@@ -161,7 +161,7 @@ Direct Ant Design overrides (using the `antd` import for these is a bug):
 | `Collapse` | Custom spacing, expand icon sizing |
 | `Divider` | Margin reset, custom border color |
 | `Progress` | Border radius for progress bars |
-| `Segmented` | `activeIconColored` prop |
+| `Segmented` | `activeIconColored` and `iconOnly` props |
 | `Steps` | Styled wrapper |
 
 App-specific composites (`SetupCard`, `CardFlex`, `BackButton`, `CopyAddress`, `TokenAmountInput`, `TokenRequirementsTable`, `FinishingSetupModal`, ~20 more) also live in `@/components/ui` — grep the barrel before writing anything new.
