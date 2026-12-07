@@ -34,7 +34,7 @@
     "@fontsource/inter": "5.2.6",
     "@tanstack/react-query": "5.85.5",
     "antd": "5.27.1",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "ethers": "5.8.0",
     "ethers-multicall": "0.2.3",
     "framer-motion": "11.18.2",

@@ -2181,7 +2181,7 @@ describe('fetchDeployabilityForAgent', () => {
     );
   });
 
-  it('skips with the switch copy, no button implied, once past the period but still staked', async () => {
+  it('skips with the unstaking copy once past the period but still staked', async () => {
     mockGetServiceStakingDetails.mockResolvedValue({
       serviceStakingState: StakingState.Staked,
       serviceStakingStartTime: Math.floor(Date.now() / 1000) - 90_000,
@@ -2190,7 +2190,7 @@ describe('fetchDeployabilityForAgent', () => {
 
     const result = await fetchDeployabilityForAgent(meta, makeCtx());
 
-    expect(result.reason).toBe(RETIRED_STAKING_PROGRAM_COPY.SWITCH);
+    expect(result.reason).toBe(RETIRED_STAKING_PROGRAM_COPY.UNSTAKING);
   });
 
   it('skips with the cooldown copy and end date inside the minimum period, as Home shows', async () => {
@@ -2307,7 +2307,7 @@ describe('fetchDeployabilityForAgent', () => {
     );
   });
 
-  it('switches exactly at the end of the minimum period', async () => {
+  it('leaves the cooldown exactly at the end of the minimum period', async () => {
     const start = 1_800_000_000;
     const now = jest.spyOn(Date, 'now').mockReturnValue((start + 86400) * 1000);
     try {
@@ -2319,7 +2319,7 @@ describe('fetchDeployabilityForAgent', () => {
 
       const result = await fetchDeployabilityForAgent(meta, makeCtx());
 
-      expect(result.reason).toBe(RETIRED_STAKING_PROGRAM_COPY.SWITCH);
+      expect(result.reason).toBe(RETIRED_STAKING_PROGRAM_COPY.UNSTAKING);
     } finally {
       now.mockRestore();
     }

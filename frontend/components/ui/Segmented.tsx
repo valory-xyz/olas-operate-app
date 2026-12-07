@@ -1,10 +1,33 @@
 import { Segmented as AntdSegmented, SegmentedProps } from 'antd';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 import { COLOR } from '@/constants';
 import { ValueOf } from '@/types';
 
-const SegmentedWrapper = styled.div<{ $activeIconColored?: boolean }>`
+const ICON_ONLY_ITEM_WIDTH = 52;
+
+const iconOnlyStyles = css`
+  .ant-segmented-item {
+    width: ${ICON_ONLY_ITEM_WIDTH}px;
+
+    .ant-segmented-item-label {
+      padding: 0;
+
+      /* The label's content carries the padding, so a tooltip around it covers the whole item. */
+      > * {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        padding: 8px 0;
+      }
+    }
+  }
+`;
+
+const SegmentedWrapper = styled.div<{
+  $activeIconColored?: boolean;
+  $iconOnly?: boolean;
+}>`
   .ant-segmented {
     border-radius: 12px;
     background-color: ${COLOR.WHITE};
@@ -51,21 +74,29 @@ const SegmentedWrapper = styled.div<{ $activeIconColored?: boolean }>`
       }
     }
   }
+
+  ${({ $iconOnly }) => $iconOnly && iconOnlyStyles}
 `;
 
-type SegmentedExtraProps = { activeIconColored?: boolean };
+type SegmentedExtraProps = {
+  activeIconColored?: boolean;
+  /** Fixed-width icon-only items. */
+  iconOnly?: boolean;
+};
 
 export function Segmented<
   T extends ValueOf<SegmentedProps<T>> & { className?: string },
 >({
   className,
   activeIconColored,
+  iconOnly,
   ...rest
 }: SegmentedProps<T> & SegmentedExtraProps) {
   return (
     <SegmentedWrapper
       className={className}
       $activeIconColored={activeIconColored}
+      $iconOnly={iconOnly}
     >
       <AntdSegmented<T> {...rest} />
     </SegmentedWrapper>
