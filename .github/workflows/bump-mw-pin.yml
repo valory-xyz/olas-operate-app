@@ -63,9 +63,13 @@ jobs:
         # keeps overriding the version pin. Explicit `uv remove` first
         # drops the source, then the versioned `uv add` reintroduces
         # the package as a plain version pin.
+        # `--frozen` makes remove/add edit pyproject.toml only; the
+        # targeted `uv lock --upgrade-package` then relocks just the
+        # middleware, so unrelated transitive deps stay as locked.
         run: |
-          uv remove olas-operate-middleware
-          uv add "olas-operate-middleware==${{ github.event.client_payload.version }}"
+          uv remove --frozen olas-operate-middleware
+          uv add --frozen "olas-operate-middleware==${{ github.event.client_payload.version }}"
+          uv lock --upgrade-package olas-operate-middleware
           git diff pyproject.toml uv.lock || true
 
       - name: Commit and push if changed
