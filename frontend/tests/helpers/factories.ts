@@ -7,6 +7,7 @@ import { AgentMap, AgentType } from '../../constants/agent';
 import {
   EvmChainId,
   EvmChainIdMap,
+  MiddlewareChain,
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../constants/chains';
@@ -239,7 +240,7 @@ export const makeConnectDeployment = (
 
 /** Builds a chain_configs entry for a single chain. */
 export const makeChainConfig = (
-  chain: SupportedMiddlewareChain,
+  chain: MiddlewareChain,
   overrides: {
     instances?: Address[] | undefined;
     multisig?: Address | undefined;
@@ -247,10 +248,12 @@ export const makeChainConfig = (
     on_chain_state?: number;
     staked?: boolean;
     staking_program_id?: StakingProgramId;
+    rpc?: string;
+    fund_requirements?: Service['chain_configs'][string]['chain_data']['user_params']['fund_requirements'];
   } = {},
 ) => ({
   [chain]: {
-    ledger_config: { rpc: 'http://localhost', chain },
+    ledger_config: { rpc: overrides.rpc ?? 'http://localhost', chain },
     chain_data: {
       instances:
         'instances' in overrides
@@ -264,7 +267,7 @@ export const makeChainConfig = (
       user_params: {
         agent_id: 14,
         cost_of_bond: '10000000000000000',
-        fund_requirements: {},
+        fund_requirements: overrides.fund_requirements ?? {},
         nft: 'bafybeig64atqaladigoc3ds4arltdu63wkdrk3gesjfvnfdmz35amv7faq',
         staking_program_id:
           overrides.staking_program_id ?? DEFAULT_STAKING_PROGRAM_ID,
