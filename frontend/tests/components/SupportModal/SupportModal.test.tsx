@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
@@ -659,6 +659,99 @@ describe('SupportModal', () => {
       });
 
       expect(mockTermsAndConditionsWindowShow).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Length limits
+  // -------------------------------------------------------------------------
+
+  describe('length limits', () => {
+    const fields = () => {
+      const [, subject, description] = screen.getAllByRole('textbox');
+      return { subject, description };
+    };
+
+    const paste = (field: HTMLElement, text: string) =>
+      fireEvent.paste(field, { clipboardData: { getData: () => text } });
+
+    it('stops typing in the subject at 100 and the description at 2,000 characters', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      expect(subject).toHaveAttribute('maxLength', '100');
+      expect(description).toHaveAttribute('maxLength', '2000');
+    });
+
+    it('shows a note when a paste is cut at the limit', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(description, 'd'.repeat(2500));
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Cut to 100 characters.'),
+      ).not.toBeInTheDocument();
+
+      paste(subject, 's'.repeat(101));
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+    });
+
+    it('shows no note for a paste that fits exactly', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(subject, 's'.repeat(100));
+      paste(description, 'd'.repeat(2000));
+
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('clears the note once the field is edited below the limit', () => {
+      renderModal();
+      const { description } = fields();
+      paste(description, 'd'.repeat(2500));
+
+      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
+
+      expect(
+        screen.queryByText('Cut to 2,000 characters.'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('clears the notes when the modal is closed', () => {
+      renderModal();
+      const { subject, description } = fields();
+      paste(subject, 's'.repeat(101));
+      paste(description, 'd'.repeat(2001));
+
+      fireEvent.click(screen.getByTestId('modal-cancel'));
+
+      expect(mockResetFields).toHaveBeenCalled();
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        ticketId: 1,
+      });
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!({
+          ...MOCK_FORM_VALUES,
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        });
+      });
+
+      expect(SupportService.createTicket).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        }),
+      );
     });
   });
 });
