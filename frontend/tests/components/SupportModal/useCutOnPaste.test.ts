@@ -60,6 +60,15 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(false);
   });
 
+  it('keeps the flag through a paste with no text', () => {
+    const { result } = renderHook(() => useCutOnPaste(MAX));
+    act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 1))));
+
+    act(() => result.current.onPaste(pasteInto('x'.repeat(MAX), '')));
+
+    expect(result.current.isCut).toBe(true);
+  });
+
   it('clears the flag on reset', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
     act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 1))));

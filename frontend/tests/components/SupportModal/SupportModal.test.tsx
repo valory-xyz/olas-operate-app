@@ -713,13 +713,28 @@ describe('SupportModal', () => {
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
     });
 
-    it('clears the note once the field is edited below the limit', () => {
+    it('counts every line break a description paste keeps', () => {
       renderModal();
       const { description } = fields();
+
+      paste(description, 'x\n'.repeat(1001));
+
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+    });
+
+    it('clears each note once its field is edited below the limit', () => {
+      renderModal();
+      const { subject, description } = fields();
+      paste(subject, 's'.repeat(101));
       paste(description, 'd'.repeat(2500));
 
-      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
+      fireEvent.change(subject, { target: { value: 's'.repeat(99) } });
+      expect(
+        screen.queryByText('Cut to 100 characters.'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
 
+      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
       expect(
         screen.queryByText('Cut to 2,000 characters.'),
       ).not.toBeInTheDocument();
@@ -735,6 +750,32 @@ describe('SupportModal', () => {
 
       expect(mockResetFields).toHaveBeenCalled();
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        ticketId: 4321,
+      });
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!({
+          ...MOCK_FORM_VALUES,
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        });
+      });
+
+      expect(SupportService.createTicket).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        }),
+      );
+      expect(screen.getByTestId('modal-title')).toHaveTextContent(
+        'Request Submitted!',
+      );
     });
   });
 });
