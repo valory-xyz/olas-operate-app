@@ -19,8 +19,8 @@ export const useCutOnPaste = (maxLength: number) => {
         event.clipboardData.getData('text'),
         field instanceof HTMLTextAreaElement,
       );
-      // Only raise: onChange clears the note once the field drops below the limit.
-      if (value.length - replaced + pasted.length > maxLength) setIsCut(true);
+      // An empty paste (an image, a file) leaves the note as it was.
+      if (pasted) setIsCut(value.length - replaced + pasted.length > maxLength);
     },
     [maxLength],
   );

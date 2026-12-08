@@ -58,7 +58,6 @@ jest.mock('../../../components/custom-icons', () => ({
 
 // Capture the onFinish handler from the Antd Form
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
-// The validation rules of each Form.Item, by field name
 const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
 
 jest.mock('antd', () => {

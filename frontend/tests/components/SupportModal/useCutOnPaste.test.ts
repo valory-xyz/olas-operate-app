@@ -69,6 +69,19 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(true);
   });
 
+  it('clears the flag when a paste replaces the whole field and fits exactly', () => {
+    const { result } = renderHook(() => useCutOnPaste(MAX));
+    act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 1))));
+
+    act(() =>
+      result.current.onPaste(
+        pasteInto('x'.repeat(MAX), 'y'.repeat(MAX), [0, MAX]),
+      ),
+    );
+
+    expect(result.current.isCut).toBe(false);
+  });
+
   it('clears the flag on reset', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
     act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 1))));
