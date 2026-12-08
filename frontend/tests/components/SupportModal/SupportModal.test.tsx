@@ -58,6 +58,8 @@ jest.mock('../../../components/custom-icons', () => ({
 
 // Capture the onFinish handler from the Antd Form
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
+// The validation rules of each Form.Item, by field name
+const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -78,17 +80,24 @@ jest.mock('antd', () => {
         children,
         label,
         extra,
+        name,
+        rules,
       }: {
         children: React.ReactNode;
         label?: React.ReactNode;
         extra?: React.ReactNode;
-      }) => (
-        <div>
-          {label && <div>{label}</div>}
-          {children}
-          {extra && <div>{extra}</div>}
-        </div>
-      ),
+        name?: string;
+        rules?: Array<Record<string, unknown>>;
+      }) => {
+        if (name) capturedRules[name] = rules ?? [];
+        return (
+          <div>
+            {label && <div>{label}</div>}
+            {children}
+            {extra && <div>{extra}</div>}
+          </div>
+        );
+      },
       useForm: () => [{ resetFields: mockResetFields }],
     },
   );
@@ -751,6 +760,25 @@ describe('SupportModal', () => {
       expect(mockResetFields).toHaveBeenCalled();
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
     });
+
+    it.each([
+      ['subject', 100],
+      ['description', 2000],
+    ])(
+      'lets a %s of exactly %i characters through validation',
+      (field, limit) => {
+        renderModal();
+
+        const capsBelowLimit = capturedRules[field].filter(
+          (rule) =>
+            (typeof rule.max === 'number' && rule.max < limit) ||
+            (typeof rule.len === 'number' && rule.len < limit) ||
+            rule.pattern !== undefined ||
+            rule.validator !== undefined,
+        );
+        expect(capsBelowLimit).toEqual([]);
+      },
+    );
 
     it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
       (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
