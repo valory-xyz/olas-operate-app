@@ -23,6 +23,7 @@ import { SupportService } from '@/service/Support';
 
 import { SuccessOutlined, WarningOutlined } from '../custom-icons';
 import { FileUploadWithList } from './FileUpload';
+import { useCutOnPaste } from './useCutOnPaste';
 import { useUploadSupportFiles } from './useUploadSupportFiles';
 
 const { Text: AntdText } = Typography;
@@ -41,6 +42,13 @@ const VALIDATION_RULES: { [key: string]: Rule[] } = {
 } as const;
 
 const SUPPORT_TAGS = ['pearl', 'support'] as const;
+
+const SUPPORT_SUBJECT_MAX_CHARS = 100;
+const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
+const CUT_NOTE = {
+  subject: 'Cut to 100 characters.',
+  description: 'Cut to 2,000 characters.',
+} as const;
 
 const MODAL_CONTENT_STYLES: React.CSSProperties = {
   maxHeight: 640,
@@ -91,6 +99,8 @@ export const SupportModal = ({
   const [form] = Form.useForm<SupportModalFormValues>();
   const { cleanupSupportLogs, termsAndConditionsWindow } = useElectronApi();
   const { uploadFiles } = useUploadSupportFiles({ shouldUseFallbackLogs });
+  const subjectCut = useCutOnPaste(SUPPORT_SUBJECT_MAX_CHARS);
+  const descriptionCut = useCutOnPaste(SUPPORT_DESCRIPTION_MAX_CHARS);
 
   const handleSubmit = useCallback(
     async (values: SupportModalFormValues) => {
@@ -125,6 +135,8 @@ export const SupportModal = ({
   const resetFormFields = () => {
     form.resetFields();
     setUploadedFiles([]);
+    subjectCut.reset();
+    descriptionCut.reset();
   };
 
   const handleFileChange = (info: UploadChangeParam<UploadFile>) => {
@@ -233,8 +245,19 @@ export const SupportModal = ({
               label={<FormLabel>Subject</FormLabel>}
               name="subject"
               rules={VALIDATION_RULES.SUBJECT}
+              extra={
+                subjectCut.isCut && (
+                  <Text type="secondary" className="text-sm mt-4">
+                    {CUT_NOTE.subject}
+                  </Text>
+                )
+              }
             >
-              <Input />
+              <Input
+                maxLength={SUPPORT_SUBJECT_MAX_CHARS}
+                onPaste={subjectCut.onPaste}
+                onChange={subjectCut.onChange}
+              />
             </Form.Item>
 
             <Form.Item
@@ -242,12 +265,24 @@ export const SupportModal = ({
               name="description"
               rules={VALIDATION_RULES.DESCRIPTION}
               extra={
-                <Text type="secondary" className="text-sm mt-4">
-                  If possible, outline the steps to reproduce your issue.
-                </Text>
+                <Flex vertical>
+                  <Text type="secondary" className="text-sm mt-4">
+                    If possible, outline the steps to reproduce your issue.
+                  </Text>
+                  {descriptionCut.isCut && (
+                    <Text type="secondary" className="text-sm mt-4">
+                      {CUT_NOTE.description}
+                    </Text>
+                  )}
+                </Flex>
               }
             >
-              <Input.TextArea rows={4} />
+              <Input.TextArea
+                rows={4}
+                maxLength={SUPPORT_DESCRIPTION_MAX_CHARS}
+                onPaste={descriptionCut.onPaste}
+                onChange={descriptionCut.onChange}
+              />
             </Form.Item>
 
             <Form.Item
