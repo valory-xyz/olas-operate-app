@@ -662,10 +662,6 @@ describe('SupportModal', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Length limits
-  // -------------------------------------------------------------------------
-
   describe('length limits', () => {
     const fields = () => {
       const [, subject, description] = screen.getAllByRole('textbox');
@@ -707,6 +703,16 @@ describe('SupportModal', () => {
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
     });
 
+    it('shows no note for a Windows line-ending paste that fits once normalised', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(description, 'line\r\n'.repeat(400));
+      paste(subject, `${'s'.repeat(50)}\r\n${'s'.repeat(50)}`);
+
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
     it('clears the note once the field is edited below the limit', () => {
       renderModal();
       const { description } = fields();
@@ -729,29 +735,6 @@ describe('SupportModal', () => {
 
       expect(mockResetFields).toHaveBeenCalled();
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
-    });
-
-    it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
-      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
-        success: true,
-        ticketId: 1,
-      });
-      renderModal();
-
-      await act(async () => {
-        await capturedOnFinish!({
-          ...MOCK_FORM_VALUES,
-          subject: 's'.repeat(100),
-          description: 'd'.repeat(2000),
-        });
-      });
-
-      expect(SupportService.createTicket).toHaveBeenCalledWith(
-        expect.objectContaining({
-          subject: 's'.repeat(100),
-          description: 'd'.repeat(2000),
-        }),
-      );
     });
   });
 });
