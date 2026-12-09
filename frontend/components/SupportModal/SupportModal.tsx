@@ -33,18 +33,32 @@ const Text = styled(AntdText)`
   margin-bottom: 4px;
 `;
 
+const SUPPORT_SUBJECT_MAX_CHARS = 100;
+const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
+
 const VALIDATION_RULES: { [key: string]: Rule[] } = {
   EMAIL: [
     { required: true, type: 'email', message: 'Please enter a valid email!' },
   ],
-  SUBJECT: [{ required: true, message: 'Please enter a subject!' }],
-  DESCRIPTION: [{ required: true, message: 'Please describe your issue!' }],
+  SUBJECT: [
+    { required: true, message: 'Please enter a subject!' },
+    // Backs up maxLength for a value set without typing; same wording as pearl-api's 400.
+    {
+      max: SUPPORT_SUBJECT_MAX_CHARS,
+      message: 'Subject must be 100 characters or fewer',
+    },
+  ],
+  DESCRIPTION: [
+    { required: true, message: 'Please describe your issue!' },
+    {
+      max: SUPPORT_DESCRIPTION_MAX_CHARS,
+      message: 'Description must be 2,000 characters or fewer',
+    },
+  ],
 } as const;
 
 const SUPPORT_TAGS = ['pearl', 'support'] as const;
 
-const SUPPORT_SUBJECT_MAX_CHARS = 100;
-const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
 const CUT_NOTE = {
   subject: 'Cut to 100 characters.',
   description: 'Cut to 2,000 characters.',

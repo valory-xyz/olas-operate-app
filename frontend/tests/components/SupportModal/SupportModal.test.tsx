@@ -59,6 +59,7 @@ jest.mock('../../../components/custom-icons', () => ({
 // Capture the onFinish handler from the Antd Form
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
 const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
+const capturedHelp: Record<string, unknown> = {};
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -81,14 +82,19 @@ jest.mock('antd', () => {
         extra,
         name,
         rules,
+        help,
       }: {
         children: React.ReactNode;
         label?: React.ReactNode;
         extra?: React.ReactNode;
         name?: string;
         rules?: Array<Record<string, unknown>>;
+        help?: React.ReactNode;
       }) => {
-        if (name) capturedRules[name] = rules ?? [];
+        if (name) {
+          capturedRules[name] = rules ?? [];
+          capturedHelp[name] = help;
+        }
         return (
           <div>
             {label && <div>{label}</div>}
@@ -778,6 +784,33 @@ describe('SupportModal', () => {
         expect(capsBelowLimit).toEqual([]);
       },
     );
+
+    it.each([
+      ['subject', 100, 'Subject must be 100 characters or fewer'],
+      ['description', 2000, 'Description must be 2,000 characters or fewer'],
+    ])('backs up the %s cap with a max rule of %i', (field, limit, message) => {
+      renderModal();
+
+      expect(capturedRules[field]).toContainEqual({ max: limit, message });
+    });
+
+    it('keeps the validation message slot free while a cut note shows', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(subject, 's'.repeat(101));
+      paste(description, 'd'.repeat(2001));
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'If possible, outline the steps to reproduce your issue.',
+        ),
+      ).toBeInTheDocument();
+      expect(capturedHelp.subject).toBeUndefined();
+      expect(capturedHelp.description).toBeUndefined();
+    });
 
     it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
       (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
