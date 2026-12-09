@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc70"
+version = "1.11.3rc72"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
