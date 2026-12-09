@@ -40,32 +40,33 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeif3zxneuzzq7thd25moocpwzjgs4ihkolzun5e4iccakrqliq7glu',
-  service_version: 'v0.13.12',
+  hash: 'bafybeibgousa3gmyfrskmabybrrewe5hlnssx2hluzdtqie76wtnuox73e',
+  service_version: 'v0.13.13',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.12',
+      version: 'v0.13.13',
     },
   },
 };
 
-// Optimus shares Modius's hash; its Optimism-specific mech tool comes from the
-// `MECH_TOOL` env var in its template below, not from the service package.
+// Optimus uses the `service/valory/optimus` package, pinned independently of
+// Modius; its Optimism-specific mech tool comes from the `MECH_TOOL` env var
+// in its template below, not from the service package.
 const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeiahwwnvn44wljw4f3mmi5sniqwsaoiiukm4w6gcd3q3dy3img3qiy',
-  service_version: 'v0.13.12',
+  hash: 'bafybeibc4ha6rwbcbjst7raxiy7qobr3oxjono7cfhchzmfirbmb7osnoe',
+  service_version: 'v0.13.13',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.12',
+      version: 'v0.13.13',
     },
   },
 };
