@@ -803,7 +803,6 @@ describe('SupportModal', () => {
         renderModal();
 
         expect(await firstRefusal(field, 'x'.repeat(limit + 1))).toBe(message);
-        // An emoji is two UTF-16 units, as maxLength and pearl-api count it.
         expect(await firstRefusal(field, '😀'.repeat(limit / 2 + 1))).toBe(
           message,
         );

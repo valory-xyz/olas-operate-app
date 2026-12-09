@@ -36,9 +36,7 @@ const Text = styled(AntdText)`
 const SUPPORT_SUBJECT_MAX_CHARS = 100;
 const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
 
-// Backs up maxLength for a value set without typing, worded like pearl-api's 400.
-// Not antd's `max`: it counts a surrogate pair (an emoji) as one character, where
-// maxLength and pearl-api count UTF-16 units.
+// Not antd's `max`, which counts an emoji as one character; maxLength and pearl-api count UTF-16 units.
 const maxLengthRule = (maxLength: number, message: string): Rule => ({
   validator: (_, value?: string) =>
     !value || value.length <= maxLength
