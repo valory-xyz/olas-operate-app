@@ -36,24 +36,33 @@ const Text = styled(AntdText)`
 const SUPPORT_SUBJECT_MAX_CHARS = 100;
 const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
 
+// Backs up maxLength for a value set without typing, worded like pearl-api's 400.
+// Not antd's `max`: it counts a surrogate pair (an emoji) as one character, where
+// maxLength and pearl-api count UTF-16 units.
+const maxLengthRule = (maxLength: number, message: string): Rule => ({
+  validator: (_, value?: string) =>
+    !value || value.length <= maxLength
+      ? Promise.resolve()
+      : Promise.reject(new Error(message)),
+});
+
 const VALIDATION_RULES: { [key: string]: Rule[] } = {
   EMAIL: [
     { required: true, type: 'email', message: 'Please enter a valid email!' },
   ],
   SUBJECT: [
     { required: true, message: 'Please enter a subject!' },
-    // Backs up maxLength for a value set without typing; same wording as pearl-api's 400.
-    {
-      max: SUPPORT_SUBJECT_MAX_CHARS,
-      message: 'Subject must be 100 characters or fewer',
-    },
+    maxLengthRule(
+      SUPPORT_SUBJECT_MAX_CHARS,
+      'Subject must be 100 characters or fewer',
+    ),
   ],
   DESCRIPTION: [
     { required: true, message: 'Please describe your issue!' },
-    {
-      max: SUPPORT_DESCRIPTION_MAX_CHARS,
-      message: 'Description must be 2,000 characters or fewer',
-    },
+    maxLengthRule(
+      SUPPORT_DESCRIPTION_MAX_CHARS,
+      'Description must be 2,000 characters or fewer',
+    ),
   ],
 } as const;
 

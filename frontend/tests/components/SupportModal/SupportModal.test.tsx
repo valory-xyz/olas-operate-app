@@ -1,3 +1,7 @@
+import Schema, {
+  type RuleItem,
+  type ValidateError,
+} from '@rc-component/async-validator';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
@@ -766,33 +770,45 @@ describe('SupportModal', () => {
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
     });
 
+    // Runs a field's captured rules through antd's own validation engine.
+    const firstRefusal = (field: string, value: string) =>
+      new Schema({ [field]: capturedRules[field] as RuleItem[] })
+        .validate({ [field]: value })
+        .then(
+          () => undefined,
+          ({ errors }: { errors: ValidateError[] }) => errors[0].message,
+        );
+
     it.each([
       ['subject', 100],
       ['description', 2000],
     ])(
       'lets a %s of exactly %i characters through validation',
-      (field, limit) => {
+      async (field, limit) => {
         renderModal();
 
-        const capsBelowLimit = capturedRules[field].filter(
-          (rule) =>
-            (typeof rule.max === 'number' && rule.max < limit) ||
-            (typeof rule.len === 'number' && rule.len < limit) ||
-            rule.pattern !== undefined ||
-            rule.validator !== undefined,
-        );
-        expect(capsBelowLimit).toEqual([]);
+        expect(await firstRefusal(field, 'x'.repeat(limit))).toBeUndefined();
+        expect(
+          await firstRefusal(field, '😀'.repeat(limit / 2)),
+        ).toBeUndefined();
       },
     );
 
     it.each([
       ['subject', 100, 'Subject must be 100 characters or fewer'],
       ['description', 2000, 'Description must be 2,000 characters or fewer'],
-    ])('backs up the %s cap with a max rule of %i', (field, limit, message) => {
-      renderModal();
+    ])(
+      "refuses a %s over %i UTF-16 units with pearl-api's wording",
+      async (field, limit, message) => {
+        renderModal();
 
-      expect(capturedRules[field]).toContainEqual({ max: limit, message });
-    });
+        expect(await firstRefusal(field, 'x'.repeat(limit + 1))).toBe(message);
+        // An emoji is two UTF-16 units, as maxLength and pearl-api count it.
+        expect(await firstRefusal(field, '😀'.repeat(limit / 2 + 1))).toBe(
+          message,
+        );
+      },
+    );
 
     it('keeps the validation message slot free while a cut note shows', () => {
       renderModal();
