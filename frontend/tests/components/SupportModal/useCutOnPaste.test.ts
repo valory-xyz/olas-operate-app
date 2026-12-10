@@ -75,12 +75,14 @@ describe('useCutOnPaste', () => {
   it('reads the surrogate pair at the cut in the pasted text, not the field', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
     const pasted = `a${'😀'.repeat(MAX)}`;
+    // 'abc' leaves room for 7 units: 'a' and three whole emoji, so the cut leaves 10.
+    const cut = `abc${pasted.slice(0, 7)}`;
 
     act(() => result.current.onPaste(pasteInto('abc', pasted)));
-    act(() =>
-      result.current.onChange(changeTo(`abc${pasted}`.slice(0, MAX - 1))),
-    );
+    act(() => result.current.onChange(changeTo(cut)));
+    expect(result.current.isCut).toBe(true);
 
+    act(() => result.current.onChange(changeTo(`abc${'😀'.repeat(3)}`)));
     expect(result.current.isCut).toBe(false);
   });
 
