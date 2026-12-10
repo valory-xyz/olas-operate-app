@@ -94,6 +94,12 @@ describe('parseMiddlewareStakingLists', () => {
   });
 
   it.each([
+    ['empty output', '', 'did not print JSON'],
+    [
+      'non-JSON output',
+      'Traceback (most recent call last):',
+      'did not print JSON',
+    ],
     ['an empty JSON array', '[]', 'not a JSON object'],
     [
       'a non-empty JSON array',
@@ -109,15 +115,6 @@ describe('parseMiddlewareStakingLists', () => {
     ],
   ])('rejects %s', (_, raw, message) => {
     expect(() => parseMiddlewareStakingLists(raw)).toThrow(message);
-  });
-
-  it.each([
-    ['empty output', ''],
-    ['non-JSON output', 'Traceback (most recent call last):'],
-  ])('rejects %s as invalid JSON', (_, raw) => {
-    expect(() => parseMiddlewareStakingLists(raw)).toThrow(
-      'did not print JSON',
-    );
   });
 });
 
