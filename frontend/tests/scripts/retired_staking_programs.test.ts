@@ -115,7 +115,9 @@ describe('parseMiddlewareStakingLists', () => {
     ['empty output', ''],
     ['non-JSON output', 'Traceback (most recent call last):'],
   ])('rejects %s as invalid JSON', (_, raw) => {
-    expect(() => parseMiddlewareStakingLists(raw)).toThrow(SyntaxError);
+    expect(() => parseMiddlewareStakingLists(raw)).toThrow(
+      'did not print JSON',
+    );
   });
 });
 

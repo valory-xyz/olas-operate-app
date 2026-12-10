@@ -34,7 +34,14 @@ const isStringArray = (value: unknown): value is string[] =>
 export const parseMiddlewareStakingLists = (
   raw: string,
 ): MiddlewareStakingLists => {
-  const parsed: unknown = JSON.parse(raw);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error('print_middleware_staking_lists.py did not print JSON', {
+      cause: error,
+    });
+  }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error('Middleware staking lists are not a JSON object');
   }
@@ -83,7 +90,6 @@ export const compareRetiredPrograms = (
   return comparison;
 };
 
-/** Throws when the comparison matched no programme or found any mismatch, naming each one. */
 export const assertRetiredProgramsMatch = ({
   compared,
   mismatches,

@@ -29,7 +29,7 @@ const readMiddlewareLists = () =>
     }),
   );
 
-try {
+const main = () => {
   const comparison = compareRetiredPrograms(
     readMiddlewareLists(),
     STAKING_PROGRAMS,
@@ -38,7 +38,11 @@ try {
   console.log(
     `All ${comparison.compared} shared staking programmes have matching retired flags.`,
   );
+};
+
+try {
+  main();
 } catch (error) {
-  console.error(`❌ ${error instanceof Error ? error.message : error}`);
+  console.error(error);
   process.exit(1);
 }
