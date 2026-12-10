@@ -148,6 +148,25 @@ describe('exportOcbLogs when an export fails', () => {
     expect(message).toMatch(/for sc-1: Error: disk full\n\s+at /);
     expect(exportedNames()).toContain('sc-1_ocb.1.log');
   });
+
+  it('names the previous log when it fails, and does not throw', () => {
+    const agentDir = agentDirWithOcbFiles({
+      'ocb.log': 'now',
+      'ocb.log.1': 'before',
+    });
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-1_ocb.1.log') throw new Error('disk full');
+    });
+
+    expect(() =>
+      exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false }),
+    ).not.toThrow();
+
+    const [message] = mockLogger.mock.calls.at(-1) as [string];
+    expect(message).toContain(
+      `${join(agentDir, 'ocb', 'ocb.log.1')} for sc-1: Error: disk full`,
+    );
+  });
 });
 
 describe('prepareLogsForDebug', () => {
