@@ -103,10 +103,9 @@ describe('MODE_STAKING_PROGRAMS', () => {
     ).toBe(40);
   });
 
-  it('no Mode programs are marked deprecated', () => {
-    // All Mode programs are currently active
+  it('every Mode program is retired', () => {
     for (const program of Object.values(MODE_STAKING_PROGRAMS)) {
-      expect(program.deprecated).toBeUndefined();
+      expect(program.retired).toBe(true);
     }
   });
 });

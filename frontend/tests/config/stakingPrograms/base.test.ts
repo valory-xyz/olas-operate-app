@@ -107,15 +107,15 @@ describe('BASE_STAKING_PROGRAMS', () => {
       }
     });
 
-    it('AgentsFun1/2/3 are the active non-deprecated programs', () => {
-      const activeAgentsFunIds = [
+    it('MemeBaseAlpha2 and AgentsFun1/2/3 are retired', () => {
+      const retiredIds = [
+        STAKING_PROGRAM_IDS.MemeBaseAlpha2,
         STAKING_PROGRAM_IDS.AgentsFun1,
         STAKING_PROGRAM_IDS.AgentsFun2,
         STAKING_PROGRAM_IDS.AgentsFun3,
       ];
-      for (const id of activeAgentsFunIds) {
-        // These should not be deprecated (they are the current programs)
-        expect(BASE_STAKING_PROGRAMS[id].deprecated).toBeUndefined();
+      for (const id of retiredIds) {
+        expect(BASE_STAKING_PROGRAMS[id].retired).toBe(true);
       }
     });
   });
@@ -148,12 +148,16 @@ describe('BASE_STAKING_PROGRAMS', () => {
       ).toBe(true);
     });
 
-    it('PettAiAgent3 and PettAiAgent4 are active (not deprecated)', () => {
+    it('PettAiAgent2/3/4 are retired; PettAiAgent is only deprecated', () => {
+      for (const id of [
+        STAKING_PROGRAM_IDS.PettAiAgent2,
+        STAKING_PROGRAM_IDS.PettAiAgent3,
+        STAKING_PROGRAM_IDS.PettAiAgent4,
+      ]) {
+        expect(BASE_STAKING_PROGRAMS[id].retired).toBe(true);
+      }
       expect(
-        BASE_STAKING_PROGRAMS[STAKING_PROGRAM_IDS.PettAiAgent3].deprecated,
-      ).toBeUndefined();
-      expect(
-        BASE_STAKING_PROGRAMS[STAKING_PROGRAM_IDS.PettAiAgent4].deprecated,
+        BASE_STAKING_PROGRAMS[STAKING_PROGRAM_IDS.PettAiAgent].retired,
       ).toBeUndefined();
     });
   });

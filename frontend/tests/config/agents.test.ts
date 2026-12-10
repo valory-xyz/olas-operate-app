@@ -389,11 +389,14 @@ describe('defensive guard: getPolystratPusdConfig throws when pUSD config is mis
 // switches to the full list when the default is not in the selectable set.
 // Guard the config so a deprecated / unsupported default can't silently
 // remove the "Recommended configuration" card (see SelectStakingPage).
+// An agent nobody can add has no live program left to default to.
 describe('AGENT_CONFIG defaultStakingProgramId', () => {
   it.each(
     Object.entries(AGENT_CONFIG).filter(
       ([, config]) =>
         config.isAgentEnabled &&
+        !config.isAddingNewBlocked &&
+        !config.isUnderConstruction &&
         config.defaultStakingProgramId !== NO_STAKING_PROGRAM_ID,
     ),
   )(
