@@ -49,7 +49,7 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(false);
   });
 
-  it('keeps the flag while the field stays at the limit and clears it below', () => {
+  it('keeps the flag within one unit of the limit and clears it below that', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
     act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 5))));
 
@@ -57,7 +57,28 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(true);
 
     act(() => result.current.onChange(changeTo('x'.repeat(MAX - 1))));
+    expect(result.current.isCut).toBe(true);
+
+    act(() => result.current.onChange(changeTo('x'.repeat(MAX - 2))));
     expect(result.current.isCut).toBe(false);
+  });
+
+  it('keeps the flag when the cut stops before an emoji it would split', () => {
+    const { result } = renderHook(() => useCutOnPaste(MAX));
+    const pasted = `a${'😀'.repeat(MAX)}`;
+
+    act(() => result.current.onPaste(pasteInto('', pasted)));
+    act(() => result.current.onChange(changeTo(pasted.slice(0, MAX - 1))));
+
+    expect(result.current.isCut).toBe(true);
+  });
+
+  it('counts each line break in a single-line paste as a space', () => {
+    const { result } = renderHook(() => useCutOnPaste(MAX));
+
+    act(() => result.current.onPaste(pasteInto('', 'xxxx\r\nxxxx\nx')));
+
+    expect(result.current.isCut).toBe(true);
   });
 
   it('keeps the flag through a paste with no text', () => {

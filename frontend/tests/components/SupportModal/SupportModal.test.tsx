@@ -726,9 +726,29 @@ describe('SupportModal', () => {
       const { subject, description } = fields();
 
       paste(description, 'line\r\n'.repeat(400));
-      paste(subject, `${'s'.repeat(50)}\r\n${'s'.repeat(50)}`);
+      paste(subject, `${'s'.repeat(49)}\r\n${'s'.repeat(50)}`);
 
       expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('counts a subject line break as the space the field inserts', () => {
+      renderModal();
+      const { subject } = fields();
+
+      paste(subject, `${'s'.repeat(50)}\r\n${'s'.repeat(50)}`);
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+    });
+
+    it('keeps the subject note when the cut stops before an emoji', () => {
+      renderModal();
+      const { subject } = fields();
+      const pasted = `a${'😀'.repeat(60)}`;
+
+      paste(subject, pasted);
+      fireEvent.change(subject, { target: { value: pasted.slice(0, 99) } });
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
     });
 
     it('counts every line break a description paste keeps', () => {
@@ -746,13 +766,13 @@ describe('SupportModal', () => {
       paste(subject, 's'.repeat(101));
       paste(description, 'd'.repeat(2500));
 
-      fireEvent.change(subject, { target: { value: 's'.repeat(99) } });
+      fireEvent.change(subject, { target: { value: 's'.repeat(98) } });
       expect(
         screen.queryByText('Cut to 100 characters.'),
       ).not.toBeInTheDocument();
       expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
 
-      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
+      fireEvent.change(description, { target: { value: 'd'.repeat(1998) } });
       expect(
         screen.queryByText('Cut to 2,000 characters.'),
       ).not.toBeInTheDocument();

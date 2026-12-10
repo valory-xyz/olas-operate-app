@@ -2,11 +2,11 @@ import { ChangeEvent, ClipboardEvent, useCallback, useState } from 'react';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
-// What the field inserts: a textarea turns CRLF into LF, a single-line input drops line breaks.
+// What the field inserts: a textarea turns CRLF into LF, a single-line input turns each line break into a space.
 const normaliseLineBreaks = (text: string, isMultiline: boolean) =>
-  isMultiline ? text.replace(/\r\n?/g, '\n') : text.replace(/[\r\n]/g, '');
+  text.replace(/\r\n|\r|\n/g, isMultiline ? '\n' : ' ');
 
-/** Flags a paste cut at `maxLength` until the field is edited back under it. */
+/** Flags a paste cut at `maxLength` until the field is edited more than one unit under it. */
 export const useCutOnPaste = (maxLength: number) => {
   const [isCut, setIsCut] = useState(false);
 
@@ -27,7 +27,8 @@ export const useCutOnPaste = (maxLength: number) => {
 
   const onChange = useCallback(
     (event: ChangeEvent<TextField>) => {
-      if (event.target.value.length < maxLength) setIsCut(false);
+      // The cut never splits an emoji, so a cut field can hold one unit under the limit.
+      if (event.target.value.length < maxLength - 1) setIsCut(false);
     },
     [maxLength],
   );
