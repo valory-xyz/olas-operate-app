@@ -766,13 +766,13 @@ describe('SupportModal', () => {
       paste(subject, 's'.repeat(101));
       paste(description, 'd'.repeat(2500));
 
-      fireEvent.change(subject, { target: { value: 's'.repeat(98) } });
+      fireEvent.change(subject, { target: { value: 's'.repeat(99) } });
       expect(
         screen.queryByText('Cut to 100 characters.'),
       ).not.toBeInTheDocument();
       expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
 
-      fireEvent.change(description, { target: { value: 'd'.repeat(1998) } });
+      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
       expect(
         screen.queryByText('Cut to 2,000 characters.'),
       ).not.toBeInTheDocument();

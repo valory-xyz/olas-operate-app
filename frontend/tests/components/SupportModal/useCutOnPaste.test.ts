@@ -49,7 +49,7 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(false);
   });
 
-  it('keeps the flag within one unit of the limit and clears it below that', () => {
+  it('keeps the flag while the field stays at the limit and clears it below', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
     act(() => result.current.onPaste(pasteInto('', 'x'.repeat(MAX + 5))));
 
@@ -57,9 +57,6 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(true);
 
     act(() => result.current.onChange(changeTo('x'.repeat(MAX - 1))));
-    expect(result.current.isCut).toBe(true);
-
-    act(() => result.current.onChange(changeTo('x'.repeat(MAX - 2))));
     expect(result.current.isCut).toBe(false);
   });
 
@@ -69,8 +66,10 @@ describe('useCutOnPaste', () => {
 
     act(() => result.current.onPaste(pasteInto('', pasted)));
     act(() => result.current.onChange(changeTo(pasted.slice(0, MAX - 1))));
-
     expect(result.current.isCut).toBe(true);
+
+    act(() => result.current.onChange(changeTo(pasted.slice(0, MAX - 2))));
+    expect(result.current.isCut).toBe(false);
   });
 
   it('counts each line break in a single-line paste as a space', () => {
