@@ -1,17 +1,17 @@
 import {
-  findRetiredMismatches,
+  compareRetiredPrograms,
   MiddlewareStakingLists,
   parseMiddlewareStakingLists,
-} from "../../../scripts/js/retiredStakingPrograms";
-import { EvmChainIdMap } from "../../constants/chains";
-import { makeStakingProgramConfig } from "../helpers/factories";
+} from '../../../scripts/js/retiredStakingPrograms';
+import { EvmChainIdMap } from '../../constants/chains';
+import { makeStakingProgramConfig } from '../helpers/factories';
 
 const middlewareLists = (
   overrides: Partial<MiddlewareStakingLists> = {},
 ): MiddlewareStakingLists => ({
   base: {
-    programs: ["agents_fun_1", "meme_base_beta"],
-    retired: ["agents_fun_1"],
+    programs: ['agents_fun_1', 'meme_base_beta'],
+    retired: ['agents_fun_1'],
   },
   ...overrides,
 });
@@ -19,84 +19,87 @@ const middlewareLists = (
 const baseProgram = (retired?: boolean) =>
   makeStakingProgramConfig({ chainId: EvmChainIdMap.Base, retired });
 
-describe("findRetiredMismatches", () => {
-  it("passes when both sides agree on every shared program", () => {
+describe('compareRetiredPrograms', () => {
+  it('passes when both sides agree on every shared program', () => {
     expect(
-      findRetiredMismatches(middlewareLists(), {
+      compareRetiredPrograms(middlewareLists(), {
         [EvmChainIdMap.Base]: {
           agents_fun_1: baseProgram(true),
           meme_base_beta: baseProgram(),
         },
       }),
-    ).toEqual([]);
+    ).toEqual({ compared: 2, mismatches: [] });
   });
 
   it.each([
-    ["the middleware only", "agents_fun_1", undefined, true, false],
-    ["the frontend only", "meme_base_beta", true, false, true],
+    ['the middleware only', 'agents_fun_1', undefined, true, false],
+    ['the frontend only', 'meme_base_beta', true, false, true],
   ] as const)(
-    "names chain and id of a program retired by %s",
+    'names chain and id of a program retired by %s',
     (_, programId, frontendFlag, middlewareRetired, frontendRetired) => {
       expect(
-        findRetiredMismatches(middlewareLists(), {
+        compareRetiredPrograms(middlewareLists(), {
           [EvmChainIdMap.Base]: { [programId]: baseProgram(frontendFlag) },
-        }),
+        }).mismatches,
       ).toEqual([
-        { chain: "base", programId, middlewareRetired, frontendRetired },
+        { chain: 'base', programId, middlewareRetired, frontendRetired },
       ]);
     },
   );
 
-  it("ignores a program only the middleware lists", () => {
+  it('ignores a program only the middleware lists', () => {
     expect(
-      findRetiredMismatches(
+      compareRetiredPrograms(
         middlewareLists({
           gnosis: {
-            programs: ["quickstart_beta_expert"],
-            retired: ["quickstart_beta_expert"],
+            programs: ['quickstart_beta_expert'],
+            retired: ['quickstart_beta_expert'],
           },
         }),
         { [EvmChainIdMap.Base]: { agents_fun_1: baseProgram(true) } },
       ),
-    ).toEqual([]);
+    ).toEqual({ compared: 1, mismatches: [] });
   });
 
-  it("ignores a program only the frontend lists", () => {
+  it('ignores a program only the frontend lists', () => {
     expect(
-      findRetiredMismatches(middlewareLists(), {
+      compareRetiredPrograms(middlewareLists(), {
         [EvmChainIdMap.Base]: {
           agents_fun_1: baseProgram(true),
           frontend_only: baseProgram(true),
         },
       }),
-    ).toEqual([]);
+    ).toEqual({ compared: 1, mismatches: [] });
   });
 
-  it("ignores a middleware chain the frontend does not know", () => {
+  it.each([
+    ['a chain name the frontend does not know', 'base_mainnet', 'agents_fun_1'],
+    ['program ids the frontend does not know', 'base', 'renamed_program'],
+  ])('compares nothing when the middleware uses %s', (_, chain, programId) => {
     expect(
-      findRetiredMismatches(
-        { solana_x: { programs: ["p"], retired: ["p"] } },
-        { [EvmChainIdMap.Base]: { p: baseProgram() } },
+      compareRetiredPrograms(
+        { [chain]: { programs: [programId], retired: [programId] } },
+        { [EvmChainIdMap.Base]: { agents_fun_1: baseProgram(true) } },
       ),
-    ).toEqual([]);
+    ).toEqual({ compared: 0, mismatches: [] });
   });
 });
 
-describe("parseMiddlewareStakingLists", () => {
-  it("returns the lists from valid JSON", () => {
+describe('parseMiddlewareStakingLists', () => {
+  it('returns the lists from valid JSON', () => {
     expect(
       parseMiddlewareStakingLists(JSON.stringify(middlewareLists())),
     ).toEqual(middlewareLists());
   });
 
   it.each([
-    ["empty output", ""],
-    ["non-JSON output", "Traceback (most recent call last):"],
-    ["a JSON array", "[]"],
-    ["an empty object", "{}"],
-    ["a chain without retired", '{"base": {"programs": []}}'],
-    ["non-string ids", '{"base": {"programs": [1], "retired": []}}'],
-  ])("rejects %s", (_, raw) => {
+    ['empty output', ''],
+    ['non-JSON output', 'Traceback (most recent call last):'],
+    ['a JSON array', '[]'],
+    ['an empty object', '{}'],
+    ['a chain without retired', '{"base": {"programs": []}}'],
+    ['non-string ids', '{"base": {"programs": [1], "retired": []}}'],
+  ])('rejects %s', (_, raw) => {
     expect(() => parseMiddlewareStakingLists(raw)).toThrow();
   });
 });
