@@ -97,12 +97,18 @@ const callConnect = async ({
   }
 };
 
+/** The launch's session id for the log line; `-` from a Connect that sends none. */
+const sessionIdOf = (body) =>
+  isAnswer(body) && typeof body.session_id === 'string' ? body.session_id : '-';
+
 const startConnectSession = async ({ log, fetchImpl }) => {
+  let sessionId = '-';
   const result = await callConnect({
     path: '/session',
     init: { method: 'POST' },
     timeoutMs: CONNECT_SESSION_TIMEOUT_MS,
     toResult: (ok, body) => {
+      sessionId = sessionIdOf(body);
       const mapped = toConnectSessionResult(ok, body);
       // `callConnect` logs a non-2xx and a body that is not an object, not this
       if (ok && isAnswer(body) && mapped.status === 'failed') {
@@ -115,9 +121,14 @@ const startConnectSession = async ({ log, fetchImpl }) => {
     log,
     fetchImpl,
   });
+  if (result.reachable && result.status === 'launched') {
+    log(
+      `[connect] /session launched: harness=${result.harness} requested=${result.requested} session_id=${sessionId}`,
+    );
+  }
   if (result.reachable && result.status === 'not-launched') {
     log(
-      `[connect] /session did not launch: requested=${result.requested} reason=${result.reason} error=${JSON.stringify(result.error)}`,
+      `[connect] /session did not launch: requested=${result.requested} reason=${result.reason} error=${JSON.stringify(result.error)} session_id=${sessionId}`,
     );
   }
   return result;
