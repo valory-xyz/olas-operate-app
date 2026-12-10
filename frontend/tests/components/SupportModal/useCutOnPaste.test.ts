@@ -72,6 +72,18 @@ describe('useCutOnPaste', () => {
     expect(result.current.isCut).toBe(false);
   });
 
+  it('reads the surrogate pair at the cut in the pasted text, not the field', () => {
+    const { result } = renderHook(() => useCutOnPaste(MAX));
+    const pasted = `a${'😀'.repeat(MAX)}`;
+
+    act(() => result.current.onPaste(pasteInto('abc', pasted)));
+    act(() =>
+      result.current.onChange(changeTo(`abc${pasted}`.slice(0, MAX - 1))),
+    );
+
+    expect(result.current.isCut).toBe(false);
+  });
+
   it('counts each line break in a single-line paste as a space', () => {
     const { result } = renderHook(() => useCutOnPaste(MAX));
 
