@@ -49,6 +49,42 @@ function sanitizeLogFile({ logFileName, filePath, isForSupport, sizeLimit }) {
   }
 }
 
+/**
+ * Adds OCB's log from a service's folder: `ocb.log` (its last 1 MB for
+ * support) and, outside support exports, the older `ocb.log.1`. Connect
+ * hands OCB the `ocb/` folder beside its own `log.txt`; a service without
+ * one (another harness, an older Connect) adds nothing.
+ */
+function exportOcbLogs({ servicePath, serviceDirName, forSupport }) {
+  const ocbLogDir = path.join(servicePath, 'deployment', 'agent', 'ocb');
+  try {
+    const ocbLogFilePath = path.join(ocbLogDir, 'ocb.log');
+    if (fs.existsSync(ocbLogFilePath)) {
+      sanitizeLogFile({
+        logFileName: `${serviceDirName}_ocb.log`,
+        filePath: ocbLogFilePath,
+        isForSupport: forSupport,
+        sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
+      });
+    }
+  } catch (e) {
+    logger.electron(e);
+  }
+
+  if (forSupport) return;
+  try {
+    const prevOcbLogFilePath = path.join(ocbLogDir, 'ocb.log.1');
+    if (fs.existsSync(prevOcbLogFilePath)) {
+      sanitizeLogs({
+        name: `${serviceDirName}_ocb.1.log`,
+        filePath: prevOcbLogFilePath,
+      });
+    }
+  } catch (e) {
+    logger.electron(e);
+  }
+}
+
 function prepareLogsForDebug(data, forSupport = false) {
   const cliLogFiles = fs
     .readdirSync(paths.dotOperateDirectory)
@@ -231,6 +267,8 @@ function prepareLogsForDebug(data, forSupport = false) {
         logger.electron(e);
       }
 
+      exportOcbLogs({ servicePath, serviceDirName, forSupport });
+
       // Previous log (skip for support logs)
       if (!forSupport) {
         try {
@@ -389,3 +427,5 @@ ipcMain.handle('read-file', async (_, filePath) => {
     return { success: false, error: error.message };
   }
 });
+
+module.exports = { exportOcbLogs };
