@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -39,27 +39,38 @@ const { exportOcbLogs, prepareLogsForDebug } = jest.requireActual<
 
 const ONE_MB = 1024 * 1024;
 
-const serviceWith = (
+const madeDirs = [mockRoot];
+afterAll(() =>
+  madeDirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })),
+);
+
+/** A service's `deployment/agent` folder, with `files` under its `ocb/`. */
+const agentDirWith = (
   files: Record<string, string>,
   servicePath = mkdtempSync(join(tmpdir(), 'svc-')),
 ) => {
-  mkdirSync(servicePath, { recursive: true });
+  madeDirs.push(servicePath);
+  const agentDir = join(servicePath, 'deployment', 'agent');
+  mkdirSync(agentDir, { recursive: true });
   if (Object.keys(files).length > 0) {
-    const ocbDir = join(servicePath, 'deployment', 'agent', 'ocb');
+    const ocbDir = join(agentDir, 'ocb');
     mkdirSync(ocbDir, { recursive: true });
     Object.entries(files).forEach(([name, content]) =>
       writeFileSync(join(ocbDir, name), content),
     );
   }
-  return servicePath;
+  return agentDir;
 };
+
+const exportedNames = () =>
+  mockSanitizeLogs.mock.calls.map(([args]) => args.name as string);
 
 describe('exportOcbLogs', () => {
   beforeEach(() => mockSanitizeLogs.mockReset());
 
   it('skips a service with no OCB log', () => {
     exportOcbLogs({
-      servicePath: serviceWith({}),
+      agentDir: agentDirWith({}),
       serviceDirName: 'sc-1',
       forSupport: false,
     });
@@ -68,26 +79,26 @@ describe('exportOcbLogs', () => {
   });
 
   it('exports ocb.log under the service name, whole outside support', () => {
-    const servicePath = serviceWith({ 'ocb.log': 'turn 1' });
+    const agentDir = agentDirWith({ 'ocb.log': 'turn 1' });
 
-    exportOcbLogs({ servicePath, serviceDirName: 'sc-1', forSupport: false });
+    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
 
     expect(mockSanitizeLogs.mock.calls).toEqual([
       [
         {
           name: 'sc-1_ocb.log',
-          filePath: join(servicePath, 'deployment', 'agent', 'ocb', 'ocb.log'),
+          filePath: join(agentDir, 'ocb', 'ocb.log'),
         },
       ],
     ]);
   });
 
   it('tails the OCB log to 1 MB for support', () => {
-    const servicePath = serviceWith({
+    const agentDir = agentDirWith({
       'ocb.log': `${'a'.repeat(ONE_MB)}LAST`,
     });
 
-    exportOcbLogs({ servicePath, serviceDirName: 'sc-1', forSupport: true });
+    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: true });
 
     expect(mockSanitizeLogs).toHaveBeenCalledTimes(1);
     const { name, data } = mockSanitizeLogs.mock.calls[0][0];
@@ -99,25 +110,19 @@ describe('exportOcbLogs', () => {
   });
 
   it('exports the previous OCB log only when not for support', () => {
-    const servicePath = serviceWith({
+    const agentDir = agentDirWith({
       'ocb.log': 'now',
       'ocb.log.1': 'before',
     });
-    const previous = join(
-      servicePath,
-      'deployment',
-      'agent',
-      'ocb',
-      'ocb.log.1',
-    );
+    const previous = join(agentDir, 'ocb', 'ocb.log.1');
 
-    exportOcbLogs({ servicePath, serviceDirName: 'sc-1', forSupport: true });
+    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: true });
     expect(mockSanitizeLogs.mock.calls.map(([args]) => args.name)).toEqual([
       'sc-1_ocb.log',
     ]);
 
     mockSanitizeLogs.mockReset();
-    exportOcbLogs({ servicePath, serviceDirName: 'sc-1', forSupport: false });
+    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
     expect(mockSanitizeLogs).toHaveBeenCalledWith({
       name: 'sc-1_ocb.1.log',
       filePath: previous,
@@ -131,7 +136,7 @@ describe('prepareLogsForDebug', () => {
   it("adds each service folder's OCB log beside its agent log", () => {
     mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
     const servicePath = join(mockRoot, 'services', 'sc-7');
-    serviceWith({ 'ocb.log': 'turn 1' }, servicePath);
+    agentDirWith({ 'ocb.log': 'turn 1' }, servicePath);
 
     prepareLogsForDebug({}, false);
 
@@ -140,5 +145,42 @@ describe('prepareLogsForDebug', () => {
       filePath: join(servicePath, 'deployment', 'agent', 'ocb', 'ocb.log'),
     });
     expect(existsSync(join(mockRoot, 'tmp', 'os_info.txt'))).toBe(true);
+  });
+
+  it('tails the OCB log for support and leaves the previous one out', () => {
+    mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
+    // a support export tails these unconditionally
+    writeFileSync(join(mockRoot, 'next.log'), 'next');
+    writeFileSync(join(mockRoot, 'electron.log'), 'electron');
+    agentDirWith(
+      { 'ocb.log': `${'a'.repeat(ONE_MB)}LAST`, 'ocb.log.1': 'before' },
+      join(mockRoot, 'services', 'sc-8'),
+    );
+
+    prepareLogsForDebug({}, true);
+
+    const ocb = mockSanitizeLogs.mock.calls
+      .map(([args]) => args)
+      .find((args) => args.name === 'sc-8_ocb.log');
+    expect(ocb.data).toMatch(
+      /^\[File truncated - original size: 1\.00MB, showing last 1\.00MB\]\n/,
+    );
+    expect(exportedNames()).not.toContain('sc-8_ocb.1.log');
+  });
+
+  it('skips a service with no OCB folder and exports the rest as before', () => {
+    mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
+    const agentDir = agentDirWith({}, join(mockRoot, 'services', 'sc-9'));
+    writeFileSync(join(agentDir, 'log.txt'), 'agent line');
+
+    prepareLogsForDebug({}, false);
+
+    expect(mockSanitizeLogs).toHaveBeenCalledWith({
+      name: 'sc-9_agent.log',
+      filePath: join(agentDir, 'log.txt'),
+    });
+    expect(
+      exportedNames().filter((name) => name.startsWith('sc-9_ocb')),
+    ).toEqual([]);
   });
 });

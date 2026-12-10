@@ -50,10 +50,10 @@ function sanitizeLogFile({ logFileName, filePath, isForSupport, sizeLimit }) {
 }
 
 /** `ocb/` exists only where Connect ran OCB; other services export nothing. */
-function exportOcbLogs({ servicePath, serviceDirName, forSupport }) {
-  const ocbLogDir = path.join(servicePath, 'deployment', 'agent', 'ocb');
+function exportOcbLogs({ agentDir, serviceDirName, forSupport }) {
+  const ocbLogDir = path.join(agentDir, 'ocb');
+  const ocbLogFilePath = path.join(ocbLogDir, 'ocb.log');
   try {
-    const ocbLogFilePath = path.join(ocbLogDir, 'ocb.log');
     if (fs.existsSync(ocbLogFilePath)) {
       sanitizeLogFile({
         logFileName: `${serviceDirName}_ocb.log`,
@@ -63,12 +63,14 @@ function exportOcbLogs({ servicePath, serviceDirName, forSupport }) {
       });
     }
   } catch (e) {
-    logger.electron(e);
+    logger.electron(
+      `Failed to export OCB log ${ocbLogFilePath} for ${serviceDirName}: ${e?.stack ?? e}`,
+    );
   }
 
   if (forSupport) return;
+  const prevOcbLogFilePath = path.join(ocbLogDir, 'ocb.log.1');
   try {
-    const prevOcbLogFilePath = path.join(ocbLogDir, 'ocb.log.1');
     if (fs.existsSync(prevOcbLogFilePath)) {
       sanitizeLogs({
         name: `${serviceDirName}_ocb.1.log`,
@@ -76,7 +78,9 @@ function exportOcbLogs({ servicePath, serviceDirName, forSupport }) {
       });
     }
   } catch (e) {
-    logger.electron(e);
+    logger.electron(
+      `Failed to export OCB log ${prevOcbLogFilePath} for ${serviceDirName}: ${e?.stack ?? e}`,
+    );
   }
 }
 
@@ -242,14 +246,11 @@ function prepareLogsForDebug(data, forSupport = false) {
       if (!fs.existsSync(servicePath)) return;
       if (!fs.statSync(servicePath).isDirectory()) return;
 
+      const agentDir = path.join(servicePath, 'deployment', 'agent');
+
       // Most recent agent log
       try {
-        const agentLogFilePath = path.join(
-          servicePath,
-          'deployment',
-          'agent',
-          'log.txt',
-        );
+        const agentLogFilePath = path.join(agentDir, 'log.txt');
         if (fs.existsSync(agentLogFilePath)) {
           sanitizeLogFile({
             logFileName: `${serviceDirName}_agent.log`,
@@ -262,7 +263,7 @@ function prepareLogsForDebug(data, forSupport = false) {
         logger.electron(e);
       }
 
-      exportOcbLogs({ servicePath, serviceDirName, forSupport });
+      exportOcbLogs({ agentDir, serviceDirName, forSupport });
 
       // Previous log (skip for support logs)
       if (!forSupport) {
