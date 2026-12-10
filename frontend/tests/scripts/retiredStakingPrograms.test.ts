@@ -1,8 +1,9 @@
 import {
+  assertRetiredProgramsMatch,
   compareRetiredPrograms,
   MiddlewareStakingLists,
   parseMiddlewareStakingLists,
-} from '../../../scripts/js/retiredStakingPrograms';
+} from '../../../scripts/js/retired_staking_programs';
 import { EvmChainIdMap } from '../../constants/chains';
 import { makeStakingProgramConfig } from '../helpers/factories';
 
@@ -93,13 +94,66 @@ describe('parseMiddlewareStakingLists', () => {
   });
 
   it.each([
+    ['an empty JSON array', '[]', 'not a JSON object'],
+    [
+      'a non-empty JSON array',
+      '[{"programs": [], "retired": []}]',
+      'not a JSON object',
+    ],
+    ['an empty object', '{}', 'are empty'],
+    ['a chain without retired', '{"base": {"programs": []}}', 'base lack'],
+    [
+      'non-string ids',
+      '{"base": {"programs": [1], "retired": []}}',
+      'base lack',
+    ],
+  ])('rejects %s', (_, raw, message) => {
+    expect(() => parseMiddlewareStakingLists(raw)).toThrow(message);
+  });
+
+  it.each([
     ['empty output', ''],
     ['non-JSON output', 'Traceback (most recent call last):'],
-    ['a JSON array', '[]'],
-    ['an empty object', '{}'],
-    ['a chain without retired', '{"base": {"programs": []}}'],
-    ['non-string ids', '{"base": {"programs": [1], "retired": []}}'],
-  ])('rejects %s', (_, raw) => {
-    expect(() => parseMiddlewareStakingLists(raw)).toThrow();
+  ])('rejects %s as invalid JSON', (_, raw) => {
+    expect(() => parseMiddlewareStakingLists(raw)).toThrow(SyntaxError);
+  });
+});
+
+describe('assertRetiredProgramsMatch', () => {
+  it('passes when shared programs all match', () => {
+    expect(() =>
+      assertRetiredProgramsMatch({ compared: 2, mismatches: [] }),
+    ).not.toThrow();
+  });
+
+  it('fails when no program was compared', () => {
+    expect(() =>
+      assertRetiredProgramsMatch({ compared: 0, mismatches: [] }),
+    ).toThrow('No staking programme is listed by both');
+  });
+
+  it('fails naming every mismatch', () => {
+    expect(() =>
+      assertRetiredProgramsMatch({
+        compared: 2,
+        mismatches: [
+          {
+            chain: 'base',
+            programId: 'agents_fun_1',
+            middlewareRetired: false,
+            frontendRetired: true,
+          },
+          {
+            chain: 'mode',
+            programId: 'modius_alpha_2',
+            middlewareRetired: false,
+            frontendRetired: true,
+          },
+        ],
+      }),
+    ).toThrow(
+      'base agents_fun_1: middleware retired=false, frontend retired=true\n' +
+        'mode modius_alpha_2: middleware retired=false, frontend retired=true',
+    );
   });
 });

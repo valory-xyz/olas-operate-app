@@ -106,18 +106,6 @@ describe('BASE_STAKING_PROGRAMS', () => {
         expect(BASE_STAKING_PROGRAMS[id].deprecated).toBe(true);
       }
     });
-
-    it('MemeBaseAlpha2 and AgentsFun1/2/3 are retired', () => {
-      const retiredIds = [
-        STAKING_PROGRAM_IDS.MemeBaseAlpha2,
-        STAKING_PROGRAM_IDS.AgentsFun1,
-        STAKING_PROGRAM_IDS.AgentsFun2,
-        STAKING_PROGRAM_IDS.AgentsFun3,
-      ];
-      for (const id of retiredIds) {
-        expect(BASE_STAKING_PROGRAMS[id].retired).toBe(true);
-      }
-    });
   });
 
   describe('PettAi programs', () => {
@@ -146,19 +134,6 @@ describe('BASE_STAKING_PROGRAMS', () => {
       expect(
         BASE_STAKING_PROGRAMS[STAKING_PROGRAM_IDS.PettAiAgent2].deprecated,
       ).toBe(true);
-    });
-
-    it('PettAiAgent2/3/4 are retired; PettAiAgent is only deprecated', () => {
-      for (const id of [
-        STAKING_PROGRAM_IDS.PettAiAgent2,
-        STAKING_PROGRAM_IDS.PettAiAgent3,
-        STAKING_PROGRAM_IDS.PettAiAgent4,
-      ]) {
-        expect(BASE_STAKING_PROGRAMS[id].retired).toBe(true);
-      }
-      expect(
-        BASE_STAKING_PROGRAMS[STAKING_PROGRAM_IDS.PettAiAgent].retired,
-      ).toBeUndefined();
     });
   });
 

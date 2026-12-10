@@ -82,3 +82,24 @@ export const compareRetiredPrograms = (
   }
   return comparison;
 };
+
+/** Throws when the comparison matched no programme or found any mismatch, naming each one. */
+export const assertRetiredProgramsMatch = ({
+  compared,
+  mismatches,
+}: RetiredComparison): void => {
+  if (compared === 0) {
+    throw new Error(
+      'No staking programme is listed by both the frontend and the middleware',
+    );
+  }
+  if (mismatches.length > 0) {
+    const lines = mismatches.map(
+      ({ chain, programId, middlewareRetired, frontendRetired }) =>
+        `${chain} ${programId}: middleware retired=${middlewareRetired}, frontend retired=${frontendRetired}`,
+    );
+    throw new Error(
+      `Retired staking programme flags differ:\n${lines.join('\n')}`,
+    );
+  }
+};

@@ -102,10 +102,4 @@ describe('MODE_STAKING_PROGRAMS', () => {
         .stakingRequirements['OLAS'],
     ).toBe(40);
   });
-
-  it('every Mode program is retired', () => {
-    for (const program of Object.values(MODE_STAKING_PROGRAMS)) {
-      expect(program.retired).toBe(true);
-    }
-  });
 });

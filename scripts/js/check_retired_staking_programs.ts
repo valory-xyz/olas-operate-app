@@ -9,9 +9,10 @@ import path from 'path';
 
 import { STAKING_PROGRAMS } from '../../frontend/config/stakingPrograms';
 import {
+  assertRetiredProgramsMatch,
   compareRetiredPrograms,
   parseMiddlewareStakingLists,
-} from './retiredStakingPrograms';
+} from './retired_staking_programs';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const PRINT_LISTS_SCRIPT = path.join(
@@ -28,40 +29,16 @@ const readMiddlewareLists = () =>
     }),
   );
 
-const main = () => {
-  const { compared, mismatches } = compareRetiredPrograms(
+try {
+  const comparison = compareRetiredPrograms(
     readMiddlewareLists(),
     STAKING_PROGRAMS,
   );
-
-  if (compared === 0) {
-    console.error(
-      '❌ No staking programme is listed by both the frontend and the middleware.',
-    );
-    process.exit(1);
-  }
-  for (const {
-    chain,
-    programId,
-    middlewareRetired,
-    frontendRetired,
-  } of mismatches) {
-    console.error(
-      `❌ ${chain} ${programId}: middleware retired=${middlewareRetired}, frontend retired=${frontendRetired}`,
-    );
-  }
-  if (mismatches.length > 0) {
-    console.error('\nRetired staking programme check failed.');
-    process.exit(1);
-  }
+  assertRetiredProgramsMatch(comparison);
   console.log(
-    `All ${compared} shared staking programmes have matching retired flags.`,
+    `All ${comparison.compared} shared staking programmes have matching retired flags.`,
   );
-};
-
-try {
-  main();
 } catch (error) {
-  console.error(error);
+  console.error(`❌ ${error instanceof Error ? error.message : error}`);
   process.exit(1);
 }
