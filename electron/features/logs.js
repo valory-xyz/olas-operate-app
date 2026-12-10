@@ -49,12 +49,7 @@ function sanitizeLogFile({ logFileName, filePath, isForSupport, sizeLimit }) {
   }
 }
 
-/**
- * Adds OCB's log from a service's folder: `ocb.log` (its last 1 MB for
- * support) and, outside support exports, the older `ocb.log.1`. Connect
- * hands OCB the `ocb/` folder beside its own `log.txt`; a service without
- * one (another harness, an older Connect) adds nothing.
- */
+/** `ocb/` exists only where Connect ran OCB; other services export nothing. */
 function exportOcbLogs({ servicePath, serviceDirName, forSupport }) {
   const ocbLogDir = path.join(servicePath, 'deployment', 'agent', 'ocb');
   try {
@@ -428,4 +423,4 @@ ipcMain.handle('read-file', async (_, filePath) => {
   }
 });
 
-module.exports = { exportOcbLogs };
+module.exports = { exportOcbLogs, prepareLogsForDebug };

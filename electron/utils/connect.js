@@ -97,12 +97,16 @@ const callConnect = async ({
   }
 };
 
-/** The launch's session id for the log line; `-` from a Connect that sends none. */
+// what the log shows for a Connect that sends no session id (an older one)
+const NO_SESSION_ID = '-';
+
 const sessionIdOf = (body) =>
-  isAnswer(body) && typeof body.session_id === 'string' ? body.session_id : '-';
+  isAnswer(body) && typeof body.session_id === 'string'
+    ? body.session_id
+    : NO_SESSION_ID;
 
 const startConnectSession = async ({ log, fetchImpl }) => {
-  let sessionId = '-';
+  let sessionId = NO_SESSION_ID;
   const result = await callConnect({
     path: '/session',
     init: { method: 'POST' },
