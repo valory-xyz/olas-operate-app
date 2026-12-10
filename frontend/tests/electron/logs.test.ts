@@ -117,9 +117,7 @@ describe('exportOcbLogs', () => {
     const previous = join(agentDir, 'ocb', 'ocb.log.1');
 
     exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: true });
-    expect(mockSanitizeLogs.mock.calls.map(([args]) => args.name)).toEqual([
-      'sc-1_ocb.log',
-    ]);
+    expect(exportedNames()).toEqual(['sc-1_ocb.log']);
 
     mockSanitizeLogs.mockReset();
     exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
@@ -147,6 +145,7 @@ describe('exportOcbLogs when an export fails', () => {
     const [message] = mockLogger.mock.calls.at(-1) as [string];
     expect(message).toContain(join(agentDir, 'ocb', 'ocb.log'));
     expect(message).toContain('for sc-1: Error: disk full');
+    expect(message).toMatch(/for sc-1: Error: disk full\n\s+at /);
     expect(exportedNames()).toContain('sc-1_ocb.1.log');
   });
 });
