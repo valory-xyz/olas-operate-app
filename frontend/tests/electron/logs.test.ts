@@ -11,8 +11,9 @@ jest.mock('electron', () => ({ ipcMain: { handle: jest.fn() } }), {
 jest.mock('adm-zip', () => jest.fn(() => ({ addLocalFile: jest.fn() })), {
   virtual: true,
 });
+const mockLogger = jest.fn();
 jest.mock('../../../electron/logger', () => ({
-  logger: { electron: jest.fn() },
+  logger: { electron: (message: unknown) => mockLogger(message) },
 }));
 const mockRoot = mkdtempSync(join(tmpdir(), 'pearl-'));
 jest.mock('../../../electron/constants', () => ({
@@ -44,8 +45,7 @@ afterAll(() =>
   madeDirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })),
 );
 
-/** A service's `deployment/agent` folder, with `files` under its `ocb/`. */
-const agentDirWith = (
+const agentDirWithOcbFiles = (
   files: Record<string, string>,
   servicePath = mkdtempSync(join(tmpdir(), 'svc-')),
 ) => {
@@ -70,7 +70,7 @@ describe('exportOcbLogs', () => {
 
   it('skips a service with no OCB log', () => {
     exportOcbLogs({
-      agentDir: agentDirWith({}),
+      agentDir: agentDirWithOcbFiles({}),
       serviceDirName: 'sc-1',
       forSupport: false,
     });
@@ -79,7 +79,7 @@ describe('exportOcbLogs', () => {
   });
 
   it('exports ocb.log under the service name, whole outside support', () => {
-    const agentDir = agentDirWith({ 'ocb.log': 'turn 1' });
+    const agentDir = agentDirWithOcbFiles({ 'ocb.log': 'turn 1' });
 
     exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
 
@@ -94,7 +94,7 @@ describe('exportOcbLogs', () => {
   });
 
   it('tails the OCB log to 1 MB for support', () => {
-    const agentDir = agentDirWith({
+    const agentDir = agentDirWithOcbFiles({
       'ocb.log': `${'a'.repeat(ONE_MB)}LAST`,
     });
 
@@ -110,7 +110,7 @@ describe('exportOcbLogs', () => {
   });
 
   it('exports the previous OCB log only when not for support', () => {
-    const agentDir = agentDirWith({
+    const agentDir = agentDirWithOcbFiles({
       'ocb.log': 'now',
       'ocb.log.1': 'before',
     });
@@ -130,13 +130,34 @@ describe('exportOcbLogs', () => {
   });
 });
 
+describe('exportOcbLogs when an export fails', () => {
+  beforeEach(() => mockSanitizeLogs.mockReset());
+
+  it('names the file and service, and still exports the previous log', () => {
+    const agentDir = agentDirWithOcbFiles({
+      'ocb.log': 'now',
+      'ocb.log.1': 'before',
+    });
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-1_ocb.log') throw new Error('disk full');
+    });
+
+    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
+
+    const [message] = mockLogger.mock.calls.at(-1) as [string];
+    expect(message).toContain(join(agentDir, 'ocb', 'ocb.log'));
+    expect(message).toContain('for sc-1: Error: disk full');
+    expect(exportedNames()).toContain('sc-1_ocb.1.log');
+  });
+});
+
 describe('prepareLogsForDebug', () => {
   beforeEach(() => mockSanitizeLogs.mockReset());
 
   it("adds each service folder's OCB log beside its agent log", () => {
     mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
     const servicePath = join(mockRoot, 'services', 'sc-7');
-    agentDirWith({ 'ocb.log': 'turn 1' }, servicePath);
+    agentDirWithOcbFiles({ 'ocb.log': 'turn 1' }, servicePath);
 
     prepareLogsForDebug({}, false);
 
@@ -152,7 +173,7 @@ describe('prepareLogsForDebug', () => {
     // a support export tails these unconditionally
     writeFileSync(join(mockRoot, 'next.log'), 'next');
     writeFileSync(join(mockRoot, 'electron.log'), 'electron');
-    agentDirWith(
+    agentDirWithOcbFiles(
       { 'ocb.log': `${'a'.repeat(ONE_MB)}LAST`, 'ocb.log.1': 'before' },
       join(mockRoot, 'services', 'sc-8'),
     );
@@ -170,7 +191,10 @@ describe('prepareLogsForDebug', () => {
 
   it('skips a service with no OCB folder and exports the rest as before', () => {
     mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
-    const agentDir = agentDirWith({}, join(mockRoot, 'services', 'sc-9'));
+    const agentDir = agentDirWithOcbFiles(
+      {},
+      join(mockRoot, 'services', 'sc-9'),
+    );
     writeFileSync(join(agentDir, 'log.txt'), 'agent line');
 
     prepareLogsForDebug({}, false);
