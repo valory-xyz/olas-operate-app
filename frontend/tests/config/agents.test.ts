@@ -1,3 +1,5 @@
+import { partition } from 'lodash';
+
 import {
   ACTIVE_AGENTS,
   AGENT_CONFIG,
@@ -389,17 +391,20 @@ describe('defensive guard: getPolystratPusdConfig throws when pUSD config is mis
 // switches to the full list when the default is not in the selectable set.
 // Guard the config so a deprecated / unsupported default can't silently
 // remove the "Recommended configuration" card (see SelectStakingPage).
-// An agent nobody can add has no live program left to default to.
+// An agent nobody can add has no live program left to default to, so its
+// default must be retired instead.
 describe('AGENT_CONFIG defaultStakingProgramId', () => {
-  it.each(
-    Object.entries(AGENT_CONFIG).filter(
-      ([, config]) =>
-        config.isAgentEnabled &&
-        !config.isAddingNewBlocked &&
-        !config.isUnderConstruction &&
-        config.defaultStakingProgramId !== NO_STAKING_PROGRAM_ID,
-    ),
-  )(
+  const stakedByDefault = Object.entries(AGENT_CONFIG).filter(
+    ([, config]) =>
+      config.isAgentEnabled &&
+      config.defaultStakingProgramId !== NO_STAKING_PROGRAM_ID,
+  );
+  const [addable, notAddable] = partition(
+    stakedByDefault,
+    ([, config]) => !config.isAddingNewBlocked && !config.isUnderConstruction,
+  );
+
+  it.each(addable)(
     '%s default is a non-deprecated, non-retired program on its home chain that supports the agent',
     (agentType, config) => {
       const program =
@@ -408,6 +413,16 @@ describe('AGENT_CONFIG defaultStakingProgramId', () => {
       expect(program.deprecated).toBeFalsy();
       expect(program.retired).toBeFalsy();
       expect(program.agentsSupported).toContain(agentType);
+    },
+  );
+
+  it.each(notAddable)(
+    '%s cannot be added, and its default is a retired program on its home chain',
+    (_, config) => {
+      const program =
+        STAKING_PROGRAMS[config.evmHomeChainId][config.defaultStakingProgramId];
+      expect(program).toBeDefined();
+      expect(program.retired).toBe(true);
     },
   );
 
