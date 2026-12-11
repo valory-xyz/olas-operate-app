@@ -417,12 +417,13 @@ describe('AGENT_CONFIG defaultStakingProgramId', () => {
   );
 
   it.each(notAddable)(
-    '%s cannot be added, and its default is a retired program on its home chain',
-    (_, config) => {
+    '%s cannot be added, and its default is a retired program on its home chain that supports the agent',
+    (agentType, config) => {
       const program =
         STAKING_PROGRAMS[config.evmHomeChainId][config.defaultStakingProgramId];
       expect(program).toBeDefined();
       expect(program.retired).toBe(true);
+      expect(program.agentsSupported).toContain(agentType);
     },
   );
 
