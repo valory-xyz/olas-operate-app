@@ -130,7 +130,7 @@ Migration requires the agent to be stopped first (or auto-run to rotate away). T
 
 ## Retired staking programs
 
-`StakingProgramConfig.retired` marks the programs Pearl no longer stakes on or runs agents on: every program with `retired: true` in `frontend/config/stakingPrograms/*.ts`. The middleware keeps the same ids in `RETIRED_STAKING_PROGRAMS` and does the unstaking itself: its funding job unstakes a service on a retired program once its minimum staking period is over. The app never calls an unstake route. `deprecated` keeps its older meaning (hidden, warning alert, can still run).
+`StakingProgramConfig.retired` marks the programs Pearl no longer stakes on or runs agents on: every program with `retired: true` in `frontend/config/stakingPrograms/*.ts`. The middleware keeps the same ids in `RETIRED_STAKING_PROGRAMS` (checked in CI, see "Multisig compatibility") and does the unstaking itself: its funding job unstakes a service on a retired program once its minimum staking period is over. The app never calls an unstake route. `deprecated` keeps its older meaning (hidden, warning alert, can still run).
 
 - **Lists**: `getCompatibleStakingProgramIds` hides retired programs, but still lists the current one first, labelled "Current" and not selectable.
 - **On a retired program** (`useIsPolySafeService().isOnRetiredProgram`): the selected program is retired (`isRetiredStakingProgram`; `selectedStakingProgramId` is the on-chain program while staked, else the stored one, else the agent's default), or the service is already in withdrawal-only mode (`isInWithdrawalOnlyMode`). The second case matters once the middleware has unstaked a withdrawal-only service: the subgraph clears `latestStakingContract` on unstake, and the stored id is `no_staking`, so the retired id is gone.
@@ -345,6 +345,7 @@ Staking contracts pin `service.multisig.codehash`. The original six Polygon cont
   3. Service not deployed yet (no `chain_data.multisig`) → standard Safe (the middleware deploys a standard Safe for every new service)
   4. Otherwise `keccak256(eth_getCode(multisig)) === POLY_SAFE_PROXY_CODEHASH` via the provider of the service's `home_chain`, cached for the session (`staleTime`/`gcTime: Infinity`, `retry: 1`). On RPC failure the hook reports `isMultisigTypeError` instead of guessing; `useStakingContracts` then returns an empty list with `isStakingContractsError` and the list page shows an error alert with Retry.
 - `scripts/js/check_staking_proxy_hashes.ts` (run in CI next to the service-template check) reads `proxyHash()` from every program on every chain and fails when a flag disagrees with the contract.
+- `scripts/js/check_retired_staking_programs.ts` (run in the same CI job) fails when a program is retired on only one of the frontend config and the middleware version pinned in `uv.lock`.
 - Neither group can see the other set on any list screen; `useStakingContracts` is the single list source for onboarding and switching.
 
 ### Reward streak (useRewardsHistory)

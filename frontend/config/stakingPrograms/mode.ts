@@ -26,6 +26,7 @@ export const MODE_STAKING_PROGRAMS_CONTRACT_ADDRESSES: Record<string, Address> =
 export const MODE_STAKING_PROGRAMS: StakingProgramMap = {
   // modius alpha
   [STAKING_PROGRAM_IDS.ModiusAlpha]: {
+    retired: true,
     chainId: EvmChainIdMap.Mode,
     name: 'Modius Alpha',
     agentsSupported: [AgentMap.Modius],
@@ -45,6 +46,7 @@ export const MODE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.ModiusAlpha2]: {
+    retired: true,
     chainId: EvmChainIdMap.Mode,
     name: 'Modius Alpha II',
     agentsSupported: [AgentMap.Modius],
@@ -70,6 +72,7 @@ export const MODE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.ModiusAlpha3]: {
+    retired: true,
     chainId: EvmChainIdMap.Mode,
     name: 'Modius Alpha III',
     agentsSupported: [AgentMap.Modius],
@@ -95,6 +98,7 @@ export const MODE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.ModiusAlpha4]: {
+    retired: true,
     chainId: EvmChainIdMap.Mode,
     name: 'Modius Alpha IV',
     agentsSupported: [AgentMap.Modius],
@@ -121,6 +125,7 @@ export const MODE_STAKING_PROGRAMS: StakingProgramMap = {
   },
   // optimus alpha
   [STAKING_PROGRAM_IDS.OptimusAlpha]: {
+    retired: true,
     chainId: EvmChainIdMap.Mode,
     name: 'Optimus Alpha',
     agentsSupported: [AgentMap.Modius],

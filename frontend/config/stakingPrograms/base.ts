@@ -43,6 +43,7 @@ const BASE_STAKING_PROGRAMS_CONTRACT_ADDRESSES: Record<string, Address> = {
 
 export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
   [STAKING_PROGRAM_IDS.MemeBaseAlpha2]: {
+    retired: true,
     deprecated: true,
     chainId: EvmChainIdMap.Base,
     name: 'MemeBase Alpha II',
@@ -153,6 +154,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.AgentsFun1]: {
+    retired: true,
     chainId: EvmChainIdMap.Base,
     name: 'Agents.fun 1',
     agentsSupported: [AgentMap.AgentsFun],
@@ -174,6 +176,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.AgentsFun2]: {
+    retired: true,
     chainId: EvmChainIdMap.Base,
     name: 'Agents.fun 2',
     agentsSupported: [AgentMap.AgentsFun],
@@ -195,6 +198,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.AgentsFun3]: {
+    retired: true,
     chainId: EvmChainIdMap.Base,
     name: 'Agents.fun 3',
     agentsSupported: [AgentMap.AgentsFun],
@@ -236,6 +240,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.PettAiAgent2]: {
+    retired: true,
     deprecated: true,
     chainId: EvmChainIdMap.Base,
     name: 'Pett.AI Agent Staking Contract 2',
@@ -262,6 +267,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.PettAiAgent3]: {
+    retired: true,
     chainId: EvmChainIdMap.Base,
     name: 'Pett.AI Agent Staking Contract',
     agentsSupported: [AgentMap.PettAi],
@@ -287,6 +293,7 @@ export const BASE_STAKING_PROGRAMS: StakingProgramMap = {
     ),
   },
   [STAKING_PROGRAM_IDS.PettAiAgent4]: {
+    retired: true,
     chainId: EvmChainIdMap.Base,
     name: 'Pett.AI Agent Staking Contract 2',
     agentsSupported: [AgentMap.PettAi],

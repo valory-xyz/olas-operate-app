@@ -56,8 +56,25 @@ const RETIRED_IDS = {
     'optimus_ii',
     'optimus_iii',
   ],
-  [EvmChainIdMap.Base]: ['basius_i', 'basius_ii', 'basius_iii'],
-  [EvmChainIdMap.Mode]: [],
+  [EvmChainIdMap.Base]: [
+    'basius_i',
+    'basius_ii',
+    'basius_iii',
+    'meme_base_alpha_2',
+    'agents_fun_1',
+    'agents_fun_2',
+    'agents_fun_3',
+    'pett_ai_agent_2',
+    'pett_ai_agent_3',
+    'pett_ai_agent_4',
+  ],
+  [EvmChainIdMap.Mode]: [
+    'optimus_alpha',
+    'modius_alpha',
+    'modius_alpha_2',
+    'modius_alpha_3',
+    'modius_alpha_4',
+  ],
 };
 
 const ACTIVITY_TARGET = {
