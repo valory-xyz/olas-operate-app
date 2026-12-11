@@ -23,6 +23,7 @@ import { SupportService } from '@/service/Support';
 
 import { SuccessOutlined, WarningOutlined } from '../custom-icons';
 import { FileUploadWithList } from './FileUpload';
+import { useCutOnPaste } from './useCutOnPaste';
 import { useUploadSupportFiles } from './useUploadSupportFiles';
 
 const { Text: AntdText } = Typography;
@@ -32,15 +33,43 @@ const Text = styled(AntdText)`
   margin-bottom: 4px;
 `;
 
+const SUPPORT_SUBJECT_MAX_CHARS = 100;
+const SUPPORT_DESCRIPTION_MAX_CHARS = 2000;
+
+// Not antd's `max`, which counts an emoji as one character; maxLength and pearl-api count UTF-16 units.
+const maxLengthRule = (maxLength: number, message: string): Rule => ({
+  validator: (_, value?: string) =>
+    !value || value.length <= maxLength
+      ? Promise.resolve()
+      : Promise.reject(new Error(message)),
+});
+
 const VALIDATION_RULES: { [key: string]: Rule[] } = {
   EMAIL: [
     { required: true, type: 'email', message: 'Please enter a valid email!' },
   ],
-  SUBJECT: [{ required: true, message: 'Please enter a subject!' }],
-  DESCRIPTION: [{ required: true, message: 'Please describe your issue!' }],
+  SUBJECT: [
+    { required: true, message: 'Please enter a subject!' },
+    maxLengthRule(
+      SUPPORT_SUBJECT_MAX_CHARS,
+      'Subject must be 100 characters or fewer',
+    ),
+  ],
+  DESCRIPTION: [
+    { required: true, message: 'Please describe your issue!' },
+    maxLengthRule(
+      SUPPORT_DESCRIPTION_MAX_CHARS,
+      'Description must be 2,000 characters or fewer',
+    ),
+  ],
 } as const;
 
 const SUPPORT_TAGS = ['pearl', 'support'] as const;
+
+const CUT_NOTE = {
+  subject: 'Cut to 100 characters.',
+  description: 'Cut to 2,000 characters.',
+} as const;
 
 const MODAL_CONTENT_STYLES: React.CSSProperties = {
   maxHeight: 640,
@@ -91,6 +120,8 @@ export const SupportModal = ({
   const [form] = Form.useForm<SupportModalFormValues>();
   const { cleanupSupportLogs, termsAndConditionsWindow } = useElectronApi();
   const { uploadFiles } = useUploadSupportFiles({ shouldUseFallbackLogs });
+  const subjectCut = useCutOnPaste(SUPPORT_SUBJECT_MAX_CHARS);
+  const descriptionCut = useCutOnPaste(SUPPORT_DESCRIPTION_MAX_CHARS);
 
   const handleSubmit = useCallback(
     async (values: SupportModalFormValues) => {
@@ -125,6 +156,8 @@ export const SupportModal = ({
   const resetFormFields = () => {
     form.resetFields();
     setUploadedFiles([]);
+    subjectCut.reset();
+    descriptionCut.reset();
   };
 
   const handleFileChange = (info: UploadChangeParam<UploadFile>) => {
@@ -233,8 +266,19 @@ export const SupportModal = ({
               label={<FormLabel>Subject</FormLabel>}
               name="subject"
               rules={VALIDATION_RULES.SUBJECT}
+              extra={
+                subjectCut.isCut && (
+                  <Text type="secondary" className="text-sm mt-4">
+                    {CUT_NOTE.subject}
+                  </Text>
+                )
+              }
             >
-              <Input />
+              <Input
+                maxLength={SUPPORT_SUBJECT_MAX_CHARS}
+                onPaste={subjectCut.onPaste}
+                onChange={subjectCut.onChange}
+              />
             </Form.Item>
 
             <Form.Item
@@ -242,12 +286,24 @@ export const SupportModal = ({
               name="description"
               rules={VALIDATION_RULES.DESCRIPTION}
               extra={
-                <Text type="secondary" className="text-sm mt-4">
-                  If possible, outline the steps to reproduce your issue.
-                </Text>
+                <Flex vertical>
+                  <Text type="secondary" className="text-sm mt-4">
+                    If possible, outline the steps to reproduce your issue.
+                  </Text>
+                  {descriptionCut.isCut && (
+                    <Text type="secondary" className="text-sm mt-4">
+                      {CUT_NOTE.description}
+                    </Text>
+                  )}
+                </Flex>
               }
             >
-              <Input.TextArea rows={4} />
+              <Input.TextArea
+                rows={4}
+                maxLength={SUPPORT_DESCRIPTION_MAX_CHARS}
+                onPaste={descriptionCut.onPaste}
+                onChange={descriptionCut.onChange}
+              />
             </Form.Item>
 
             <Form.Item
