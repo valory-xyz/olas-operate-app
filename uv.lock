@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.14.*"
 
 [[package]]
@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.63" },
+    { name = "olas-operate-middleware", specifier = "==0.15.64" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.63"
+version = "0.15.64"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ef/6c/c7817256c9b0fbcb79b09f3ade7cfc3251a2e496a3a789a568ff8ed047a1/olas_operate_middleware-0.15.63.tar.gz", hash = "sha256:597354ab858ccfecd2b3357d29c76140827f57a551ef0e995ee0b46c4f1e67a6", size = 365154, upload-time = "2026-12-12T14:07:50.838Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/4a/f10808d5f463805b2e5a0c0ac2cc149eb5fc10987ef1044f95cb82fd4c91/olas_operate_middleware-0.15.64.tar.gz", hash = "sha256:64366587679e3d9bd99a3ef000012feab69a7756386da6065afe94e6a1983c61", size = 365098, upload-time = "2026-12-12T16:59:51.644Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/91/74/bc7280b88894faef629f427756c3c5921ab8cdf1ebec5c1bb9b54e107170/olas_operate_middleware-0.15.63-py3-none-any.whl", hash = "sha256:726448163f0ca8ea9e3c6e2f011e0b69f76d7130bae84ab02ddaba3817195de0", size = 421773, upload-time = "2026-12-12T14:07:49.173Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/e2/e63dd1240b3583c147d67bba5ff91b39f8d63cb46b2aaa3f0164ffcfc501/olas_operate_middleware-0.15.64-py3-none-any.whl", hash = "sha256:171f8d1aa6cb1b121a0f3655da9bcdb7e69caaf8a07f67b212fa065bd65c650f", size = 421912, upload-time = "2026-12-12T16:59:50.089Z" },
 ]
 
 [[package]]
