@@ -1,4 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import Schema, {
+  type RuleItem,
+  type ValidateError,
+} from '@rc-component/async-validator';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
@@ -58,6 +62,8 @@ jest.mock('../../../components/custom-icons', () => ({
 
 // Capture the onFinish handler from the Antd Form
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
+const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
+const capturedHelp: Record<string, unknown> = {};
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -78,17 +84,29 @@ jest.mock('antd', () => {
         children,
         label,
         extra,
+        name,
+        rules,
+        help,
       }: {
         children: React.ReactNode;
         label?: React.ReactNode;
         extra?: React.ReactNode;
-      }) => (
-        <div>
-          {label && <div>{label}</div>}
-          {children}
-          {extra && <div>{extra}</div>}
-        </div>
-      ),
+        name?: string;
+        rules?: Array<Record<string, unknown>>;
+        help?: React.ReactNode;
+      }) => {
+        if (name) {
+          capturedRules[name] = rules ?? [];
+          capturedHelp[name] = help;
+        }
+        return (
+          <div>
+            {label && <div>{label}</div>}
+            {children}
+            {extra && <div>{extra}</div>}
+          </div>
+        );
+      },
       useForm: () => [{ resetFields: mockResetFields }],
     },
   );
@@ -659,6 +677,200 @@ describe('SupportModal', () => {
       });
 
       expect(mockTermsAndConditionsWindowShow).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('length limits', () => {
+    const fields = () => {
+      const [, subject, description] = screen.getAllByRole('textbox');
+      return { subject, description };
+    };
+
+    const paste = (field: HTMLElement, text: string) =>
+      fireEvent.paste(field, { clipboardData: { getData: () => text } });
+
+    it('stops typing in the subject at 100 and the description at 2,000 characters', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      expect(subject).toHaveAttribute('maxLength', '100');
+      expect(description).toHaveAttribute('maxLength', '2000');
+    });
+
+    it('shows a note when a paste is cut at the limit', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(description, 'd'.repeat(2500));
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Cut to 100 characters.'),
+      ).not.toBeInTheDocument();
+
+      paste(subject, 's'.repeat(101));
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+    });
+
+    it('shows no note for a paste that fits exactly', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(subject, 's'.repeat(100));
+      paste(description, 'd'.repeat(2000));
+
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('shows no note for a Windows line-ending paste that fits once normalised', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(description, 'line\r\n'.repeat(400));
+      paste(subject, `${'s'.repeat(49)}\r\n${'s'.repeat(50)}`);
+
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    it('counts a subject line break as the space the field inserts', () => {
+      renderModal();
+      const { subject } = fields();
+
+      paste(subject, `${'s'.repeat(50)}\r\n${'s'.repeat(50)}`);
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+    });
+
+    it('keeps the subject note when the cut stops before an emoji', () => {
+      renderModal();
+      const { subject } = fields();
+      const pasted = `a${'😀'.repeat(60)}`;
+
+      paste(subject, pasted);
+      fireEvent.change(subject, { target: { value: pasted.slice(0, 99) } });
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+    });
+
+    it('counts every line break a description paste keeps', () => {
+      renderModal();
+      const { description } = fields();
+
+      paste(description, 'x\n'.repeat(1001));
+
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+    });
+
+    it('clears each note once its field is edited below the limit', () => {
+      renderModal();
+      const { subject, description } = fields();
+      paste(subject, 's'.repeat(101));
+      paste(description, 'd'.repeat(2500));
+
+      fireEvent.change(subject, { target: { value: 's'.repeat(99) } });
+      expect(
+        screen.queryByText('Cut to 100 characters.'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+
+      fireEvent.change(description, { target: { value: 'd'.repeat(1999) } });
+      expect(
+        screen.queryByText('Cut to 2,000 characters.'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('clears the notes when the modal is closed', () => {
+      renderModal();
+      const { subject, description } = fields();
+      paste(subject, 's'.repeat(101));
+      paste(description, 'd'.repeat(2001));
+
+      fireEvent.click(screen.getByTestId('modal-cancel'));
+
+      expect(mockResetFields).toHaveBeenCalled();
+      expect(screen.queryByText(/^Cut to/)).not.toBeInTheDocument();
+    });
+
+    // Runs a field's captured rules through antd's own validation engine.
+    const firstRefusal = (field: string, value: string) =>
+      new Schema({ [field]: capturedRules[field] as RuleItem[] })
+        .validate({ [field]: value })
+        .then(
+          () => undefined,
+          ({ errors }: { errors: ValidateError[] }) => errors[0].message,
+        );
+
+    it.each([
+      ['subject', 100],
+      ['description', 2000],
+    ])(
+      'lets a %s of exactly %i characters through validation',
+      async (field, limit) => {
+        renderModal();
+
+        expect(await firstRefusal(field, 'x'.repeat(limit))).toBeUndefined();
+        expect(
+          await firstRefusal(field, '😀'.repeat(limit / 2)),
+        ).toBeUndefined();
+      },
+    );
+
+    it.each([
+      ['subject', 100, 'Subject must be 100 characters or fewer'],
+      ['description', 2000, 'Description must be 2,000 characters or fewer'],
+    ])(
+      "refuses a %s over %i UTF-16 units with pearl-api's wording",
+      async (field, limit, message) => {
+        renderModal();
+
+        expect(await firstRefusal(field, 'x'.repeat(limit + 1))).toBe(message);
+        expect(await firstRefusal(field, '😀'.repeat(limit / 2 + 1))).toBe(
+          message,
+        );
+      },
+    );
+
+    it('keeps the validation message slot free while a cut note shows', () => {
+      renderModal();
+      const { subject, description } = fields();
+
+      paste(subject, 's'.repeat(101));
+      paste(description, 'd'.repeat(2001));
+
+      expect(screen.getByText('Cut to 100 characters.')).toBeInTheDocument();
+      expect(screen.getByText('Cut to 2,000 characters.')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'If possible, outline the steps to reproduce your issue.',
+        ),
+      ).toBeInTheDocument();
+      expect(capturedHelp.subject).toBeUndefined();
+      expect(capturedHelp.description).toBeUndefined();
+    });
+
+    it('sends a subject of exactly 100 and a description of exactly 2,000 characters', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        ticketId: 4321,
+      });
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!({
+          ...MOCK_FORM_VALUES,
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        });
+      });
+
+      expect(SupportService.createTicket).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 's'.repeat(100),
+          description: 'd'.repeat(2000),
+        }),
+      );
+      expect(screen.getByTestId('modal-title')).toHaveTextContent(
+        'Request Submitted!',
+      );
     });
   });
 });
