@@ -28,11 +28,13 @@ const installTokenHeader = (
         return;
       }
 
+      const otherHeaders = Object.fromEntries(
+        Object.entries(details.requestHeaders).filter(
+          ([name]) => !/^authorization$/i.test(name),
+        ),
+      );
       callback({
-        requestHeaders: {
-          ...details.requestHeaders,
-          Authorization: `Bearer ${token}`,
-        },
+        requestHeaders: { ...otherHeaders, Authorization: `Bearer ${token}` },
       });
     },
   );

@@ -80,19 +80,25 @@ const toPids = (values) => [
   ),
 ];
 
+// netstat prints the state in the system language, so a listener is told
+// apart by its unconnected foreign address instead.
+const NETSTAT_UNCONNECTED_ADDRESSES = ['0.0.0.0:0', '[::]:0'];
+
 /** PIDs listening on `port`: `lsof` on macOS and Linux, `netstat` on Windows. */
 const findPortHolderPids = async (port, { platform, execFile }) => {
   if (platform === 'win32') {
-    const output = await execFile('netstat', ['-ano', '-p', 'tcp']);
+    const output = await execFile('netstat', ['-ano']);
     return toPids(
       output
         .split(/\r?\n/)
         .map((line) => line.trim().split(/\s+/))
         .filter(
-          ([, localAddress, , state]) =>
-            state === 'LISTENING' && localAddress?.endsWith(`:${port}`),
+          ([protocol, localAddress, foreignAddress]) =>
+            protocol === 'TCP' &&
+            localAddress?.endsWith(`:${port}`) &&
+            NETSTAT_UNCONNECTED_ADDRESSES.includes(foreignAddress),
         )
-        .map((columns) => columns[4]),
+        .map((columns) => columns.at(-1)),
     );
   }
   const output = await execFile('lsof', [

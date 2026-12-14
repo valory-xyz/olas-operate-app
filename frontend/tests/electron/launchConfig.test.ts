@@ -50,7 +50,10 @@ describe('writeLaunchConfig', () => {
 describe('sendLaunchConfig', () => {
   const fakeDaemon = () =>
     Object.assign(new EventEmitter(), {
-      stdin: { write: jest.fn(), end: jest.fn() },
+      stdin: Object.assign(new EventEmitter(), {
+        write: jest.fn(),
+        end: jest.fn(),
+      }),
     });
 
   it('writes the config line, ends stdin, and fails the launch on exit', () => {
@@ -87,5 +90,32 @@ describe('sendLaunchConfig', () => {
     );
     daemon.emit('exit', 0, null);
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails the launch when stdin errors, logging only the error code', () => {
+    const daemon = fakeDaemon();
+    const logger = { electron: jest.fn() };
+    const onExit = jest.fn();
+    sendLaunchConfig(
+      daemon as never,
+      buildLaunchConfig('tok', 'http://localhost:3000'),
+      logger,
+      onExit,
+    );
+
+    const brokenPipe = Object.assign(new Error('write EPIPE tok'), {
+      code: 'EPIPE',
+    });
+    expect(() => daemon.stdin.emit('error', brokenPipe)).not.toThrow();
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Could not send the launch config (EPIPE)',
+      }),
+    );
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Could not send the launch config (EPIPE)',
+    );
+    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('tok');
   });
 });

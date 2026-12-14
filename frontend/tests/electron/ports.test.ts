@@ -141,6 +141,25 @@ describe('findPortHolderPids', () => {
     await expect(
       findPortHolderPids(8765, { platform: 'win32', execFile }),
     ).resolves.toEqual([4242]);
+    expect(execFile).toHaveBeenCalledWith('netstat', ['-ano']);
+  });
+
+  it('finds IPv4 and IPv6 listeners whatever language netstat prints the state in', async () => {
+    const execFile = jest
+      .fn()
+      .mockResolvedValue(
+        [
+          'Aktive Verbindungen',
+          '  Proto  Lokale Adresse         Remoteadresse          Status           PID',
+          '  TCP    127.0.0.1:8765         0.0.0.0:0              ABHÖREN          4242',
+          '  TCP    [::1]:8765             [::]:0                 ABHÖREN          4343',
+          '  TCP    127.0.0.1:8765         127.0.0.1:51000        WARTEND          7777',
+          '  UDP    0.0.0.0:8765           *:*                                     5555',
+        ].join('\r\n'),
+      );
+    await expect(
+      findPortHolderPids(8765, { platform: 'win32', execFile }),
+    ).resolves.toEqual([4242, 4343]);
   });
 });
 

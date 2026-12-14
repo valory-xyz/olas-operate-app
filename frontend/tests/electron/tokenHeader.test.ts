@@ -116,17 +116,20 @@ describe('installTokenHeader', () => {
     });
   });
 
-  it('replaces an Authorization header already on the request', () => {
-    const { send } = setup();
-    expect(
-      send(
-        {
-          url: `${MIDDLEWARE}/api`,
-          webContentsId: MAIN_ID,
-          frame: pearlTopFrame,
-        },
-        { Authorization: 'Bearer stale' },
-      ),
-    ).toEqual({ Authorization: `Bearer ${TOKEN}` });
-  });
+  it.each(['Authorization', 'authorization', 'AUTHORIZATION'])(
+    'replaces an %s header already on the request',
+    (headerName) => {
+      const { send } = setup();
+      expect(
+        send(
+          {
+            url: `${MIDDLEWARE}/api`,
+            webContentsId: MAIN_ID,
+            frame: pearlTopFrame,
+          },
+          { Accept: '*/*', [headerName]: 'Bearer stale' },
+        ),
+      ).toEqual({ Accept: '*/*', Authorization: `Bearer ${TOKEN}` });
+    },
+  );
 });
