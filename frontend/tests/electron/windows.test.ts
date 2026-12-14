@@ -90,7 +90,7 @@ describe('popup partitions', () => {
       openFromLastWindow('https://accounts.example/oauth')
         .overrideBrowserWindowOptions.webPreferences,
     ).toEqual(expect.objectContaining({ partition: 'web3auth-swap-owner' }));
-    expect(lastWindowBlocks('https://evil.example/')).toEqual([true, true]);
+    expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
     expect(lastWindowBlocks('http://localhost:3000/x')).toEqual([false, false]);
   });
 

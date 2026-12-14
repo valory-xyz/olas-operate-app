@@ -16,7 +16,7 @@ beforeEach(() => logger.electron.mockClear());
 
 describe('externalLinks', () => {
   it.each([
-    'https://x.com/intent/post?text=hi',
+    'https://other.example/share?text=hi',
     'http://example.com',
     'mailto:support@example.com',
   ])('opens %s in the default browser', (url) => {
@@ -76,7 +76,7 @@ describe('navigation', () => {
   );
 
   it.each([
-    ['will-navigate', 'https://evil.example/'],
+    ['will-navigate', 'https://other.example/'],
     ['will-redirect', 'http://localhost:3001/'],
     ['will-navigate', 'file:///tmp/page.html'],
   ])('%s to %s is blocked and logged', (eventName, url) => {
@@ -89,7 +89,7 @@ describe('navigation', () => {
   it('a main-frame redirect to another origin is blocked (event details)', () => {
     const event = {
       preventDefault: jest.fn(),
-      url: 'https://evil.example/',
+      url: 'https://other.example/',
       isMainFrame: true,
     };
     setup()['will-redirect'](event);

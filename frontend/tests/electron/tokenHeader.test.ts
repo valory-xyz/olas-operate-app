@@ -84,7 +84,7 @@ describe('installTokenHeader', () => {
       {
         url: `${MIDDLEWARE}/api`,
         webContentsId: MAIN_ID,
-        frame: { url: 'https://evil.example/', parent: null },
+        frame: { url: 'https://other.example/', parent: null },
       },
     ],
     [
