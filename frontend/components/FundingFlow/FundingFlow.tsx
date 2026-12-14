@@ -29,14 +29,15 @@ import { useFundingRun } from '@/hooks/useFundingRun';
 import { useLinkBackupWallet } from '@/hooks/useLinkBackupWallet';
 import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useMasterWalletContext } from '@/hooks/useWallet';
-import { isBackupWalletRefusal } from '@/service/Wallet';
 import { Address } from '@/types/Address';
+import { isBackupWalletRefusalCode } from '@/types/BackupWallet';
 import {
   CreateFundingRunRequest,
   FundingRun,
   FundingRunMode,
 } from '@/types/FundingRun';
 import { areAddressesEqual } from '@/utils/address';
+import { isBackupWalletRefusal } from '@/utils/error';
 import { BACKUP_WALLET_LINK_CHECK } from '@/utils/safe';
 
 import {
@@ -185,7 +186,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const message = useMessageApi();
   const showMutationError = (error: Error) => message.error(error.message);
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
-  const { backupOwnerStatus } = useBackupOwnerStatus();
+  const {
+    backupOwnerStatus,
+    isLoading: isBackupOwnerStatusLoading,
+    isError: isBackupOwnerStatusError,
+  } = useBackupOwnerStatus();
 
   const handleCreateError = (error: Error) => {
     if (isBackupWalletRefusal(error)) {
@@ -253,14 +258,22 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
   const handleRetry = (failedRun: FundingRun) => {
-    const code = failedRun.error?.error_code;
-    const needsLink =
-      (code === 'BACKUP_OWNER_NOT_LINKED' || code === 'BACKUP_OWNER_INVALID') &&
-      !!runBackupWallet &&
+    if (
+      !isBackupWalletRefusalCode(failedRun.error?.error_code) ||
+      !runBackupWallet ||
       // A wallet linked since then is the one retry uses; linking would replace it.
-      !backupOwnerStatus?.canonical_backup_owner;
-    if (!needsLink) {
+      backupOwnerStatus?.canonical_backup_owner
+    ) {
       retryRun(failedRun.id);
+      return;
+    }
+    // Unknown is not "none linked": linking now could replace a wallet linked since.
+    if (!backupOwnerStatus) {
+      message.error(
+        isBackupOwnerStatusError && !isBackupOwnerStatusLoading
+          ? BACKUP_WALLET_CHECK_FAILED_MESSAGE
+          : BACKUP_SIGNER_CHECKING_MESSAGE,
+      );
       return;
     }
     switch (runLinkCheck) {

@@ -1,110 +1,76 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { UpdateBackupWalletPasswordModal } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletPasswordModal';
 import { SettingsScreenMap } from '../../../../../constants/screen';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 const mockGoto = jest.fn();
-const mockValidatePassword = jest.fn();
 const mockSetPassword = jest.fn();
 
 jest.mock('../../../../../hooks', () => ({
   useSettings: () => ({ goto: mockGoto }),
-  useValidatePassword: () => ({
-    isLoading: false,
-    validatePassword: mockValidatePassword,
-  }),
 }));
 
 jest.mock(
   '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletContext',
-  () => ({
-    useUpdateBackupWallet: () => ({ setPassword: mockSetPassword }),
-  }),
+  () => ({ useUpdateBackupWallet: () => ({ setPassword: mockSetPassword }) }),
 );
 
 jest.mock('../../../../../components/ui', () => ({
-  Alert: (props: { message: string; type: string }) => (
-    <div data-testid="error-alert" data-type={props.type}>
-      {props.message}
-    </div>
-  ),
-  Modal: (props: {
+  BackupWalletPasswordModal: ({
+    open,
+    title,
+    onValidPassword,
+    onClose,
+  }: {
     open: boolean;
-    title?: string;
-    action?: React.ReactNode;
-    onCancel?: () => void;
+    title: string;
+    onValidPassword: (password: string) => Promise<void>;
+    onClose: () => void;
   }) =>
-    props.open ? (
-      <div data-testid="modal">
-        <div>{props.title}</div>
-        {props.action}
+    open ? (
+      <div>
+        <div>{title}</div>
+        <button onClick={() => onValidPassword('correct')}>
+          valid password
+        </button>
+        <button onClick={onClose}>Cancel</button>
       </div>
     ) : null,
 }));
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('UpdateBackupWalletPasswordModal', () => {
   const onClose = jest.fn();
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockValidatePassword.mockReset();
-  });
+  beforeEach(() => jest.clearAllMocks());
 
-  it('returns null when closed', () => {
+  it('renders nothing when closed', () => {
     const { container } = render(
       <UpdateBackupWalletPasswordModal open={false} onClose={onClose} />,
     );
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders title when open', () => {
+  it('renders the Authorize Wallet Update title', () => {
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
     expect(screen.getByText('Authorize Wallet Update')).toBeInTheDocument();
   });
 
-  it('shows error alert when password is invalid', async () => {
-    mockValidatePassword.mockResolvedValue(false);
+  it('stores the password, closes and goes to the method screen', () => {
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
 
-    const input = screen.getByLabelText('Enter password');
-    fireEvent.change(input, { target: { value: 'wrong' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.click(screen.getByText('valid password'));
 
-    await waitFor(() =>
-      expect(screen.getByTestId('error-alert')).toBeInTheDocument(),
-    );
-    expect(mockGoto).not.toHaveBeenCalled();
-    expect(mockSetPassword).not.toHaveBeenCalled();
-  });
-
-  it('navigates to method screen on valid password + stores password', async () => {
-    mockValidatePassword.mockResolvedValue(true);
-    render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
-
-    const input = screen.getByLabelText('Enter password');
-    fireEvent.change(input, { target: { value: 'correct' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
-
-    await waitFor(() =>
-      expect(mockGoto).toHaveBeenCalledWith(
-        SettingsScreenMap.UpdateBackupWalletMethod,
-      ),
-    );
     expect(mockSetPassword).toHaveBeenCalledWith('correct');
     expect(onClose).toHaveBeenCalled();
+    expect(mockGoto).toHaveBeenCalledWith(
+      SettingsScreenMap.UpdateBackupWalletMethod,
+    );
   });
 
-  it('Cancel button calls onClose', () => {
+  it('Cancel calls onClose', () => {
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    fireEvent.click(screen.getByText('Cancel'));
     expect(onClose).toHaveBeenCalled();
+    expect(mockGoto).not.toHaveBeenCalled();
   });
 });

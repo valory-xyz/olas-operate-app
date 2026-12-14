@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BackupSignerGate } from '../../../components/SetupPage/BackupSignerGate';
-import { PAGES } from '../../../constants/pages';
 import { useLatchedBackupSigner } from '../../../context/LatchedBackupSignerContext';
 import { BACKUP_WALLET_LINK_CHECK } from '../../../utils/safe';
 
@@ -13,36 +12,27 @@ const mockLatchedSigner = {
 };
 let mockGuard: { latchedSigner: unknown; isBackupSignerError: boolean };
 
-jest.mock('../../../hooks', () => ({
-  useBackupSignerGuard: () => mockGuard,
-}));
-
 let mockBackupOwnerStatus: {
   backupOwnerStatus?: { canonical_backup_owner: string | null };
   isError: boolean;
+  error?: Error | null;
 };
-jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
-  useBackupOwnerStatus: () => mockBackupOwnerStatus,
-}));
-
 let mockLinkCheck: string | null;
 const mockLink = jest.fn();
-jest.mock('../../../hooks/useLinkBackupWallet', () => ({
-  useLinkBackupWallet: () => ({ linkCheck: mockLinkCheck, link: mockLink }),
-}));
+const mockLinkAddress = jest.fn();
+const mockSendToLinkBackupWallet = jest.fn();
+const mockLogBackupSignerError = jest.fn();
 
-const mockGotoPage = jest.fn();
-jest.mock('../../../hooks/usePageState', () => ({
-  usePageState: () => ({ goto: mockGotoPage }),
-}));
-
-jest.mock('../../../hooks/useSetup', () => ({
-  useSetup: () => ({ goto: jest.fn() }),
-}));
-
-const mockMessageError = jest.fn();
-jest.mock('../../../context/MessageProvider', () => ({
-  useMessageApi: () => ({ error: mockMessageError }),
+jest.mock('../../../hooks', () => ({
+  useBackupSignerGuard: () => mockGuard,
+  useBackupOwnerStatus: () => mockBackupOwnerStatus,
+  useLinkBackupWallet: (address?: string) => {
+    mockLinkAddress(address);
+    return { linkCheck: mockLinkCheck, link: mockLink };
+  },
+  useSendToLinkBackupWallet: () => mockSendToLinkBackupWallet,
+  useLogBackupSignerError: (reason: string | null, where: string) =>
+    mockLogBackupSignerError(reason, where),
 }));
 
 jest.mock('../../../components/ui', () => ({
@@ -227,10 +217,7 @@ describe('BackupSignerGate', () => {
 
       expect(screen.queryByTestId('password-modal')).not.toBeInTheDocument();
       expect(screen.queryByTestId('child')).not.toBeInTheDocument();
-      expect(mockMessageError).toHaveBeenCalledWith(
-        'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
-      );
-      expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+      expect(mockSendToLinkBackupWallet).toHaveBeenCalledWith(false);
     });
 
     it('owner read failure does not link', () => {
@@ -245,17 +232,74 @@ describe('BackupSignerGate', () => {
       expect(
         screen.getByText(/Couldn.t check your backup wallet/),
       ).toBeInTheDocument();
-      expect(mockGotoPage).not.toHaveBeenCalled();
+      expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
+      expect(mockLogBackupSignerError).toHaveBeenCalledWith(
+        'Failed to read the wallets or the Pearl Safe owners',
+        'while linking during setup',
+      );
     });
 
     it('shows the retrying error when the backup status cannot be read', () => {
-      mockBackupOwnerStatus = { backupOwnerStatus: undefined, isError: true };
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: undefined,
+        isError: true,
+        error: new Error('HTTP 500'),
+      };
       renderReadyGate();
 
       expect(
         screen.getByText(/Couldn.t check your backup wallet/),
       ).toBeInTheDocument();
       expect(screen.queryByTestId('child')).not.toBeInTheDocument();
+      expect(mockLogBackupSignerError).toHaveBeenCalledWith(
+        'Failed to read the linked backup wallet: HTTP 500',
+        'while linking during setup',
+      );
+    });
+
+    it('logs nothing while linking proceeds normally', () => {
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: NONE_LINKED,
+        isError: false,
+      };
+      renderReadyGate();
+
+      expect(mockLogBackupSignerError).toHaveBeenLastCalledWith(
+        null,
+        'while linking during setup',
+      );
+    });
+
+    it('links the latched signer address', () => {
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: NONE_LINKED,
+        isError: false,
+      };
+      renderReadyGate();
+
+      expect(mockLinkAddress).toHaveBeenLastCalledWith(
+        mockLatchedSigner.backupSignerAddress,
+      );
+    });
+
+    it('renders the flow without linking when the signer has no address', () => {
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: NONE_LINKED,
+        isError: false,
+      };
+      mockGuard = {
+        latchedSigner: { state: 'ready' },
+        isBackupSignerError: false,
+      };
+      render(
+        <BackupSignerGate onBack={mockOnBack}>
+          {() => <Child />}
+        </BackupSignerGate>,
+      );
+
+      expect(screen.getByTestId('child')).toBeInTheDocument();
+      expect(screen.queryByTestId('password-modal')).not.toBeInTheDocument();
+      expect(mockLink).not.toHaveBeenCalled();
     });
 
     it('waits while the Safe owners load', () => {

@@ -1,3 +1,9 @@
+import {
+  BACKUP_OWNER_ERROR_CODES,
+  BackupOwnerErrorCode,
+  isBackupWalletRefusalCode,
+} from '@/types/BackupWallet';
+
 export type ApiErrorResponse = {
   error?: string;
   message?: string;
@@ -5,11 +11,15 @@ export type ApiErrorResponse = {
 };
 
 /**
- * Parses the API error response.
+ * Parses the API error response. `createError` builds the thrown error from the message and body.
  */
 export const parseApiError = async (
   response: Response,
   fallbackMessage = 'Something went wrong',
+  createError: (
+    message: string,
+    errorDetails: ApiErrorResponse | null,
+  ) => Error = (message) => new Error(message),
 ): Promise<never> => {
   let errorDetails: ApiErrorResponse | null = null;
 
@@ -20,8 +30,47 @@ export const parseApiError = async (
   }
 
   const apiError = errorDetails?.error || errorDetails?.message;
-  throw new Error(apiError || fallbackMessage);
+  throw createError(apiError || fallbackMessage, errorDetails);
 };
+
+/** A Safe-creating request failed; `code` carries the middleware's backup wallet `error_code`, if any. */
+export class SafeCreationError extends Error {
+  constructor(
+    message: string,
+    readonly code?: BackupOwnerErrorCode,
+  ) {
+    super(message);
+    this.name = 'SafeCreationError';
+  }
+}
+
+const isBackupOwnerErrorCode = (code: unknown): code is BackupOwnerErrorCode =>
+  BACKUP_OWNER_ERROR_CODES.includes(code as BackupOwnerErrorCode);
+
+export const parseSafeCreationError = (
+  response: Response,
+  fallbackMessage: string,
+): Promise<never> =>
+  parseApiError(
+    response,
+    fallbackMessage,
+    (message, errorDetails) =>
+      new SafeCreationError(
+        message,
+        isBackupOwnerErrorCode(errorDetails?.error_code)
+          ? errorDetails.error_code
+          : undefined,
+      ),
+  );
+
+/** The middleware refused the backup wallet: the user must link or pick another. */
+export const isBackupWalletRefusal = (error: unknown) =>
+  error instanceof SafeCreationError && isBackupWalletRefusalCode(error.code);
+
+/** The middleware couldn't read the Pearl Safe owners to check the backup wallet; retryable. */
+export const isBackupWalletCheckFailure = (error: unknown) =>
+  error instanceof SafeCreationError &&
+  error.code === 'BACKUP_OWNER_CHECK_FAILED';
 
 /**
  * Gets a user-friendly error message from an error object.

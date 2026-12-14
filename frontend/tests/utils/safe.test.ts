@@ -174,6 +174,7 @@ describe('getBackupWalletLinkCheck', () => {
       address: BACKUP_SIGNER_ADDRESS,
       masterSafes: [gnosisSafe, baseSafe],
       masterSafesOwners: undefined,
+      isWalletsError: false,
       isOwnersError: false,
       masterEoa,
       ...overrides,
@@ -192,6 +193,12 @@ describe('getBackupWalletLinkCheck', () => {
 
   it('reports unreadable owners', () => {
     expect(check({ isOwnersError: true })).toBe(BACKUP_WALLET_LINK_CHECK.Error);
+  });
+
+  it('reports unreadable wallets instead of waiting on them', () => {
+    expect(check({ masterSafes: undefined, isWalletsError: true })).toBe(
+      BACKUP_WALLET_LINK_CHECK.Error,
+    );
   });
 
   it('allows linking when every Safe already has only that backup wallet, in any casing', () => {

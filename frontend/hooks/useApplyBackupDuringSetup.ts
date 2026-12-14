@@ -1,10 +1,8 @@
-import { getAddress } from 'ethers/lib/utils';
 import { useCallback } from 'react';
 
-import { BackupWalletError } from '@/service/BackupWalletService';
 import { Address } from '@/types/Address';
 
-import { useApplyBackupOwner } from './useApplyBackupOwner';
+import { useApplyBackupWalletLink } from './useLinkBackupWallet';
 import { useSetup } from './useSetup';
 
 /**
@@ -33,39 +31,20 @@ import { useSetup } from './useSetup';
  * Fallback:
  *   If the password is missing — e.g. user reopened Pearl mid-setup, or logged
  *   in on any route other than that replacement — this hook is a silent no-op.
- *   The user's backup address is still stored in `pearl_store` and applied
- *   on-chain by the legacy flow; the backend's startup auto-migration
- *   populates canonical once Safes deploy.
+ *   The user's backup address is still stored in `pearl_store`, and the fund
+ *   screen (`BackupSignerGate`) asks for the password and links it before any
+ *   Safe is created.
  */
 export const useApplyBackupDuringSetup = () => {
   const { password, setPassword } = useSetup();
-  const { mutateAsync: applyBackupOwner } = useApplyBackupOwner();
+  const applyBackupWalletLink = useApplyBackupWalletLink();
 
   return useCallback(
     async (address: Address): Promise<void> => {
       if (!password) return;
-
-      // Backend skips EIP-55 checksumming when no Safes exist yet, so we must
-      // checksum on the frontend to guarantee a well-formed canonical value.
-      const checksummed = getAddress(address.toLowerCase()) as Address;
-
-      try {
-        await applyBackupOwner({
-          backup_owner: checksummed,
-          password,
-        });
-      } catch (e) {
-        // ALREADY_LINKED means canonical is already set to this address — e.g.
-        // user restarted mid-setup and re-submitted the same backup. Treat as
-        // a no-op success so onboarding isn't interrupted by a scary toast.
-        if (e instanceof BackupWalletError && e.code === 'ALREADY_LINKED') {
-          setPassword(null);
-          return;
-        }
-        throw e;
-      }
+      await applyBackupWalletLink(address, password);
       setPassword(null);
     },
-    [applyBackupOwner, password, setPassword],
+    [applyBackupWalletLink, password, setPassword],
   );
 };

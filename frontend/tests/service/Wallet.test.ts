@@ -1,7 +1,8 @@
 import { MiddlewareChainMap } from '../../constants/chains';
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL } from '../../constants/urls';
-import { SafeCreationError, WalletService } from '../../service/Wallet';
+import { WalletService } from '../../service/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
   GNOSIS_SAFE_ADDRESS,
   MOCK_BACKUP_OWNER,

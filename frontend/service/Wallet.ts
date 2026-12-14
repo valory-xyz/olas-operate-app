@@ -4,50 +4,7 @@ import {
   MiddlewareChain,
 } from '@/constants';
 import { MiddlewareWalletResponse, SafeCreationResponse } from '@/types';
-import {
-  BACKUP_OWNER_ERROR_CODES,
-  BackupOwnerErrorCode,
-} from '@/types/BackupWallet';
-import { parseApiError } from '@/utils';
-
-/** A Safe-creating request (`createSafe`, funding-run create) failed; `code` is set for a backup wallet `error_code`. */
-export class SafeCreationError extends Error {
-  constructor(
-    message: string,
-    readonly code?: BackupOwnerErrorCode,
-  ) {
-    super(message);
-    this.name = 'SafeCreationError';
-  }
-}
-
-const isBackupOwnerErrorCode = (code: unknown): code is BackupOwnerErrorCode =>
-  BACKUP_OWNER_ERROR_CODES.includes(code as BackupOwnerErrorCode);
-
-/** Throws a `SafeCreationError` carrying the response's backup wallet `error_code`, if any. */
-export const throwSafeCreationError = async (
-  response: Response,
-  fallbackMessage: string,
-): Promise<never> => {
-  const body: { error?: string; error_code?: unknown } = await response
-    .json()
-    .catch(() => ({}));
-  throw new SafeCreationError(
-    body.error || fallbackMessage,
-    isBackupOwnerErrorCode(body.error_code) ? body.error_code : undefined,
-  );
-};
-
-/** The backup wallet is not one the middleware accepts: the user must link or pick another. */
-export const isBackupWalletRefusal = (error: unknown) =>
-  error instanceof SafeCreationError &&
-  (error.code === 'BACKUP_OWNER_NOT_LINKED' ||
-    error.code === 'BACKUP_OWNER_INVALID');
-
-/** The middleware couldn't read the Pearl Safe owners to check the backup wallet; retryable. */
-export const isBackupWalletCheckFailure = (error: unknown) =>
-  error instanceof SafeCreationError &&
-  error.code === 'BACKUP_OWNER_CHECK_FAILED';
+import { parseApiError, parseSafeCreationError } from '@/utils';
 
 /**
  * Returns a list of available wallets
@@ -88,7 +45,7 @@ const createSafe = async (
       transfer_excess_assets: true,
     }),
   }).then((res) =>
-    res.ok ? res.json() : throwSafeCreationError(res, 'Failed to create safe'),
+    res.ok ? res.json() : parseSafeCreationError(res, 'Failed to create safe'),
   );
 
 /**

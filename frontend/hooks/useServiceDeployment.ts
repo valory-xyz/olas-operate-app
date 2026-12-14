@@ -14,6 +14,7 @@ import { useDeployability } from '@/hooks/useDeployability';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { MultisigOwners, useMultisigs } from '@/hooks/useMultisig';
 import { usePageState } from '@/hooks/usePageState';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useService } from '@/hooks/useService';
 import { useServices } from '@/hooks/useServices';
 import { useStakingContractContext } from '@/hooks/useStakingContractDetails';
@@ -23,13 +24,13 @@ import {
   useStartService,
 } from '@/hooks/useStartService';
 import { useMasterWalletContext } from '@/hooks/useWallet';
+import { WalletService } from '@/service/Wallet';
+import { AgentConfig } from '@/types/Agent';
+import { delayInSeconds } from '@/utils/delay';
 import {
   isBackupWalletCheckFailure,
   isBackupWalletRefusal,
-  WalletService,
-} from '@/service/Wallet';
-import { AgentConfig } from '@/types/Agent';
-import { delayInSeconds } from '@/utils/delay';
+} from '@/utils/error';
 import {
   BACKUP_SIGNER_STATUS,
   getSafeEligibility,
@@ -43,9 +44,11 @@ const createSafeIfNeeded = async ({
   masterEoa,
   selectedAgentConfig,
   gotoSettings,
+  sendToLinkBackupWallet,
 }: {
   selectedAgentConfig: AgentConfig;
   gotoSettings: () => void;
+  sendToLinkBackupWallet: (isOnboarding: boolean) => void;
   masterEoa?: MasterEoa;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
@@ -76,10 +79,7 @@ const createSafeIfNeeded = async ({
     );
   } catch (error) {
     if (isBackupWalletRefusal(error)) {
-      message.error(
-        getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-      );
-      gotoSettings();
+      sendToLinkBackupWallet(false);
     } else if (isBackupWalletCheckFailure(error)) {
       message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
     }
@@ -94,6 +94,7 @@ export const useServiceDeployment = () => {
   const { showNotification } = useElectronApi();
 
   const { goto: gotoPage } = usePageState();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const { masterWallets, masterSafes, masterEoa } = useMasterWalletContext();
   const {
     selectedService,
@@ -210,6 +211,7 @@ export const useServiceDeployment = () => {
             masterEoa,
             selectedAgentConfig,
             gotoSettings: () => gotoPage(PAGES.Settings),
+            sendToLinkBackupWallet,
           }),
       });
     } catch (error) {
@@ -252,6 +254,7 @@ export const useServiceDeployment = () => {
     masterEoa,
     selectedAgentConfig,
     gotoPage,
+    sendToLinkBackupWallet,
     showNotification,
     updateStatesSequentially,
     selectedAgentType,

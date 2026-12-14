@@ -3,32 +3,21 @@ import { useCallback } from 'react';
 
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { Address } from '@/types/Address';
-import { getBackupWalletLinkCheck } from '@/utils/safe';
+import {
+  BACKUP_WALLET_LINK_CHECK,
+  getBackupWalletLinkCheck,
+} from '@/utils/safe';
 
 import { useApplyBackupOwner } from './useApplyBackupOwner';
 import { useMultisigs } from './useMultisig';
 import { useMasterWalletContext } from './useWallet';
 
-/** Links `address` as the backup wallet; call `link` only when `linkCheck` is `Allowed`. */
-export const useLinkBackupWallet = (address?: Address) => {
-  const { masterSafes, masterEoa } = useMasterWalletContext();
-  const { masterSafesOwners, masterSafesOwnersIsError } =
-    useMultisigs(masterSafes);
+/** Links a backup wallet with the password; one already linked counts as linked. */
+export const useApplyBackupWalletLink = () => {
   const { mutateAsync: applyBackupOwner } = useApplyBackupOwner();
 
-  const linkCheck = address
-    ? getBackupWalletLinkCheck({
-        address,
-        masterSafes,
-        masterSafesOwners,
-        isOwnersError: masterSafesOwnersIsError,
-        masterEoa,
-      })
-    : null;
-
-  const link = useCallback(
-    async (password: string) => {
-      if (!address) throw new Error('No backup wallet to link');
+  return useCallback(
+    async (address: Address, password: string) => {
       try {
         await applyBackupOwner({
           backup_owner: getAddress(address.toLowerCase()),
@@ -41,7 +30,40 @@ export const useLinkBackupWallet = (address?: Address) => {
         throw e;
       }
     },
-    [address, applyBackupOwner],
+    [applyBackupOwner],
+  );
+};
+
+/** Links `address` as the backup wallet, refusing whenever `linkCheck` is not `Allowed`. */
+export const useLinkBackupWallet = (address?: Address) => {
+  const {
+    masterSafes,
+    masterEoa,
+    isError: isWalletsError,
+  } = useMasterWalletContext();
+  const { masterSafesOwners, masterSafesOwnersIsError } =
+    useMultisigs(masterSafes);
+  const applyBackupWalletLink = useApplyBackupWalletLink();
+
+  const linkCheck = address
+    ? getBackupWalletLinkCheck({
+        address,
+        masterSafes,
+        masterSafesOwners,
+        isWalletsError: !!isWalletsError,
+        isOwnersError: masterSafesOwnersIsError,
+        masterEoa,
+      })
+    : null;
+
+  const link = useCallback(
+    async (password: string) => {
+      if (!address || linkCheck !== BACKUP_WALLET_LINK_CHECK.Allowed) {
+        throw new Error(`Backup wallet can't be linked: ${linkCheck}`);
+      }
+      await applyBackupWalletLink(address, password);
+    },
+    [address, linkCheck, applyBackupWalletLink],
   );
 
   return { linkCheck, link };

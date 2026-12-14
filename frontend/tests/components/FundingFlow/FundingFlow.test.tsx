@@ -14,10 +14,10 @@ import { EvmChainIdMap } from '../../../constants/chains';
 import { PAGES } from '../../../constants/pages';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { FundingRequestService } from '../../../service/FundingRequest';
-import { SafeCreationError } from '../../../service/Wallet';
 import { BackupOwnerErrorCode } from '../../../types/BackupWallet';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
+import { SafeCreationError } from '../../../utils/error';
 import { BACKUP_WALLET_LINK_CHECK } from '../../../utils/safe';
 import {
   FUNDING_RUN_BASE_USDC,
@@ -127,19 +127,26 @@ jest.mock('../../../hooks/usePageState', () => ({
 }));
 
 let mockLinkedBackupWallet: string | null = null;
+let mockBackupOwnerStatusState: 'loaded' | 'loading' | 'error' = 'loaded';
 jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
   useBackupOwnerStatus: () => ({
-    backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupWallet },
+    backupOwnerStatus:
+      mockBackupOwnerStatusState === 'loaded'
+        ? { canonical_backup_owner: mockLinkedBackupWallet }
+        : undefined,
+    isLoading: mockBackupOwnerStatusState === 'loading',
+    isError: mockBackupOwnerStatusState === 'error',
   }),
 }));
 
 let mockRunLinkCheck: string | null = null;
 const mockLinkRunWallet = jest.fn();
+const mockLinkAddress = jest.fn();
 jest.mock('../../../hooks/useLinkBackupWallet', () => ({
-  useLinkBackupWallet: () => ({
-    linkCheck: mockRunLinkCheck,
-    link: mockLinkRunWallet,
-  }),
+  useLinkBackupWallet: (address?: string) => {
+    mockLinkAddress(address);
+    return { linkCheck: mockRunLinkCheck, link: mockLinkRunWallet };
+  },
 }));
 
 const mockValidatePassword = jest.fn();
@@ -252,6 +259,7 @@ beforeEach(() => {
   mockCancelIfOnlyQuoted.mockResolvedValue(true);
   mockRunLinkCheck = null;
   mockLinkedBackupWallet = null;
+  mockBackupOwnerStatusState = 'loaded';
   mockCreateReset.mockImplementation(() => {
     mockHookState = { ...mockHookState, createError: undefined };
   });
@@ -2083,8 +2091,10 @@ describe('FundingFlow — backup wallet refusals', () => {
       fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
     });
 
+    expect(mockLinkAddress).toHaveBeenLastCalledWith(RUN_WALLET);
     expect(mockLinkRunWallet).toHaveBeenCalledWith('correct');
     expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
   });
 
   it('dismissing the modal keeps the failed step', () => {
@@ -2181,6 +2191,40 @@ describe('FundingFlow — backup wallet refusals', () => {
       expect(mockLinkRunWallet).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ['loading', 'Still checking your backup wallet. Try again in a moment.'],
+    ['error', "Couldn't check your backup wallet. Please try again."],
+  ] as const)(
+    'neither links nor retries while the linked wallet is unknown (%s)',
+    (statusState, text) => {
+      mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+      mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+      mockBackupOwnerStatusState = statusState;
+      renderFlow();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(mockMessageError).toHaveBeenCalledWith(text);
+      expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+      expect(mockRetry).not.toHaveBeenCalled();
+      expect(mockLinkRunWallet).not.toHaveBeenCalled();
+    },
+  );
+
+  it('retries a refused run that recorded no backup wallet', () => {
+    const run = {
+      ...refusedRun('BACKUP_OWNER_NOT_LINKED'),
+      backup_owner: null,
+    };
+    mockHookState = { activeRun: run };
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+  });
 
   it('does not link when a safe would change', () => {
     mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };

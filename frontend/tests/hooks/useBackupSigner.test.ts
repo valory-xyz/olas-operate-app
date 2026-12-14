@@ -90,15 +90,20 @@ const given = ({
   homeChainId?: number;
   /** The linked backup wallet (`canonical_backup_owner`). */
   linked?: string | null;
-  linkedStatus?: 'loading' | 'loaded' | 'error';
+  /** `refetchError`: a failed refetch over status read before, as React Query keeps it. */
+  linkedStatus?: 'loading' | 'loaded' | 'error' | 'refetchError';
 }) => {
   mockUseBackupOwnerStatus.mockReturnValue({
     backupOwnerStatus:
-      linkedStatus === 'loaded'
+      linkedStatus === 'loaded' || linkedStatus === 'refetchError'
         ? { canonical_backup_owner: linked }
         : undefined,
     isLoading: linkedStatus === 'loading',
-    isError: linkedStatus === 'error',
+    isError: linkedStatus === 'error' || linkedStatus === 'refetchError',
+    error:
+      linkedStatus === 'error' || linkedStatus === 'refetchError'
+        ? new Error('HTTP 500')
+        : null,
   });
   const ownerData =
     ownersData === undefined
@@ -173,6 +178,14 @@ describe('useBackupSignerState', () => {
       expect(stateForSafeCreation()).toEqual(expected);
     });
 
+    it('keeps using status read before when a refetch fails', () => {
+      given({ pick: manualPick, linkedStatus: 'refetchError' });
+      expect(stateForSafeCreation()).toEqual({
+        state: 'ready',
+        backupSignerAddress: BACKUP_SIGNER_ADDRESS,
+      });
+    });
+
     it('is pending while the backup status loads', () => {
       given({ pick: manualPick, linkedStatus: 'loading' });
       expect(state()).toEqual({ state: 'pending' });
@@ -183,7 +196,7 @@ describe('useBackupSignerState', () => {
       given({ pick: manualPick, linkedStatus: 'error' });
       expect(stateForSafeCreation()).toEqual({
         state: 'error',
-        reason: 'Failed to read the linked backup wallet',
+        reason: 'Failed to read the linked backup wallet: HTTP 500',
       });
       expect(state()).toEqual({
         state: 'ready',

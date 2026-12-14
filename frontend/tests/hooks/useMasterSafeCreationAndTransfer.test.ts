@@ -17,9 +17,10 @@ import { LatchedBackupSignerContext } from '../../context/LatchedBackupSignerCon
 import { useBackupSignerState } from '../../hooks/useBackupSigner';
 import { useMasterSafeCreationAndTransfer } from '../../hooks/useMasterSafeCreationAndTransfer';
 import { useServices } from '../../hooks/useServices';
-import { SafeCreationError, WalletService } from '../../service/Wallet';
+import { WalletService } from '../../service/Wallet';
 import { BackupOwnerErrorCode } from '../../types/BackupWallet';
 import { SafeCreationResponse } from '../../types/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
   BACKUP_SIGNER_ADDRESS,
   MOCK_TX_HASH_1,
@@ -35,14 +36,9 @@ jest.mock(
 /* eslint-enable @typescript-eslint/no-var-requires */
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
-jest.mock('../../service/Wallet', () => {
-  const actual = jest.requireActual('../../service/Wallet');
-  return {
-    SafeCreationError: actual.SafeCreationError,
-    isBackupWalletRefusal: actual.isBackupWalletRefusal,
-    WalletService: { createSafe: jest.fn() },
-  };
-});
+jest.mock('../../service/Wallet', () => ({
+  WalletService: { createSafe: jest.fn() },
+}));
 
 jest.mock('../../hooks/useBackupSigner', () => ({
   useBackupSignerState: jest.fn(),

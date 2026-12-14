@@ -2,11 +2,13 @@ import { MutableRefObject, useCallback, useRef } from 'react';
 
 import { AgentType, isRunningDeploymentStatus } from '@/constants';
 import { PrestartCheckFailedError } from '@/hooks/useStartService';
+import { sleepAwareDelay, withTimeout } from '@/utils/delay';
 import {
   isBackupWalletCheckFailure,
   isBackupWalletRefusal,
-} from '@/service/Wallet';
-import { sleepAwareDelay, withTimeout } from '@/utils/delay';
+  SafeCreationError,
+} from '@/utils/error';
+import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import {
   AUTO_RUN_HEALTH_METRIC,
@@ -191,9 +193,19 @@ export const useAutoRunStartOperations = ({
               `op=${opId} phase=start_confirm status=timeout attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
             );
           } catch (error) {
+            const safeError =
+              error instanceof SafeCreationError
+                ? ` code=${error.code} error=${error.message}`
+                : '';
             if (isBackupWalletRefusal(error)) {
               logMessage(
-                `op=${opId} phase=create_safe status=backup_wallet_refused service=${meta.serviceConfigId} agent=${meta.agentType}`,
+                `op=${opId} phase=create_safe status=backup_wallet_refused service=${meta.serviceConfigId} agent=${meta.agentType}${safeError}`,
+              );
+              notifySkipOnce(
+                serviceConfigId,
+                getSafeEligibilityMessage(
+                  BACKUP_SIGNER_STATUS.MissingBackupSigner,
+                ),
               );
               return {
                 status: AUTO_RUN_START_STATUS.AGENT_BLOCKED,
@@ -202,8 +214,9 @@ export const useAutoRunStartOperations = ({
             }
             if (isBackupWalletCheckFailure(error)) {
               // Retried on the next rotation rather than in this one's backoff.
+              recordMetric(AUTO_RUN_HEALTH_METRIC.START_ERRORS);
               logMessage(
-                `op=${opId} phase=create_safe status=backup_wallet_check_failed service=${meta.serviceConfigId} agent=${meta.agentType}`,
+                `op=${opId} phase=create_safe status=backup_wallet_check_failed service=${meta.serviceConfigId} agent=${meta.agentType}${safeError}`,
               );
               return {
                 status: AUTO_RUN_START_STATUS.INFRA_FAILED,

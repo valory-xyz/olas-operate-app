@@ -10,6 +10,10 @@ export const BACKUP_OWNER_ERROR_CODES = [
 
 export type BackupOwnerErrorCode = (typeof BACKUP_OWNER_ERROR_CODES)[number];
 
+/** The user must link, or pick, another backup wallet. */
+export const isBackupWalletRefusalCode = (code?: BackupOwnerErrorCode) =>
+  code === 'BACKUP_OWNER_NOT_LINKED' || code === 'BACKUP_OWNER_INVALID';
+
 /** Response of `WEB3AUTH_STATUS_URL` */
 export type Web3AuthStatusResponse = {
   enabled: boolean;

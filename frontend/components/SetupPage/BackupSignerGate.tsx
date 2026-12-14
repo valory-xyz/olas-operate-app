@@ -2,10 +2,14 @@ import { ReactNode, useEffect, useState } from 'react';
 
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
-import { ReadyBackupSigner, useBackupSignerGuard } from '@/hooks';
-import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
-import { useLinkBackupWallet } from '@/hooks/useLinkBackupWallet';
-import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
+import {
+  ReadyBackupSigner,
+  useBackupOwnerStatus,
+  useBackupSignerGuard,
+  useLinkBackupWallet,
+  useLogBackupSignerError,
+  useSendToLinkBackupWallet,
+} from '@/hooks';
 import { Address } from '@/types/Address';
 import { BACKUP_WALLET_LINK_CHECK } from '@/utils/safe';
 
@@ -21,7 +25,11 @@ const LinkSetupBackupWallet = ({
   onBack: () => void;
   children: ReactNode;
 }) => {
-  const { backupOwnerStatus, isError: isStatusError } = useBackupOwnerStatus();
+  const {
+    backupOwnerStatus,
+    isError: isStatusError,
+    error: statusError,
+  } = useBackupOwnerStatus();
   const { linkCheck, link } = useLinkBackupWallet(address);
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const [isLinked, setIsLinked] = useState(false);
@@ -38,17 +46,18 @@ const LinkSetupBackupWallet = ({
     if (isLinkRefused) sendToLinkBackupWallet(false);
   }, [isLinkRefused, sendToLinkBackupWallet]);
 
-  if (backupOwnerStatus === undefined) {
-    return isStatusError ? (
-      <BackupSignerUnavailable onBack={onBack} />
-    ) : (
-      <CardSkeleton />
-    );
+  const isStatusUnreadable = backupOwnerStatus === undefined && isStatusError;
+  let errorReason: string | null = null;
+  if (isStatusUnreadable) {
+    errorReason = `Failed to read the linked backup wallet${statusError ? `: ${statusError.message}` : ''}`;
+  } else if (needsLink && linkCheck === BACKUP_WALLET_LINK_CHECK.Error) {
+    errorReason = 'Failed to read the wallets or the Pearl Safe owners';
   }
+  useLogBackupSignerError(errorReason, 'while linking during setup');
+
+  if (errorReason !== null) return <BackupSignerUnavailable onBack={onBack} />;
+  if (backupOwnerStatus === undefined) return <CardSkeleton />;
   if (!needsLink) return <>{children}</>;
-  if (linkCheck === BACKUP_WALLET_LINK_CHECK.Error) {
-    return <BackupSignerUnavailable onBack={onBack} />;
-  }
   if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Allowed) return <CardSkeleton />;
 
   return (
@@ -66,14 +75,7 @@ const LinkSetupBackupWallet = ({
   );
 };
 
-/**
- * Wraps an onboarding screen that creates the Pearl Safe: waits for a settled backup
- * signer (loader, or a retrying error), sends a user who needs a new one back to the
- * backup step, links it when no backup wallet is linked yet, then renders `children` with
- * the latched signer and shares it with Safe creation below through
- * `LatchedBackupSignerContext`. `onBack` is the screen's own Back, offered on the error
- * view, which replaces the screen, and run when the password modal is dismissed.
- */
+/** Settles and links the backup signer before an onboarding screen that creates the Pearl Safe; `onBack` is that screen's Back. */
 export const BackupSignerGate = ({
   children,
   onBack,

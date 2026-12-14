@@ -4,12 +4,15 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment';
-import { AUTO_RUN_START_STATUS } from '../../../../context/AutoRunProvider/constants';
+import {
+  AUTO_RUN_HEALTH_METRIC,
+  AUTO_RUN_START_STATUS,
+} from '../../../../context/AutoRunProvider/constants';
 import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStartOperations';
 import { PrestartCheckFailedError } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
-import { SafeCreationError } from '../../../../service/Wallet';
 import * as delayModule from '../../../../utils/delay';
+import { SafeCreationError } from '../../../../utils/error';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAutoRunAgentMeta,
@@ -312,6 +315,13 @@ describe('useAutoRunStartOperations', () => {
         expect(params.startService).toHaveBeenCalledTimes(1);
         expect(mockSleepAwareDelay).not.toHaveBeenCalled();
         expect(params.showNotification).not.toHaveBeenCalled();
+        expect(params.notifySkipOnce).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+          'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
+        );
+        expect(params.logMessage).toHaveBeenCalledWith(
+          expect.stringContaining(`code=${code} error=refused`),
+        );
       },
     );
 
@@ -327,6 +337,10 @@ describe('useAutoRunStartOperations', () => {
       expect(params.startService).toHaveBeenCalledTimes(1);
       expect(mockSleepAwareDelay).not.toHaveBeenCalled();
       expect(params.showNotification).not.toHaveBeenCalled();
+      expect(params.notifySkipOnce).not.toHaveBeenCalled();
+      expect(params.recordMetric).toHaveBeenCalledWith(
+        AUTO_RUN_HEALTH_METRIC.START_ERRORS,
+      );
     });
   });
 

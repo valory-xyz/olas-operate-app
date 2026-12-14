@@ -5,6 +5,7 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import { PAGES } from '../../constants/pages';
 import { useBalanceContext } from '../../hooks/useBalanceContext';
 import { useDeployability } from '../../hooks/useDeployability';
 import { useElectronApi } from '../../hooks/useElectronApi';
@@ -20,7 +21,8 @@ import {
   useStartService,
 } from '../../hooks/useStartService';
 import { useMasterWalletContext } from '../../hooks/useWallet';
-import { SafeCreationError, WalletService } from '../../service/Wallet';
+import { WalletService } from '../../service/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
   getSafeEligibility,
   getSafeEligibilityMessage,
@@ -48,6 +50,10 @@ jest.mock('../../hooks/useElectronApi', () => ({
   useElectronApi: jest.fn(),
 }));
 jest.mock('../../hooks/usePageState', () => ({ usePageState: jest.fn() }));
+const mockSendToLinkBackupWallet = jest.fn();
+jest.mock('../../hooks/useSendToLinkBackupWallet', () => ({
+  useSendToLinkBackupWallet: () => mockSendToLinkBackupWallet,
+}));
 jest.mock('../../hooks/useWallet', () => ({
   useMasterWalletContext: jest.fn(),
 }));
@@ -72,15 +78,9 @@ jest.mock('../../hooks/useStartService', () => ({
 jest.mock('../../hooks/useDeployability', () => ({
   useDeployability: jest.fn(),
 }));
-jest.mock('../../service/Wallet', () => {
-  const actual = jest.requireActual('../../service/Wallet');
-  return {
-    SafeCreationError: actual.SafeCreationError,
-    isBackupWalletRefusal: actual.isBackupWalletRefusal,
-    isBackupWalletCheckFailure: actual.isBackupWalletCheckFailure,
-    WalletService: { createSafe: jest.fn() },
-  };
-});
+jest.mock('../../service/Wallet', () => ({
+  WalletService: { createSafe: jest.fn() },
+}));
 jest.mock('../../utils/delay', () => ({
   delayInSeconds: jest.fn().mockResolvedValue(undefined),
 }));
@@ -736,7 +736,7 @@ describe('useServiceDeployment', () => {
         expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(
           'missing_backup_signer',
         );
-        expect(mockGotoPage).toHaveBeenCalled();
+        expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
       });
 
       describe('when the middleware refuses the backup wallet', () => {
@@ -759,11 +759,7 @@ describe('useServiceDeployment', () => {
             const createSafe = await extractCreateSafeCallback();
             await expect(createSafe()).rejects.toThrow('refused');
 
-            expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(
-              'missing_backup_signer',
-            );
-            expect(message.error).toHaveBeenCalledWith('Safe error message');
-            expect(mockGotoPage).toHaveBeenCalled();
+            expect(mockSendToLinkBackupWallet).toHaveBeenCalledWith(false);
           },
         );
 
@@ -780,6 +776,7 @@ describe('useServiceDeployment', () => {
             "Couldn't check your backup wallet. Please try again.",
           );
           expect(mockGotoPage).not.toHaveBeenCalled();
+          expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
         });
       });
 

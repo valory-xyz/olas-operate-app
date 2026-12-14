@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
@@ -19,9 +25,20 @@ jest.mock('../../../components/ui/Alert', () => ({
 }));
 
 jest.mock('../../../components/ui/Modal', () => ({
-  Modal: ({ title, action }: { title: string; action: React.ReactNode }) => (
+  Modal: ({
+    title,
+    action,
+    closable,
+    onCancel,
+  }: {
+    title: string;
+    action: React.ReactNode;
+    closable: boolean;
+    onCancel: () => void;
+  }) => (
     <div data-testid="modal">
       <div>{title}</div>
+      {closable && <button aria-label="Close" onClick={onCancel} />}
       {action}
     </div>
   ),
@@ -56,7 +73,7 @@ describe('BackupWalletPasswordModal', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders the existing title', () => {
+  it('renders the Authorize Backup Wallet Setup title', () => {
     renderModal();
     expect(
       screen.getByText('Authorize Backup Wallet Setup'),
@@ -106,6 +123,60 @@ describe('BackupWalletPasswordModal', () => {
     );
     expect(screen.getByTestId('modal')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('takes its title from the caller', () => {
+    render(
+      <BackupWalletPasswordModal
+        open
+        title="Authorize Wallet Update"
+        onValidPassword={onValidPassword}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByText('Authorize Wallet Update')).toBeInTheDocument();
+  });
+
+  it('clears a link failure when dismissed, so a retry starts clean', async () => {
+    mockValidatePassword.mockResolvedValue(true);
+    onValidPassword.mockRejectedValueOnce(new Error('offline'));
+    renderModal();
+
+    submit('correct');
+    await waitFor(() =>
+      expect(screen.getByTestId('error-alert')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+    submit('correct');
+    await waitFor(() => expect(onValidPassword).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+  });
+
+  it('cannot be dismissed while the link is in flight', async () => {
+    mockValidatePassword.mockResolvedValue(true);
+    let finishLink: () => void = () => undefined;
+    onValidPassword.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishLink = resolve;
+      }),
+    );
+    renderModal();
+
+    submit('correct');
+    await waitFor(() => expect(onValidPassword).toHaveBeenCalled());
+
+    expect(screen.getByLabelText('Enter password')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => finishLink());
+    expect(screen.getByLabelText('Enter password')).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 
   it('Cancel closes the modal and clears the password', () => {

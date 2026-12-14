@@ -147,7 +147,7 @@ export const getSafeEligibilityMessage = (status: BackupSignerStatus) => {
 
 export const BACKUP_WALLET_LINK_CHECK = {
   Loading: 'loading',
-  /** The Pearl Safe owners can't be read; linking must wait. */
+  /** The wallets or the Pearl Safe owners can't be read; linking must wait. */
   Error: 'error',
   /** No Pearl Safe yet, or the wallet is already the only backup owner on every one. */
   Allowed: 'allowed',
@@ -163,16 +163,22 @@ export const getBackupWalletLinkCheck = ({
   address,
   masterSafes,
   masterSafesOwners,
+  isWalletsError,
   isOwnersError,
   masterEoa,
 }: {
   address: Address;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
+  isWalletsError: boolean;
   isOwnersError: boolean;
   masterEoa?: MasterEoa;
 }): BackupWalletLinkCheck => {
-  if (!masterSafes) return BACKUP_WALLET_LINK_CHECK.Loading;
+  if (!masterSafes) {
+    return isWalletsError
+      ? BACKUP_WALLET_LINK_CHECK.Error
+      : BACKUP_WALLET_LINK_CHECK.Loading;
+  }
   if (masterSafes.length === 0) return BACKUP_WALLET_LINK_CHECK.Allowed;
   if (!masterSafesOwners) {
     return isOwnersError

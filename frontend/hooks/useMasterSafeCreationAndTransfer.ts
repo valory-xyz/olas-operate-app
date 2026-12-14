@@ -19,9 +19,10 @@ import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useServices } from '@/hooks/useServices';
 import { useSetup } from '@/hooks/useSetup';
 import { BackupWalletError } from '@/service/BackupWalletService';
-import { isBackupWalletRefusal, WalletService } from '@/service/Wallet';
+import { WalletService } from '@/service/Wallet';
 import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
+import { isBackupWalletRefusal } from '@/utils/error';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
 

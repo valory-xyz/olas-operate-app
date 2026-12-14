@@ -5,9 +5,7 @@ import {
   FundingRun,
   FundingRunSources,
 } from '@/types/FundingRun';
-import { parseApiError } from '@/utils/error';
-
-import { throwSafeCreationError } from './Wallet';
+import { parseApiError, parseSafeCreationError } from '@/utils/error';
 
 const FUNDING_RUN_URL = `${BACKEND_URL}/funding_run`;
 
@@ -77,7 +75,7 @@ const create = async (
     });
     return response.ok
       ? await response.json()
-      : await throwSafeCreationError(
+      : await parseSafeCreationError(
           response,
           'Failed to create the funding run',
         );

@@ -5,8 +5,8 @@ import {
   CREATE_TIMEOUT_MS,
   FundingRunService,
 } from '../../service/FundingRun';
-import { SafeCreationError } from '../../service/Wallet';
 import { CreateFundingRunRequest } from '../../types/FundingRun';
+import { SafeCreationError } from '../../utils/error';
 import { FUNDING_RUN_BASE_USDC, makeFundingRun } from '../helpers/factories';
 
 const RUN_URL = `${BACKEND_URL}/funding_run`;
@@ -190,6 +190,46 @@ describe('FundingRunService', () => {
       expect(error).toMatchObject({ message, code: errorCode });
     },
   );
+
+  const createRequest: CreateFundingRunRequest = {
+    mode: 'onboard',
+    source: { chain: 'base', token: FUNDING_RUN_BASE_USDC },
+    destination: { chain: 'polygon' },
+    service_config_id: 'sc-1',
+  };
+
+  it('create falls back to a fixed message, with no code, when the body is not JSON', async () => {
+    (fetch as jest.Mock).mockReturnValue(
+      Promise.resolve({
+        ok: false,
+        status: 502,
+        json: () => Promise.reject(new SyntaxError('Unexpected token')),
+      } as Response),
+    );
+
+    const error = await FundingRunService.create(createRequest).catch(
+      (e: unknown) => e,
+    );
+
+    expect(error).toBeInstanceOf(SafeCreationError);
+    expect(error).toMatchObject({
+      message: 'Failed to create the funding run',
+      code: undefined,
+    });
+  });
+
+  it('create keeps a body that carries only message', async () => {
+    (fetch as jest.Mock).mockReturnValue(
+      mockResponse({ message: 'Service not found' }, 404),
+    );
+
+    const error = await FundingRunService.create(createRequest).catch(
+      (e: unknown) => e,
+    );
+
+    expect(error).toBeInstanceOf(SafeCreationError);
+    expect((error as Error).message).toBe('Service not found');
+  });
 
   it('falls back to a fixed message when the error body is not JSON', async () => {
     (fetch as jest.Mock).mockReturnValue(

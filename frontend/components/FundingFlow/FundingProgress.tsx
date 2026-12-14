@@ -3,6 +3,7 @@ import { isNil } from 'lodash';
 import { TbArrowUpRight, TbCheck, TbSquareCheckFilled } from 'react-icons/tb';
 
 import { COLOR } from '@/constants';
+import { isBackupWalletRefusalCode } from '@/types/BackupWallet';
 import { FundingRun, FundingRunStep } from '@/types/FundingRun';
 
 import {
@@ -86,15 +87,10 @@ const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
 );
 
 const getFailureDescription = (run: FundingRun) => {
-  switch (run.error?.error_code) {
-    case 'BACKUP_OWNER_CHANGED':
-      return BACKUP_WALLET_CHANGED;
-    case 'BACKUP_OWNER_NOT_LINKED':
-    case 'BACKUP_OWNER_INVALID':
-      return CONFIRM_BACKUP_WALLET;
-    default:
-      return FUNDS_SAFE;
-  }
+  const code = run.error?.error_code;
+  if (code === 'BACKUP_OWNER_CHANGED') return BACKUP_WALLET_CHANGED;
+  if (isBackupWalletRefusalCode(code)) return CONFIRM_BACKUP_WALLET;
+  return FUNDS_SAFE;
 };
 
 type FundingProgressProps = {

@@ -6,9 +6,11 @@ import { useLinkBackupWallet } from '../../hooks/useLinkBackupWallet';
 import { useMultisigs } from '../../hooks/useMultisig';
 import { useMasterWalletContext } from '../../hooks/useWallet';
 import { BackupWalletError } from '../../service/BackupWalletService';
+import { Address } from '../../types/Address';
 import { BACKUP_WALLET_LINK_CHECK } from '../../utils/safe';
 import {
   BACKUP_SIGNER_ADDRESS,
+  BACKUP_SIGNER_ADDRESS_2,
   DEFAULT_EOA_ADDRESS,
   makeMasterEoa,
   makeMasterSafe,
@@ -25,19 +27,27 @@ jest.mock('../../hooks/useWallet', () => ({
 
 const mockApply = jest.fn();
 
-const given = (owners: string[] | null) => {
+const given = (
+  owners: Address[] | null,
+  { ownersError = false, walletsError = false } = {},
+) => {
   (useApplyBackupOwner as jest.Mock).mockReturnValue({
     mutateAsync: mockApply,
   });
   (useMasterWalletContext as jest.Mock).mockReturnValue({
-    masterSafes: owners ? [makeMasterSafe(EvmChainIdMap.Gnosis)] : [],
+    masterSafes: walletsError
+      ? undefined
+      : owners || ownersError
+        ? [makeMasterSafe(EvmChainIdMap.Gnosis)]
+        : [],
     masterEoa: makeMasterEoa(),
+    isError: walletsError,
   });
   (useMultisigs as jest.Mock).mockReturnValue({
     masterSafesOwners: owners
-      ? [makeMultisigOwners(EvmChainIdMap.Gnosis, owners as never)]
+      ? [makeMultisigOwners(EvmChainIdMap.Gnosis, owners)]
       : undefined,
-    masterSafesOwnersIsError: false,
+    masterSafesOwnersIsError: ownersError,
   });
 };
 
@@ -96,6 +106,28 @@ describe('useLinkBackupWallet', () => {
     );
 
     await expect(result.current.link('pw')).rejects.toThrow('not valid');
+  });
+
+  it.each([
+    ['owners', { ownersError: true }],
+    ['wallets', { walletsError: true }],
+  ])('reports an error, not a wait, when the %s read fails', (_, errors) => {
+    given(null, errors);
+    const { result } = renderHook(() =>
+      useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
+    );
+    expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.Error);
+  });
+
+  it('refuses to link unless the check allows it', async () => {
+    given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]);
+    const { result } = renderHook(() =>
+      useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
+    );
+
+    expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.ChangesSafe);
+    await expect(result.current.link('pw')).rejects.toThrow();
+    expect(mockApply).not.toHaveBeenCalled();
   });
 
   it('has nothing to check without a wallet', () => {

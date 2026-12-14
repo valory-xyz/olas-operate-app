@@ -14,13 +14,15 @@ type BackupWalletPasswordModalProps = {
   /** Runs with a valid password; a throw keeps the modal open with the link-failure message. */
   onValidPassword: (password: string) => Promise<void>;
   onClose: () => void;
+  title?: string;
 };
 
-/** "Authorize Backup Wallet Setup": asks for the account password before a backup wallet is linked. */
+/** Asks for the account password before the backup wallet changes. */
 export const BackupWalletPasswordModal = ({
   open,
   onValidPassword,
   onClose,
+  title = 'Authorize Backup Wallet Setup',
 }: BackupWalletPasswordModalProps) => {
   const { isLoading: isValidating, validatePassword } = useValidatePassword();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,6 +30,8 @@ export const BackupWalletPasswordModal = ({
   const [form] = Form.useForm();
 
   const handleClose = () => {
+    // Closing would not stop a link already sent.
+    if (isSubmitting) return;
     setError(null);
     form.resetFields();
     onClose();
@@ -60,9 +64,9 @@ export const BackupWalletPasswordModal = ({
     <Modal
       open={open}
       size="small"
-      closable
+      closable={!isBusy}
       onCancel={handleClose}
-      title="Authorize Backup Wallet Setup"
+      title={title}
       action={
         <Flex vertical gap={12} className="w-full mt-16">
           {error && <Alert type="error" showIcon message={error} />}
@@ -77,7 +81,9 @@ export const BackupWalletPasswordModal = ({
               <Input.Password size="large" disabled={isBusy} />
             </Form.Item>
             <Flex gap={8} justify="flex-end">
-              <Button onClick={handleClose}>Cancel</Button>
+              <Button onClick={handleClose} disabled={isBusy}>
+                Cancel
+              </Button>
               <Button type="primary" htmlType="submit" loading={isBusy}>
                 Continue
               </Button>

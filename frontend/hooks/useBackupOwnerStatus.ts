@@ -13,7 +13,7 @@ export const useBackupOwnerStatus = () => {
   const { isOnline } = useContext(OnlineStatusContext);
   const { isUserLoggedIn } = usePageState();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.BACKUP_OWNER_STATUS_KEY,
     queryFn: BackupWalletService.getBackupOwnerStatus,
     enabled: isOnline && isUserLoggedIn,
@@ -21,5 +21,5 @@ export const useBackupOwnerStatus = () => {
     refetchInterval: FIVE_MINUTE_INTERVAL,
   });
 
-  return { backupOwnerStatus: data, isLoading, isError, refetch };
+  return { backupOwnerStatus: data, isLoading, isError, error, refetch };
 };

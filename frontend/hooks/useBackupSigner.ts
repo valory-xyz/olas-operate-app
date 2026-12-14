@@ -15,7 +15,7 @@ import { useWeb3AuthStatus } from './useWeb3AuthStatus';
 export type BackupSignerState =
   /** Not decided yet: don't route or create a Safe on it. */
   | { state: 'pending' }
-  /** The wallets, or the Safe owners it needs, have never been read; the reads keep retrying. */
+  /** A read Safe creation depends on has never succeeded; it is refetched. */
   | { state: 'error'; reason: string }
   /** Nothing usable: the user must pick a new backup wallet. */
   | { state: 'needsNewBackup' }
@@ -56,6 +56,7 @@ export const useBackupSignerState = ({
     backupOwnerStatus,
     isLoading: isBackupOwnerStatusLoading,
     isError: isBackupOwnerStatusError,
+    error: backupOwnerStatusError,
   } = useBackupOwnerStatus();
 
   const linkedBackupAddress = backupOwnerStatus?.canonical_backup_owner;
@@ -68,9 +69,12 @@ export const useBackupSignerState = ({
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
   // Without the status, a new Safe could be created with a wallet other than the linked one.
   if (forSafeCreation && !backupOwnerStatus && isBackupOwnerStatusError) {
+    const detail = backupOwnerStatusError
+      ? `: ${backupOwnerStatusError.message}`
+      : '';
     return {
       state: 'error',
-      reason: 'Failed to read the linked backup wallet',
+      reason: `Failed to read the linked backup wallet${detail}`,
     };
   }
 
