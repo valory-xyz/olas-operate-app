@@ -110,6 +110,15 @@ describe('configureSessionCertificates', () => {
     proc({ hostname: 'localhost', certificate: { data: PINNED } }, callback);
 
     expect(callback).toHaveBeenCalledWith(0);
+
+    readFileSync.mockReturnValue(IMPOSTOR);
+    const afterRegeneration = jest.fn();
+    proc(
+      { hostname: 'localhost', certificate: { data: PINNED } },
+      afterRegeneration,
+    );
+    expect(afterRegeneration).toHaveBeenCalledWith(-2);
+
     expect(readFileSync).toHaveBeenCalledWith(
       expect.stringMatching(/\.operate[\\/]ssl[\\/]cert\.pem$/),
       'utf-8',

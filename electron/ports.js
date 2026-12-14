@@ -1,4 +1,5 @@
 const net = require('net');
+const path = require('path');
 const { ERROR_ADDRESS_IN_USE } = require('./constants');
 
 /**
@@ -73,7 +74,106 @@ function isPortAvailable(port) {
   });
 }
 
+const toPids = (values) => [
+  ...new Set(
+    values.map(Number).filter((pid) => Number.isInteger(pid) && pid > 0),
+  ),
+];
+
+/** PIDs listening on `port`: `lsof` on macOS and Linux, `netstat` on Windows. */
+const findPortHolderPids = async (port, { platform, execFile }) => {
+  if (platform === 'win32') {
+    const output = await execFile('netstat', ['-ano', '-p', 'tcp']);
+    return toPids(
+      output
+        .split(/\r?\n/)
+        .map((line) => line.trim().split(/\s+/))
+        .filter(
+          ([, localAddress, , state]) =>
+            state === 'LISTENING' && localAddress?.endsWith(`:${port}`),
+        )
+        .map((columns) => columns[4]),
+    );
+  }
+  const output = await execFile('lsof', [
+    '-nP',
+    `-iTCP:${port}`,
+    '-sTCP:LISTEN',
+    '-t',
+  ]).catch((error) => {
+    // lsof exits 1 when nothing listens on the port.
+    if (error.code === 1) return '';
+    throw error;
+  });
+  return toPids(output.split(/\s+/).filter(Boolean));
+};
+
+/** The executable name of `pid`, from `tasklist` on Windows and `ps` elsewhere. */
+const findProcessName = async (pid, { platform, execFile }) => {
+  if (platform === 'win32') {
+    const output = await execFile('tasklist', [
+      '/FI',
+      `PID eq ${pid}`,
+      '/FO',
+      'CSV',
+      '/NH',
+    ]);
+    return output.trim().split(',')[0]?.replace(/"/g, '') ?? '';
+  }
+  const output = await execFile('ps', ['-p', String(pid), '-o', 'comm=']);
+  return path.basename(output.trim());
+};
+
+/** So a middleware left over from an earlier launch never blocks start-up. */
+const freePort = async ({
+  port,
+  isPortAvailable,
+  findPortHolderPids: findPids,
+  isMiddlewarePid,
+  killPid,
+  sleep,
+  logger,
+  timeoutMs = 15000,
+  intervalMs = 500,
+}) => {
+  const waitForPort = async (budgetMs) => {
+    for (let waited = 0; waited < budgetMs; waited += intervalMs) {
+      if (await isPortAvailable(port)) return true;
+      await sleep(intervalMs);
+    }
+    return isPortAvailable(port);
+  };
+
+  if (await waitForPort(timeoutMs)) return;
+
+  const pids = await findPids(port).catch((error) => {
+    logger.electron(`Could not list processes on port ${port}: ${error}`);
+    return [];
+  });
+  for (const pid of pids) {
+    if (!(await isMiddlewarePid(pid).catch(() => false))) {
+      logger.electron(
+        `Port ${port} is held by process ${pid}, not Pearl's middleware; leaving it`,
+      );
+      continue;
+    }
+    logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
+    await killPid(pid).catch((error) => {
+      logger.electron(`Failed to kill process ${pid}: ${error}`);
+    });
+  }
+
+  if (!(await waitForPort(timeoutMs))) {
+    throw new Error(
+      `Port ${port} is still in use (process ${pids.join(', ') || 'unknown'})`,
+    );
+  }
+};
+
 module.exports = {
   findAvailablePort,
+  findPortHolderPids,
+  findProcessName,
+  freePort,
   isPortAvailable,
 };

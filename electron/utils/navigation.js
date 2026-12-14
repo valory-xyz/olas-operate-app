@@ -16,10 +16,7 @@ const openExternalSafely = (shell, logger, url) => {
   });
 };
 
-/**
- * Only main-frame navigations are guarded: `will-redirect` also fires for
- * subframes (Transak, Web3Auth, the agent UI), whose redirects must go through.
- */
+/** Main frame only: subframe redirects (third-party flows) must go through. */
 const guardNavigation = (webContents, logger, allowedOrigin) => {
   const blockOtherOrigins = (
     event,
@@ -39,11 +36,7 @@ const guardNavigation = (webContents, logger, allowedOrigin) => {
   webContents.on('will-redirect', blockOtherOrigins);
 };
 
-/**
- * Window-open handler for windows hosting third-party frames: http(s) popups
- * open in-app without the preload and in `partition`; anything else goes to
- * the default browser through the scheme filter.
- */
+/** Popups from third-party frames: in-app but isolated, never with the preload. */
 const isolatedPopupHandler =
   (shell, logger, partition) =>
   ({ url }) => {

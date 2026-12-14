@@ -35,11 +35,7 @@ const {
   sendLaunchConfig,
 } = require('./utils/launchConfig');
 const { installTokenHeader } = require('./utils/tokenHeader');
-const {
-  findPortHolderPids,
-  freePort,
-  stopBackend: stopBackendGracefully,
-} = require('./utils/stopBackend');
+const { stopBackend: stopBackendGracefully } = require('./utils/stopBackend');
 const {
   guardNavigation,
   openExternalSafely,
@@ -85,7 +81,13 @@ const {
   HEIGHT,
 } = require('./constants');
 const { killProcesses } = require('./processes');
-const { isPortAvailable, findAvailablePort } = require('./ports');
+const {
+  isPortAvailable,
+  findAvailablePort,
+  findPortHolderPids,
+  findProcessName,
+  freePort,
+} = require('./ports');
 const { setupStoreIpc } = require('./store');
 const { logger } = require('./logger');
 const { PearlTray } = require('./components/PearlTray');
@@ -188,11 +190,12 @@ const nextUrl = () =>
 /** Pearl's own origin: the one its windows load and the daemon trusts. */
 const pearlOrigin = () => new URL(nextUrl()).origin;
 
-const backendUrl = () =>
-  `https://localhost:${isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate}`;
+const middlewarePort = () =>
+  isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
 
-// Sent only to the daemon's stdin, on the main window's middleware requests and
-// on /shutdown; never to preload, env, argv or logs.
+const backendUrl = () => `https://localhost:${middlewarePort()}`;
+
+// Never sent to preload, env, argv or logs.
 const launchToken = createLaunchToken();
 
 /** @type {Electron.BrowserWindow | null} */
@@ -262,10 +265,6 @@ function handleAppSettings() {
 let isBeforeQuitting = false;
 let appRealClose = false;
 
-const middlewarePort = () =>
-  isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
-
-/** Stops the middleware gracefully: `/shutdown`, then the kill route. */
 const stopBackend = () =>
   stopBackendGracefully({
     backendUrl: backendUrl(),
@@ -280,19 +279,36 @@ const stopBackend = () =>
     stringify: stringifyJson,
   });
 
-/** Before a launch: stop a leftover middleware, killing it if it holds the port. */
+const runFile = async (file, args) =>
+  (await execFileAsync(file, args)).stdout;
+
+const MIDDLEWARE_BINARY_NAMES = Object.values(binaryPaths).flatMap((byArch) =>
+  Object.values(byArch).map((binPath) => path.basename(binPath)),
+);
+
+/**
+ * Before a launch: stop a leftover middleware. In production, where the
+ * middleware port is fixed, also kill a leftover that still holds it.
+ */
 async function stopLeftoverBackend() {
   await stopBackend();
+  if (isDev) return;
+
   await freePort({
     port: middlewarePort(),
     isPortAvailable,
     findPortHolderPids: (port) =>
-      findPortHolderPids(port, {
-        platform,
-        execFile: async (file, args) =>
-          (await execFileAsync(file, args)).stdout,
-      }),
-    killPid: (pid) => process.kill(pid, 'SIGKILL'),
+      findPortHolderPids(port, { platform, execFile: runFile }),
+    isMiddlewarePid: async (pid) =>
+      MIDDLEWARE_BINARY_NAMES.includes(
+        await findProcessName(pid, { platform, execFile: runFile }),
+      ),
+    killPid: async (pid) => {
+      await killProcesses(pid).catch((error) =>
+        logger.electron(`Failed to kill children of ${pid}: ${error}`),
+      );
+      process.kill(pid, 'SIGKILL');
+    },
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     logger,
   });
@@ -676,7 +692,6 @@ const createOnRampWindow = async (
     });
 
     onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
-      // outside links go to the default browser through the scheme filter
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     });
@@ -886,7 +901,7 @@ ipcMain.on('check', async function (event, _argument) {
     // Free up backend port if already occupied
     await stopLeftoverBackend();
 
-    // The daemon learns Pearl's origin at start-up, so pick the Next port first.
+    // The daemon needs Pearl's origin, so pick the Next port first.
 
     if (isDev) {
       event.sender.send(

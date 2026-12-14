@@ -58,4 +58,22 @@ describe('middleware launch sequence in main.js', () => {
       'buildLaunchConfig(launchToken, pearlOrigin()),',
     ]);
   });
+
+  it('frees the port at start-up only, never at quit', () => {
+    const startup = main.slice(
+      main.indexOf("ipcMain.on('check'"),
+      main.indexOf('// APP-SPECIFIC EVENTS'),
+    );
+    expect(startup).toContain('await stopLeftoverBackend();');
+    const quit = body('async function beforeQuit(');
+    expect(quit).toContain('await stopBackend();');
+    expect(quit).not.toMatch(/stopLeftoverBackend|freePort/);
+  });
+
+  it('kills a port holder only in production, and only the middleware binary', () => {
+    const leftover = body('async function stopLeftoverBackend(');
+    expect(leftover).toMatch(/await stopBackend\(\);\s*if \(isDev\) return;/);
+    expect(leftover).toContain('MIDDLEWARE_BINARY_NAMES.includes(');
+    expect(main).toContain('(await execFileAsync(file, args)).stdout');
+  });
 });

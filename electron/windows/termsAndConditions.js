@@ -34,7 +34,6 @@ const createTermsAndConditionsWindow = async (hash) => {
     });
 
     termsAndConditionsWindow.webContents.setWindowOpenHandler(({ url }) => {
-      // outside links go to the default browser through the scheme filter
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     });

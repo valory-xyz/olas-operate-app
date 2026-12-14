@@ -39,7 +39,6 @@ const queryClient = new QueryClient();
 /** Child-window routes: they never call the middleware, so they mount none of its providers. */
 const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
 
-/** Wraps the page in a route's provider stack. */
 type ProviderStack = (page: ReactNode) => ReactNode;
 
 const popupProviders: ProviderStack = (page) => (
