@@ -168,6 +168,12 @@ const mockUseElectronApi = useElectronApi as jest.MockedFunction<
 const mockUseGlobalErrorHandlers =
   useGlobalErrorHandlers as jest.MockedFunction<typeof useGlobalErrorHandlers>;
 
+// _app reads the document's CSP nonce when it loads, as `_document` renders it.
+const CSP_NONCE = 'document-nonce';
+document.head.innerHTML = `<meta property="csp-nonce" content="${CSP_NONCE}">`;
+const globalWithNonce = globalThis as { __webpack_nonce__?: string };
+globalWithNonce.__webpack_nonce__ = undefined;
+
 // Must import after mocks are set up
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { default: AppRoot } = require('../../pages/_app');
@@ -427,4 +433,43 @@ describe('AppRoot (_app)', () => {
       });
     },
   );
+});
+
+describe('AppRoot (_app) under the CSP', () => {
+  beforeEach(() => {
+    mockUseElectronApi.mockReturnValue({ nextLogError: jest.fn() });
+  });
+
+  it('style tags carry the nonce', async () => {
+    /* eslint-disable @typescript-eslint/no-var-requires */
+    const { Button } = require('antd');
+    const styled = require('styled-components').default;
+    /* eslint-enable @typescript-eslint/no-var-requires */
+    const Panel = styled.div`
+      padding: 8px;
+    `;
+    const StyledPage = () => (
+      <Panel>
+        <Button type="primary">Continue</Button>
+      </Panel>
+    );
+
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} Component={StyledPage} />);
+    });
+
+    const styleTags = Array.from(document.querySelectorAll('style'));
+    expect(styleTags.length).toBeGreaterThan(1);
+    styleTags.forEach((styleTag) => {
+      expect(styleTag.getAttribute('nonce')).toBe(CSP_NONCE);
+    });
+  });
+
+  it('hands the nonce to webpack for the scripts it loads', () => {
+    expect(globalWithNonce.__webpack_nonce__).toBe(CSP_NONCE);
+  });
+
+  it('renders every page per request, so each document gets its own nonce', () => {
+    expect(typeof AppRoot.getInitialProps).toBe('function');
+  });
 });

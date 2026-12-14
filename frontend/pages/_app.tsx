@@ -2,7 +2,7 @@ import '../styles/globals.scss';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider } from 'antd';
-import type { AppProps } from 'next/app';
+import NextApp, { AppContext, type AppProps } from 'next/app';
 import { ReactNode } from 'react';
 import { useIsClient } from 'usehooks-ts';
 
@@ -31,10 +31,21 @@ import { StakingContractDetailsProvider } from '@/context/StakingContractDetails
 import { StakingProgramProvider } from '@/context/StakingProgramProvider';
 import { StoreProvider } from '@/context/StoreProvider';
 import { SupportModalProvider } from '@/context/SupportModalProvider';
+import { useCspViolationLogger } from '@/hooks/useCspViolationLogger';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { useGlobalErrorHandlers } from '@/hooks/useGlobalErrorHandlers';
+import { readCspNonce } from '@/utils/contentSecurityPolicy';
+
+declare let __webpack_nonce__: string | undefined;
 
 const queryClient = new QueryClient();
+
+/** This document's CSP nonce, for the styles antd and styled-components inject. */
+const cspNonce = readCspNonce();
+if (cspNonce) {
+  // webpack stamps its chunk scripts, and styled-components its styles, with this.
+  __webpack_nonce__ = cspNonce;
+}
 
 /** Child-window routes: they never call the middleware, so they mount none of its providers. */
 const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
@@ -99,9 +110,10 @@ function App({
 }: AppProps & { withProviders: ProviderStack }) {
   const isClient = useIsClient();
 
-  const { nextLogError } = useElectronApi();
+  const { nextLogError, logEvent } = useElectronApi();
 
   useGlobalErrorHandlers(nextLogError);
+  useCspViolationLogger(logEvent);
 
   return (
     <ErrorBoundary logger={nextLogError}>
@@ -120,7 +132,7 @@ export default function AppRoot(props: AppProps) {
   return (
     <ElectronApiProvider>
       <QueryClientProvider client={queryClient}>
-        <ConfigProvider theme={mainTheme}>
+        <ConfigProvider theme={mainTheme} csp={{ nonce: cspNonce }}>
           <App
             {...props}
             withProviders={
@@ -134,3 +146,7 @@ export default function AppRoot(props: AppProps) {
     </ElectronApiProvider>
   );
 }
+
+/** Renders every page per request, so each document gets its own CSP nonce. */
+AppRoot.getInitialProps = (context: AppContext) =>
+  NextApp.getInitialProps(context);
