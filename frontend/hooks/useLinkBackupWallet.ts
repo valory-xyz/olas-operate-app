@@ -74,7 +74,7 @@ export const useLinkBackupWallet = (address?: Address) => {
     [address, linkCheck, applyBackupWalletLink],
   );
 
-  // The read the check is stuck on; BackupSignerGate logs it.
+  // The read the check is stuck on, for Pearl's logs.
   const getLinkCheckErrorReason = () => {
     if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Error) return null;
     if (masterSafes === undefined)

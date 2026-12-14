@@ -155,7 +155,14 @@ const mockLinkAddress = jest.fn();
 jest.mock('../../../hooks/useLinkBackupWallet', () => ({
   useLinkBackupWallet: (address?: string) => {
     mockLinkAddress(address);
-    return { linkCheck: mockRunLinkCheck, link: mockLinkRunWallet };
+    return {
+      linkCheck: mockRunLinkCheck,
+      linkCheckErrorReason:
+        mockRunLinkCheck === 'error'
+          ? 'Failed to read the wallets: HTTP 500'
+          : null,
+      link: mockLinkRunWallet,
+    };
   },
 }));
 
@@ -2199,6 +2206,11 @@ describe('FundingFlow — backup wallet refusals', () => {
       expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
       expect(mockRetry).not.toHaveBeenCalled();
       expect(mockLinkRunWallet).not.toHaveBeenCalled();
+      expect(mockLogEvent.mock.calls).toEqual(
+        linkCheck === BACKUP_WALLET_LINK_CHECK.Error
+          ? [['Funding run retry: Failed to read the wallets: HTTP 500']]
+          : [],
+      );
     },
   );
 
