@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { SETUP_SCREEN } from '@/constants';
 import { Address } from '@/types/Address';
 
+import { useBackupOwnerStatus } from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';
 import { useMultisigs } from './useMultisig';
 import { useServices } from './useServices';
@@ -23,7 +24,7 @@ export type BackupSignerState =
 export type ReadyBackupSigner = Extract<BackupSignerState, { state: 'ready' }>;
 
 /**
- * The onboarding backup signer. While Web3Auth is off, a stored Google/Apple pick is ignored
+ * The onboarding backup signer. The linked backup wallet wins whenever one is set. While Web3Auth is off, a stored Google/Apple pick is ignored
  * in favour of the on-chain backup owner; with no Pearl Safe yet, a new backup is needed.
  *
  * Routing (the default) needs only that: otherwise it reads the signer live and never waits
@@ -51,6 +52,27 @@ export const useBackupSignerState = ({
   } = useMultisigs(masterSafes);
   const { status } = useWeb3AuthStatus();
   const { selectedAgentConfig } = useServices();
+  const {
+    backupOwnerStatus,
+    isLoading: isBackupOwnerStatusLoading,
+    isError: isBackupOwnerStatusError,
+  } = useBackupOwnerStatus();
+
+  const linkedBackupAddress = backupOwnerStatus?.canonical_backup_owner;
+  if (linkedBackupAddress) {
+    return {
+      state: 'ready',
+      backupSignerAddress: linkedBackupAddress as Address,
+    };
+  }
+  if (isBackupOwnerStatusLoading) return { state: 'pending' };
+  // Without the status, a new Safe could be created with a wallet other than the linked one.
+  if (forSafeCreation && !backupOwnerStatus && isBackupOwnerStatusError) {
+    return {
+      state: 'error',
+      reason: 'Failed to read the linked backup wallet',
+    };
+  }
 
   // Read the pick from the store too: the setup context restores it without a re-render.
   if (storeState === undefined) return { state: 'pending' };

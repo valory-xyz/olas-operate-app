@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { EvmChainIdMap } from '../../constants/chains';
 import { SETUP_SCREEN } from '../../constants/setupScreen';
+import { useBackupOwnerStatus } from '../../hooks/useBackupOwnerStatus';
 import {
   useBackupSignerGuard,
   useBackupSignerState,
@@ -34,6 +35,9 @@ jest.mock('../../hooks/useElectronApi', () => ({
 jest.mock('../../hooks/useWeb3AuthStatus', () => ({
   useWeb3AuthStatus: jest.fn(),
 }));
+jest.mock('../../hooks/useBackupOwnerStatus', () => ({
+  useBackupOwnerStatus: jest.fn(),
+}));
 
 const mockUseSetup = useSetup as jest.Mock;
 const mockUseStore = useStore as jest.Mock;
@@ -41,6 +45,7 @@ const mockUseMasterWalletContext = useMasterWalletContext as jest.Mock;
 const mockUseMultisigs = useMultisigs as jest.Mock;
 const mockUseServices = useServices as jest.Mock;
 const mockUseWeb3AuthStatus = useWeb3AuthStatus as jest.Mock;
+const mockUseBackupOwnerStatus = useBackupOwnerStatus as jest.Mock;
 const mockGoto = jest.fn();
 
 const SAFE = makeMasterSafe(EvmChainIdMap.Gnosis);
@@ -65,6 +70,8 @@ const given = ({
   ownersData,
   ownersError = false,
   homeChainId = EvmChainIdMap.Base,
+  linked = null,
+  linkedStatus = 'loaded',
 }: {
   status?: 'loading' | 'enabled' | 'disabled';
   /** The pick in the setup context. */
@@ -81,7 +88,18 @@ const given = ({
   ownersError?: boolean;
   /** The agent's home chain; by default not the chain `SAFE` is on, so a Safe will be created. */
   homeChainId?: number;
+  /** The linked backup wallet (`canonical_backup_owner`). */
+  linked?: string | null;
+  linkedStatus?: 'loading' | 'loaded' | 'error';
 }) => {
+  mockUseBackupOwnerStatus.mockReturnValue({
+    backupOwnerStatus:
+      linkedStatus === 'loaded'
+        ? { canonical_backup_owner: linked }
+        : undefined,
+    isLoading: linkedStatus === 'loading',
+    isError: linkedStatus === 'error',
+  });
   const ownerData =
     ownersData === undefined
       ? masterSafes.length
@@ -133,6 +151,46 @@ const stateForSafeCreation = () =>
 
 describe('useBackupSignerState', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  describe('with a linked backup wallet', () => {
+    it.each([
+      ['a setup pick', { pick: manualPick }],
+      [
+        'a Google/Apple pick while Web3Auth is disabled',
+        { pick: web3AuthPick, status: 'disabled' as const },
+      ],
+      [
+        'an on-chain backup owner',
+        { masterSafes: [SAFE], owners: [BACKUP_SIGNER_ADDRESS] },
+      ],
+    ])('prefers the linked wallet over %s', (_, setup) => {
+      given({ ...setup, linked: BACKUP_SIGNER_ADDRESS_2 });
+      const expected = {
+        state: 'ready',
+        backupSignerAddress: BACKUP_SIGNER_ADDRESS_2,
+      };
+      expect(state()).toEqual(expected);
+      expect(stateForSafeCreation()).toEqual(expected);
+    });
+
+    it('is pending while the backup status loads', () => {
+      given({ pick: manualPick, linkedStatus: 'loading' });
+      expect(state()).toEqual({ state: 'pending' });
+      expect(stateForSafeCreation()).toEqual({ state: 'pending' });
+    });
+
+    it('refuses Safe creation, but not routing, when the backup status cannot be read', () => {
+      given({ pick: manualPick, linkedStatus: 'error' });
+      expect(stateForSafeCreation()).toEqual({
+        state: 'error',
+        reason: 'Failed to read the linked backup wallet',
+      });
+      expect(state()).toEqual({
+        state: 'ready',
+        backupSignerAddress: BACKUP_SIGNER_ADDRESS,
+      });
+    });
+  });
 
   describe('with Web3Auth enabled', () => {
     it('uses the stored pick', () => {
