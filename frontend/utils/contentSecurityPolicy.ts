@@ -13,14 +13,10 @@ export const CSP_NONCE_HEADER = 'x-nonce';
 
 export const CSP_REPORT_ONLY_HEADER = 'Content-Security-Policy-Report-Only';
 
-/** 16 random bytes, base64: a new one for every document. */
 export const createCspNonce = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 
-/**
- * The policy for Pearl's pages. Dev adds what `next dev` needs: `eval` for
- * fast refresh and the HMR websocket.
- */
+/** Dev adds `eval` and the HMR websocket for `next dev`. */
 export const buildContentSecurityPolicy = ({
   nonce,
   isDev,

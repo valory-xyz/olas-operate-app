@@ -7,7 +7,6 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-/** Runs with the root tree's Electron: `yarn test:e2e:electron`. */
 const ROOT = join(__dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const electronBinary: string = require(

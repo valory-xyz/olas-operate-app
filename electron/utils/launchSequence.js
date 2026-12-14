@@ -4,14 +4,17 @@ const DAEMON_RUNNING = 'Uvicorn running on';
 const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
 
 /**
- * Spawns the daemon and hands it its launch config on stdin.
- * `ready` settles once the daemon reports it is serving, or fails to bind,
- * and rejects if it exits first.
+ * `ready` resolves when the daemon serves or fails to bind, and rejects if it
+ * cannot start or exits first.
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<{ running: boolean, error: string | null }> }}
  */
 const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) => {
   const daemon = spawn(command, args, options);
   const ready = new Promise((resolve, reject) => {
+    daemon.on('error', (error) => {
+      logger.electron(`Could not start the middleware (${error.code})`);
+      reject(error);
+    });
     sendLaunchConfig(daemon, launchConfig, logger, reject);
 
     daemon.stderr.on('data', (data) => {
@@ -40,9 +43,8 @@ const pickPort = async (
     : findAvailablePort({ ...portRange, excludePorts });
 
 /**
- * Start-up order: stop a leftover middleware, pick the ports, then start the
- * daemon (which needs Pearl's origin, so the Next port comes first) and the
- * frontend. Only a movable middleware port (dev) falls back to another port.
+ * The Next port is picked before the daemon starts, which needs Pearl's
+ * origin. Only a movable middleware port (dev) falls back to another port.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,

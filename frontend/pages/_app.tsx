@@ -40,12 +40,9 @@ declare let __webpack_nonce__: string | undefined;
 
 const queryClient = new QueryClient();
 
-/** This document's CSP nonce, for the styles antd and styled-components inject. */
+/** Nonce for the tags antd, styled-components and webpack inject. */
 const cspNonce = readCspNonce();
-if (cspNonce) {
-  // webpack stamps its chunk scripts, and styled-components its styles, with this.
-  __webpack_nonce__ = cspNonce;
-}
+if (cspNonce) __webpack_nonce__ = cspNonce;
 
 /** Child-window routes: they never call the middleware, so they mount none of its providers. */
 const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
@@ -110,10 +107,10 @@ function App({
 }: AppProps & { withProviders: ProviderStack }) {
   const isClient = useIsClient();
 
-  const { nextLogError, logEvent } = useElectronApi();
+  const { nextLogError } = useElectronApi();
 
   useGlobalErrorHandlers(nextLogError);
-  useCspViolationLogger(logEvent);
+  useCspViolationLogger();
 
   return (
     <ErrorBoundary logger={nextLogError}>

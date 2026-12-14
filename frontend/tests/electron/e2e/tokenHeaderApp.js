@@ -1,14 +1,4 @@
-/**
- * Electron entry point for tokenHeader.e2e.test.ts. Runs Pearl's own header,
- * certificate and window code against stand-in servers:
- * - a stand-in middleware over HTTPS on localhost, which records whether each
- *   request carried this launch's Authorization header
- * - Pearl's page (main window and on-ramp popup) on http://localhost
- * - an agent UI on http://127.0.0.1, shown in the agent UI view and framed by
- *   Pearl's page
- * Each page calls the stand-in middleware once; the result goes to stdout as
- * one `E2E_RESULT` line holding no header value.
- */
+/** Electron entry for tokenHeader.e2e.test.ts; prints one E2E_RESULT line with no header values. */
 const http = require('http');
 const https = require('https');
 const os = require('os');
@@ -124,8 +114,7 @@ app.whenReady().then(async () => {
   });
   const pearlOrigin = `http://localhost:${await listen(pearl, 'localhost')}`;
 
-  // Pearl pins only the default session. The others trust the stand-in too,
-  // so their requests arrive and show which headers they carry.
+  // Other sessions trust the stand-in too, so their requests arrive to be inspected.
   configureSessionCertificates(cert);
   [AGENT_UI_PARTITION, POPUP_PARTITIONS.ONRAMP].forEach((partition) =>
     session

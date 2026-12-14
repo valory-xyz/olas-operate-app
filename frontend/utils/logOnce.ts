@@ -13,5 +13,12 @@ export const logErrorOnce = (key: string, ...args: unknown[]) => {
   logToElectron(args.map(asText).join(' '));
 };
 
+/** Writes `message` to electron.log the first time it is seen. */
+export const logOnce = (message: string) => {
+  if (loggedKeys.has(message)) return;
+  loggedKeys.add(message);
+  logToElectron(message);
+};
+
 /** Forgets every logged key; for tests, so each starts unlogged. */
 export const resetLoggedErrors = () => loggedKeys.clear();

@@ -1,6 +1,26 @@
-import Document, { DocumentContext } from 'next/document';
+import Document, { DocumentContext, Head, NextScript } from 'next/document';
+import { isValidElement, ReactElement, ReactNode } from 'react';
 
 import PearlDocument from '../../pages/_document';
+
+type AnyElement = ReactElement<{
+  children?: ReactNode;
+  [prop: string]: unknown;
+}>;
+
+/** Every element in the tree `render()` returns; Next's tags need its render context to mount. */
+const elementsOf = (node: ReactNode): AnyElement[] => {
+  if (Array.isArray(node)) return node.flatMap(elementsOf);
+  if (!isValidElement(node)) return [];
+  const element = node as AnyElement;
+  return [element, ...elementsOf(element.props.children)];
+};
+
+const renderDocument = (nonce?: string) =>
+  elementsOf(new PearlDocument({ nonce } as never).render());
+
+const propsOf = (elements: AnyElement[], type: unknown) =>
+  elements.find((element) => element.type === type)?.props;
 
 describe('_document', () => {
   beforeEach(() => {
@@ -29,5 +49,20 @@ describe('_document', () => {
     await expect(
       PearlDocument.getInitialProps({} as DocumentContext),
     ).resolves.toEqual(expect.objectContaining({ nonce: undefined }));
+  });
+
+  it("renders the nonce for the page and stamps Next's head and scripts with it", () => {
+    const elements = renderDocument('request-nonce');
+
+    expect(propsOf(elements, 'meta')).toEqual({
+      property: 'csp-nonce',
+      content: 'request-nonce',
+    });
+    expect(propsOf(elements, Head)?.nonce).toBe('request-nonce');
+    expect(propsOf(elements, NextScript)?.nonce).toBe('request-nonce');
+  });
+
+  it('renders no nonce meta without a nonce', () => {
+    expect(propsOf(renderDocument(), 'meta')).toBeUndefined();
   });
 });

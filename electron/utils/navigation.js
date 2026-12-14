@@ -16,6 +16,14 @@ const openExternalSafely = (shell, logger, url) => {
   });
 };
 
+/** Window-open handler: every URL goes to the default browser through the scheme filter. */
+const externalLinkHandler =
+  (shell, logger) =>
+  ({ url }) => {
+    openExternalSafely(shell, logger, url);
+    return { action: 'deny' };
+  };
+
 /** Main frame only: subframe redirects (third-party flows) must go through. */
 const guardNavigation = (webContents, logger, allowedOrigin) => {
   const blockOtherOrigins = (
@@ -60,6 +68,7 @@ const isolatedPopupHandler =
 module.exports = {
   isAllowedExternalUrl,
   openExternalSafely,
+  externalLinkHandler,
   guardNavigation,
   isolatedPopupHandler,
 };

@@ -1,7 +1,6 @@
 import type { Config } from 'jest';
 import nextJest from 'next/jest.js';
 
-/** Electron e2e tests: they need the root tree's Electron, so `yarn test` leaves them out. */
 const createJestConfig = nextJest({ dir: './' });
 
 const config: Config = {

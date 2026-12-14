@@ -72,6 +72,18 @@ describe('spawnDaemon', () => {
     });
   });
 
+  it('fails the launch when the daemon cannot be spawned', async () => {
+    const { ready, fake, logger } = startDaemon();
+    fake.emit(
+      'error',
+      Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' }),
+    );
+    await expect(ready).rejects.toThrow('spawn ENOENT');
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Could not start the middleware (ENOENT)',
+    );
+  });
+
   it('daemon exit surfaces start-up error', async () => {
     const { ready, fake } = startDaemon();
     fake.emit('exit', 1, null);
@@ -132,7 +144,7 @@ describe('launchServices', () => {
     ]);
   });
 
-  it('origin uses the chosen Next port: the daemon starts with the fallback port', async () => {
+  it('picks the fallback Next port before the daemon starts, and hands it over', async () => {
     const { steps, calls, launch } = run({ busyPorts: [3000] });
     await expect(launch()).resolves.toEqual({ operate: 8765, next: 39200 });
 

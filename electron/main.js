@@ -630,7 +630,6 @@ function removeQuarantine(filePath) {
   }
 }
 
-/** Spawns the daemon with this launch's config; resolves once it serves. */
 function startDaemon(command, args, options) {
   const { daemon, ready } = spawnDaemon({
     spawn,

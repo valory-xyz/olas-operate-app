@@ -3,13 +3,16 @@ const path = require('path');
 
 const { logger } = require('../logger');
 const { isMac, POPUP_PARTITIONS } = require('../constants');
-const { guardNavigation, openExternalSafely } = require('../utils/navigation');
+const {
+  externalLinkHandler,
+  guardNavigation,
+} = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let onRampWindow = null;
 const isOnRampWindowOpen = () => !!onRampWindow && !onRampWindow.isDestroyed();
 
-/** The on-ramp page's query: only the inputs it is given, never read from the middleware. */
+/** The on-ramp page's query, from the inputs given. */
 const buildOnRampQuery = ({
   amountToPay,
   networkName,
@@ -61,21 +64,24 @@ const createOnRampWindow = async (baseUrl, size, inputs) => {
     },
   });
 
-  onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
-    openExternalSafely(shell, logger, url);
-    return { action: 'deny' };
-  });
+  onRampWindow.webContents.setWindowOpenHandler(
+    externalLinkHandler(shell, logger),
+  );
   guardNavigation(onRampWindow.webContents, logger, new URL(baseUrl).origin);
 
-  const onRampUrl = `${baseUrl}/onramp?${buildOnRampQuery(inputs).toString()}`;
+  const onRampPage = `${baseUrl}/onramp`;
+  const onRampUrl = `${onRampPage}?${buildOnRampQuery(inputs).toString()}`;
   logger.electron(`OnRamp URL: ${onRampUrl}`);
 
   await askForCameraAccess();
 
   const window = onRampWindow;
-  window.loadURL(onRampUrl).then(() => {
-    logger.electron(`onRampWindow: ${window.webContents.getURL()}`);
-  });
+  window
+    .loadURL(onRampUrl)
+    .then(() => logger.electron(`onRampWindow: ${onRampPage}`))
+    .catch((error) =>
+      logger.electron(`onRampWindow failed to load ${onRampPage}: ${error}`),
+    );
 
   window.on('close', (event) => {
     event.preventDefault();
@@ -120,7 +126,6 @@ const registerOnRampIpc = (ipcMain, { getBaseUrl, getSize }) => {
   ipcMain.handle('onramp-window-close', () => {
     logger.electron('onramp-window-close');
 
-    // already destroyed or not created
     if (!isOnRampWindowOpen()) return;
 
     onRampWindow.destroy();

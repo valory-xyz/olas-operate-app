@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
 import { useCspViolationLogger } from '../../hooks/useCspViolationLogger';
+import { resetLoggedErrors } from '../../utils/logOnce';
 
 const violation = (blockedURI: string) =>
   Object.assign(new Event('securitypolicyviolation'), {
@@ -10,9 +11,18 @@ const violation = (blockedURI: string) =>
   });
 
 describe('useCspViolationLogger', () => {
-  it("logs violations to Pearl's logs", () => {
-    const logEvent = jest.fn();
-    renderHook(() => useCspViolationLogger(logEvent));
+  const logEvent = jest.fn();
+
+  beforeEach(() => {
+    resetLoggedErrors();
+    logEvent.mockClear();
+    Object.assign(window, { electronAPI: { logEvent } });
+  });
+
+  afterEach(() => Reflect.deleteProperty(window, 'electronAPI'));
+
+  it('logs violations to electron.log', () => {
+    renderHook(() => useCspViolationLogger());
 
     document.dispatchEvent(violation('https://other.example/a.png'));
 
@@ -22,8 +32,7 @@ describe('useCspViolationLogger', () => {
   });
 
   it('logs each distinct violation once', () => {
-    const logEvent = jest.fn();
-    renderHook(() => useCspViolationLogger(logEvent));
+    renderHook(() => useCspViolationLogger());
 
     document.dispatchEvent(violation('https://other.example/a.png'));
     document.dispatchEvent(violation('https://other.example/a.png?v=2'));
@@ -33,18 +42,11 @@ describe('useCspViolationLogger', () => {
   });
 
   it('stops listening on unmount', () => {
-    const logEvent = jest.fn();
-    const { unmount } = renderHook(() => useCspViolationLogger(logEvent));
+    const { unmount } = renderHook(() => useCspViolationLogger());
     unmount();
 
     document.dispatchEvent(violation('https://other.example/a.png'));
 
     expect(logEvent).not.toHaveBeenCalled();
-  });
-
-  it('does nothing outside Electron', () => {
-    expect(() =>
-      renderHook(() => useCspViolationLogger(undefined)),
-    ).not.toThrow();
   });
 });

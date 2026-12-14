@@ -39,7 +39,7 @@ const termsAndConditionsWindow = {
   show: (hash) => ipcRenderer.invoke('terms-window-show', hash),
 };
 
-/** The agent UI view over the Profile area; see `electron/windows/agentUi.js`. */
+/** The agent UI view over the Profile area. */
 const agentUi = {
   setBounds: (bounds) => ipcRenderer.invoke('agent-ui-set-bounds', bounds),
   close: () => ipcRenderer.invoke('agent-ui-close'),

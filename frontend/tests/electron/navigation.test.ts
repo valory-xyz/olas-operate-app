@@ -3,6 +3,7 @@ import type * as Navigation from '../../../electron/utils/navigation';
 const {
   isAllowedExternalUrl,
   openExternalSafely,
+  externalLinkHandler,
   guardNavigation,
   isolatedPopupHandler,
 } = jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
@@ -154,4 +155,19 @@ describe('isolatedPopupHandler', () => {
       );
     },
   );
+});
+
+describe('externalLinkHandler', () => {
+  it('denies every popup, sending allowed schemes to the browser', () => {
+    const shell = resolvingShell();
+    const handler = externalLinkHandler(shell as never, logger);
+
+    expect(handler({ url: 'https://other.example/docs' })).toEqual({
+      action: 'deny',
+    });
+    expect(handler({ url: 'file:///etc/hosts' })).toEqual({ action: 'deny' });
+    expect(shell.openExternal.mock.calls).toEqual([
+      ['https://other.example/docs'],
+    ]);
+  });
 });

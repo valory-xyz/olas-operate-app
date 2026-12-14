@@ -3,7 +3,10 @@ const path = require('path');
 
 const { logger } = require('../logger');
 const { POPUP_PARTITIONS } = require('../constants');
-const { guardNavigation, openExternalSafely } = require('../utils/navigation');
+const {
+  externalLinkHandler,
+  guardNavigation,
+} = require('../utils/navigation');
 
 const TERMS_ORIGIN = 'https://olas.network';
 
@@ -33,10 +36,9 @@ const createTermsAndConditionsWindow = async (hash) => {
       webPreferences: { partition: POPUP_PARTITIONS.TERMS },
     });
 
-    termsAndConditionsWindow.webContents.setWindowOpenHandler(({ url }) => {
-      openExternalSafely(shell, logger, url);
-      return { action: 'deny' };
-    });
+    termsAndConditionsWindow.webContents.setWindowOpenHandler(
+      externalLinkHandler(shell, logger),
+    );
     guardNavigation(termsAndConditionsWindow.webContents, logger, TERMS_ORIGIN);
 
     const termsUrl = `${TERMS_ORIGIN}/pearl-terms?hideLayout=true${hash ? `#${hash}` : ''}`;

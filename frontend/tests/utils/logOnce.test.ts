@@ -1,4 +1,4 @@
-import { logErrorOnce, resetLoggedErrors } from '../../utils/logOnce';
+import { logErrorOnce, logOnce, resetLoggedErrors } from '../../utils/logOnce';
 
 describe('logErrorOnce', () => {
   const logEvent = jest.fn();
@@ -44,5 +44,28 @@ describe('logErrorOnce', () => {
     logErrorOnce('k', 'no bridge');
 
     expect(consoleError).toHaveBeenCalledWith('no bridge');
+  });
+});
+
+describe('logOnce', () => {
+  const logEvent = jest.fn();
+
+  beforeEach(() => {
+    resetLoggedErrors();
+    logEvent.mockClear();
+    Object.assign(window, { electronAPI: { logEvent } });
+  });
+
+  afterEach(() => Reflect.deleteProperty(window, 'electronAPI'));
+
+  it('writes each distinct message to electron.log once, not to the console', () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation();
+    logOnce('first');
+    logOnce('first');
+    logOnce('second');
+
+    expect(logEvent.mock.calls).toEqual([['first'], ['second']]);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

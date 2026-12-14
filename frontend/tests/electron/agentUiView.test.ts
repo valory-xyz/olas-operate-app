@@ -160,6 +160,11 @@ describe('parseAgentUiBounds', () => {
   it('passes null through to hide the view', () => {
     expect(parseAgentUiBounds(null)).toBeNull();
   });
+
+  it('accepts an area at the window origin', () => {
+    const atOrigin = { x: 0, y: 0, width: 10, height: 10 };
+    expect(parseAgentUiBounds(atOrigin)).toEqual(atOrigin);
+  });
 });
 
 describe('agentPopupHandler', () => {
@@ -204,8 +209,17 @@ describe('registerAgentUiIpc', () => {
       }),
     };
     const { window, events } = fakeWindow();
-    registerAgentUiIpc(ipcMain as never, window as never);
-    return { handlers, window, events };
+    const pageEvents: Record<string, (...args: unknown[]) => void> = {};
+    const mainWindow = Object.assign(window, {
+      webContents: {
+        id: 1,
+        on: jest.fn((name: string, listener: () => void) => {
+          pageEvents[name] = listener;
+        }),
+      },
+    });
+    registerAgentUiIpc(ipcMain as never, mainWindow as never);
+    return { handlers, window: mainWindow, events, pageEvents };
   };
 
   it("accepts bounds only from the main window's page", () => {
@@ -230,5 +244,42 @@ describe('registerAgentUiIpc', () => {
     events.closed();
     expect(lastView().webContents.close).toHaveBeenCalledTimes(1);
     expect(window.contentView.removeChildView).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores agent-ui-close from any other page', () => {
+    const { handlers, window } = setUp();
+    handlers['agent-ui-set-bounds']({ sender: window.webContents }, BOUNDS);
+
+    handlers['agent-ui-close']({ sender: { id: 2 } });
+
+    expect(lastView().webContents.close).not.toHaveBeenCalled();
+  });
+
+  it("closes the view when the main window's page reloads or crashes", () => {
+    const { handlers, window, pageEvents } = setUp();
+    const show = () =>
+      handlers['agent-ui-set-bounds']({ sender: window.webContents }, BOUNDS);
+
+    show();
+    pageEvents['did-start-navigation']({
+      isMainFrame: true,
+      isSameDocument: true,
+    });
+    pageEvents['did-start-navigation']({
+      isMainFrame: false,
+      isSameDocument: false,
+    });
+    expect(lastView().webContents.close).not.toHaveBeenCalled();
+
+    pageEvents['did-start-navigation']({
+      isMainFrame: true,
+      isSameDocument: false,
+    });
+    expect(lastView().webContents.close).toHaveBeenCalledTimes(1);
+
+    show();
+    pageEvents['render-process-gone']();
+    expect(lastView().webContents.close).toHaveBeenCalledTimes(1);
+    expect(WebContentsView).toHaveBeenCalledTimes(2);
   });
 });

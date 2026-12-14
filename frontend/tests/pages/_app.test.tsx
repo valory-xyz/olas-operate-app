@@ -469,7 +469,19 @@ describe('AppRoot (_app) under the CSP', () => {
     expect(globalWithNonce.__webpack_nonce__).toBe(CSP_NONCE);
   });
 
-  it('renders every page per request, so each document gets its own nonce', () => {
-    expect(typeof AppRoot.getInitialProps).toBe('function');
+  it('renders every page per request, so each document gets its own nonce', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const NextApp = require('next/app').default;
+    const appInitialProps = { pageProps: { from: 'page' } };
+    const getInitialProps = jest
+      .spyOn(NextApp, 'getInitialProps')
+      .mockResolvedValue(appInitialProps);
+    const context = { Component: MockComponent, ctx: {} };
+
+    await expect(AppRoot.getInitialProps(context)).resolves.toBe(
+      appInitialProps,
+    );
+    expect(getInitialProps).toHaveBeenCalledWith(context);
+    getInitialProps.mockRestore();
   });
 });

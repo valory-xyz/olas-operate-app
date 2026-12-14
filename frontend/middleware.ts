@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { isDev } from '@/constants/env';
 import {
   buildContentSecurityPolicy,
   createCspNonce,
@@ -7,17 +8,10 @@ import {
   CSP_REPORT_ONLY_HEADER,
 } from '@/utils/contentSecurityPolicy';
 
-/**
- * Every page gets the report-only policy with a nonce of its own, which
- * `_document` reads from the request to stamp Next's scripts and pass on to
- * antd and styled-components.
- */
+/** A fresh report-only CSP nonce per document. */
 export function middleware(request: NextRequest) {
   const nonce = createCspNonce();
-  const policy = buildContentSecurityPolicy({
-    nonce,
-    isDev: process.env.NODE_ENV === 'development',
-  });
+  const policy = buildContentSecurityPolicy({ nonce, isDev });
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(CSP_NONCE_HEADER, nonce);

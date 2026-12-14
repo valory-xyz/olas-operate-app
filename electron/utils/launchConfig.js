@@ -17,10 +17,7 @@ const writeLaunchConfig = (daemon, launchConfig) => {
   daemon.stdin.end();
 };
 
-/**
- * Hands the daemon its launch config. A daemon that exits, or closes stdin
- * before reading it, fails the launch.
- */
+/** A daemon that exits, or closes stdin before reading its launch config, fails the launch. */
 const sendLaunchConfig = (daemon, launchConfig, logger, onExit) => {
   daemon.stdin.on('error', (error) => {
     logger.electron(`Could not send the launch config (${error.code})`);

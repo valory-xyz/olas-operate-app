@@ -5,10 +5,7 @@ import styled from 'styled-components';
 import { useElectronApi } from '@/hooks';
 import { AgentUiBounds } from '@/types/ElectronApi';
 
-/**
- * Pearl's overlays: modals, drawers, dropdowns, popovers, tooltips and toasts.
- * A hidden one has no size, so only the open ones can cover the agent UI.
- */
+/** A hidden overlay has no size, so only open ones can cover the agent UI. */
 const OVERLAY_SELECTOR = [
   '.ant-modal-wrap',
   '.ant-drawer',
@@ -48,11 +45,7 @@ const Area = styled.div`
   border-radius: 8px;
 `;
 
-/**
- * Holds the place of the agent UI, which Electron draws in its own view over
- * this area. Reports the area's bounds as they change, `null` while a Pearl
- * overlay covers it, and closes the view on unmount.
- */
+/** Placeholder: Electron draws the agent UI in its own view over this area. */
 export const AgentUiView = () => {
   const areaRef = useRef<HTMLDivElement>(null);
   const { agentUi } = useElectronApi();

@@ -119,7 +119,7 @@ type ElectronApiContextProps = {
     show?: (hash?: string) => void;
     close?: () => void;
   };
-  /** The agent UI view over the Profile area; see `electron/windows/agentUi.js`. */
+  /** The agent UI view over the Profile area. */
   agentUi?: {
     setBounds?: (bounds: AgentUiBounds) => Promise<void>;
     close?: () => Promise<void>;
@@ -255,18 +255,19 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   );
 
   // Stabilized for the same reason: useConnectSession keys a React Query on it.
-  const agentUi = useMemo<ElectronApiContextProps['agentUi']>(
-    () => ({
-      setBounds: getElectronApiFunction('agentUi.setBounds', true),
-      close: getElectronApiFunction('agentUi.close', true),
-    }),
-    [],
-  );
-
   const connect = useMemo<ElectronApiContextProps['connect']>(
     () => ({
       startSession: getElectronApiFunction('connect.startSession', true),
       getSettings: getElectronApiFunction('connect.getSettings', true),
+    }),
+    [],
+  );
+
+  // Stable identity: AgentUiView's effect depends on it.
+  const agentUi = useMemo<ElectronApiContextProps['agentUi']>(
+    () => ({
+      setBounds: getElectronApiFunction('agentUi.setBounds', true),
+      close: getElectronApiFunction('agentUi.close', true),
     }),
     [],
   );

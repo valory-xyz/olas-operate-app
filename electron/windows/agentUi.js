@@ -13,11 +13,7 @@ const { guardNavigation, openExternalSafely } = require('../utils/navigation');
 /** Matches the Profile area's rounded corners. */
 const AGENT_UI_BORDER_RADIUS = 8;
 
-/**
- * The allowed agent UI popups open in-app, in their own partition; every
- * other URL goes to the default browser through the scheme filter.
- * @param {Electron.BrowserWindow} parent
- */
+/** @param {Electron.BrowserWindow} parent */
 const agentPopupHandler =
   (parent) =>
   ({ url }) => {
@@ -64,9 +60,7 @@ const parseAgentUiBounds = (value) => {
 };
 
 /**
- * The agent UI, in its own view and session over the Profile area of `parent`.
- * Created on the first bounds, hidden on `null`, and closed when the Profile
- * area unmounts, so the next visit loads the agent UI afresh.
+ * Closed when the Profile area unmounts, so each visit loads the agent UI afresh.
  * @param {Electron.BrowserWindow} parent
  * @param {{ url?: string }} [options] the agent UI's URL; the running agent's by default
  */
@@ -95,7 +89,8 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
       },
     );
     parent.contentView.addChildView(created);
-    created.webContents.loadURL(url);
+    // A failed load is logged by did-fail-load above.
+    created.webContents.loadURL(url).catch(() => {});
     return created;
   };
 
@@ -143,6 +138,16 @@ const registerAgentUiIpc = (ipcMain, mainWindow) => {
     if (isFromMainWindow(event)) agentUi.close();
   });
   mainWindow.on('closed', agentUi.close);
+  // A reload or crash of the main page skips its unmount, so close here too.
+  mainWindow.webContents.on(
+    'did-start-navigation',
+    (event, _url, legacyIsInPlace, legacyIsMainFrame) => {
+      const isMainFrame = event.isMainFrame ?? legacyIsMainFrame;
+      const isSameDocument = event.isSameDocument ?? legacyIsInPlace;
+      if (isMainFrame && !isSameDocument) agentUi.close();
+    },
+  );
+  mainWindow.webContents.on('render-process-gone', agentUi.close);
 };
 
 module.exports = {
