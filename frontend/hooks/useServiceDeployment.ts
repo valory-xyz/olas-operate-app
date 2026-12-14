@@ -1,7 +1,12 @@
 import { message } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 
-import { MasterEoa, MasterSafe, PAGES } from '@/constants';
+import {
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+  MasterEoa,
+  MasterSafe,
+  PAGES,
+} from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
@@ -18,7 +23,11 @@ import {
   useStartService,
 } from '@/hooks/useStartService';
 import { useMasterWalletContext } from '@/hooks/useWallet';
-import { WalletService } from '@/service/Wallet';
+import {
+  isBackupWalletCheckFailure,
+  isBackupWalletRefusal,
+  WalletService,
+} from '@/service/Wallet';
 import { AgentConfig } from '@/types/Agent';
 import { delayInSeconds } from '@/utils/delay';
 import {
@@ -60,10 +69,22 @@ const createSafeIfNeeded = async ({
     throw new Error('Safe eligibility failed');
   }
 
-  await WalletService.createSafe(
-    selectedAgentConfig.middlewareHomeChainId,
-    eligibility.backupOwner,
-  );
+  try {
+    await WalletService.createSafe(
+      selectedAgentConfig.middlewareHomeChainId,
+      eligibility.backupOwner,
+    );
+  } catch (error) {
+    if (isBackupWalletRefusal(error)) {
+      message.error(
+        getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
+      );
+      gotoSettings();
+    } else if (isBackupWalletCheckFailure(error)) {
+      message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+    }
+    throw error;
+  }
 };
 
 /**

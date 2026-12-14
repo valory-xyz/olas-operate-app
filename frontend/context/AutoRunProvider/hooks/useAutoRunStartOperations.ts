@@ -2,6 +2,10 @@ import { MutableRefObject, useCallback, useRef } from 'react';
 
 import { AgentType, isRunningDeploymentStatus } from '@/constants';
 import { PrestartCheckFailedError } from '@/hooks/useStartService';
+import {
+  isBackupWalletCheckFailure,
+  isBackupWalletRefusal,
+} from '@/service/Wallet';
 import { sleepAwareDelay, withTimeout } from '@/utils/delay';
 
 import {
@@ -187,6 +191,25 @@ export const useAutoRunStartOperations = ({
               `op=${opId} phase=start_confirm status=timeout attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
             );
           } catch (error) {
+            if (isBackupWalletRefusal(error)) {
+              logMessage(
+                `op=${opId} phase=create_safe status=backup_wallet_refused service=${meta.serviceConfigId} agent=${meta.agentType}`,
+              );
+              return {
+                status: AUTO_RUN_START_STATUS.AGENT_BLOCKED,
+                reason: 'Backup wallet not linked',
+              };
+            }
+            if (isBackupWalletCheckFailure(error)) {
+              // Retried on the next rotation rather than in this one's backoff.
+              logMessage(
+                `op=${opId} phase=create_safe status=backup_wallet_check_failed service=${meta.serviceConfigId} agent=${meta.agentType}`,
+              );
+              return {
+                status: AUTO_RUN_START_STATUS.INFRA_FAILED,
+                reason: 'Backup wallet check failed',
+              };
+            }
             if (
               error instanceof PrestartCheckFailedError &&
               error.result.status === 'failed'

@@ -6,6 +6,7 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
+  CONFIRM_BACKUP_WALLET_MESSAGE,
   PAGES,
   SETUP_SCREEN,
 } from '@/constants';
@@ -18,9 +19,10 @@ import { usePageState } from '@/hooks/usePageState';
 import { useServices } from '@/hooks/useServices';
 import { useSetup } from '@/hooks/useSetup';
 import { BackupWalletError } from '@/service/BackupWalletService';
-import { WalletService } from '@/service/Wallet';
+import { isBackupWalletRefusal, WalletService } from '@/service/Wallet';
 import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
+import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
 
@@ -36,7 +38,7 @@ export const useMasterSafeCreationAndTransfer = (
   const liveSigner = useBackupSignerState({ forSafeCreation: true });
   const backupSigner = latchedSigner ?? liveSigner;
   const { goto: gotoSetup } = useSetup();
-  const { goto: gotoPage } = usePageState();
+  const { goto: gotoPage, pageState } = usePageState();
   const { selectedAgentConfig } = useServices();
   const { refetch } = useBalanceAndRefillRequirementsContext();
   const message = useMessageApi();
@@ -151,6 +153,19 @@ export const useMasterSafeCreationAndTransfer = (
           // the setup screen would leave the user looping on Retry.
           gotoSetup(SETUP_SCREEN.SetupBackupSigner);
           gotoPage(PAGES.Setup);
+        }
+        return;
+      }
+      if (isBackupWalletRefusal(error)) {
+        // Onboarding confirms a backup wallet at the backup step; elsewhere it is linked in Settings.
+        if (pageState === PAGES.Setup) {
+          message.error(CONFIRM_BACKUP_WALLET_MESSAGE);
+          gotoSetup(SETUP_SCREEN.SetupBackupSigner);
+        } else {
+          message.error(
+            getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
+          );
+          gotoPage(PAGES.Settings);
         }
         return;
       }

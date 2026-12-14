@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react';
+import { message } from 'antd';
 import { act } from 'react';
 
 import { AGENT_CONFIG } from '../../config/agents';
@@ -19,7 +20,7 @@ import {
   useStartService,
 } from '../../hooks/useStartService';
 import { useMasterWalletContext } from '../../hooks/useWallet';
-import { WalletService } from '../../service/Wallet';
+import { SafeCreationError, WalletService } from '../../service/Wallet';
 import {
   getSafeEligibility,
   getSafeEligibilityMessage,
@@ -71,9 +72,15 @@ jest.mock('../../hooks/useStartService', () => ({
 jest.mock('../../hooks/useDeployability', () => ({
   useDeployability: jest.fn(),
 }));
-jest.mock('../../service/Wallet', () => ({
-  WalletService: { createSafe: jest.fn() },
-}));
+jest.mock('../../service/Wallet', () => {
+  const actual = jest.requireActual('../../service/Wallet');
+  return {
+    SafeCreationError: actual.SafeCreationError,
+    isBackupWalletRefusal: actual.isBackupWalletRefusal,
+    isBackupWalletCheckFailure: actual.isBackupWalletCheckFailure,
+    WalletService: { createSafe: jest.fn() },
+  };
+});
 jest.mock('../../utils/delay', () => ({
   delayInSeconds: jest.fn().mockResolvedValue(undefined),
 }));
@@ -730,6 +737,50 @@ describe('useServiceDeployment', () => {
           'missing_backup_signer',
         );
         expect(mockGotoPage).toHaveBeenCalled();
+      });
+
+      describe('when the middleware refuses the backup wallet', () => {
+        const readyToCreate = () =>
+          mockGetSafeEligibility.mockReturnValue({
+            status: 'ready',
+            canProceed: true,
+            shouldCreateSafe: true,
+            backupOwner: BACKUP_SIGNER_ADDRESS,
+          });
+
+        it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+          'unlinked backup wallet (%s) opens settings',
+          async (code) => {
+            readyToCreate();
+            mockCreateSafe.mockRejectedValue(
+              new SafeCreationError('refused', code),
+            );
+
+            const createSafe = await extractCreateSafeCallback();
+            await expect(createSafe()).rejects.toThrow('refused');
+
+            expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(
+              'missing_backup_signer',
+            );
+            expect(message.error).toHaveBeenCalledWith('Safe error message');
+            expect(mockGotoPage).toHaveBeenCalled();
+          },
+        );
+
+        it('owner check failure is temporary', async () => {
+          readyToCreate();
+          mockCreateSafe.mockRejectedValue(
+            new SafeCreationError('rpc', 'BACKUP_OWNER_CHECK_FAILED'),
+          );
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('rpc');
+
+          expect(message.error).toHaveBeenCalledWith(
+            "Couldn't check your backup wallet. Please try again.",
+          );
+          expect(mockGotoPage).not.toHaveBeenCalled();
+        });
       });
 
       it('throws when backupOwner is missing even if canProceed and shouldCreateSafe', async () => {

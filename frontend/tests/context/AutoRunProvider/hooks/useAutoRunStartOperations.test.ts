@@ -8,6 +8,7 @@ import { AUTO_RUN_START_STATUS } from '../../../../context/AutoRunProvider/const
 import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStartOperations';
 import { PrestartCheckFailedError } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
+import { SafeCreationError } from '../../../../service/Wallet';
 import * as delayModule from '../../../../utils/delay';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
@@ -280,6 +281,53 @@ describe('useAutoRunStartOperations', () => {
     });
     expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.INFRA_FAILED);
     expect(mockSleepAwareDelay).toHaveBeenCalled();
+  });
+
+  describe('backup wallet refusal on Safe creation', () => {
+    const startWith = async (error: Error) => {
+      const params = makeHookParams({
+        startService: jest.fn().mockRejectedValue(error),
+      });
+      const { result } = renderHook(() => useAutoRunStartOperations(params));
+      let startResult: { status: string; reason?: string } | undefined;
+      await act(async () => {
+        startResult = await result.current.startAgentWithRetries(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      });
+      return { params, startResult };
+    };
+
+    it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+      'maps %s to a skipped agent, without retrying',
+      async (code) => {
+        const { params, startResult } = await startWith(
+          new SafeCreationError('refused', code),
+        );
+
+        expect(startResult).toEqual({
+          status: AUTO_RUN_START_STATUS.AGENT_BLOCKED,
+          reason: 'Backup wallet not linked',
+        });
+        expect(params.startService).toHaveBeenCalledTimes(1);
+        expect(mockSleepAwareDelay).not.toHaveBeenCalled();
+        expect(params.showNotification).not.toHaveBeenCalled();
+      },
+    );
+
+    it('maps an owner check failure to skipping this turn only', async () => {
+      const { params, startResult } = await startWith(
+        new SafeCreationError('rpc', 'BACKUP_OWNER_CHECK_FAILED'),
+      );
+
+      expect(startResult).toEqual({
+        status: AUTO_RUN_START_STATUS.INFRA_FAILED,
+        reason: 'Backup wallet check failed',
+      });
+      expect(params.startService).toHaveBeenCalledTimes(1);
+      expect(mockSleepAwareDelay).not.toHaveBeenCalled();
+      expect(params.showNotification).not.toHaveBeenCalled();
+    });
   });
 
   describe('prestart check', () => {
