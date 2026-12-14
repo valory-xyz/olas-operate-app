@@ -38,8 +38,12 @@ jest.mock('../../../hooks', () => ({
     };
   },
   useSendToLinkBackupWallet: () => mockSendToLinkBackupWallet,
-  getBackupOwnerStatusErrorReason: (error?: Error | null) =>
-    `Failed to read the linked backup wallet${error ? `: ${error.message}` : ''}`,
+  getBackupOwnerStatusErrorReason: jest.requireActual(
+    '../../../hooks/useBackupOwnerStatus',
+  ).getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState: jest.requireActual(
+    '../../../hooks/useBackupOwnerStatus',
+  ).getBackupOwnerStatusReadState,
   useLogBackupSignerError: (reason: string | null, where: string) =>
     mockLogBackupSignerError(reason, where),
 }));
@@ -262,6 +266,24 @@ describe('BackupSignerGate', () => {
       expect(screen.queryByTestId('child')).not.toBeInTheDocument();
       expect(mockLogBackupSignerError).toHaveBeenCalledWith(
         'Failed to read the linked backup wallet: HTTP 500',
+        'while linking during setup',
+      );
+    });
+
+    it('keeps the screen when a refetch fails over status read before', () => {
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: LINKED,
+        isError: true,
+        error: new Error('HTTP 500'),
+      };
+      renderReadyGate();
+
+      expect(screen.getByTestId('child')).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Couldn.t check your backup wallet/),
+      ).not.toBeInTheDocument();
+      expect(mockLogBackupSignerError).toHaveBeenLastCalledWith(
+        null,
         'while linking during setup',
       );
     });

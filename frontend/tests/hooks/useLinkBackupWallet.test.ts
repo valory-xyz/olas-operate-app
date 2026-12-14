@@ -29,7 +29,17 @@ const mockApply = jest.fn();
 
 const given = (
   owners: Address[] | null,
-  { ownersError = false, walletsError = false } = {},
+  {
+    ownersError = false,
+    walletsError = false,
+    ownersErrorObject = null,
+    walletsErrorObject = null,
+  }: {
+    ownersError?: boolean;
+    walletsError?: boolean;
+    ownersErrorObject?: Error | null;
+    walletsErrorObject?: Error | null;
+  } = {},
 ) => {
   (useApplyBackupOwner as jest.Mock).mockReturnValue({
     mutateAsync: mockApply,
@@ -42,12 +52,14 @@ const given = (
         : [],
     masterEoa: makeMasterEoa(),
     isError: walletsError,
+    error: walletsErrorObject,
   });
   (useMultisigs as jest.Mock).mockReturnValue({
     masterSafesOwners: owners
       ? [makeMultisigOwners(EvmChainIdMap.Gnosis, owners)]
       : undefined,
     masterSafesOwnersIsError: ownersError,
+    masterSafesOwnersError: ownersErrorObject,
   });
 };
 
@@ -109,16 +121,32 @@ describe('useLinkBackupWallet', () => {
   });
 
   it.each([
-    ['owners', { ownersError: true }],
-    ['wallets', { walletsError: true }],
-  ])('reports an error, not a wait, when the %s read fails', (_, errors) => {
-    given(null, errors);
-    const { result } = renderHook(() =>
-      useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
-    );
-    expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.Error);
-    expect(result.current.linkCheckErrorReason).toMatch(/^Failed to read/);
-  });
+    [
+      'owners',
+      { ownersError: true, ownersErrorObject: new Error('owners 500') },
+      'owners 500',
+    ],
+    [
+      'owners, with no error object',
+      { ownersError: true },
+      'Failed to read Safe owners',
+    ],
+    [
+      'wallets',
+      { walletsError: true, walletsErrorObject: new Error('wallets 500') },
+      'Failed to read the wallets: wallets 500',
+    ],
+  ])(
+    'reports an error, not a wait, when the %s read fails',
+    (_, errors, reason) => {
+      given(null, errors);
+      const { result } = renderHook(() =>
+        useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
+      );
+      expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.Error);
+      expect(result.current.linkCheckErrorReason).toBe(reason);
+    },
+  );
 
   it('refuses to link unless the check allows it', async () => {
     given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]);

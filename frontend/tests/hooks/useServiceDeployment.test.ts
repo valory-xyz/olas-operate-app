@@ -749,7 +749,7 @@ describe('useServiceDeployment', () => {
           });
 
         it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
-          'unlinked backup wallet (%s) is sent to be linked in Settings',
+          'refused backup wallet (%s) is sent to be linked in Settings',
           async (code) => {
             readyToCreate();
             mockCreateSafe.mockRejectedValue(

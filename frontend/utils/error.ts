@@ -11,7 +11,7 @@ export type ApiErrorResponse = {
 };
 
 /**
- * Parses the API error response. `createError` builds the thrown error from the message and body.
+ * Parses the API error response.
  */
 export const parseApiError = async (
   response: Response,
@@ -63,7 +63,6 @@ export const parseSafeCreationError = (
       ),
   );
 
-/** A `SafeCreationError` whose code is a refusal (`isBackupWalletRefusalCode`). */
 export const isBackupWalletRefusal = (error: unknown) =>
   error instanceof SafeCreationError && isBackupWalletRefusalCode(error.code);
 

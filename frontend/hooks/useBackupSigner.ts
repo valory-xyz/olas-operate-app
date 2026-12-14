@@ -5,6 +5,9 @@ import { Address } from '@/types/Address';
 
 import {
   getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState,
+  getSafeOwnersReadErrorReason,
+  getWalletsReadErrorReason,
   useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';
@@ -71,7 +74,13 @@ export const useBackupSignerState = ({
   }
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
   // Without the status, a new Safe could be created with a wallet other than the linked one.
-  if (forSafeCreation && !backupOwnerStatus && isBackupOwnerStatusError) {
+  if (
+    forSafeCreation &&
+    getBackupOwnerStatusReadState(
+      backupOwnerStatus,
+      isBackupOwnerStatusError,
+    ) === 'failed'
+  ) {
     return {
       state: 'error',
       reason: getBackupOwnerStatusErrorReason(backupOwnerStatusError),
@@ -91,8 +100,7 @@ export const useBackupSignerState = ({
   const walletsUnsettled = (): BackupSignerState | null => {
     if (masterWallets !== undefined) return null;
     if (!isWalletsError) return { state: 'pending' };
-    const detail = walletsError ? `: ${walletsError.message}` : '';
-    return { state: 'error', reason: `Failed to read the wallets${detail}` };
+    return { state: 'error', reason: getWalletsReadErrorReason(walletsError) };
   };
   // Owner data first, likewise: a failed refresh keeps the owners it read before.
   const ownersUnsettled = (): BackupSignerState | null => {
@@ -102,7 +110,7 @@ export const useBackupSignerState = ({
     if (!masterSafesOwnersIsError) return { state: 'pending' };
     return {
       state: 'error',
-      reason: masterSafesOwnersError?.message ?? 'Failed to read Safe owners',
+      reason: getSafeOwnersReadErrorReason(masterSafesOwnersError),
     };
   };
 

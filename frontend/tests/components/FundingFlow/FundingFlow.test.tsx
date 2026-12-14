@@ -128,7 +128,9 @@ jest.mock('../../../hooks/usePageState', () => ({
 
 let mockLinkedBackupWallet: string | null = null;
 let mockBackupOwnerStatusState: 'loaded' | 'loading' | 'error' = 'loaded';
+const mockRefetchBackupOwnerStatus = jest.fn();
 jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
+  ...jest.requireActual('../../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus:
       mockBackupOwnerStatusState === 'loaded'
@@ -136,7 +138,15 @@ jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
         : undefined,
     isLoading: mockBackupOwnerStatusState === 'loading',
     isError: mockBackupOwnerStatusState === 'error',
+    error:
+      mockBackupOwnerStatusState === 'error' ? new Error('HTTP 500') : null,
+    refetch: mockRefetchBackupOwnerStatus,
   }),
+}));
+
+const mockLogEvent = jest.fn();
+jest.mock('../../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
 let mockRunLinkCheck: string | null = null;
@@ -2209,6 +2219,35 @@ describe('FundingFlow — backup wallet refusals', () => {
       expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
       expect(mockRetry).not.toHaveBeenCalled();
       expect(mockLinkRunWallet).not.toHaveBeenCalled();
+    },
+  );
+
+  it('logs and refetches an unreadable backup status on Retry', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+    mockBackupOwnerStatusState = 'error';
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRefetchBackupOwnerStatus).toHaveBeenCalled();
+    expect(mockLogEvent).toHaveBeenCalledWith(
+      'Funding run retry: Failed to read the linked backup wallet: HTTP 500',
+    );
+  });
+
+  it.each(['loading', 'error'] as const)(
+    'still retries a run that needs no link while the linked wallet is unknown (%s)',
+    (statusState) => {
+      const run = refusedRun('BACKUP_OWNER_CHANGED');
+      mockHookState = { activeRun: run };
+      mockBackupOwnerStatusState = statusState;
+      renderFlow();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+      expect(mockMessageError).not.toHaveBeenCalled();
     },
   );
 

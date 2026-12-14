@@ -4,6 +4,7 @@ import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
 import {
   getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState,
   ReadyBackupSigner,
   useBackupOwnerStatus,
   useBackupSignerGuard,
@@ -48,7 +49,9 @@ const LinkSetupBackupWallet = ({
     if (isLinkRefused) sendToLinkBackupWallet(false);
   }, [isLinkRefused, sendToLinkBackupWallet]);
 
-  const isStatusUnreadable = backupOwnerStatus === undefined && isStatusError;
+  const isStatusUnreadable =
+    getBackupOwnerStatusReadState(backupOwnerStatus, isStatusError) ===
+    'failed';
   let errorReason: string | null = null;
   if (isStatusUnreadable) {
     errorReason = getBackupOwnerStatusErrorReason(statusError);

@@ -9,9 +9,28 @@ import { usePageState } from './usePageState';
 
 const STALE_TIME = 30_000;
 
-/** Why the backup status can't be used, for Pearl's logs. */
+const withCause = (reason: string, error?: Error | null) =>
+  error ? `${reason}: ${error.message}` : reason;
+
+/** Why a read the backup wallet depends on can't be used, for Pearl's logs. */
 export const getBackupOwnerStatusErrorReason = (error?: Error | null) =>
-  `Failed to read the linked backup wallet${error ? `: ${error.message}` : ''}`;
+  withCause('Failed to read the linked backup wallet', error);
+export const getWalletsReadErrorReason = (error?: Error | null) =>
+  withCause('Failed to read the wallets', error);
+export const getSafeOwnersReadErrorReason = (error?: Error | null) =>
+  error?.message ?? 'Failed to read Safe owners';
+
+/**
+ * Status read before stays usable after a failed refetch; only a read that never
+ * succeeded is `failed`. `unknown` covers loading and a disabled query.
+ */
+export const getBackupOwnerStatusReadState = (
+  backupOwnerStatus: unknown,
+  isError: boolean,
+): 'loaded' | 'failed' | 'unknown' => {
+  if (backupOwnerStatus !== undefined) return 'loaded';
+  return isError ? 'failed' : 'unknown';
+};
 
 export const useBackupOwnerStatus = () => {
   const { isOnline } = useContext(OnlineStatusContext);

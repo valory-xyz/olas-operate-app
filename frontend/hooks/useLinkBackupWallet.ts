@@ -9,6 +9,10 @@ import {
 } from '@/utils/safe';
 
 import { useApplyBackupOwner } from './useApplyBackupOwner';
+import {
+  getSafeOwnersReadErrorReason,
+  getWalletsReadErrorReason,
+} from './useBackupOwnerStatus';
 import { useMultisigs } from './useMultisig';
 import { useMasterWalletContext } from './useWallet';
 
@@ -70,13 +74,14 @@ export const useLinkBackupWallet = (address?: Address) => {
     [address, linkCheck, applyBackupWalletLink],
   );
 
-  // Only the read the check is stuck on, for Pearl's logs.
-  const linkCheckErrorReason =
-    linkCheck !== BACKUP_WALLET_LINK_CHECK.Error
-      ? null
-      : masterSafes === undefined
-        ? `Failed to read the wallets${walletsError ? `: ${walletsError.message}` : ''}`
-        : (masterSafesOwnersError?.message ?? 'Failed to read Safe owners');
+  // The read the check is stuck on; BackupSignerGate logs it.
+  const getLinkCheckErrorReason = () => {
+    if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Error) return null;
+    if (masterSafes === undefined)
+      return getWalletsReadErrorReason(walletsError);
+    return getSafeOwnersReadErrorReason(masterSafesOwnersError);
+  };
+  const linkCheckErrorReason = getLinkCheckErrorReason();
 
   return { linkCheck, linkCheckErrorReason, link };
 };

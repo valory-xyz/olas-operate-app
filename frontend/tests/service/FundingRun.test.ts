@@ -165,6 +165,13 @@ describe('FundingRunService', () => {
     );
   });
 
+  const createRequest: CreateFundingRunRequest = {
+    mode: 'onboard',
+    source: { chain: 'base', token: FUNDING_RUN_BASE_USDC },
+    destination: { chain: 'polygon' },
+    service_config_id: 'sc-1',
+  };
+
   it.each([
     [400, 'BACKUP_OWNER_NOT_LINKED', 'Invalid funding run request.'],
     [
@@ -179,24 +186,14 @@ describe('FundingRunService', () => {
         mockResponse({ error: message, error_code: errorCode }, status),
       );
 
-      const error = await FundingRunService.create({
-        mode: 'onboard',
-        source: { chain: 'base', token: FUNDING_RUN_BASE_USDC },
-        destination: { chain: 'polygon' },
-        service_config_id: 'sc-1',
-      }).catch((e: unknown) => e);
+      const error = await FundingRunService.create(createRequest).catch(
+        (e: unknown) => e,
+      );
 
       expect(error).toBeInstanceOf(SafeCreationError);
       expect(error).toMatchObject({ message, code: errorCode });
     },
   );
-
-  const createRequest: CreateFundingRunRequest = {
-    mode: 'onboard',
-    source: { chain: 'base', token: FUNDING_RUN_BASE_USDC },
-    destination: { chain: 'polygon' },
-    service_config_id: 'sc-1',
-  };
 
   it('create falls back to a fixed message, with no code, when the body is not JSON', async () => {
     (fetch as jest.Mock).mockReturnValue(

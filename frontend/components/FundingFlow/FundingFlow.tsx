@@ -23,8 +23,13 @@ import {
   MiddlewareChain,
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
-import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
+import {
+  getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState,
+  useBackupOwnerStatus,
+} from '@/hooks/useBackupOwnerStatus';
 import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
+import { useElectronApi } from '@/hooks/useElectronApi';
 import { useFundingRun } from '@/hooks/useFundingRun';
 import { useLinkBackupWallet } from '@/hooks/useLinkBackupWallet';
 import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
@@ -188,9 +193,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const {
     backupOwnerStatus,
-    isLoading: isBackupOwnerStatusLoading,
     isError: isBackupOwnerStatusError,
+    error: backupOwnerStatusError,
+    refetch: refetchBackupOwnerStatus,
   } = useBackupOwnerStatus();
+  const { logEvent } = useElectronApi();
 
   const handleCreateError = (error: Error) => {
     if (isBackupWalletRefusal(error)) {
@@ -252,8 +259,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
   }, [displayedRunId, isCreateError, resetCreate]);
 
   const runBackupWallet = run?.backup_owner ?? undefined;
-  const { linkCheck: runLinkCheck, link: linkRunBackupWallet } =
-    useLinkBackupWallet(runBackupWallet);
+  const {
+    linkCheck: runLinkCheck,
+    linkCheckErrorReason: runLinkCheckErrorReason,
+    link: linkRunBackupWallet,
+  } = useLinkBackupWallet(runBackupWallet);
   const [isLinkingRunWallet, setIsLinkingRunWallet] = useState(false);
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
@@ -268,12 +278,20 @@ export const FundingFlow = (props: FundingFlowProps) => {
       return;
     }
     // Unknown is not "none linked": linking now could replace a wallet linked since.
-    if (!backupOwnerStatus) {
-      message.error(
-        isBackupOwnerStatusError && !isBackupOwnerStatusLoading
-          ? BACKUP_WALLET_CHECK_FAILED_MESSAGE
-          : BACKUP_SIGNER_CHECKING_MESSAGE,
+    const statusReadState = getBackupOwnerStatusReadState(
+      backupOwnerStatus,
+      isBackupOwnerStatusError,
+    );
+    if (statusReadState === 'failed') {
+      logEvent?.(
+        `Funding run retry: ${getBackupOwnerStatusErrorReason(backupOwnerStatusError)}`,
       );
+      refetchBackupOwnerStatus();
+      message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+      return;
+    }
+    if (statusReadState === 'unknown') {
+      message.error(BACKUP_SIGNER_CHECKING_MESSAGE);
       return;
     }
     switch (runLinkCheck) {
@@ -284,6 +302,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
         sendToLinkBackupWallet(false);
         return;
       case BACKUP_WALLET_LINK_CHECK.Error:
+        logEvent?.(`Funding run retry: ${runLinkCheckErrorReason}`);
         message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;
       default:

@@ -322,6 +322,7 @@ describe('useAutoRunStartOperations', () => {
         expect(params.logMessage).toHaveBeenCalledWith(
           expect.stringContaining(`code=${code} error=refused`),
         );
+        expect(params.recordMetric).not.toHaveBeenCalled();
       },
     );
 

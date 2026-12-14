@@ -15,39 +15,48 @@ jest.mock(
   () => ({ useUpdateBackupWallet: () => ({ setPassword: mockSetPassword }) }),
 );
 
+const mockModalProps = jest.fn();
 jest.mock('../../../../../components/ui', () => ({
-  BackupWalletPasswordModal: ({
-    open,
-    title,
-    onValidPassword,
-    onClose,
-  }: {
+  BackupWalletPasswordModal: (props: {
     open: boolean;
     title: string;
     onValidPassword: (password: string) => Promise<void>;
     onClose: () => void;
-  }) =>
-    open ? (
-      <div>
-        <div>{title}</div>
-        <button onClick={() => onValidPassword('correct')}>
-          valid password
-        </button>
-        <button onClick={onClose}>Cancel</button>
-      </div>
-    ) : null,
+  }) => {
+    mockModalProps(props);
+    return mockStub(props);
+  },
 }));
+
+const mockStub = ({
+  open,
+  title,
+  onValidPassword,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  onValidPassword: (password: string) => Promise<void>;
+  onClose: () => void;
+}) =>
+  open ? (
+    <div>
+      <div>{title}</div>
+      <button onClick={() => onValidPassword('correct')}>valid password</button>
+      <button onClick={onClose}>Cancel</button>
+    </div>
+  ) : null;
 
 describe('UpdateBackupWalletPasswordModal', () => {
   const onClose = jest.fn();
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('renders nothing when closed', () => {
-    const { container } = render(
-      <UpdateBackupWalletPasswordModal open={false} onClose={onClose} />,
+  it.each([true, false])('passes open=%s to the shared modal', (open) => {
+    render(<UpdateBackupWalletPasswordModal open={open} onClose={onClose} />);
+    expect(mockModalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ open }),
     );
-    expect(container.innerHTML).toBe('');
   });
 
   it('renders the Authorize Wallet Update title', () => {
