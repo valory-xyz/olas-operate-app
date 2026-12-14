@@ -3,7 +3,8 @@ import '../styles/globals.scss';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider } from 'antd';
 import type { AppProps } from 'next/app';
-import { useEffect, useState } from 'react';
+import { ReactNode } from 'react';
+import { useIsClient } from 'usehooks-ts';
 
 import { EndStoppedConnectRuns } from '@/components/ConnectRuns/EndStoppedConnectRuns';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -38,90 +39,80 @@ const queryClient = new QueryClient();
 /** Child-window routes: they never call the middleware, so they mount none of its providers. */
 const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
 
-const useIsMounted = () => {
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-  return isMounted;
-};
+/** Wraps the page in a route's provider stack. */
+type ProviderStack = (page: ReactNode) => ReactNode;
 
-function PopupApp({ Component, pageProps }: AppProps) {
-  const isMounted = useIsMounted();
+const popupProviders: ProviderStack = (page) => (
+  <OnlineStatusProvider>
+    <PageStateProvider>
+      <SetupProvider>{page}</SetupProvider>
+    </PageStateProvider>
+  </OnlineStatusProvider>
+);
+
+const mainProviders: ProviderStack = (page) => (
+  <OnlineStatusProvider>
+    <StoreProvider>
+      <PageStateProvider>
+        <ServicesProvider>
+          <MasterWalletProvider>
+            <StakingProgramProvider>
+              <StakingContractDetailsProvider>
+                <RewardProvider>
+                  <BalanceProvider>
+                    <BalancesAndRefillRequirementsProvider>
+                      <AutoRunProvider>
+                        <SetupProvider>
+                          <SettingsProvider>
+                            <MessageProvider>
+                              <SharedProvider>
+                                <OnRampProvider>
+                                  <PearlWalletProvider>
+                                    <SupportModalProvider>
+                                      <OnboardingSurveyTimingClassifier />
+                                      <CompleteSetupFromFundingRuns />
+                                      <EndStoppedConnectRuns />
+                                      {page}
+                                    </SupportModalProvider>
+                                  </PearlWalletProvider>
+                                </OnRampProvider>
+                              </SharedProvider>
+                            </MessageProvider>
+                          </SettingsProvider>
+                        </SetupProvider>
+                      </AutoRunProvider>
+                    </BalancesAndRefillRequirementsProvider>
+                  </BalanceProvider>
+                </RewardProvider>
+              </StakingContractDetailsProvider>
+            </StakingProgramProvider>
+          </MasterWalletProvider>
+        </ServicesProvider>
+      </PageStateProvider>
+    </StoreProvider>
+  </OnlineStatusProvider>
+);
+
+function App({
+  Component,
+  pageProps,
+  withProviders,
+}: AppProps & { withProviders: ProviderStack }) {
+  const isClient = useIsClient();
+
   const { nextLogError } = useElectronApi();
 
   useGlobalErrorHandlers(nextLogError);
 
   return (
     <ErrorBoundary logger={nextLogError}>
-      <OnlineStatusProvider>
-        <PageStateProvider>
-          <SetupProvider>
-            {isMounted ? (
-              <Layout>
-                <Component {...pageProps} />
-              </Layout>
-            ) : null}
-          </SetupProvider>
-        </PageStateProvider>
-      </OnlineStatusProvider>
-    </ErrorBoundary>
-  );
-}
-
-function App({ Component, pageProps }: AppProps) {
-  const isMounted = useIsMounted();
-
-  const { nextLogError } = useElectronApi();
-
-  useGlobalErrorHandlers(nextLogError);
-
-  return (
-    <ErrorBoundary logger={nextLogError}>
-      <OnlineStatusProvider>
-        <StoreProvider>
-          <PageStateProvider>
-            <ServicesProvider>
-              <MasterWalletProvider>
-                <StakingProgramProvider>
-                  <StakingContractDetailsProvider>
-                    <RewardProvider>
-                      <BalanceProvider>
-                        <BalancesAndRefillRequirementsProvider>
-                          <AutoRunProvider>
-                            <SetupProvider>
-                              <SettingsProvider>
-                                <MessageProvider>
-                                  <SharedProvider>
-                                    <OnRampProvider>
-                                      <PearlWalletProvider>
-                                        <SupportModalProvider>
-                                          <OnboardingSurveyTimingClassifier />
-                                          <CompleteSetupFromFundingRuns />
-                                          <EndStoppedConnectRuns />
-                                          {isMounted ? (
-                                            <Layout>
-                                              <Component {...pageProps} />
-                                            </Layout>
-                                          ) : null}
-                                        </SupportModalProvider>
-                                      </PearlWalletProvider>
-                                    </OnRampProvider>
-                                  </SharedProvider>
-                                </MessageProvider>
-                              </SettingsProvider>
-                            </SetupProvider>
-                          </AutoRunProvider>
-                        </BalancesAndRefillRequirementsProvider>
-                      </BalanceProvider>
-                    </RewardProvider>
-                  </StakingContractDetailsProvider>
-                </StakingProgramProvider>
-              </MasterWalletProvider>
-            </ServicesProvider>
-          </PageStateProvider>
-        </StoreProvider>
-      </OnlineStatusProvider>
+      {withProviders(
+        isClient ? (
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
+        ) : null,
+      )}
     </ErrorBoundary>
   );
 }
@@ -131,11 +122,14 @@ export default function AppRoot(props: AppProps) {
     <ElectronApiProvider>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider theme={mainTheme}>
-          {POPUP_ROUTES.has(props.router.pathname) ? (
-            <PopupApp {...props} />
-          ) : (
-            <App {...props} />
-          )}
+          <App
+            {...props}
+            withProviders={
+              POPUP_ROUTES.has(props.router.pathname)
+                ? popupProviders
+                : mainProviders
+            }
+          />
         </ConfigProvider>
       </QueryClientProvider>
     </ElectronApiProvider>

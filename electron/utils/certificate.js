@@ -55,7 +55,7 @@ const createCertificateVerifyProc =
  */
 const loadLocalCertificate = () => {
   try {
-    const certPath = path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
+    const certPath = localCertificatePath();
     if (fs.existsSync(certPath)) {
       const cert = fs.readFileSync(certPath);
 

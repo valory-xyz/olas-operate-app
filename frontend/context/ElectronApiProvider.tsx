@@ -87,7 +87,7 @@ type ElectronApiContextProps = {
       amountToPay: number,
       networkName: string,
       cryptoCurrencyCode: string,
-      walletAddress: string,
+      walletAddress: Address,
     ) => void;
     close?: () => void;
     /**

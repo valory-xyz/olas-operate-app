@@ -5,7 +5,13 @@ import type * as Certificate from '../../../electron/utils/certificate';
 
 // Root-tree dependencies the frontend's install (CI's) lacks.
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
-jest.mock('electron', () => ({ session: {} }), { virtual: true });
+jest.mock(
+  'electron',
+  () => ({
+    session: { defaultSession: { setCertificateVerifyProc: jest.fn() } },
+  }),
+  { virtual: true },
+);
 jest.mock('undici', () => ({ Agent: jest.fn(), request: jest.fn() }), {
   virtual: true,
 });
@@ -13,9 +19,14 @@ jest.mock('../../../electron/logger', () => ({
   logger: { electron: jest.fn() },
 }));
 
-const { createCertificateVerifyProc, secureFetch } = jest.requireActual<
-  typeof Certificate
->('../../../electron/utils/certificate');
+const {
+  configureSessionCertificates,
+  createCertificateVerifyProc,
+  secureFetch,
+} = jest.requireActual<typeof Certificate>(
+  '../../../electron/utils/certificate',
+);
+const { session } = jest.requireMock('electron');
 const undici = jest.requireMock('undici');
 
 const fixture = (name: string) =>
@@ -82,5 +93,26 @@ describe('secureFetch', () => {
     expect(undici.Agent).toHaveBeenCalledWith({
       connect: { ca: PINNED, rejectUnauthorized: true },
     });
+  });
+});
+
+describe('configureSessionCertificates', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("pins the default session's localhost certificate to .operate/ssl/cert.pem", () => {
+    const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
+
+    configureSessionCertificates();
+
+    const proc =
+      session.defaultSession.setCertificateVerifyProc.mock.calls.at(-1)[0];
+    const callback = jest.fn();
+    proc({ hostname: 'localhost', certificate: { data: PINNED } }, callback);
+
+    expect(callback).toHaveBeenCalledWith(0);
+    expect(readFileSync).toHaveBeenCalledWith(
+      expect.stringMatching(/\.operate[\\/]ssl[\\/]cert\.pem$/),
+      'utf-8',
+    );
   });
 });

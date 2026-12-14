@@ -16,7 +16,7 @@ jest.mock(
       isDestroyed: () => false,
       webContents: { on: jest.fn(), setWindowOpenHandler: jest.fn() },
     })),
-    shell: { openExternal: jest.fn() },
+    shell: { openExternal: jest.fn().mockResolvedValue(undefined) },
   }),
   { virtual: true },
 );
@@ -24,13 +24,15 @@ jest.mock('../../../electron/logger', () => ({
   logger: { electron: jest.fn() },
 }));
 
-const { BrowserWindow } = jest.requireMock('electron');
+const { BrowserWindow, shell } = jest.requireMock('electron');
 const WINDOWS = '../../../electron/windows';
+const readElectronSource = (file: string) =>
+  readFileSync(join(__dirname, '../../../electron', file), 'utf8');
 
 const partitionOfLastWindow = () =>
   BrowserWindow.mock.calls.at(-1)[0].webPreferences.partition;
 
-/** Runs the last window's navigation guards on `url`; true when it was blocked. */
+/** Runs the last window's will-navigate and will-redirect guards on `url`; one blocked flag per event. */
 const lastWindowBlocks = (url: string) => {
   const { webContents } = BrowserWindow.mock.results.at(-1).value;
   const handlers = Object.fromEntries(webContents.on.mock.calls);
@@ -41,8 +43,17 @@ const lastWindowBlocks = (url: string) => {
   });
 };
 
+/** Calls the last window's window-open handler with `url`. */
+const openFromLastWindow = (url: string) => {
+  const { webContents } = BrowserWindow.mock.results.at(-1).value;
+  return webContents.setWindowOpenHandler.mock.calls[0][0]({ url });
+};
+
 describe('popup partitions', () => {
-  beforeEach(() => BrowserWindow.mockClear());
+  beforeEach(() => {
+    BrowserWindow.mockClear();
+    shell.openExternal.mockClear();
+  });
 
   it('web3auth window uses its own partition', () => {
     const { handleWeb3AuthWindowShow } = jest.requireActual<typeof Web3Auth>(
@@ -52,6 +63,15 @@ describe('popup partitions', () => {
     expect(partitionOfLastWindow()).toBe('web3auth');
     expect(lastWindowBlocks('http://localhost:3001/')).toEqual([true, true]);
     expect(lastWindowBlocks('http://localhost:3000/x')).toEqual([false, false]);
+
+    const popup = openFromLastWindow('https://accounts.example/oauth');
+    expect(popup.action).toBe('allow');
+    expect(popup.overrideBrowserWindowOptions.webPreferences).toEqual(
+      expect.objectContaining({ partition: 'web3auth', sandbox: true }),
+    );
+    expect(popup.overrideBrowserWindowOptions.webPreferences.preload).toBe(
+      undefined,
+    );
   });
 
   it('web3auth swap-owner window uses its own partition', () => {
@@ -66,6 +86,10 @@ describe('popup partitions', () => {
       chainId: 100,
     });
     expect(partitionOfLastWindow()).toBe('web3auth-swap-owner');
+    expect(
+      openFromLastWindow('https://accounts.example/oauth')
+        .overrideBrowserWindowOptions.webPreferences,
+    ).toEqual(expect.objectContaining({ partition: 'web3auth-swap-owner' }));
     expect(lastWindowBlocks('https://evil.example/')).toEqual([true, true]);
     expect(lastWindowBlocks('http://localhost:3000/x')).toEqual([false, false]);
   });
@@ -76,6 +100,15 @@ describe('popup partitions', () => {
     >(`${WINDOWS}/termsAndConditions`);
     handleTermsAndConditionsWindowShow(undefined);
     expect(partitionOfLastWindow()).toBe('terms');
+
+    expect(openFromLastWindow('file:///etc/passwd')).toEqual({
+      action: 'deny',
+    });
+    expect(shell.openExternal).not.toHaveBeenCalled();
+    expect(openFromLastWindow('https://olas.network/faq')).toEqual({
+      action: 'deny',
+    });
+    expect(shell.openExternal).toHaveBeenCalledWith('https://olas.network/faq');
     expect(lastWindowBlocks('https://example.com/')).toEqual([true, true]);
     expect(lastWindowBlocks('https://olas.network/pearl-terms')).toEqual([
       false,
@@ -84,34 +117,26 @@ describe('popup partitions', () => {
   });
 
   it('on-ramp and agent popups in main.js use their own partitions', () => {
-    const main = readFileSync(
-      join(__dirname, '../../../electron/main.js'),
-      'utf8',
-    );
+    const main = readElectronSource('main.js');
     expect(main).toContain('partition: POPUP_PARTITIONS.ONRAMP');
     expect(main).toContain('partition: POPUP_PARTITIONS.AGENT_POPUP');
   });
 
   it('main and on-ramp windows in main.js are guarded to the Next origin', () => {
-    const main = readFileSync(
-      join(__dirname, '../../../electron/main.js'),
-      'utf8',
+    const main = readElectronSource('main.js');
+    expect(main).toMatch(
+      /guardNavigation\(mainWindow\.webContents, logger, pearlOrigin\(\)\)/,
     );
     expect(main).toMatch(
-      /guardNavigation\(mainWindow\.webContents, logger, new URL\(nextUrl\(\)\)\.origin\)/,
-    );
-    expect(main).toMatch(
-      /guardNavigation\(\s*onRampWindow\.webContents,\s*logger,\s*new URL\(nextUrl\(\)\)\.origin,?\s*\)/,
+      /guardNavigation\(onRampWindow\.webContents, logger, pearlOrigin\(\)\)/,
     );
   });
 
   it('passes the Pearl Signer address from preload to the on-ramp URL', () => {
-    const read = (file: string) =>
-      readFileSync(join(__dirname, '../../../electron', file), 'utf8');
-    expect(read('preload.js')).toMatch(
+    expect(readElectronSource('preload.js')).toMatch(
       /'onramp-window-show',\s*amountToPay,\s*networkName,\s*cryptoCurrencyCode,\s*walletAddress,\s*\)/,
     );
-    const main = read('main.js');
+    const main = readElectronSource('main.js');
     expect(main).toMatch(
       /\(_event, amountToPay, networkName, cryptoCurrencyCode, walletAddress\) => \{[\s\S]*?createOnRampWindow\(\s*amountToPay,\s*networkName,\s*cryptoCurrencyCode,\s*walletAddress,\s*\)/,
     );
@@ -128,10 +153,7 @@ describe('popup partitions', () => {
       'windows/web3authSwapOwner.js',
     ];
     files.forEach((file) => {
-      const source = readFileSync(
-        join(__dirname, '../../../electron', file),
-        'utf8',
-      );
+      const source = readElectronSource(file);
       expect(source).not.toMatch(/shell\.openExternal\(/);
     });
   });

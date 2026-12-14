@@ -1,10 +1,4 @@
-const originOf = (url) => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return null;
-  }
-};
+const { parseUrl } = require('./url');
 
 /**
  * Only Pearl's own page gets the token: the main window's top frame on Pearl's
@@ -26,8 +20,8 @@ const installTokenHeader = (
       const isPearlTopFrame =
         !!details.frame &&
         !details.frame.parent &&
-        originOf(details.frame.url) === pearlOrigin;
-      const isMiddleware = originOf(details.url) === middlewareOrigin;
+        parseUrl(details.frame.url)?.origin === pearlOrigin;
+      const isMiddleware = parseUrl(details.url)?.origin === middlewareOrigin;
 
       if (!isMainWindow || !isPearlTopFrame || !isMiddleware) {
         callback({ requestHeaders: details.requestHeaders });

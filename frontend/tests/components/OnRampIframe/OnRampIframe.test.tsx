@@ -120,23 +120,6 @@ describe('OnRampIframe', () => {
       expect(url.searchParams.get('hideMenu')).toBe('true');
     });
 
-    it('renders spinner when walletAddress is missing', () => {
-      setupMocks();
-
-      render(
-        createElement(OnRampIframe, {
-          usdAmountToPay: 10,
-          networkName: 'base',
-          cryptoCurrencyCode: 'ETH',
-        }),
-      );
-
-      const iframe = document.querySelector('iframe');
-      expect(iframe).toBeNull();
-      // Ant Spin renders with .ant-spin class
-      expect(document.querySelector('.ant-spin')).not.toBeNull();
-    });
-
     it('renders spinner when networkName is missing', () => {
       setupMocks();
 

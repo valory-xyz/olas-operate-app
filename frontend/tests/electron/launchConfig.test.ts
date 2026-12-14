@@ -1,9 +1,15 @@
+import { EventEmitter } from 'events';
+
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 
-const { createLaunchToken, buildLaunchConfig, writeLaunchConfig } =
-  jest.requireActual<typeof LaunchConfig>(
-    '../../../electron/utils/launchConfig',
-  );
+const {
+  createLaunchToken,
+  buildLaunchConfig,
+  writeLaunchConfig,
+  sendLaunchConfig,
+} = jest.requireActual<typeof LaunchConfig>(
+  '../../../electron/utils/launchConfig',
+);
 
 describe('createLaunchToken', () => {
   it('is 32 random bytes as URL-safe base64 (43 chars)', () => {
@@ -17,21 +23,18 @@ describe('createLaunchToken', () => {
 });
 
 describe('buildLaunchConfig', () => {
-  it.each([3000, 3017])(
-    'uses the chosen Next port %i as the origin',
-    (port) => {
-      expect(buildLaunchConfig('t', port)).toEqual({
-        token: 't',
-        allowed_origin: `http://localhost:${port}`,
-      });
-    },
-  );
+  it('carries the token and the given origin', () => {
+    expect(buildLaunchConfig('t', 'http://localhost:3017')).toEqual({
+      token: 't',
+      allowed_origin: 'http://localhost:3017',
+    });
+  });
 });
 
 describe('writeLaunchConfig', () => {
   it('writes one JSON line to stdin and ends it', () => {
     const daemon = { stdin: { write: jest.fn(), end: jest.fn() } };
-    const config = buildLaunchConfig('tok', 3000);
+    const config = buildLaunchConfig('tok', 'http://localhost:3000');
 
     writeLaunchConfig(daemon as never, config);
 
@@ -41,5 +44,48 @@ describe('writeLaunchConfig', () => {
     expect(line.slice(0, -1)).not.toContain('\n');
     expect(JSON.parse(line)).toEqual(config);
     expect(daemon.stdin.end).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sendLaunchConfig', () => {
+  const fakeDaemon = () =>
+    Object.assign(new EventEmitter(), {
+      stdin: { write: jest.fn(), end: jest.fn() },
+    });
+
+  it('writes the config line, ends stdin, and fails the launch on exit', () => {
+    const daemon = fakeDaemon();
+    const logger = { electron: jest.fn() };
+    const onExit = jest.fn();
+    const config = buildLaunchConfig('tok', 'http://localhost:3000');
+
+    sendLaunchConfig(daemon as never, config, logger, onExit);
+
+    expect(JSON.parse(daemon.stdin.write.mock.calls[0][0])).toEqual(config);
+    expect(daemon.stdin.end).toHaveBeenCalled();
+    expect(onExit).not.toHaveBeenCalled();
+
+    daemon.emit('exit', 1, null);
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Middleware exited with code 1' }),
+    );
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Middleware exited (code 1, signal null)',
+    );
+    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('tok');
+  });
+
+  it('fails the launch on a clean exit too', () => {
+    const daemon = fakeDaemon();
+    const onExit = jest.fn();
+    sendLaunchConfig(
+      daemon as never,
+      buildLaunchConfig('tok', 'http://localhost:3000'),
+      { electron: jest.fn() },
+      onExit,
+    );
+    daemon.emit('exit', 0, null);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 });

@@ -32,9 +32,14 @@ const { nextLogger } = require('./logger');
 const {
   createLaunchToken,
   buildLaunchConfig,
-  writeLaunchConfig,
+  sendLaunchConfig,
 } = require('./utils/launchConfig');
 const { installTokenHeader } = require('./utils/tokenHeader');
+const {
+  findPortHolderPids,
+  freePort,
+  stopBackend: stopBackendGracefully,
+} = require('./utils/stopBackend');
 const {
   guardNavigation,
   openExternalSafely,
@@ -55,10 +60,12 @@ const {
   powerSaveBlocker,
 } = require('electron');
 
-const { spawn } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const { promisify } = require('util');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const execFileAsync = promisify(execFile);
 const next = require('next/dist/server/next');
 const http = require('http');
 
@@ -175,16 +182,17 @@ let appConfig = {
   },
 };
 
-const nextPort = () =>
-  isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next;
+const nextUrl = () =>
+  `http://localhost:${isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next}`;
 
-const nextUrl = () => `http://localhost:${nextPort()}`;
+/** Pearl's own origin: the one its windows load and the daemon trusts. */
+const pearlOrigin = () => new URL(nextUrl()).origin;
 
 const backendUrl = () =>
   `https://localhost:${isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate}`;
 
-// Sent only to the daemon's stdin and on the main window's middleware requests;
-// never to preload, env, argv or logs.
+// Sent only to the daemon's stdin, on the main window's middleware requests and
+// on /shutdown; never to preload, env, argv or logs.
 const launchToken = createLaunchToken();
 
 /** @type {Electron.BrowserWindow | null} */
@@ -254,36 +262,40 @@ function handleAppSettings() {
 let isBeforeQuitting = false;
 let appRealClose = false;
 
-/**
- * function to stop the backend server gracefully and
- * kill the child processes if they are running.
- */
-async function stopBackend() {
-  // Free up backend port if already occupied
-  try {
-    logger.electron('Killing backend server by shutdown endpoint!');
-    const result = await secureFetch(`${backendUrl()}/shutdown`, {
-      headers: { Authorization: `Bearer ${launchToken}` },
-    });
-    logger.electron(
-      `Backend stopped with result: ${stringifyJson(await result.json())}`,
-    );
-  } catch (e) {
-    logger.electron(`Backend stopped with error: ${stringifyJson(e)}`);
-  }
+const middlewarePort = () =>
+  isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
 
-  try {
-    await secureFetch(`${backendUrl()}/api`);
-    logger.electron('Killing backend server!');
-    const endpoint = fs
-      .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
-      .toString()
-      .trim();
+/** Stops the middleware gracefully: `/shutdown`, then the kill route. */
+const stopBackend = () =>
+  stopBackendGracefully({
+    backendUrl: backendUrl(),
+    token: launchToken,
+    fetch: secureFetch,
+    readKillSecret: () =>
+      fs
+        .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
+        .toString()
+        .trim(),
+    logger,
+    stringify: stringifyJson,
+  });
 
-    await secureFetch(`${backendUrl()}/${endpoint}`);
-  } catch (e) {
-    logger.electron(`Backend not running: ${stringifyJson(e)}`);
-  }
+/** Before a launch: stop a leftover middleware, killing it if it holds the port. */
+async function stopLeftoverBackend() {
+  await stopBackend();
+  await freePort({
+    port: middlewarePort(),
+    isPortAvailable,
+    findPortHolderPids: (port) =>
+      findPortHolderPids(port, {
+        platform,
+        execFile: async (file, args) =>
+          (await execFileAsync(file, args)).stdout,
+      }),
+    killPid: (pid) => process.kill(pid, 'SIGKILL'),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    logger,
+  });
 }
 
 async function beforeQuit(event) {
@@ -449,7 +461,7 @@ const createMainWindow = async () => {
 
   installTokenHeader(mainWindow.webContents.session, {
     middlewareOrigin: backendUrl(),
-    pearlOrigin: new URL(nextUrl()).origin,
+    pearlOrigin: pearlOrigin(),
     token: launchToken,
     getMainWebContentsId: () => mainWindow?.webContents.id,
   });
@@ -540,7 +552,7 @@ const createMainWindow = async () => {
     return { action: 'deny' };
   });
 
-  guardNavigation(mainWindow.webContents, logger, new URL(nextUrl()).origin);
+  guardNavigation(mainWindow.webContents, logger, pearlOrigin());
 
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
@@ -664,15 +676,11 @@ const createOnRampWindow = async (
     });
 
     onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
-      // open url in a browser and prevent default
+      // outside links go to the default browser through the scheme filter
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     });
-    guardNavigation(
-      onRampWindow.webContents,
-      logger,
-      new URL(nextUrl()).origin,
-    );
+    guardNavigation(onRampWindow.webContents, logger, pearlOrigin());
 
     // query parameters for the on-ramp URL
     const onRampQuery = new URLSearchParams();
@@ -731,15 +739,6 @@ function removeQuarantine(filePath) {
   }
 }
 
-/** Hands the daemon its launch config; a daemon exit before start-up fails the launch. */
-function sendLaunchConfig(daemon, onExit) {
-  writeLaunchConfig(daemon, buildLaunchConfig(launchToken, nextPort()));
-  daemon.on('exit', (code, signal) => {
-    logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
-    onExit(new Error(`Middleware exited with code ${code}`));
-  });
-}
-
 async function launchDaemon() {
   const check = new Promise(function (resolve, reject) {
     const { keyPath, certPath } = createAndLoadSslCertificate();
@@ -764,7 +763,12 @@ async function launchDaemon() {
       { env: Env },
     );
     operateDaemonPid = operateDaemon.pid;
-    sendLaunchConfig(operateDaemon, reject);
+    sendLaunchConfig(
+      operateDaemon,
+      buildLaunchConfig(launchToken, pearlOrigin()),
+      logger,
+      reject,
+    );
 
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
@@ -798,7 +802,12 @@ async function launchDaemonDev() {
       `--ssl-certfile=${certPath}`,
     ]);
     operateDaemonPid = operateDaemon.pid;
-    sendLaunchConfig(operateDaemon, reject);
+    sendLaunchConfig(
+      operateDaemon,
+      buildLaunchConfig(launchToken, pearlOrigin()),
+      logger,
+      reject,
+    );
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
         resolve({ running: true, error: null });
@@ -875,9 +884,9 @@ ipcMain.on('check', async function (event, _argument) {
     }
 
     // Free up backend port if already occupied
-    await stopBackend();
+    await stopLeftoverBackend();
 
-    // The daemon learns Pearl's origin at start-up, so each branch picks the Next port first.
+    // The daemon learns Pearl's origin at start-up, so pick the Next port first.
 
     if (isDev) {
       event.sender.send(

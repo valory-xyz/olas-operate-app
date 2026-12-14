@@ -7,9 +7,9 @@ const createLaunchToken = () =>
   crypto.randomBytes(TOKEN_BYTES).toString('base64url');
 
 /** @returns {{ token: string, allowed_origin: string }} */
-const buildLaunchConfig = (token, nextPort) => ({
+const buildLaunchConfig = (token, allowedOrigin) => ({
   token,
-  allowed_origin: `http://localhost:${nextPort}`,
+  allowed_origin: allowedOrigin,
 });
 
 const writeLaunchConfig = (daemon, launchConfig) => {
@@ -17,4 +17,18 @@ const writeLaunchConfig = (daemon, launchConfig) => {
   daemon.stdin.end();
 };
 
-module.exports = { createLaunchToken, buildLaunchConfig, writeLaunchConfig };
+/** Hands the daemon its launch config; a daemon exit before start-up fails the launch. */
+const sendLaunchConfig = (daemon, launchConfig, logger, onExit) => {
+  writeLaunchConfig(daemon, launchConfig);
+  daemon.on('exit', (code, signal) => {
+    logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
+    onExit(new Error(`Middleware exited with code ${code}`));
+  });
+};
+
+module.exports = {
+  createLaunchToken,
+  buildLaunchConfig,
+  writeLaunchConfig,
+  sendLaunchConfig,
+};

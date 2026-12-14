@@ -1,6 +1,8 @@
+import { isAddress } from 'ethers/lib/utils';
 import { useRouter } from 'next/router';
 
 import { OnRampIframe } from '@/components/OnRampIframe/OnRampIframe';
+import { Address } from '@/types';
 
 export default function OnRamp() {
   const router = useRouter();
@@ -14,14 +16,16 @@ export default function OnRamp() {
   if (!amountToPay || !network || !cryptoCurrency) return null;
   if (typeof network !== 'string') return null;
   if (typeof cryptoCurrency !== 'string') return null;
-  if (typeof walletAddress !== 'string' || !walletAddress) return null;
+  if (typeof walletAddress !== 'string' || !isAddress(walletAddress)) {
+    return null;
+  }
 
   return (
     <OnRampIframe
       usdAmountToPay={amountToPay}
       networkName={network}
       cryptoCurrencyCode={cryptoCurrency}
-      walletAddress={walletAddress}
+      walletAddress={walletAddress as Address}
     />
   );
 }

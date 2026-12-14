@@ -1,10 +1,13 @@
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, shell } = require('electron');
 const path = require('path');
 
 const { logger } = require('../logger');
 const { WIDTH, HEIGHT } = require('../constants/size');
 const { POPUP_PARTITIONS } = require('../constants');
-const { guardNavigation } = require('../utils/navigation');
+const {
+  guardNavigation,
+  isolatedPopupHandler,
+} = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let web3AuthSwapOwnerWindow = null;
@@ -40,6 +43,9 @@ const createWeb3AuthSwapOwnerWindow = async (baseUrl, params) => {
         partition: POPUP_PARTITIONS.WEB3AUTH_SWAP_OWNER,
       },
     });
+    web3AuthSwapOwnerWindow.webContents.setWindowOpenHandler(
+      isolatedPopupHandler(shell, logger, POPUP_PARTITIONS.WEB3AUTH_SWAP_OWNER),
+    );
     guardNavigation(
       web3AuthSwapOwnerWindow.webContents,
       logger,

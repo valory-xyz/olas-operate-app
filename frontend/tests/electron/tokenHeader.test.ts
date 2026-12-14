@@ -40,9 +40,12 @@ const setup = (
     token: TOKEN,
     getMainWebContentsId,
   });
-  const send = (details: Omit<Details, 'requestHeaders'>) => {
+  const send = (
+    details: Omit<Details, 'requestHeaders'>,
+    requestHeaders: object = { Accept: '*/*' },
+  ) => {
     const callback = jest.fn();
-    listener?.({ ...details, requestHeaders: { Accept: '*/*' } }, callback);
+    listener?.({ ...details, requestHeaders }, callback);
     return callback.mock.calls[0][0].requestHeaders;
   };
   return { onBeforeSendHeaders, send };
@@ -111,5 +114,19 @@ describe('installTokenHeader', () => {
     expect(send({ url: `${MIDDLEWARE}/api`, frame: pearlTopFrame })).toEqual({
       Accept: '*/*',
     });
+  });
+
+  it('replaces an Authorization header already on the request', () => {
+    const { send } = setup();
+    expect(
+      send(
+        {
+          url: `${MIDDLEWARE}/api`,
+          webContentsId: MAIN_ID,
+          frame: pearlTopFrame,
+        },
+        { Authorization: 'Bearer stale' },
+      ),
+    ).toEqual({ Authorization: `Bearer ${TOKEN}` });
   });
 });

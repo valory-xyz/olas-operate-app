@@ -1,9 +1,18 @@
 import type * as Navigation from '../../../electron/utils/navigation';
 
-const { isAllowedExternalUrl, openExternalSafely, guardNavigation } =
-  jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
+const {
+  isAllowedExternalUrl,
+  openExternalSafely,
+  guardNavigation,
+  isolatedPopupHandler,
+} = jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
 
 const logger = { electron: jest.fn() };
+const resolvingShell = () => ({
+  openExternal: jest.fn().mockResolvedValue(undefined),
+});
+
+beforeEach(() => logger.electron.mockClear());
 
 describe('externalLinks', () => {
   it.each([
@@ -11,7 +20,7 @@ describe('externalLinks', () => {
     'http://example.com',
     'mailto:support@example.com',
   ])('opens %s in the default browser', (url) => {
-    const shell = { openExternal: jest.fn() };
+    const shell = resolvingShell();
     openExternalSafely(shell as never, logger, url);
     expect(shell.openExternal).toHaveBeenCalledWith(url);
   });
@@ -23,21 +32,33 @@ describe('externalLinks', () => {
     'ms-settings:privacy',
     'not a url',
   ])('drops and logs %s', (url) => {
-    const shell = { openExternal: jest.fn() };
+    const shell = resolvingShell();
     openExternalSafely(shell as never, logger, url);
     expect(shell.openExternal).not.toHaveBeenCalled();
     expect(logger.electron).toHaveBeenCalledWith(expect.stringContaining(url));
     expect(isAllowedExternalUrl(url)).toBe(false);
   });
+
+  it('logs when the OS cannot open an allowed URL', async () => {
+    const shell = {
+      openExternal: jest.fn().mockRejectedValue(new Error('no handler')),
+    };
+    openExternalSafely(shell as never, logger, 'mailto:a@b.example');
+    await new Promise(process.nextTick);
+    expect(logger.electron).toHaveBeenCalledWith(
+      expect.stringContaining('Failed to open external URL mailto:a@b.example'),
+    );
+  });
 });
 
 describe('navigation', () => {
   const ORIGIN = 'http://localhost:3000';
+  type Handler = (event: object, ...legacyArgs: unknown[]) => void;
 
   const setup = () => {
-    const handlers: Record<string, (event: unknown, url: string) => void> = {};
+    const handlers: Record<string, Handler> = {};
     const webContents = {
-      on: jest.fn((name: string, fn: (event: unknown, url: string) => void) => {
+      on: jest.fn((name: string, fn: Handler) => {
         handlers[name] = fn;
       }),
     };
@@ -64,4 +85,73 @@ describe('navigation', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(logger.electron).toHaveBeenCalledWith(expect.stringContaining(url));
   });
+
+  it('a main-frame redirect to another origin is blocked (event details)', () => {
+    const event = {
+      preventDefault: jest.fn(),
+      url: 'https://evil.example/',
+      isMainFrame: true,
+    };
+    setup()['will-redirect'](event);
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'event details',
+      { isMainFrame: false, url: 'https://bank.example/3ds' },
+      [],
+    ],
+    ['legacy arguments', {}, ['https://bank.example/3ds', false, false]],
+  ])(
+    'a subframe redirect to a third-party origin is allowed (%s)',
+    (_shape, details, legacyArgs) => {
+      const event = { preventDefault: jest.fn(), ...details };
+      setup()['will-redirect'](event, ...legacyArgs);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('isolatedPopupHandler', () => {
+  it('opens http(s) popups in-app without the preload, in the given partition', () => {
+    const shell = resolvingShell();
+    const result = isolatedPopupHandler(
+      shell as never,
+      logger,
+      'web3auth',
+    )({ url: 'https://accounts.example/oauth' });
+
+    expect(result).toEqual({
+      action: 'allow',
+      overrideBrowserWindowOptions: {
+        webPreferences: {
+          nodeIntegration: false,
+          contextIsolation: true,
+          sandbox: true,
+          partition: 'web3auth',
+        },
+      },
+    });
+    expect(
+      'preload' in result.overrideBrowserWindowOptions!.webPreferences!,
+    ).toBe(false);
+    expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it.each(['mailto:a@b.example', 'file:///etc/passwd'])(
+    'denies %s in-app and sends it through the scheme filter',
+    (url) => {
+      const shell = resolvingShell();
+      const result = isolatedPopupHandler(
+        shell as never,
+        logger,
+        'web3auth',
+      )({ url });
+      expect(result).toEqual({ action: 'deny' });
+      expect(shell.openExternal).toHaveBeenCalledTimes(
+        url.startsWith('mailto:') ? 1 : 0,
+      );
+    },
+  );
 });

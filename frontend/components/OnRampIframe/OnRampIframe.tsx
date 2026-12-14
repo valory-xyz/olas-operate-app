@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { APP_HEIGHT, APP_WIDTH, ON_RAMP_GATEWAY_URL } from '@/constants';
 import { useElectronApi } from '@/hooks';
+import { Address } from '@/types';
 import { delayInSeconds } from '@/utils/delay';
 
 type TransakEvent = {
@@ -22,7 +23,7 @@ type OnRampIframeProps = {
   networkName?: string;
   cryptoCurrencyCode?: string;
   /** The Pearl Signer address, passed in by the main window. */
-  walletAddress?: string;
+  walletAddress: Address;
 };
 
 export const OnRampIframe = ({
@@ -66,7 +67,6 @@ export const OnRampIframe = ({
   }, [logEvent, onRampWindow]);
 
   const onRampUrl = useMemo(() => {
-    if (!walletAddress) return;
     if (!networkName || !cryptoCurrencyCode) return;
 
     const url = new URL(ON_RAMP_GATEWAY_URL);
