@@ -29,6 +29,12 @@ const {
 } = require('./windows/termsAndConditions');
 
 const { nextLogger } = require('./logger');
+const {
+  createLaunchToken,
+  buildLaunchConfig,
+  writeLaunchConfig,
+} = require('./utils/launchConfig');
+const { installTokenHeader } = require('./utils/tokenHeader');
 
 // Load the self-signed certificate for localhost HTTPS requests
 loadLocalCertificate();
@@ -170,6 +176,12 @@ const nextUrl = () =>
 const backendUrl = () =>
   `https://localhost:${isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate}`;
 
+const nextPort = () =>
+  isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next;
+
+// Never leaves the main process: not in preload, env, argv or logs.
+const launchToken = createLaunchToken();
+
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
 /** @type {Electron.BrowserWindow | null} */
@@ -245,7 +257,9 @@ async function stopBackend() {
   // Free up backend port if already occupied
   try {
     logger.electron('Killing backend server by shutdown endpoint!');
-    const result = await secureFetch(`${backendUrl()}/shutdown`);
+    const result = await secureFetch(`${backendUrl()}/shutdown`, {
+      headers: { Authorization: `Bearer ${launchToken}` },
+    });
     logger.electron(
       `Backend stopped with result: ${stringifyJson(await result.json())}`,
     );
@@ -427,6 +441,12 @@ const createMainWindow = async () => {
   });
 
   mainWindow.setMenuBarVisibility(true);
+
+  installTokenHeader(mainWindow.webContents.session, {
+    middlewareOrigin: backendUrl(),
+    token: launchToken,
+    getMainWebContentsId: () => mainWindow?.webContents.id,
+  });
 
   ipcMain.on('close-app', () => {
     mainWindow?.close();
@@ -716,6 +736,16 @@ async function launchDaemon() {
       { env: Env },
     );
     operateDaemonPid = operateDaemon.pid;
+    writeLaunchConfig(
+      operateDaemon,
+      buildLaunchConfig(launchToken, nextPort()),
+    );
+    operateDaemon.on('exit', (code) => {
+      resolve({
+        running: false,
+        error: `Middleware exited with code ${code}`,
+      });
+    });
 
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
@@ -749,6 +779,16 @@ async function launchDaemonDev() {
       `--ssl-certfile=${certPath}`,
     ]);
     operateDaemonPid = operateDaemon.pid;
+    writeLaunchConfig(
+      operateDaemon,
+      buildLaunchConfig(launchToken, nextPort()),
+    );
+    operateDaemon.on('exit', (code) => {
+      resolve({
+        running: false,
+        error: `Middleware exited with code ${code}`,
+      });
+    });
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
         resolve({ running: true, error: null });
@@ -842,12 +882,6 @@ ipcMain.on('check', async function (event, _argument) {
           ...PORT_RANGE,
         });
       }
-      await launchDaemonDev();
-      event.sender.send(
-        'response',
-        'Starting Frontend Server In Development Mode',
-      );
-
       const frontendDevPortAvailable = await isPortAvailable(
         appConfig.ports.dev.next,
       );
@@ -858,12 +892,14 @@ ipcMain.on('check', async function (event, _argument) {
           excludePorts: [appConfig.ports.dev.operate],
         });
       }
+      // The daemon learns Pearl's origin at start-up, so the Next port is chosen first.
+      await launchDaemonDev();
+      event.sender.send(
+        'response',
+        'Starting Frontend Server In Development Mode',
+      );
       await launchNextAppDev();
     } else {
-      event.sender.send('response', 'Starting Pearl Daemon');
-      await launchDaemon();
-
-      event.sender.send('response', 'Starting Frontend Server');
       const frontendPortAvailable = await isPortAvailable(
         appConfig.ports.prod.next,
       );
@@ -873,6 +909,11 @@ ipcMain.on('check', async function (event, _argument) {
           excludePorts: [appConfig.ports.prod.operate],
         });
       }
+      // The daemon learns Pearl's origin at start-up, so the Next port is chosen first.
+      event.sender.send('response', 'Starting Pearl Daemon');
+      await launchDaemon();
+
+      event.sender.send('response', 'Starting Frontend Server');
       await launchNextApp();
     }
 
