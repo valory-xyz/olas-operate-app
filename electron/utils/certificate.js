@@ -6,10 +6,48 @@ const path = require('path');
 const { paths } = require('../constants');
 const { session } = require('electron');
 const tls = require('tls');
+const { X509Certificate } = require('crypto');
 const { Agent, request } = require('undici');
 
 const stringifyJson = (e) =>
   JSON.stringify(e, Object.getOwnPropertyNames(e), 2);
+
+const localCertificatePath = () =>
+  path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
+
+/** SHA-256 fingerprint of a PEM certificate. */
+const certificateFingerprint = (pem) => new X509Certificate(pem).fingerprint256;
+
+// Chromium net error codes for setCertificateVerifyProc.
+const CERT_VERIFIED = 0;
+const CERT_REJECTED = -2;
+const CERT_USE_CHROMIUM_RESULT = -3;
+
+/**
+ * Accepts `localhost` only when its leaf certificate is the one in `readPinnedPem()`,
+ * read on each check because Pearl regenerates it at every launch.
+ * Other hosts keep Chromium's own verification.
+ */
+const createCertificateVerifyProc =
+  (readPinnedPem) =>
+  ({ hostname, certificate }, callback) => {
+    if (hostname !== 'localhost') {
+      callback(CERT_USE_CHROMIUM_RESULT);
+      return;
+    }
+
+    try {
+      const isPinned =
+        certificateFingerprint(certificate.data) ===
+        certificateFingerprint(readPinnedPem());
+      callback(isPinned ? CERT_VERIFIED : CERT_REJECTED);
+    } catch (error) {
+      logger.electron(
+        `Refusing localhost certificate: ${stringifyJson(error)}`,
+      );
+      callback(CERT_REJECTED);
+    }
+  };
 
 /**
  * Load the self-signed certificate for localhost HTTPS requests
@@ -62,26 +100,15 @@ const checkUrl = (url) => {
  * @link docs: https://www.electronjs.org/docs/latest/api/session#sessetcertificateverifyprocproc
  */
 const configureSessionCertificates = () => {
-  const defaultSession = session.defaultSession;
-
-  // Configure certificate verification - this is the Electron equivalent of the CA approach
-  defaultSession.setCertificateVerifyProc((request, callback) => {
-    const { hostname } = request;
-
-    if (hostname === 'localhost') {
-      // For localhost, trust the certificate (equivalent to having it as a trusted CA)
-      // We know we control this endpoint and have generated the certificate
-      callback(0);
-      return;
-    }
-
-    // For all other hostnames, use Chromium's default certificate validation
-    callback(-3);
-  });
+  session.defaultSession.setCertificateVerifyProc(
+    createCertificateVerifyProc(() =>
+      fs.readFileSync(localCertificatePath(), 'utf-8'),
+    ),
+  );
 };
 
 const secureFetch = async (url, options = {}) => {
-  const certPath = path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
+  const certPath = localCertificatePath();
   if (!fs.existsSync(certPath)) {
     throw new Error('SSL certificate not found');
   }
@@ -90,7 +117,7 @@ const secureFetch = async (url, options = {}) => {
   const agent = new Agent({
     connect: {
       ca: cert,
-      rejectUnauthorized: false, // TODO: To figure out how to handle this properly
+      rejectUnauthorized: true,
     },
   });
 
@@ -104,8 +131,10 @@ const secureFetch = async (url, options = {}) => {
 };
 
 module.exports = {
+  certificateFingerprint,
   checkUrl,
   configureSessionCertificates,
+  createCertificateVerifyProc,
   loadLocalCertificate,
   stringifyJson,
   secureFetch,
