@@ -2,6 +2,8 @@ import { EvmChainId, MasterEoa, MasterSafe } from '@/constants';
 import { MultisigOwners } from '@/hooks/useMultisig';
 import { Address } from '@/types';
 
+import { areAddressesEqual } from './address';
+
 export const BACKUP_SIGNER_STATUS = {
   Ready: 'ready',
   HasSafe: 'has_safe',
@@ -141,4 +143,58 @@ export const getSafeEligibilityMessage = (status: BackupSignerStatus) => {
     default:
       return 'Safe data is still loading. Please wait a moment and try again.';
   }
+};
+
+export const BACKUP_WALLET_LINK_CHECK = {
+  Loading: 'loading',
+  /** The Pearl Safe owners can't be read; linking must wait. */
+  Error: 'error',
+  /** No Pearl Safe yet, or the wallet is already the only backup owner on every one. */
+  Allowed: 'allowed',
+  /** Linking would change the backup owner of an existing Pearl Safe. */
+  ChangesSafe: 'changes_safe',
+} as const;
+
+export type BackupWalletLinkCheck =
+  (typeof BACKUP_WALLET_LINK_CHECK)[keyof typeof BACKUP_WALLET_LINK_CHECK];
+
+/**
+ * Whether linking `address` as the backup wallet leaves every existing Pearl Safe as it is.
+ * Linking sets the backup owner on every Pearl Safe, so it may only confirm what they already have.
+ */
+export const getBackupWalletLinkCheck = ({
+  address,
+  masterSafes,
+  masterSafesOwners,
+  isOwnersError,
+  masterEoa,
+}: {
+  address: Address;
+  masterSafes?: MasterSafe[];
+  masterSafesOwners?: MultisigOwners[];
+  isOwnersError: boolean;
+  masterEoa?: MasterEoa;
+}): BackupWalletLinkCheck => {
+  if (!masterSafes) return BACKUP_WALLET_LINK_CHECK.Loading;
+  if (masterSafes.length === 0) return BACKUP_WALLET_LINK_CHECK.Allowed;
+  if (!masterSafesOwners) {
+    return isOwnersError
+      ? BACKUP_WALLET_LINK_CHECK.Error
+      : BACKUP_WALLET_LINK_CHECK.Loading;
+  }
+  const isOnlyBackupOwner = (safe: MasterSafe) => {
+    const owners = masterSafesOwners.find(({ safeAddress }) =>
+      areAddressesEqual(safeAddress, safe.address),
+    )?.owners;
+    if (!owners) return false;
+    const backupOwners = owners.filter(
+      (owner) => !areAddressesEqual(owner, masterEoa?.address),
+    );
+    return (
+      backupOwners.length === 1 && areAddressesEqual(backupOwners[0], address)
+    );
+  };
+  return masterSafes.every(isOnlyBackupOwner)
+    ? BACKUP_WALLET_LINK_CHECK.Allowed
+    : BACKUP_WALLET_LINK_CHECK.ChangesSafe;
 };

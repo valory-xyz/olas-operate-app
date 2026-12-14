@@ -44,6 +44,7 @@ export * from './useInsufficientGasModal';
 export * from './useIsAgentGeoRestricted';
 export * from './useIsInitiallyFunded';
 export * from './useIsPolySafeService';
+export * from './useLinkBackupWallet';
 export * from './useLogs';
 export * from './useMasterBalances';
 export * from './useMasterSafeCreationAndTransfer';

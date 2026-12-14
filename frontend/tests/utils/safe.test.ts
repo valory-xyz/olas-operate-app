@@ -1,6 +1,8 @@
 import { EvmChainIdMap } from '../../constants/chains';
 import {
   BACKUP_SIGNER_STATUS,
+  BACKUP_WALLET_LINK_CHECK,
+  getBackupWalletLinkCheck,
   getSafeEligibility,
   getSafeEligibilityMessage,
 } from '../../utils/safe';
@@ -11,6 +13,7 @@ import {
   makeMasterEoa,
   makeMasterSafe,
   makeMultisigOwners,
+  SECOND_SAFE_ADDRESS,
 } from '../helpers/factories';
 
 const masterEoa = makeMasterEoa();
@@ -158,5 +161,92 @@ describe('getSafeEligibilityMessage', () => {
     // @ts-expect-error Testing unknown status value
     const msg = getSafeEligibilityMessage('unknown');
     expect(msg).toContain('still loading');
+  });
+});
+
+describe('getBackupWalletLinkCheck', () => {
+  const gnosisSafe = makeMasterSafe(EvmChainIdMap.Gnosis);
+  const baseSafe = makeMasterSafe(EvmChainIdMap.Base, SECOND_SAFE_ADDRESS);
+  const check = (
+    overrides: Partial<Parameters<typeof getBackupWalletLinkCheck>[0]>,
+  ) =>
+    getBackupWalletLinkCheck({
+      address: BACKUP_SIGNER_ADDRESS,
+      masterSafes: [gnosisSafe, baseSafe],
+      masterSafesOwners: undefined,
+      isOwnersError: false,
+      masterEoa,
+      ...overrides,
+    });
+
+  it('allows linking with no Pearl Safe', () => {
+    expect(check({ masterSafes: [] })).toBe(BACKUP_WALLET_LINK_CHECK.Allowed);
+  });
+
+  it('waits for the wallets, then for the owners', () => {
+    expect(check({ masterSafes: undefined })).toBe(
+      BACKUP_WALLET_LINK_CHECK.Loading,
+    );
+    expect(check({})).toBe(BACKUP_WALLET_LINK_CHECK.Loading);
+  });
+
+  it('reports unreadable owners', () => {
+    expect(check({ isOwnersError: true })).toBe(BACKUP_WALLET_LINK_CHECK.Error);
+  });
+
+  it('allows linking when every Safe already has only that backup wallet, in any casing', () => {
+    expect(
+      check({
+        masterSafesOwners: [
+          makeMultisigOwners(EvmChainIdMap.Gnosis, [
+            DEFAULT_EOA_ADDRESS,
+            BACKUP_SIGNER_ADDRESS.toLowerCase() as typeof BACKUP_SIGNER_ADDRESS,
+          ]),
+          makeMultisigOwners(
+            EvmChainIdMap.Base,
+            [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS],
+            SECOND_SAFE_ADDRESS,
+          ),
+        ],
+      }),
+    ).toBe(BACKUP_WALLET_LINK_CHECK.Allowed);
+  });
+
+  it.each([
+    ['another backup wallet', [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]],
+    ['no backup wallet', [DEFAULT_EOA_ADDRESS]],
+    [
+      'a second backup wallet',
+      [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS, BACKUP_SIGNER_ADDRESS_2],
+    ],
+  ])('refuses when a Safe has %s', (_, baseOwners) => {
+    expect(
+      check({
+        masterSafesOwners: [
+          makeMultisigOwners(EvmChainIdMap.Gnosis, [
+            DEFAULT_EOA_ADDRESS,
+            BACKUP_SIGNER_ADDRESS,
+          ]),
+          makeMultisigOwners(
+            EvmChainIdMap.Base,
+            baseOwners,
+            SECOND_SAFE_ADDRESS,
+          ),
+        ],
+      }),
+    ).toBe(BACKUP_WALLET_LINK_CHECK.ChangesSafe);
+  });
+
+  it('refuses when a Safe has no owner data', () => {
+    expect(
+      check({
+        masterSafesOwners: [
+          makeMultisigOwners(EvmChainIdMap.Gnosis, [
+            DEFAULT_EOA_ADDRESS,
+            BACKUP_SIGNER_ADDRESS,
+          ]),
+        ],
+      }),
+    ).toBe(BACKUP_WALLET_LINK_CHECK.ChangesSafe);
   });
 });
