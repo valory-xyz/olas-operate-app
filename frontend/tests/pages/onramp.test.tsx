@@ -10,15 +10,18 @@ jest.mock('../../components/OnRampIframe/OnRampIframe', () => ({
     usdAmountToPay,
     networkName,
     cryptoCurrencyCode,
+    walletAddress,
   }: {
     usdAmountToPay: number;
     networkName?: string;
     cryptoCurrencyCode?: string;
+    walletAddress?: string;
   }) => (
     <div data-testid="onramp-iframe">
       <span data-testid="amount">{usdAmountToPay}</span>
       <span data-testid="network">{networkName}</span>
       <span data-testid="crypto">{cryptoCurrencyCode}</span>
+      <span data-testid="wallet">{walletAddress}</span>
     </div>
   ),
 }));
@@ -109,7 +112,7 @@ describe('OnRamp page', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders OnRampIframe with correct props when all params present', () => {
+  it('returns null when walletAddress is missing', () => {
     mockUseRouter.mockReturnValue({
       query: {
         amount: '50.5',
@@ -118,8 +121,23 @@ describe('OnRamp page', () => {
       },
     } as unknown as ReturnType<typeof useRouter>);
 
+    const { container } = render(<OnRamp />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('renders OnRampIframe with correct props when all params present', () => {
+    mockUseRouter.mockReturnValue({
+      query: {
+        amount: '50.5',
+        networkName: 'ethereum',
+        cryptoCurrencyCode: 'USDC',
+        walletAddress: '0xabc',
+      },
+    } as unknown as ReturnType<typeof useRouter>);
+
     render(<OnRamp />);
     expect(screen.getByTestId('onramp-iframe')).toBeInTheDocument();
+    expect(screen.getByTestId('wallet')).toHaveTextContent('0xabc');
     expect(screen.getByTestId('amount')).toHaveTextContent('50.5');
     expect(screen.getByTestId('network')).toHaveTextContent('ethereum');
     expect(screen.getByTestId('crypto')).toHaveTextContent('USDC');
@@ -131,6 +149,7 @@ describe('OnRamp page', () => {
         amount: '123.45',
         networkName: 'gnosis',
         cryptoCurrencyCode: 'XDAI',
+        walletAddress: '0xabc',
       },
     } as unknown as ReturnType<typeof useRouter>);
 

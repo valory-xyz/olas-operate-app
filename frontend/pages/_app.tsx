@@ -35,16 +35,46 @@ import { useGlobalErrorHandlers } from '@/hooks/useGlobalErrorHandlers';
 
 const queryClient = new QueryClient();
 
-function App({ Component, pageProps }: AppProps) {
-  const [isMounted, setIsMounted] = useState(false);
+/** Child-window routes: they never call the middleware, so they mount none of its providers. */
+const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
 
+const useIsMounted = () => {
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+  return isMounted;
+};
+
+function PopupApp({ Component, pageProps }: AppProps) {
+  const isMounted = useIsMounted();
   const { nextLogError } = useElectronApi();
 
   useGlobalErrorHandlers(nextLogError);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  return (
+    <ErrorBoundary logger={nextLogError}>
+      <OnlineStatusProvider>
+        <PageStateProvider>
+          <SetupProvider>
+            {isMounted ? (
+              <Layout>
+                <Component {...pageProps} />
+              </Layout>
+            ) : null}
+          </SetupProvider>
+        </PageStateProvider>
+      </OnlineStatusProvider>
+    </ErrorBoundary>
+  );
+}
+
+function App({ Component, pageProps }: AppProps) {
+  const isMounted = useIsMounted();
+
+  const { nextLogError } = useElectronApi();
+
+  useGlobalErrorHandlers(nextLogError);
 
   return (
     <ErrorBoundary logger={nextLogError}>
@@ -101,7 +131,11 @@ export default function AppRoot(props: AppProps) {
     <ElectronApiProvider>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider theme={mainTheme}>
-          <App {...props} />
+          {POPUP_ROUTES.has(props.router.pathname) ? (
+            <PopupApp {...props} />
+          ) : (
+            <App {...props} />
+          )}
         </ConfigProvider>
       </QueryClientProvider>
     </ElectronApiProvider>

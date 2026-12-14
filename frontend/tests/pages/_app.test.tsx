@@ -376,4 +376,55 @@ describe('AppRoot (_app)', () => {
     expect(mockUseGlobalErrorHandlers).toHaveBeenCalledWith(undefined);
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
   });
+
+  describe.each(['/onramp', '/web3auth', '/web3auth-swap-owner'])(
+    'popup route %s',
+    (pathname) => {
+      const popupProps = {
+        ...defaultAppProps,
+        router: { ...createMockRouter(), route: pathname, pathname },
+      };
+
+      it('renders the page inside Layout', async () => {
+        await act(async () => {
+          render(<AppRoot {...popupProps} />);
+        });
+
+        expect(screen.getByTestId('layout')).toContainElement(
+          screen.getByTestId('page-component'),
+        );
+        expect(screen.getByTestId('error-boundary')).toHaveAttribute(
+          'data-has-logger',
+          'true',
+        );
+      });
+
+      it('mounts no middleware-backed provider or background writer', async () => {
+        await act(async () => {
+          render(<AppRoot {...popupProps} />);
+        });
+
+        [
+          'store-provider',
+          'services-provider',
+          'master-wallet-provider',
+          'staking-program-provider',
+          'staking-contract-details-provider',
+          'reward-provider',
+          'balance-provider',
+          'balances-and-refill-requirements-provider',
+          'auto-run-provider',
+          'settings-provider',
+          'shared-provider',
+          'on-ramp-provider',
+          'pearl-wallet-provider',
+          'support-modal-provider',
+          'complete-setup-from-funding-runs',
+          'end-stopped-connect-runs',
+        ].forEach((testId) => {
+          expect(screen.queryByTestId(testId)).not.toBeInTheDocument();
+        });
+      });
+    },
+  );
 });
