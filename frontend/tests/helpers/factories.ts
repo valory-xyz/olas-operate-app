@@ -1083,6 +1083,7 @@ export const makeFundingRun = (
   // The middleware sends a service only for onboarding runs.
   service_config_id:
     (overrides.mode ?? 'onboard') === 'onboard' ? 'sc-1' : null,
+  backup_owner: null,
   quote: {
     required_amount: '15000000',
     received_amount: '0',

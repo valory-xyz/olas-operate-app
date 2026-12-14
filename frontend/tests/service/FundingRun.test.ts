@@ -5,6 +5,7 @@ import {
   CREATE_TIMEOUT_MS,
   FundingRunService,
 } from '../../service/FundingRun';
+import { SafeCreationError } from '../../service/Wallet';
 import { CreateFundingRunRequest } from '../../types/FundingRun';
 import { FUNDING_RUN_BASE_USDC, makeFundingRun } from '../helpers/factories';
 
@@ -163,6 +164,32 @@ describe('FundingRunService', () => {
       'Funding run conflicts with the current run state.',
     );
   });
+
+  it.each([
+    [400, 'BACKUP_OWNER_NOT_LINKED', 'Invalid funding run request.'],
+    [
+      503,
+      'BACKUP_OWNER_CHECK_FAILED',
+      "Couldn't check the backup wallet. Please try again.",
+    ],
+  ] as const)(
+    'create throws a SafeCreationError carrying the %s refusal code',
+    async (status, errorCode, message) => {
+      (fetch as jest.Mock).mockReturnValue(
+        mockResponse({ error: message, error_code: errorCode }, status),
+      );
+
+      const error = await FundingRunService.create({
+        mode: 'onboard',
+        source: { chain: 'base', token: FUNDING_RUN_BASE_USDC },
+        destination: { chain: 'polygon' },
+        service_config_id: 'sc-1',
+      }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(SafeCreationError);
+      expect(error).toMatchObject({ message, code: errorCode });
+    },
+  );
 
   it('falls back to a fixed message when the error body is not JSON', async () => {
     (fetch as jest.Mock).mockReturnValue(

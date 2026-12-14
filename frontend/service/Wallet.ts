@@ -4,7 +4,50 @@ import {
   MiddlewareChain,
 } from '@/constants';
 import { MiddlewareWalletResponse, SafeCreationResponse } from '@/types';
+import {
+  BACKUP_OWNER_ERROR_CODES,
+  BackupOwnerErrorCode,
+} from '@/types/BackupWallet';
 import { parseApiError } from '@/utils';
+
+/** The middleware refused to create a Pearl Safe; `code` says why, when it is a backup wallet refusal. */
+export class SafeCreationError extends Error {
+  constructor(
+    message: string,
+    readonly code?: BackupOwnerErrorCode,
+  ) {
+    super(message);
+    this.name = 'SafeCreationError';
+  }
+}
+
+const isBackupOwnerErrorCode = (code: unknown): code is BackupOwnerErrorCode =>
+  BACKUP_OWNER_ERROR_CODES.includes(code as BackupOwnerErrorCode);
+
+/** Throws a `SafeCreationError` carrying the response's backup wallet `error_code`, if any. */
+export const throwSafeCreationError = async (
+  response: Response,
+  fallbackMessage: string,
+): Promise<never> => {
+  const body: { error?: string; error_code?: unknown } = await response
+    .json()
+    .catch(() => ({}));
+  throw new SafeCreationError(
+    body.error || fallbackMessage,
+    isBackupOwnerErrorCode(body.error_code) ? body.error_code : undefined,
+  );
+};
+
+/** The backup wallet is not one the middleware accepts: the user must link or pick another. */
+export const isBackupWalletRefusal = (error: unknown) =>
+  error instanceof SafeCreationError &&
+  (error.code === 'BACKUP_OWNER_NOT_LINKED' ||
+    error.code === 'BACKUP_OWNER_INVALID');
+
+/** The middleware couldn't read the Pearl Safe owners to check the backup wallet; retryable. */
+export const isBackupWalletCheckFailure = (error: unknown) =>
+  error instanceof SafeCreationError &&
+  error.code === 'BACKUP_OWNER_CHECK_FAILED';
 
 /**
  * Returns a list of available wallets
@@ -44,23 +87,9 @@ const createSafe = async (
       backup_owner,
       transfer_excess_assets: true,
     }),
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to create safe');
-  });
-
-const updateSafeBackupOwner = async (
-  chain: MiddlewareChain,
-  backup_owner: string,
-) =>
-  fetch(`${BACKEND_URL}/wallet/safe`, {
-    method: 'PUT',
-    headers: { ...CONTENT_TYPE_JSON_UTF8 },
-    body: JSON.stringify({ chain, backup_owner }),
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to add backup owner');
-  });
+  }).then((res) =>
+    res.ok ? res.json() : throwSafeCreationError(res, 'Failed to create safe'),
+  );
 
 /**
  * API call to get recovery seed phrase
@@ -83,6 +112,5 @@ export const WalletService = {
   getWallets,
   createEoa,
   createSafe,
-  updateSafeBackupOwner,
   getRecoverySeedPhrase,
 };

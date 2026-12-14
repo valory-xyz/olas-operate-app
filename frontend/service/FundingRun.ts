@@ -7,6 +7,8 @@ import {
 } from '@/types/FundingRun';
 import { parseApiError } from '@/utils/error';
 
+import { throwSafeCreationError } from './Wallet';
+
 const FUNDING_RUN_URL = `${BACKEND_URL}/funding_run`;
 
 const handleResponse = async <T>(
@@ -73,10 +75,12 @@ const create = async (
       body: JSON.stringify(request),
       signal: controller.signal,
     });
-    return await handleResponse<FundingRun>(
-      response,
-      'Failed to create the funding run',
-    );
+    return response.ok
+      ? await response.json()
+      : await throwSafeCreationError(
+          response,
+          'Failed to create the funding run',
+        );
   } catch (error) {
     if (controller.signal.aborted) throw new Error(CREATE_TIMED_OUT);
     throw error;
