@@ -68,8 +68,9 @@ const parseAgentUiBounds = (value) => {
  * Created on the first bounds, hidden on `null`, and closed when the Profile
  * area unmounts, so the next visit loads the agent UI afresh.
  * @param {Electron.BrowserWindow} parent
+ * @param {{ url?: string }} [options] the agent UI's URL; the running agent's by default
  */
-const createAgentUiController = (parent) => {
+const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
   /** @type {Electron.WebContentsView | null} */
   let view = null;
 
@@ -84,11 +85,7 @@ const createAgentUiController = (parent) => {
     });
     created.setBorderRadius(AGENT_UI_BORDER_RADIUS);
     created.webContents.setWindowOpenHandler(agentPopupHandler(parent));
-    guardNavigation(
-      created.webContents,
-      logger,
-      new URL(AGENT_SERVER_URL).origin,
-    );
+    guardNavigation(created.webContents, logger, new URL(url).origin);
     created.webContents.on(
       'did-fail-load',
       (_event, errorCode, errorDescription, validatedURL) => {
@@ -98,7 +95,7 @@ const createAgentUiController = (parent) => {
       },
     );
     parent.contentView.addChildView(created);
-    created.webContents.loadURL(AGENT_SERVER_URL);
+    created.webContents.loadURL(url);
     return created;
   };
 
