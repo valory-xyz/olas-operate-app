@@ -158,10 +158,7 @@ export const BACKUP_WALLET_LINK_CHECK = {
 export type BackupWalletLinkCheck =
   (typeof BACKUP_WALLET_LINK_CHECK)[keyof typeof BACKUP_WALLET_LINK_CHECK];
 
-/**
- * Whether linking `address` as the backup wallet leaves every existing Pearl Safe as it is.
- * Linking sets the backup owner on every Pearl Safe, so it may only confirm what they already have.
- */
+/** Linking sets the backup owner on every Pearl Safe, so it may only confirm what they already have. */
 export const getBackupWalletLinkCheck = ({
   address,
   masterSafes,

@@ -90,6 +90,7 @@ const getFailureDescription = (run: FundingRun) => {
     case 'BACKUP_OWNER_CHANGED':
       return BACKUP_WALLET_CHANGED;
     case 'BACKUP_OWNER_NOT_LINKED':
+    case 'BACKUP_OWNER_INVALID':
       return CONFIRM_BACKUP_WALLET;
     default:
       return FUNDS_SAFE;

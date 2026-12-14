@@ -31,7 +31,7 @@ Master EOA (single, derived from mnemonic)
 
 Methods: `getWallets`, `createEoa`, `createSafe`, `getRecoverySeedPhrase`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
 
-`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). All other methods throw generic errors. Backend errors use the format `{ "error": "message" }`.
+`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). `createSafe` throws `SafeCreationError` with the body's `error` (fallback `"Failed to create safe"`) and, for a backup wallet refusal, `code`. `createEoa` throws a generic error. Backend errors use the format `{ "error": "message" }`.
 
 ### Example: `getWallets` response
 
@@ -216,7 +216,7 @@ Pure functions for token resolution:
 |---|---|
 | `getWallets` returns non-ok | Throws `"Failed to fetch wallets"` |
 | `createEoa` returns non-ok | Throws `"Failed to create EOA"` |
-| `createSafe` returns non-ok | Throws `"Failed to create safe"` |
+| `createSafe` returns non-ok | Throws `SafeCreationError` with the body's `error`, else `"Failed to create safe"` |
 | `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: onboarding returns to `SetupBackupSigner` ("Please confirm your backup wallet to continue."), other paths show an error and open Settings, Auto-Run skips the agent. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
 | Funding run `FAILED` with `error.error_code` | `BACKUP_OWNER_CHANGED`: "Your backup wallet changed…", Retry retries. `BACKUP_OWNER_NOT_LINKED`: "Confirm your backup wallet…", Retry links `run.backup_owner` (password modal) then retries, or opens Settings when linking would change a Safe |
 | `getRecoverySeedPhrase` returns non-ok | `parseApiError` with message `"Failed to login"` (copy-paste artifact) |

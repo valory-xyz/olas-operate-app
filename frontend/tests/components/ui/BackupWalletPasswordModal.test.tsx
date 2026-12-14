@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import {
-  BACKUP_WALLET_LINK_FAILED,
-  BackupWalletPasswordModal,
-} from '../../../components/ui/BackupWalletPasswordModal';
+import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
+import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
 
 const mockValidatePassword = jest.fn();
 
@@ -89,6 +87,9 @@ describe('BackupWalletPasswordModal', () => {
       expect(onValidPassword).toHaveBeenCalledWith('correct'),
     );
     expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Enter password')).toHaveValue(''),
+    );
   });
 
   it('keeps the modal open with the link-failure message when the action throws', async () => {
@@ -100,16 +101,20 @@ describe('BackupWalletPasswordModal', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('error-alert')).toHaveTextContent(
-        BACKUP_WALLET_LINK_FAILED,
+        BACKUP_WALLET_LINK_FAILED_MESSAGE,
       ),
     );
     expect(screen.getByTestId('modal')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('Cancel closes the modal', () => {
+  it('Cancel closes the modal and clears the password', () => {
     renderModal();
+    fireEvent.change(screen.getByLabelText('Enter password'), {
+      target: { value: 'typed' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
     expect(onClose).toHaveBeenCalled();
+    expect(screen.getByLabelText('Enter password')).toHaveValue('');
   });
 });

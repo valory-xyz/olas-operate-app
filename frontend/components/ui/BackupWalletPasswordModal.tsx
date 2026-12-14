@@ -1,14 +1,13 @@
 import { Button, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 
+import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '@/constants/backupWallet';
 import { useValidatePassword } from '@/hooks/useValidatePassword';
 
 import { Alert } from './Alert';
 import { Modal } from './Modal';
 
 const INVALID_PASSWORD = 'Password is not valid. Please try again.';
-export const BACKUP_WALLET_LINK_FAILED =
-  "Couldn't link your backup wallet. Please try again.";
 
 type BackupWalletPasswordModalProps = {
   open: boolean;
@@ -47,7 +46,7 @@ export const BackupWalletPasswordModal = ({
         form.resetFields();
       } catch (e) {
         console.error(e);
-        setError(BACKUP_WALLET_LINK_FAILED);
+        setError(BACKUP_WALLET_LINK_FAILED_MESSAGE);
       }
     } finally {
       setIsSubmitting(false);

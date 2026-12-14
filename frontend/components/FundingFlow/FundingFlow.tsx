@@ -18,18 +18,16 @@ import {
   TransferCompletedModal,
 } from '@/components/ui';
 import {
+  BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_WALLET_CHECK_FAILED_MESSAGE,
-  CONFIRM_BACKUP_WALLET_MESSAGE,
   MiddlewareChain,
-  PAGES,
-  SETUP_SCREEN,
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
+import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
 import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
 import { useFundingRun } from '@/hooks/useFundingRun';
 import { useLinkBackupWallet } from '@/hooks/useLinkBackupWallet';
-import { usePageState } from '@/hooks/usePageState';
-import { useSetup } from '@/hooks/useSetup';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useMasterWalletContext } from '@/hooks/useWallet';
 import { isBackupWalletRefusal } from '@/service/Wallet';
 import { Address } from '@/types/Address';
@@ -39,11 +37,7 @@ import {
   FundingRunMode,
 } from '@/types/FundingRun';
 import { areAddressesEqual } from '@/utils/address';
-import {
-  BACKUP_SIGNER_STATUS,
-  BACKUP_WALLET_LINK_CHECK,
-  getSafeEligibilityMessage,
-} from '@/utils/safe';
+import { BACKUP_WALLET_LINK_CHECK } from '@/utils/safe';
 
 import {
   ACTIVE_RUN_ERROR,
@@ -190,24 +184,12 @@ export const FundingFlow = (props: FundingFlowProps) => {
 
   const message = useMessageApi();
   const showMutationError = (error: Error) => message.error(error.message);
-  const { goto: gotoSetup } = useSetup();
-  const { goto: gotoPage } = usePageState();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
+  const { backupOwnerStatus } = useBackupOwnerStatus();
 
-  // Onboarding confirms a backup wallet at the backup step; elsewhere it is linked in Settings.
-  const sendToLinkBackupWallet = () => {
-    if (mode === 'onboard') {
-      message.error(CONFIRM_BACKUP_WALLET_MESSAGE);
-      gotoSetup(SETUP_SCREEN.SetupBackupSigner);
-      return;
-    }
-    message.error(
-      getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-    );
-    gotoPage(PAGES.Settings);
-  };
   const handleCreateError = (error: Error) => {
     if (isBackupWalletRefusal(error)) {
-      sendToLinkBackupWallet();
+      sendToLinkBackupWallet(mode === 'onboard');
       return;
     }
     showMutationError(error);
@@ -264,7 +246,6 @@ export const FundingFlow = (props: FundingFlowProps) => {
     }
   }, [displayedRunId, isCreateError, resetCreate]);
 
-  // A run refused for an unlinked backup wallet links the run's one before Retry.
   const runBackupWallet = run?.backup_owner ?? undefined;
   const { linkCheck: runLinkCheck, link: linkRunBackupWallet } =
     useLinkBackupWallet(runBackupWallet);
@@ -272,10 +253,13 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
   const handleRetry = (failedRun: FundingRun) => {
-    if (
-      failedRun.error?.error_code !== 'BACKUP_OWNER_NOT_LINKED' ||
-      !runBackupWallet
-    ) {
+    const code = failedRun.error?.error_code;
+    const needsLink =
+      (code === 'BACKUP_OWNER_NOT_LINKED' || code === 'BACKUP_OWNER_INVALID') &&
+      !!runBackupWallet &&
+      // A wallet linked since then is the one retry uses; linking would replace it.
+      !backupOwnerStatus?.canonical_backup_owner;
+    if (!needsLink) {
       retryRun(failedRun.id);
       return;
     }
@@ -284,13 +268,13 @@ export const FundingFlow = (props: FundingFlowProps) => {
         setIsLinkingRunWallet(true);
         return;
       case BACKUP_WALLET_LINK_CHECK.ChangesSafe:
-        message.error(
-          getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-        );
-        gotoPage(PAGES.Settings);
+        sendToLinkBackupWallet(false);
+        return;
+      case BACKUP_WALLET_LINK_CHECK.Error:
+        message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;
       default:
-        message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+        message.error(BACKUP_SIGNER_CHECKING_MESSAGE);
     }
   };
 

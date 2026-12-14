@@ -9,11 +9,7 @@ import { useApplyBackupOwner } from './useApplyBackupOwner';
 import { useMultisigs } from './useMultisig';
 import { useMasterWalletContext } from './useWallet';
 
-/**
- * Links `address` as the backup wallet, with the account password, for a new Pearl Safe.
- * `linkCheck` says whether that leaves every existing Pearl Safe as it is; only then may
- * `link` run. A wallet already linked counts as linked.
- */
+/** Links `address` as the backup wallet; call `link` only when `linkCheck` is `Allowed`. */
 export const useLinkBackupWallet = (address?: Address) => {
   const { masterSafes, masterEoa } = useMasterWalletContext();
   const { masterSafesOwners, masterSafesOwnersIsError } =

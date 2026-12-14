@@ -1,27 +1,17 @@
 import { ReactNode, useEffect, useState } from 'react';
 
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
-import { PAGES } from '@/constants';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
-import { useMessageApi } from '@/context/MessageProvider';
 import { ReadyBackupSigner, useBackupSignerGuard } from '@/hooks';
 import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
 import { useLinkBackupWallet } from '@/hooks/useLinkBackupWallet';
-import { usePageState } from '@/hooks/usePageState';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { Address } from '@/types/Address';
-import {
-  BACKUP_SIGNER_STATUS,
-  BACKUP_WALLET_LINK_CHECK,
-  getSafeEligibilityMessage,
-} from '@/utils/safe';
+import { BACKUP_WALLET_LINK_CHECK } from '@/utils/safe';
 
 import { BackupSignerUnavailable } from './BackupSignerUnavailable';
 
-/**
- * With no backup wallet linked yet, links the setup one (asking for the password) before
- * `children` render, so nothing is funded on a wallet the middleware would refuse. When
- * linking would change an existing Pearl Safe, Settings is where the user links one.
- */
+/** Links the setup backup wallet before `children` render, so nothing is funded on a wallet the middleware would refuse. */
 const LinkSetupBackupWallet = ({
   address,
   onBack,
@@ -33,8 +23,7 @@ const LinkSetupBackupWallet = ({
 }) => {
   const { backupOwnerStatus, isError: isStatusError } = useBackupOwnerStatus();
   const { linkCheck, link } = useLinkBackupWallet(address);
-  const { goto: gotoPage } = usePageState();
-  const message = useMessageApi();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const [isLinked, setIsLinked] = useState(false);
 
   const needsLink =
@@ -46,12 +35,8 @@ const LinkSetupBackupWallet = ({
     needsLink && linkCheck === BACKUP_WALLET_LINK_CHECK.ChangesSafe;
 
   useEffect(() => {
-    if (!isLinkRefused) return;
-    message.error(
-      getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-    );
-    gotoPage(PAGES.Settings);
-  }, [isLinkRefused, message, gotoPage]);
+    if (isLinkRefused) sendToLinkBackupWallet(false);
+  }, [isLinkRefused, sendToLinkBackupWallet]);
 
   if (backupOwnerStatus === undefined) {
     return isStatusError ? (

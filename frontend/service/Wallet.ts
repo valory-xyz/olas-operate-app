@@ -10,7 +10,7 @@ import {
 } from '@/types/BackupWallet';
 import { parseApiError } from '@/utils';
 
-/** The middleware refused to create a Pearl Safe; `code` says why, when it is a backup wallet refusal. */
+/** A Safe-creating request (`createSafe`, funding-run create) failed; `code` is set for a backup wallet `error_code`. */
 export class SafeCreationError extends Error {
   constructor(
     message: string,

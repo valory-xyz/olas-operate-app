@@ -1,9 +1,6 @@
 export type BackupWalletType = 'web3auth' | 'manual';
 
-/**
- * Why the middleware refused a new Pearl Safe's backup wallet: `error_code` on
- * `POST /api/wallet/safe`, `POST /api/funding_run` and a funding run's `error`.
- */
+/** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
 export const BACKUP_OWNER_ERROR_CODES = [
   'BACKUP_OWNER_NOT_LINKED',
   'BACKUP_OWNER_CHECK_FAILED',

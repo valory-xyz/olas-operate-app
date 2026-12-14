@@ -36,6 +36,10 @@ jest.mock('../../../hooks/usePageState', () => ({
   usePageState: () => ({ goto: mockGotoPage }),
 }));
 
+jest.mock('../../../hooks/useSetup', () => ({
+  useSetup: () => ({ goto: jest.fn() }),
+}));
+
 const mockMessageError = jest.fn();
 jest.mock('../../../context/MessageProvider', () => ({
   useMessageApi: () => ({ error: mockMessageError }),
@@ -223,7 +227,9 @@ describe('BackupSignerGate', () => {
 
       expect(screen.queryByTestId('password-modal')).not.toBeInTheDocument();
       expect(screen.queryByTestId('child')).not.toBeInTheDocument();
-      expect(mockMessageError).toHaveBeenCalled();
+      expect(mockMessageError).toHaveBeenCalledWith(
+        'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
+      );
       expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
     });
 
@@ -240,6 +246,29 @@ describe('BackupSignerGate', () => {
         screen.getByText(/Couldn.t check your backup wallet/),
       ).toBeInTheDocument();
       expect(mockGotoPage).not.toHaveBeenCalled();
+    });
+
+    it('shows the retrying error when the backup status cannot be read', () => {
+      mockBackupOwnerStatus = { backupOwnerStatus: undefined, isError: true };
+      renderReadyGate();
+
+      expect(
+        screen.getByText(/Couldn.t check your backup wallet/),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('child')).not.toBeInTheDocument();
+    });
+
+    it('waits while the Safe owners load', () => {
+      mockBackupOwnerStatus = {
+        backupOwnerStatus: NONE_LINKED,
+        isError: false,
+      };
+      mockLinkCheck = BACKUP_WALLET_LINK_CHECK.Loading;
+      renderReadyGate();
+
+      expect(screen.getByTestId('card-skeleton')).toBeInTheDocument();
+      expect(screen.queryByTestId('password-modal')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('child')).not.toBeInTheDocument();
     });
 
     it('waits for the backup status before deciding', () => {

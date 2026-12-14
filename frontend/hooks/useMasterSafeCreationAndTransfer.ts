@@ -6,7 +6,6 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
-  CONFIRM_BACKUP_WALLET_MESSAGE,
   PAGES,
   SETUP_SCREEN,
 } from '@/constants';
@@ -16,13 +15,13 @@ import { useMessageApi } from '@/context/MessageProvider';
 import { useBackupSignerState } from '@/hooks/useBackupSigner';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { usePageState } from '@/hooks/usePageState';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useServices } from '@/hooks/useServices';
 import { useSetup } from '@/hooks/useSetup';
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { isBackupWalletRefusal, WalletService } from '@/service/Wallet';
 import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
-import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
 
@@ -39,6 +38,7 @@ export const useMasterSafeCreationAndTransfer = (
   const backupSigner = latchedSigner ?? liveSigner;
   const { goto: gotoSetup } = useSetup();
   const { goto: gotoPage, pageState } = usePageState();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const { selectedAgentConfig } = useServices();
   const { refetch } = useBalanceAndRefillRequirementsContext();
   const message = useMessageApi();
@@ -157,16 +157,7 @@ export const useMasterSafeCreationAndTransfer = (
         return;
       }
       if (isBackupWalletRefusal(error)) {
-        // Onboarding confirms a backup wallet at the backup step; elsewhere it is linked in Settings.
-        if (pageState === PAGES.Setup) {
-          message.error(CONFIRM_BACKUP_WALLET_MESSAGE);
-          gotoSetup(SETUP_SCREEN.SetupBackupSigner);
-        } else {
-          message.error(
-            getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-          );
-          gotoPage(PAGES.Settings);
-        }
+        sendToLinkBackupWallet(pageState === PAGES.Setup);
         return;
       }
       message.error('Failed to create master safe.');
