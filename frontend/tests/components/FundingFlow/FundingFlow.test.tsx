@@ -1,14 +1,23 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
-import { NO_VISIBLE_STEP_BANNER } from '../../../components/FundingFlow/constants';
+import {
+  BACKUP_WALLET_CHANGED,
+  CONFIRM_BACKUP_WALLET,
+  NO_VISIBLE_STEP_BANNER,
+} from '../../../components/FundingFlow/constants';
 import {
   FundingFlow,
   FundingFlowProps,
 } from '../../../components/FundingFlow/FundingFlow';
+import { CONFIRM_BACKUP_WALLET_MESSAGE } from '../../../constants/backupWallet';
 import { EvmChainIdMap } from '../../../constants/chains';
+import { PAGES } from '../../../constants/pages';
+import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { FundingRequestService } from '../../../service/FundingRequest';
+import { SafeCreationError } from '../../../service/Wallet';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
+import { BACKUP_WALLET_LINK_CHECK } from '../../../utils/safe';
 import {
   FUNDING_RUN_BASE_USDC,
   FUNDING_RUN_NATIVE,
@@ -103,6 +112,33 @@ jest.mock('../../../hooks/useWallet', () => ({
         ? { address: '0x5afe5afe5afe5afe5afe5afe5afe5afe5afe5afe' }
         : undefined,
     isFetched: mockIsMasterWalletsFetched,
+  }),
+}));
+
+const mockGotoSetup = jest.fn();
+jest.mock('../../../hooks/useSetup', () => ({
+  useSetup: () => ({ goto: mockGotoSetup }),
+}));
+
+const mockGotoPage = jest.fn();
+jest.mock('../../../hooks/usePageState', () => ({
+  usePageState: () => ({ goto: mockGotoPage }),
+}));
+
+let mockRunLinkCheck: string | null = null;
+const mockLinkRunWallet = jest.fn();
+jest.mock('../../../hooks/useLinkBackupWallet', () => ({
+  useLinkBackupWallet: () => ({
+    linkCheck: mockRunLinkCheck,
+    link: mockLinkRunWallet,
+  }),
+}));
+
+const mockValidatePassword = jest.fn();
+jest.mock('../../../hooks/useValidatePassword', () => ({
+  useValidatePassword: () => ({
+    isLoading: false,
+    validatePassword: mockValidatePassword,
   }),
 }));
 
@@ -206,6 +242,7 @@ beforeEach(() => {
   mockMasterSafeChainIds = [EvmChainIdMap.Polygon];
   mockIsMasterWalletsFetched = true;
   mockCancelIfOnlyQuoted.mockResolvedValue(true);
+  mockRunLinkCheck = null;
   mockCreateReset.mockImplementation(() => {
     mockHookState = { ...mockHookState, createError: undefined };
   });
@@ -1933,5 +1970,150 @@ describe('FundingFlow — Back', () => {
     back();
     expect(mockCancel).not.toHaveBeenCalled();
     expect(ONBOARD_PROPS.onBack).toHaveBeenCalled();
+  });
+});
+
+describe('FundingFlow — backup wallet refusals', () => {
+  const RUN_WALLET = '0x2222222222222222222222222222222222222222';
+  const pickBaseUsdc = () => {
+    fireEvent.click(screen.getByText('Base'));
+    fireEvent.click(screen.getByText('USDC'));
+  };
+  const refuseCreate = (
+    code: 'BACKUP_OWNER_NOT_LINKED' | 'BACKUP_OWNER_INVALID',
+  ) =>
+    mockCreate.mockImplementation((_request, options) =>
+      options.onError(
+        new SafeCreationError('Invalid funding run request.', code),
+      ),
+    );
+  const refusedRun = (
+    errorCode:
+      | 'BACKUP_OWNER_CHANGED'
+      | 'BACKUP_OWNER_NOT_LINKED'
+      | 'BACKUP_OWNER_CHECK_FAILED',
+  ) =>
+    hiddenStepRun(
+      {
+        status: 'FAILED',
+        backup_owner: RUN_WALLET,
+        error: {
+          step_id: 'safe',
+          message: "Couldn't create your Pearl Wallet",
+          error_code: errorCode,
+        },
+      },
+      { status: 'FAILED' },
+    );
+
+  it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+    'onboarding refusal (%s) returns to the backup step',
+    (code) => {
+      refuseCreate(code);
+      renderFlow();
+      pickBaseUsdc();
+
+      expect(mockMessageError).toHaveBeenCalledWith(
+        CONFIRM_BACKUP_WALLET_MESSAGE,
+      );
+      expect(mockGotoSetup).toHaveBeenCalledWith(
+        SETUP_SCREEN.SetupBackupSigner,
+      );
+      expect(mockGotoPage).not.toHaveBeenCalled();
+    },
+  );
+
+  it('deposit refusal opens settings', () => {
+    refuseCreate('BACKUP_OWNER_NOT_LINKED');
+    renderFlow({
+      mode: 'deposit',
+      depositAmounts: { [FUNDING_RUN_POLYGON_OLAS]: '5' },
+    } as Partial<FundingFlowProps>);
+    pickBaseUsdc();
+
+    expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+    expect(mockGotoSetup).not.toHaveBeenCalled();
+  });
+
+  it('shows the changed backup wallet message; Retry calls retry', () => {
+    const run = refusedRun('BACKUP_OWNER_CHANGED');
+    mockHookState = { activeRun: run };
+    renderFlow();
+
+    expect(screen.getByText(BACKUP_WALLET_CHANGED[0])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+  });
+
+  it('falls back to the funds safe message when the owner check failed', () => {
+    const run = refusedRun('BACKUP_OWNER_CHECK_FAILED');
+    mockHookState = { activeRun: run };
+    renderFlow();
+
+    expect(
+      screen.getByText("Don't worry, your funds remain safe."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+  });
+
+  it('links the run wallet before retrying', async () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+    mockValidatePassword.mockResolvedValue(true);
+    mockLinkRunWallet.mockResolvedValue(undefined);
+    renderFlow();
+
+    expect(screen.getByText(CONFIRM_BACKUP_WALLET[0])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockRetry).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Authorize Backup Wallet Setup'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Enter password'), {
+      target: { value: 'correct' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    });
+
+    expect(mockLinkRunWallet).toHaveBeenCalledWith('correct');
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+  });
+
+  it('dismissing the modal keeps the failed step', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      }),
+    );
+
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Contact Support' }),
+    ).toBeInTheDocument();
+    expect(mockRetry).not.toHaveBeenCalled();
+    expect(mockOnTransferCompleted).not.toHaveBeenCalled();
+  });
+
+  it('does not link when a safe would change', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.ChangesSafe;
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+    expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+    expect(mockRetry).not.toHaveBeenCalled();
+    expect(mockLinkRunWallet).not.toHaveBeenCalled();
   });
 });

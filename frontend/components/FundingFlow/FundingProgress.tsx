@@ -6,6 +6,8 @@ import { COLOR } from '@/constants';
 import { FundingRun, FundingRunStep } from '@/types/FundingRun';
 
 import {
+  BACKUP_WALLET_CHANGED,
+  CONFIRM_BACKUP_WALLET,
   FUNDS_SAFE,
   GENERIC_FAILURE,
   NO_VISIBLE_STEP_BANNER,
@@ -83,6 +85,17 @@ const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
   </CardRow>
 );
 
+const getFailureDescription = (run: FundingRun) => {
+  switch (run.error?.error_code) {
+    case 'BACKUP_OWNER_CHANGED':
+      return BACKUP_WALLET_CHANGED;
+    case 'BACKUP_OWNER_NOT_LINKED':
+      return CONFIRM_BACKUP_WALLET;
+    default:
+      return FUNDS_SAFE;
+  }
+};
+
 type FundingProgressProps = {
   run: FundingRun;
   onRetry: () => void;
@@ -115,7 +128,7 @@ export const FundingProgress = ({
         <CardRow>
           <FailureDetails
             title={failureText}
-            description={FUNDS_SAFE}
+            description={getFailureDescription(run)}
             onRetry={onRetry}
             isRetrying={isRetrying}
             onCancel={onCancel}

@@ -20,6 +20,14 @@ export const BACKUP_SIGNER_NOT_SET_MESSAGE =
 export const BACKUP_SIGNER_CHECKING_MESSAGE =
   'Still checking your backup wallet. Try again in a moment.';
 
+/** Onboarding: the middleware refused the setup backup wallet, so the user confirms one at the backup step. */
+export const CONFIRM_BACKUP_WALLET_MESSAGE =
+  'Please confirm your backup wallet to continue.';
+
+/** The middleware couldn't read the Pearl Safe owners to check the backup wallet; the user retries. */
+export const BACKUP_WALLET_CHECK_FAILED_MESSAGE =
+  "Couldn't check your backup wallet. Please try again.";
+
 /** The backup wallet can't be checked (a read keeps failing); shown at login, on setup screens and on refusal. */
 export const BACKUP_SIGNER_UNAVAILABLE_MESSAGE =
   "Couldn't check your backup wallet. Pearl keeps retrying — check your connection.";

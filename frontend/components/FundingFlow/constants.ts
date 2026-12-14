@@ -99,6 +99,14 @@ export const FUNDS_SAFE = [
   "Don't worry, your funds remain safe.",
   'Try again or contact support.',
 ];
+/** The run's backup wallet is no longer the linked one; Retry uses the linked one. */
+export const BACKUP_WALLET_CHANGED = [
+  'Your backup wallet changed after this funding started. Retry to create your Pearl Wallet with your current backup wallet.',
+];
+/** No backup wallet is linked; Retry links the run's one first. */
+export const CONFIRM_BACKUP_WALLET = [
+  'Confirm your backup wallet to finish setting up your Pearl Wallet.',
+];
 
 type StepCopyArgs = {
   mode: FundingRunMode;
