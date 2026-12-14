@@ -3,6 +3,8 @@ const path = require('path');
 
 const { logger } = require('../logger');
 const { WIDTH, HEIGHT } = require('../constants/size');
+const { POPUP_PARTITIONS } = require('../constants');
+const { guardNavigation } = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let web3AuthSwapOwnerWindow = null;
@@ -35,8 +37,14 @@ const createWeb3AuthSwapOwnerWindow = async (baseUrl, params) => {
         nodeIntegration: false,
         contextIsolation: true,
         preload: path.join(__dirname, '../preload.js'),
+        partition: POPUP_PARTITIONS.WEB3AUTH_SWAP_OWNER,
       },
     });
+    guardNavigation(
+      web3AuthSwapOwnerWindow.webContents,
+      logger,
+      new URL(baseUrl).origin,
+    );
 
     const queryParams = new URLSearchParams(params).toString();
     const web3AuthUrl = `${baseUrl}/web3auth-swap-owner?${queryParams}`;

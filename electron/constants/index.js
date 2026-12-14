@@ -62,6 +62,15 @@ const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 /** Must exceed Connect's wait for OCB's install, which a launch can include. */
 const CONNECT_SESSION_TIMEOUT_MS = 300000;
 
+/** In-memory session partitions, one per kind of popup window. */
+const POPUP_PARTITIONS = {
+  ONRAMP: 'onramp',
+  WEB3AUTH: 'web3auth',
+  WEB3AUTH_SWAP_OWNER: 'web3auth-swap-owner',
+  TERMS: 'terms',
+  AGENT_POPUP: 'agent-popup',
+};
+
 // URLs allowed to open as pop-ups from the agent UI
 const popupAllowedUrls = [
   `${AGENT_SERVER_URL}/privy-login`,
@@ -79,6 +88,7 @@ module.exports = {
   publishOptions,
   paths,
   popupAllowedUrls,
+  POPUP_PARTITIONS,
   AGENT_SERVER_URL,
   CONNECT_SETTINGS_TIMEOUT_MS,
   CONNECT_SESSION_TIMEOUT_MS,

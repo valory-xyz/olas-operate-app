@@ -35,6 +35,10 @@ const {
   writeLaunchConfig,
 } = require('./utils/launchConfig');
 const { installTokenHeader } = require('./utils/tokenHeader');
+const {
+  guardNavigation,
+  openExternalSafely,
+} = require('./utils/navigation');
 
 // Load the self-signed certificate for localhost HTTPS requests
 loadLocalCertificate();
@@ -68,6 +72,7 @@ const {
   isMac,
   isDev,
   popupAllowedUrls,
+  POPUP_PARTITIONS,
   PORT_RANGE,
   WIDTH,
   HEIGHT,
@@ -523,15 +528,18 @@ const createMainWindow = async () => {
           webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
+            partition: POPUP_PARTITIONS.AGENT_POPUP,
           },
         },
       };
     }
 
     // If it's an external link, open url in a browser and prevent default
-    shell.openExternal(url);
+    openExternalSafely(shell, logger, url);
     return { action: 'deny' };
   });
+
+  guardNavigation(mainWindow.webContents, logger, new URL(nextUrl()).origin);
 
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
@@ -649,14 +657,20 @@ const createOnRampWindow = async (
         nodeIntegration: false,
         contextIsolation: true,
         preload: path.join(__dirname, 'preload.js'),
+        partition: POPUP_PARTITIONS.ONRAMP,
       },
     });
 
     onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
       // open url in a browser and prevent default
-      shell.openExternal(url);
+      openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     });
+    guardNavigation(
+      onRampWindow.webContents,
+      logger,
+      new URL(nextUrl()).origin,
+    );
 
     // query parameters for the on-ramp URL
     const onRampQuery = new URLSearchParams();

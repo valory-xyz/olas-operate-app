@@ -5,6 +5,8 @@ const path = require('path');
 
 const { logger } = require('../logger');
 const { WIDTH, HEIGHT } = require('../constants/size');
+const { POPUP_PARTITIONS } = require('../constants');
+const { guardNavigation } = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let web3AuthWindow = null;
@@ -32,8 +34,14 @@ const createWeb3AuthWindow = async (baseUrl) => {
         nodeIntegration: false,
         contextIsolation: true,
         preload: path.join(__dirname, '../preload.js'),
+        partition: POPUP_PARTITIONS.WEB3AUTH,
       },
     });
+    guardNavigation(
+      web3AuthWindow.webContents,
+      logger,
+      new URL(baseUrl).origin,
+    );
 
     const web3AuthUrl = `${baseUrl}/web3auth`;
 

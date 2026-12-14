@@ -2,6 +2,10 @@ const { BrowserWindow, shell } = require('electron');
 const path = require('path');
 
 const { logger } = require('../logger');
+const { POPUP_PARTITIONS } = require('../constants');
+const { guardNavigation, openExternalSafely } = require('../utils/navigation');
+
+const TERMS_ORIGIN = 'https://olas.network';
 
 /** @type {Electron.BrowserWindow | null} */
 let termsAndConditionsWindow = null;
@@ -26,15 +30,17 @@ const createTermsAndConditionsWindow = async (hash) => {
       closable: true,
       width: 800,
       height: 700,
+      webPreferences: { partition: POPUP_PARTITIONS.TERMS },
     });
 
     termsAndConditionsWindow.webContents.setWindowOpenHandler(({ url }) => {
       // open url in a browser and prevent default
-      shell.openExternal(url);
+      openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     });
+    guardNavigation(termsAndConditionsWindow.webContents, logger, TERMS_ORIGIN);
 
-    const termsUrl = `https://olas.network/pearl-terms?hideLayout=true${hash ? `#${hash}` : ''}`;
+    const termsUrl = `${TERMS_ORIGIN}/pearl-terms?hideLayout=true${hash ? `#${hash}` : ''}`;
     logger.electron(`Terms URL: ${termsUrl}`);
     termsAndConditionsWindow.loadURL(termsUrl).then(() => {
       logger.electron(
