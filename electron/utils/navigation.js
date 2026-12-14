@@ -11,7 +11,6 @@ const parseUrl = (url) => {
 const isAllowedExternalUrl = (url) =>
   EXTERNAL_URL_SCHEMES.includes(parseUrl(url)?.protocol);
 
-/** Opens `url` in the default app only for https, http and mailto links. */
 const openExternalSafely = (shell, logger, url) => {
   if (!isAllowedExternalUrl(url)) {
     logger.electron(`Blocked opening an external URL: ${url}`);
@@ -20,7 +19,6 @@ const openExternalSafely = (shell, logger, url) => {
   shell.openExternal(url);
 };
 
-/** Keeps a window on `allowedOrigin`: any other top-level navigation is blocked and logged. */
 const guardNavigation = (webContents, logger, allowedOrigin) => {
   const blockOtherOrigins = (event, url) => {
     if (parseUrl(url)?.origin === allowedOrigin) return;

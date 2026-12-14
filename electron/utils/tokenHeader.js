@@ -1,22 +1,35 @@
+const originOf = (url) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
 /**
- * Adds `Authorization: Bearer <token>` to requests for the middleware origin,
- * only when they come from the main window's own webContents.
+ * Only Pearl's own page gets the token: the main window's top frame on Pearl's
+ * origin. Subframes such as the agent UI share that webContents, so the frame is checked too.
  * @param {Electron.Session} targetSession
- * @param {{ middlewareOrigin: string, token: string, getMainWebContentsId: () => number | undefined }} options
+ * @param {{ middlewareOrigin: string, pearlOrigin: string, token: string, getMainWebContentsId: () => number | undefined }} options
  */
 const installTokenHeader = (
   targetSession,
-  { middlewareOrigin, token, getMainWebContentsId },
+  { middlewareOrigin, pearlOrigin, token, getMainWebContentsId },
 ) => {
   targetSession.webRequest.onBeforeSendHeaders(
     { urls: [`${middlewareOrigin}/*`] },
     (details, callback) => {
+      const mainWebContentsId = getMainWebContentsId();
       const isMainWindow =
-        details.webContentsId !== undefined &&
-        details.webContentsId === getMainWebContentsId();
-      const isMiddleware = new URL(details.url).origin === middlewareOrigin;
+        mainWebContentsId !== undefined &&
+        details.webContentsId === mainWebContentsId;
+      const isPearlTopFrame =
+        !!details.frame &&
+        !details.frame.parent &&
+        originOf(details.frame.url) === pearlOrigin;
+      const isMiddleware = originOf(details.url) === middlewareOrigin;
 
-      if (!isMainWindow || !isMiddleware) {
+      if (!isMainWindow || !isPearlTopFrame || !isMiddleware) {
         callback({ requestHeaders: details.requestHeaders });
         return;
       }

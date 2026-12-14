@@ -45,7 +45,7 @@ describe('createCertificateVerifyProc', () => {
     expect(verify('localhost', IMPOSTOR)).toBe(-2);
   });
 
-  it('pin read at launch: follows a regenerated cert.pem', () => {
+  it('re-reads cert.pem on every check, following a regenerated cert', () => {
     let current = PINNED;
     const readPinnedPem = () => current;
     expect(verify('localhost', PINNED, readPinnedPem)).toBe(0);

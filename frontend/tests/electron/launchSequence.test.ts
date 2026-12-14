@@ -3,21 +3,29 @@ import { join } from 'path';
 
 const main = readFileSync(join(__dirname, '../../../electron/main.js'), 'utf8');
 
-const body = (name: string) => {
-  const start = main.indexOf(`async function ${name}(`);
+const body = (signature: string) => {
+  const start = main.indexOf(signature);
   expect(start).toBeGreaterThan(-1);
   return main.slice(start, main.indexOf('\n}\n', start));
 };
 
 describe('middleware launch sequence in main.js', () => {
-  it.each(['launchDaemon', 'launchDaemonDev'])(
-    '%s writes the launch config with the chosen Next port',
-    (name) => {
-      expect(body(name)).toMatch(
-        /writeLaunchConfig\(\s*operateDaemon,\s*buildLaunchConfig\(launchToken, nextPort\(\)\),?\s*\)/,
+  it.each(['async function launchDaemon(', 'async function launchDaemonDev('])(
+    '%s sends the launch config and fails the launch if the daemon exits',
+    (signature) => {
+      expect(body(signature)).toContain(
+        'sendLaunchConfig(operateDaemon, reject);',
       );
     },
   );
+
+  it('the launch config carries the token and the chosen Next port', () => {
+    const handshake = body('function sendLaunchConfig(');
+    expect(handshake).toContain(
+      'writeLaunchConfig(daemon, buildLaunchConfig(launchToken, nextPort()));',
+    );
+    expect(handshake).toMatch(/daemon\.on\('exit'[\s\S]*onExit\(new Error\(/);
+  });
 
   it.each([
     [
@@ -39,6 +47,12 @@ describe('middleware launch sequence in main.js', () => {
     },
   );
 
+  it("installs the token header on the main window's session for its own page", () => {
+    expect(main).toMatch(
+      /installTokenHeader\(mainWindow\.webContents\.session, \{\s*middlewareOrigin: backendUrl\(\),\s*pearlOrigin: new URL\(nextUrl\(\)\)\.origin,\s*token: launchToken,\s*getMainWebContentsId: \(\) => mainWindow\?\.webContents\.id,/,
+    );
+  });
+
   it('uses the token only for stdin, the header and /shutdown', () => {
     const uses = main
       .split('\n')
@@ -48,8 +62,7 @@ describe('middleware launch sequence in main.js', () => {
       'const launchToken = createLaunchToken();',
       'headers: { Authorization: `Bearer ${launchToken}` },',
       'token: launchToken,',
-      'buildLaunchConfig(launchToken, nextPort()),',
-      'buildLaunchConfig(launchToken, nextPort()),',
+      'writeLaunchConfig(daemon, buildLaunchConfig(launchToken, nextPort()));',
     ]);
   });
 });

@@ -15,7 +15,6 @@ const stringifyJson = (e) =>
 const localCertificatePath = () =>
   path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
 
-/** SHA-256 fingerprint of a PEM certificate. */
 const certificateFingerprint = (pem) => new X509Certificate(pem).fingerprint256;
 
 // Chromium net error codes for setCertificateVerifyProc.
@@ -23,11 +22,7 @@ const CERT_VERIFIED = 0;
 const CERT_REJECTED = -2;
 const CERT_USE_CHROMIUM_RESULT = -3;
 
-/**
- * Accepts `localhost` only when its leaf certificate is the one in `readPinnedPem()`,
- * read on each check because Pearl regenerates it at every launch.
- * Other hosts keep Chromium's own verification.
- */
+/** Re-reads the pin on every check because cert.pem is regenerated each launch. */
 const createCertificateVerifyProc =
   (readPinnedPem) =>
   ({ hostname, certificate }, callback) => {
@@ -37,10 +32,16 @@ const createCertificateVerifyProc =
     }
 
     try {
-      const isPinned =
-        certificateFingerprint(certificate.data) ===
-        certificateFingerprint(readPinnedPem());
-      callback(isPinned ? CERT_VERIFIED : CERT_REJECTED);
+      const presented = certificateFingerprint(certificate.data);
+      const pinned = certificateFingerprint(readPinnedPem());
+      if (presented !== pinned) {
+        logger.electron(
+          `Refusing localhost certificate ${presented}: expected ${pinned}`,
+        );
+        callback(CERT_REJECTED);
+        return;
+      }
+      callback(CERT_VERIFIED);
     } catch (error) {
       logger.electron(
         `Refusing localhost certificate: ${stringifyJson(error)}`,

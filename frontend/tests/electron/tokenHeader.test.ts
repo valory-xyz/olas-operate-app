@@ -5,15 +5,29 @@ const { installTokenHeader } = jest.requireActual<typeof TokenHeader>(
 );
 
 const MIDDLEWARE = 'https://localhost:8765';
+const PEARL = 'http://localhost:3000';
+const AGENT_UI = 'http://127.0.0.1:8716';
 const MAIN_ID = 1;
 const TOKEN = 'test-token-value';
 
+type Frame = { url: string; parent: Frame | null };
+type Details = {
+  url: string;
+  webContentsId?: number;
+  frame?: Frame | null;
+  requestHeaders: object;
+};
 type Listener = (
-  details: { url: string; webContentsId?: number; requestHeaders: object },
+  details: Details,
   callback: (response: { requestHeaders: Record<string, string> }) => void,
 ) => void;
 
-const setup = () => {
+const pearlTopFrame: Frame = { url: `${PEARL}/`, parent: null };
+const agentUiSubframe: Frame = { url: `${AGENT_UI}/`, parent: pearlTopFrame };
+
+const setup = (
+  getMainWebContentsId: () => number | undefined = () => MAIN_ID,
+) => {
   let listener: Listener | undefined;
   const onBeforeSendHeaders = jest.fn(
     (_filter: { urls: string[] }, fn: Listener) => {
@@ -22,15 +36,13 @@ const setup = () => {
   );
   installTokenHeader({ webRequest: { onBeforeSendHeaders } } as never, {
     middlewareOrigin: MIDDLEWARE,
+    pearlOrigin: PEARL,
     token: TOKEN,
-    getMainWebContentsId: () => MAIN_ID,
+    getMainWebContentsId,
   });
-  const send = (url: string, webContentsId?: number) => {
+  const send = (details: Omit<Details, 'requestHeaders'>) => {
     const callback = jest.fn();
-    listener?.(
-      { url, webContentsId, requestHeaders: { Accept: '*/*' } },
-      callback,
-    );
+    listener?.({ ...details, requestHeaders: { Accept: '*/*' } }, callback);
     return callback.mock.calls[0][0].requestHeaders;
   };
   return { onBeforeSendHeaders, send };
@@ -44,29 +56,60 @@ describe('installTokenHeader', () => {
     });
   });
 
-  it('main webContents gets header', () => {
+  it("main webContents gets header from Pearl's top frame", () => {
     const { send } = setup();
-    expect(send(`${MIDDLEWARE}/api/account`, MAIN_ID)).toEqual({
-      Accept: '*/*',
-      Authorization: `Bearer ${TOKEN}`,
-    });
+    expect(
+      send({
+        url: `${MIDDLEWARE}/api/account`,
+        webContentsId: MAIN_ID,
+        frame: pearlTopFrame,
+      }),
+    ).toEqual({ Accept: '*/*', Authorization: `Bearer ${TOKEN}` });
   });
 
-  it.each([
-    ['another webContents (popup or agent UI)', `${MIDDLEWARE}/api`, 2],
-    ['no webContents', `${MIDDLEWARE}/api`, undefined],
+  it.each<[string, Omit<Details, 'requestHeaders'>]>([
     [
-      'another origin on the main webContents',
-      'https://localhost:9999/api',
-      MAIN_ID,
+      'the agent UI subframe inside the main window',
+      {
+        url: `${MIDDLEWARE}/api`,
+        webContentsId: MAIN_ID,
+        frame: agentUiSubframe,
+      },
     ],
     [
-      'plain http on the main webContents',
-      'http://localhost:8765/api',
-      MAIN_ID,
+      'a top frame on another origin in the main window',
+      {
+        url: `${MIDDLEWARE}/api`,
+        webContentsId: MAIN_ID,
+        frame: { url: 'https://evil.example/', parent: null },
+      },
     ],
-  ])('%s gets none', (_case, url, webContentsId) => {
+    [
+      'a request with no frame',
+      { url: `${MIDDLEWARE}/api`, webContentsId: MAIN_ID, frame: null },
+    ],
+    [
+      'another webContents (a popup)',
+      { url: `${MIDDLEWARE}/api`, webContentsId: 2, frame: pearlTopFrame },
+    ],
+    ['no webContents', { url: `${MIDDLEWARE}/api`, frame: pearlTopFrame }],
+    [
+      'another origin',
+      {
+        url: 'https://localhost:9999/api',
+        webContentsId: MAIN_ID,
+        frame: pearlTopFrame,
+      },
+    ],
+  ])('%s gets none', (_case, details) => {
     const { send } = setup();
-    expect(send(url, webContentsId)).toEqual({ Accept: '*/*' });
+    expect(send(details)).toEqual({ Accept: '*/*' });
+  });
+
+  it('gets none while there is no main window', () => {
+    const { send } = setup(() => undefined);
+    expect(send({ url: `${MIDDLEWARE}/api`, frame: pearlTopFrame })).toEqual({
+      Accept: '*/*',
+    });
   });
 });

@@ -168,7 +168,7 @@ Completion guards:
 
 Manages the Transak widget interaction:
 
-1. User clicks "Buy crypto" → calls `onRampWindow.show(usdAmountToPay, networkName, cryptoCurrencyCode)`
+1. User clicks "Buy crypto" → calls `onRampWindow.show(usdAmountToPay, networkName, cryptoCurrencyCode, masterEoa.address)`; the on-ramp window receives the address in its URL query (`walletAddress`) and never calls the middleware
 2. After 1-second delay, sets `isBuyCryptoBtnLoading = true`
 3. Button is disabled when `!masterEoa?.address || !usdAmountToPay`
 4. Button shows loading when `isBuyCryptoBtnLoading || isTransactionSuccessfulButFundsNotReceived`
@@ -258,11 +258,11 @@ This hook creates the single deposit-mode `BridgeRequest` used by the on-ramp qu
 - **PayingReceivingTable** — throws `Error` if `selectedChainId` is null in OnRamp context.
 - **useCreateAndTransferFundsToMasterSafeSteps** — throws `Error` if `selectedChainId` is null. Returns empty steps array when safe already exists (deposit mode).
 - **useCreateAndTransferFundsToMasterSafeSteps completion check** — logs a warning and returns false if `tokensToBeTransferred.length !== transfers.length` (token count mismatch).
-- **useBuyCryptoStep** — "Buy crypto" button disabled when `!masterEoa?.address || !usdAmountToPay`. `handleBuyCrypto` returns early without action if `onRampWindow.show`, `usdAmountToPay`, `networkName`, or `cryptoCurrencyCode` are falsy.
+- **useBuyCryptoStep** — "Buy crypto" button disabled when `!masterEoa?.address || !usdAmountToPay`. `handleBuyCrypto` returns early without action if `onRampWindow.show`, `usdAmountToPay`, `networkName`, `cryptoCurrencyCode` or `masterEoa?.address` are falsy.
 - **useSwapFundsStep** — waits for `isOnRampingStepCompleted` before fetching the bridge quote. Returns empty/wait state until on-ramping finishes.
 - **useBridgeRequirementsQuery** — disabled when `enabled` is false. Stops polling when `stopPollingCondition` is true. Mount fetch fires only once (`isBridgeRefillRequirementsApiLoading` flag).
 - **useBridgeRequirementsUtils** — `getReceivingTokens` returns empty array when `bridgeParams` or `selectedChainId` is null. Throws if token config lookup fails (via `getTokenDetails`).
-- **OnRampIframe** — returns `<Spin>` when URL can't be constructed (missing masterEoa, networkName, or cryptoCurrencyCode). Listens to `message` events from iframe — only processes events from its own iframe's `contentWindow`.
+- **OnRampIframe** — returns `<Spin>` when URL can't be constructed (missing `walletAddress` from the popup URL query, networkName, or cryptoCurrencyCode). The Transak frame is sandboxed (`allow-scripts allow-same-origin allow-forms allow-popups`). Listens to `message` events from iframe — only processes events from its own iframe's `contentWindow`.
 - **Transak order failure** — `TRANSAK_ORDER_FAILED` triggers `onRampWindow.transactionFailure()` after a 3-second delay in the iframe. This fires the `onramp-transaction-failure` IPC event, which the provider handles by resetting loading state and closing the window after an additional 0.5-second delay — total of ~3.5s from failure to window close.
 
 ## Test-relevant notes

@@ -175,16 +175,16 @@ let appConfig = {
   },
 };
 
-const nextUrl = () =>
-  `http://localhost:${isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next}`;
+const nextPort = () =>
+  isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next;
+
+const nextUrl = () => `http://localhost:${nextPort()}`;
 
 const backendUrl = () =>
   `https://localhost:${isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate}`;
 
-const nextPort = () =>
-  isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next;
-
-// Never leaves the main process: not in preload, env, argv or logs.
+// Sent only to the daemon's stdin and on the main window's middleware requests;
+// never to preload, env, argv or logs.
 const launchToken = createLaunchToken();
 
 /** @type {Electron.BrowserWindow | null} */
@@ -449,6 +449,7 @@ const createMainWindow = async () => {
 
   installTokenHeader(mainWindow.webContents.session, {
     middlewareOrigin: backendUrl(),
+    pearlOrigin: new URL(nextUrl()).origin,
     token: launchToken,
     getMainWebContentsId: () => mainWindow?.webContents.id,
   });
@@ -730,8 +731,17 @@ function removeQuarantine(filePath) {
   }
 }
 
+/** Hands the daemon its launch config; a daemon exit before start-up fails the launch. */
+function sendLaunchConfig(daemon, onExit) {
+  writeLaunchConfig(daemon, buildLaunchConfig(launchToken, nextPort()));
+  daemon.on('exit', (code, signal) => {
+    logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
+    onExit(new Error(`Middleware exited with code ${code}`));
+  });
+}
+
 async function launchDaemon() {
-  const check = new Promise(function (resolve, _reject) {
+  const check = new Promise(function (resolve, reject) {
     const { keyPath, certPath } = createAndLoadSslCertificate();
 
     const binPath = path.join(
@@ -754,16 +764,7 @@ async function launchDaemon() {
       { env: Env },
     );
     operateDaemonPid = operateDaemon.pid;
-    writeLaunchConfig(
-      operateDaemon,
-      buildLaunchConfig(launchToken, nextPort()),
-    );
-    operateDaemon.on('exit', (code) => {
-      resolve({
-        running: false,
-        error: `Middleware exited with code ${code}`,
-      });
-    });
+    sendLaunchConfig(operateDaemon, reject);
 
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
@@ -786,7 +787,7 @@ async function launchDaemon() {
 
 async function launchDaemonDev() {
   const { keyPath, certPath } = createAndLoadSslCertificate();
-  const check = new Promise(function (resolve, _reject) {
+  const check = new Promise(function (resolve, reject) {
     operateDaemon = spawn('uv', [
       'run',
       'operate',
@@ -797,16 +798,7 @@ async function launchDaemonDev() {
       `--ssl-certfile=${certPath}`,
     ]);
     operateDaemonPid = operateDaemon.pid;
-    writeLaunchConfig(
-      operateDaemon,
-      buildLaunchConfig(launchToken, nextPort()),
-    );
-    operateDaemon.on('exit', (code) => {
-      resolve({
-        running: false,
-        error: `Middleware exited with code ${code}`,
-      });
-    });
+    sendLaunchConfig(operateDaemon, reject);
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
         resolve({ running: true, error: null });
@@ -885,6 +877,8 @@ ipcMain.on('check', async function (event, _argument) {
     // Free up backend port if already occupied
     await stopBackend();
 
+    // The daemon learns Pearl's origin at start-up, so each branch picks the Next port first.
+
     if (isDev) {
       event.sender.send(
         'response',
@@ -910,7 +904,6 @@ ipcMain.on('check', async function (event, _argument) {
           excludePorts: [appConfig.ports.dev.operate],
         });
       }
-      // The daemon learns Pearl's origin at start-up, so the Next port is chosen first.
       await launchDaemonDev();
       event.sender.send(
         'response',
@@ -927,7 +920,6 @@ ipcMain.on('check', async function (event, _argument) {
           excludePorts: [appConfig.ports.prod.operate],
         });
       }
-      // The daemon learns Pearl's origin at start-up, so the Next port is chosen first.
       event.sender.send('response', 'Starting Pearl Daemon');
       await launchDaemon();
 
@@ -940,7 +932,10 @@ ipcMain.on('check', async function (event, _argument) {
     tray = new PearlTray(getActiveWindow);
   } catch (e) {
     logger.electron(e);
-    new Notification({ title: 'Error', body: e }).show();
+    new Notification({
+      title: 'Error',
+      body: e instanceof Error ? e.message : String(e),
+    }).show();
     event.sender.send('response', e);
   }
 });

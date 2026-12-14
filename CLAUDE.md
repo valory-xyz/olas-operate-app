@@ -44,7 +44,7 @@ The application uses a multi-layered communication architecture:
 
 2. **Electron → Python Backend**: Spawned child process communication
    - Dev: `uv run python -m operate.cli daemon`. Packaged: PyInstaller executable in `electron/bins/middleware/`.
-   - HTTPS over localhost:8765 with a self-signed cert generated at `~/.operate/ssl/{cert,key}.pem` on first launch (see `electron/utils/certificate.js`). Frontend services in `frontend/service/` hit this API directly.
+   - HTTPS over localhost:8765 with a self-signed cert regenerated at `~/.operate/ssl/{cert,key}.pem` on every launch (`createAndLoadSslCertificate` in `electron/main.js`). The middleware is verified against that `cert.pem` (see `electron/utils/certificate.js`), and the main window adds a per-launch token to its middleware requests (`electron/utils/tokenHeader.js`), which the daemon receives on stdin at start-up. Frontend services in `frontend/service/` hit this API directly.
    - 50+ FastAPI endpoints, mostly under `/api/v2/*` for services and `/api/*` for account/wallet/bridge/recovery/store.
 
 3. **Frontend State Management**:

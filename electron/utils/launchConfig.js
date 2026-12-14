@@ -2,7 +2,7 @@ const crypto = require('crypto');
 
 const TOKEN_BYTES = 32;
 
-/** A new URL-safe token for this launch; kept in main-process memory only. */
+/** A new URL-safe token for this launch. */
 const createLaunchToken = () =>
   crypto.randomBytes(TOKEN_BYTES).toString('base64url');
 
@@ -12,7 +12,6 @@ const buildLaunchConfig = (token, nextPort) => ({
   allowed_origin: `http://localhost:${nextPort}`,
 });
 
-/** Writes the launch config as one JSON line to the daemon's stdin, then closes it. */
 const writeLaunchConfig = (daemon, launchConfig) => {
   daemon.stdin.write(`${JSON.stringify(launchConfig)}\n`);
   daemon.stdin.end();
