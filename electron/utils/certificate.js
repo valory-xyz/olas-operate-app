@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const { paths } = require('../constants');
 const { session } = require('electron');
-const tls = require('tls');
 const { X509Certificate } = require('crypto');
 const { Agent, request } = require('undici');
 
@@ -22,10 +21,10 @@ const CERT_VERIFIED = 0;
 const CERT_REJECTED = -2;
 const CERT_USE_CHROMIUM_RESULT = -3;
 
-/** Re-reads the pin on every check because cert.pem is regenerated each launch. */
-const createCertificateVerifyProc =
-  (readPinnedPem) =>
-  ({ hostname, certificate }, callback) => {
+/** Pins localhost to `pinnedPem`, the cert.pem written at this launch. */
+const createCertificateVerifyProc = (pinnedPem) => {
+  const pinned = certificateFingerprint(pinnedPem);
+  return ({ hostname, certificate }, callback) => {
     if (hostname !== 'localhost') {
       callback(CERT_USE_CHROMIUM_RESULT);
       return;
@@ -33,7 +32,6 @@ const createCertificateVerifyProc =
 
     try {
       const presented = certificateFingerprint(certificate.data);
-      const pinned = certificateFingerprint(readPinnedPem());
       if (presented !== pinned) {
         logger.electron(
           `Refusing localhost certificate ${presented}: expected ${pinned}`,
@@ -49,31 +47,6 @@ const createCertificateVerifyProc =
       callback(CERT_REJECTED);
     }
   };
-
-/**
- * Load the self-signed certificate for localhost HTTPS requests
- */
-const loadLocalCertificate = () => {
-  try {
-    const certPath = localCertificatePath();
-    if (fs.existsSync(certPath)) {
-      const cert = fs.readFileSync(certPath);
-
-      // Add the certificate to Node.js's trusted CA store at runtime
-      const originalCreateSecureContext = tls.createSecureContext;
-      tls.createSecureContext = (options = {}) => {
-        const context = originalCreateSecureContext(options);
-        context.context.addCACert(cert);
-        return context;
-      };
-
-      logger.electron('TLS patched to trust local certificate');
-    }
-  } catch (error) {
-    logger.electron(
-      `Failed to read local certificate: ${stringifyJson(error)}`,
-    );
-  }
 };
 
 /**
@@ -100,11 +73,9 @@ const checkUrl = (url) => {
  * This is the Electron equivalent of setting { ca: localCert } in Node.js HTTPS agent
  * @link docs: https://www.electronjs.org/docs/latest/api/session#sessetcertificateverifyprocproc
  */
-const configureSessionCertificates = () => {
+const configureSessionCertificates = (pinnedPem) => {
   session.defaultSession.setCertificateVerifyProc(
-    createCertificateVerifyProc(() =>
-      fs.readFileSync(localCertificatePath(), 'utf-8'),
-    ),
+    createCertificateVerifyProc(pinnedPem),
   );
 };
 
@@ -123,9 +94,9 @@ const secureFetch = async (url, options = {}) => {
   });
 
   const { body } = await request(url, {
+    ...options,
     method: options.method || 'GET',
     dispatcher: agent,
-    ...options,
   });
 
   return body;
@@ -136,7 +107,6 @@ module.exports = {
   checkUrl,
   configureSessionCertificates,
   createCertificateVerifyProc,
-  loadLocalCertificate,
   stringifyJson,
   secureFetch,
 };

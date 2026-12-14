@@ -2,7 +2,6 @@ require('dotenv').config();
 
 const {
   configureSessionCertificates,
-  loadLocalCertificate,
   stringifyJson,
   secureFetch,
 } = require('./utils/certificate');
@@ -40,9 +39,6 @@ const {
   guardNavigation,
   openExternalSafely,
 } = require('./utils/navigation');
-
-// Load the self-signed certificate for localhost HTTPS requests
-loadLocalCertificate();
 
 const {
   app,
@@ -643,7 +639,7 @@ function createAndLoadSslCertificate() {
     // Write to files
     fs.writeFileSync(keyPath, privateKeyPem);
     fs.writeFileSync(certPath, certificatePem);
-    loadLocalCertificate();
+    configureSessionCertificates(certificatePem);
     logger.electron(
       `SSL certificate created successfully at ${keyPath} and ${certPath}`,
     );
@@ -984,8 +980,6 @@ app.on('second-instance', () => {
 });
 
 app.once('ready', async () => {
-  configureSessionCertificates();
-
   app.on('window-all-closed', () => {
     app.quit();
   });

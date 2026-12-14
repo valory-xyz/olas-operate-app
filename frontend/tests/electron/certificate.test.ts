@@ -34,13 +34,9 @@ const fixture = (name: string) =>
 const PINNED = fixture('localhost-cert.pem');
 const IMPOSTOR = fixture('other-localhost-cert.pem');
 
-const verify = (
-  hostname: string,
-  data: string,
-  readPinnedPem: () => string = () => PINNED,
-) => {
+const verify = (hostname: string, data: string, pinnedPem = PINNED) => {
   const callback = jest.fn();
-  createCertificateVerifyProc(readPinnedPem)(
+  createCertificateVerifyProc(pinnedPem)(
     { hostname, certificate: { data } } as never,
     callback,
   );
@@ -56,21 +52,13 @@ describe('createCertificateVerifyProc', () => {
     expect(verify('localhost', IMPOSTOR)).toBe(-2);
   });
 
-  it('re-reads cert.pem on every check, following a regenerated cert', () => {
-    let current = PINNED;
-    const readPinnedPem = () => current;
-    expect(verify('localhost', PINNED, readPinnedPem)).toBe(0);
-
-    current = IMPOSTOR;
-    expect(verify('localhost', PINNED, readPinnedPem)).toBe(-2);
-    expect(verify('localhost', IMPOSTOR, readPinnedPem)).toBe(0);
+  it('pins the certificate it was given, so a regenerated cert.pem moves the pin', () => {
+    expect(verify('localhost', IMPOSTOR, IMPOSTOR)).toBe(0);
+    expect(verify('localhost', PINNED, IMPOSTOR)).toBe(-2);
   });
 
-  it('refuses localhost when cert.pem cannot be read', () => {
-    const readPinnedPem = () => {
-      throw new Error('ENOENT');
-    };
-    expect(verify('localhost', PINNED, readPinnedPem)).toBe(-2);
+  it('refuses localhost when the presented certificate does not parse', () => {
+    expect(verify('localhost', 'not a certificate')).toBe(-2);
   });
 
   it('leaves other hosts to Chromium', () => {
@@ -80,6 +68,11 @@ describe('createCertificateVerifyProc', () => {
 
 describe('secureFetch', () => {
   afterEach(() => jest.restoreAllMocks());
+
+  beforeEach(() => {
+    undici.Agent.mockClear();
+    undici.request.mockReset();
+  });
 
   it('verifies the middleware against cert.pem only', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
@@ -94,34 +87,42 @@ describe('secureFetch', () => {
       connect: { ca: PINNED, rejectUnauthorized: true },
     });
   });
+
+  it('keeps its pinned agent when the caller passes a dispatcher', async () => {
+    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
+    jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
+    undici.request.mockResolvedValue({ body: 'body' });
+    const otherDispatcher = { name: 'other' };
+
+    await secureFetch('https://localhost:8765/shutdown', {
+      method: 'POST',
+      dispatcher: otherDispatcher,
+    });
+
+    const pinnedAgent = undici.Agent.mock.instances[0];
+    const [, options] = undici.request.mock.calls[0];
+    expect(options.dispatcher).toBe(pinnedAgent);
+    expect(options.method).toBe('POST');
+  });
 });
 
 describe('configureSessionCertificates', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("pins the default session's localhost certificate to .operate/ssl/cert.pem", () => {
-    const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
+  it("pins the default session's localhost certificate to the PEM read at launch", () => {
+    const readFileSync = jest.spyOn(fs, 'readFileSync');
 
-    configureSessionCertificates();
+    configureSessionCertificates(PINNED);
 
     const proc =
       session.defaultSession.setCertificateVerifyProc.mock.calls.at(-1)[0];
-    const callback = jest.fn();
-    proc({ hostname: 'localhost', certificate: { data: PINNED } }, callback);
+    const accepted = jest.fn();
+    proc({ hostname: 'localhost', certificate: { data: PINNED } }, accepted);
+    const refused = jest.fn();
+    proc({ hostname: 'localhost', certificate: { data: IMPOSTOR } }, refused);
 
-    expect(callback).toHaveBeenCalledWith(0);
-
-    readFileSync.mockReturnValue(IMPOSTOR);
-    const afterRegeneration = jest.fn();
-    proc(
-      { hostname: 'localhost', certificate: { data: PINNED } },
-      afterRegeneration,
-    );
-    expect(afterRegeneration).toHaveBeenCalledWith(-2);
-
-    expect(readFileSync).toHaveBeenCalledWith(
-      expect.stringMatching(/\.operate[\\/]ssl[\\/]cert\.pem$/),
-      'utf-8',
-    );
+    expect(accepted).toHaveBeenCalledWith(0);
+    expect(refused).toHaveBeenCalledWith(-2);
+    expect(readFileSync).not.toHaveBeenCalled();
   });
 });
