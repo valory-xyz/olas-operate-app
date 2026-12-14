@@ -28,9 +28,18 @@ jest.mock('../../../hooks', () => ({
   useBackupOwnerStatus: () => mockBackupOwnerStatus,
   useLinkBackupWallet: (address?: string) => {
     mockLinkAddress(address);
-    return { linkCheck: mockLinkCheck, link: mockLink };
+    return {
+      linkCheck: mockLinkCheck,
+      linkCheckErrorReason:
+        mockLinkCheck === 'error'
+          ? 'Failed to read Safe owners: rpc down'
+          : null,
+      link: mockLink,
+    };
   },
   useSendToLinkBackupWallet: () => mockSendToLinkBackupWallet,
+  getBackupOwnerStatusErrorReason: (error?: Error | null) =>
+    `Failed to read the linked backup wallet${error ? `: ${error.message}` : ''}`,
   useLogBackupSignerError: (reason: string | null, where: string) =>
     mockLogBackupSignerError(reason, where),
 }));
@@ -234,7 +243,7 @@ describe('BackupSignerGate', () => {
       ).toBeInTheDocument();
       expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
       expect(mockLogBackupSignerError).toHaveBeenCalledWith(
-        'Failed to read the wallets or the Pearl Safe owners',
+        'Failed to read Safe owners: rpc down',
         'while linking during setup',
       );
     });
@@ -264,6 +273,20 @@ describe('BackupSignerGate', () => {
       };
       renderReadyGate();
 
+      expect(mockLogBackupSignerError).toHaveBeenLastCalledWith(
+        null,
+        'while linking during setup',
+      );
+    });
+
+    it('renders the flow when a wallet is linked, whatever the owners read', () => {
+      mockLinkCheck = BACKUP_WALLET_LINK_CHECK.Error;
+      renderReadyGate();
+
+      expect(screen.getByTestId('child')).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Couldn.t check your backup wallet/),
+      ).not.toBeInTheDocument();
       expect(mockLogBackupSignerError).toHaveBeenLastCalledWith(
         null,
         'while linking during setup',

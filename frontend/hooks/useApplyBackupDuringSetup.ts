@@ -28,12 +28,7 @@ import { useSetup } from './useSetup';
  *   passes it to the bulk apply, and clears it on success so it doesn't linger
  *   in React state (the backup step clears it when a failed apply won't be retried).
  *
- * Fallback:
- *   If the password is missing — e.g. user reopened Pearl mid-setup, or logged
- *   in on any route other than that replacement — this hook is a silent no-op.
- *   The user's backup address is still stored in `pearl_store`, and the fund
- *   screen (`BackupSignerGate`) asks for the password and links it before any
- *   Safe is created.
+ * Fallback: no password, no-op; `BackupSignerGate` links the stored pick before any Safe is created.
  */
 export const useApplyBackupDuringSetup = () => {
   const { password, setPassword } = useSetup();

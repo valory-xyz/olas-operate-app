@@ -36,6 +36,7 @@ jest.mock('../../hooks/useWeb3AuthStatus', () => ({
   useWeb3AuthStatus: jest.fn(),
 }));
 jest.mock('../../hooks/useBackupOwnerStatus', () => ({
+  ...jest.requireActual('../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: jest.fn(),
 }));
 

@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
 import {
+  getBackupOwnerStatusErrorReason,
   ReadyBackupSigner,
   useBackupOwnerStatus,
   useBackupSignerGuard,
@@ -30,7 +31,8 @@ const LinkSetupBackupWallet = ({
     isError: isStatusError,
     error: statusError,
   } = useBackupOwnerStatus();
-  const { linkCheck, link } = useLinkBackupWallet(address);
+  const { linkCheck, linkCheckErrorReason, link } =
+    useLinkBackupWallet(address);
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const [isLinked, setIsLinked] = useState(false);
 
@@ -49,9 +51,9 @@ const LinkSetupBackupWallet = ({
   const isStatusUnreadable = backupOwnerStatus === undefined && isStatusError;
   let errorReason: string | null = null;
   if (isStatusUnreadable) {
-    errorReason = `Failed to read the linked backup wallet${statusError ? `: ${statusError.message}` : ''}`;
+    errorReason = getBackupOwnerStatusErrorReason(statusError);
   } else if (needsLink && linkCheck === BACKUP_WALLET_LINK_CHECK.Error) {
-    errorReason = 'Failed to read the wallets or the Pearl Safe owners';
+    errorReason = linkCheckErrorReason;
   }
   useLogBackupSignerError(errorReason, 'while linking during setup');
 

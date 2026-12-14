@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { SETUP_SCREEN } from '@/constants';
 import { Address } from '@/types/Address';
 
-import { useBackupOwnerStatus } from './useBackupOwnerStatus';
+import {
+  getBackupOwnerStatusErrorReason,
+  useBackupOwnerStatus,
+} from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';
 import { useMultisigs } from './useMultisig';
 import { useServices } from './useServices';
@@ -69,12 +72,9 @@ export const useBackupSignerState = ({
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
   // Without the status, a new Safe could be created with a wallet other than the linked one.
   if (forSafeCreation && !backupOwnerStatus && isBackupOwnerStatusError) {
-    const detail = backupOwnerStatusError
-      ? `: ${backupOwnerStatusError.message}`
-      : '';
     return {
       state: 'error',
-      reason: `Failed to read the linked backup wallet${detail}`,
+      reason: getBackupOwnerStatusErrorReason(backupOwnerStatusError),
     };
   }
 

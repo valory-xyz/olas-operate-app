@@ -39,6 +39,8 @@ jest.mock('../../../components/ui/Modal', () => ({
     <div data-testid="modal">
       <div>{title}</div>
       {closable && <button aria-label="Close" onClick={onCancel} />}
+      {/* Escape or a mask click reach onCancel whatever closable is. */}
+      <button aria-label="Dismiss" onClick={onCancel} />
       {action}
     </div>
   ),
@@ -171,12 +173,14 @@ describe('BackupWalletPasswordModal', () => {
     expect(screen.getByLabelText('Enter password')).toBeDisabled();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onClose).not.toHaveBeenCalled();
 
     await act(async () => finishLink());
     expect(screen.getByLabelText('Enter password')).not.toBeDisabled();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('Cancel closes the modal and clears the password', () => {

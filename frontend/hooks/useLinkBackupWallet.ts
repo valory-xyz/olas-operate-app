@@ -40,9 +40,13 @@ export const useLinkBackupWallet = (address?: Address) => {
     masterSafes,
     masterEoa,
     isError: isWalletsError,
+    error: walletsError,
   } = useMasterWalletContext();
-  const { masterSafesOwners, masterSafesOwnersIsError } =
-    useMultisigs(masterSafes);
+  const {
+    masterSafesOwners,
+    masterSafesOwnersIsError,
+    masterSafesOwnersError,
+  } = useMultisigs(masterSafes);
   const applyBackupWalletLink = useApplyBackupWalletLink();
 
   const linkCheck = address
@@ -66,5 +70,13 @@ export const useLinkBackupWallet = (address?: Address) => {
     [address, linkCheck, applyBackupWalletLink],
   );
 
-  return { linkCheck, link };
+  // Only the read the check is stuck on, for Pearl's logs.
+  const linkCheckErrorReason =
+    linkCheck !== BACKUP_WALLET_LINK_CHECK.Error
+      ? null
+      : masterSafes === undefined
+        ? `Failed to read the wallets${walletsError ? `: ${walletsError.message}` : ''}`
+        : (masterSafesOwnersError?.message ?? 'Failed to read Safe owners');
+
+  return { linkCheck, linkCheckErrorReason, link };
 };

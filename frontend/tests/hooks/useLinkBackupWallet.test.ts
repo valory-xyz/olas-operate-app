@@ -117,6 +117,7 @@ describe('useLinkBackupWallet', () => {
       useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
     );
     expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.Error);
+    expect(result.current.linkCheckErrorReason).toMatch(/^Failed to read/);
   });
 
   it('refuses to link unless the check allows it', async () => {

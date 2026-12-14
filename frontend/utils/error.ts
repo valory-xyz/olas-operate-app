@@ -63,7 +63,7 @@ export const parseSafeCreationError = (
       ),
   );
 
-/** The middleware refused the backup wallet: the user must link or pick another. */
+/** A `SafeCreationError` whose code is a refusal (`isBackupWalletRefusalCode`). */
 export const isBackupWalletRefusal = (error: unknown) =>
   error instanceof SafeCreationError && isBackupWalletRefusalCode(error.code);
 

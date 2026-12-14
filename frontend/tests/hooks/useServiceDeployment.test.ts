@@ -749,7 +749,7 @@ describe('useServiceDeployment', () => {
           });
 
         it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
-          'unlinked backup wallet (%s) opens settings',
+          'unlinked backup wallet (%s) is sent to be linked in Settings',
           async (code) => {
             readyToCreate();
             mockCreateSafe.mockRejectedValue(
@@ -760,6 +760,8 @@ describe('useServiceDeployment', () => {
             await expect(createSafe()).rejects.toThrow('refused');
 
             expect(mockSendToLinkBackupWallet).toHaveBeenCalledWith(false);
+            expect(mockGotoPage).not.toHaveBeenCalled();
+            expect(message.error).not.toHaveBeenCalled();
           },
         );
 
