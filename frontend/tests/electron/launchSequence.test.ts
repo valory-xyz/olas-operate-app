@@ -1,79 +1,184 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { EventEmitter } from 'events';
 
-const main = readFileSync(join(__dirname, '../../../electron/main.js'), 'utf8');
+import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 
-const body = (signature: string) => {
-  const start = main.indexOf(signature);
-  expect(start).toBeGreaterThan(-1);
-  return main.slice(start, main.indexOf('\n}\n', start));
-};
+const { spawnDaemon, launchServices } = jest.requireActual<
+  typeof LaunchSequence
+>('../../../electron/utils/launchSequence');
 
-describe('middleware launch sequence in main.js', () => {
-  it.each(['async function launchDaemon(', 'async function launchDaemonDev('])(
-    '%s sends the launch config and fails the launch if the daemon exits',
-    (signature) => {
-      expect(body(signature)).toMatch(
-        /sendLaunchConfig\(\s*operateDaemon,\s*buildLaunchConfig\(launchToken, pearlOrigin\(\)\),\s*logger,\s*reject,\s*\)/,
-      );
-    },
-  );
+const TOKEN = 'launch-token-value';
+const PORT_RANGE = { startPort: 39152, endPort: 65535 };
 
-  it.each([
-    [
-      'prod',
-      'appConfig.ports.prod.next = await findAvailablePort',
-      'await launchDaemon()',
-    ],
-    [
-      'dev',
-      'appConfig.ports.dev.next = await findAvailablePort',
-      'await launchDaemonDev()',
-    ],
-  ])(
-    '%s picks the Next port before starting the daemon',
-    (_mode, pick, launch) => {
-      const picked = main.indexOf(pick);
-      expect(picked).toBeGreaterThan(-1);
-      expect(main.indexOf(launch)).toBeGreaterThan(picked);
-    },
-  );
-
-  it("installs the token header on the main window's session for its own page", () => {
-    expect(main).toMatch(
-      /installTokenHeader\(mainWindow\.webContents\.session, \{\s*middlewareOrigin: backendUrl\(\),\s*pearlOrigin: pearlOrigin\(\),\s*token: launchToken,\s*getMainWebContentsId: \(\) => mainWindow\?\.webContents\.id,/,
-    );
+const fakeDaemon = () =>
+  Object.assign(new EventEmitter(), {
+    pid: 4242,
+    stdin: Object.assign(new EventEmitter(), {
+      write: jest.fn(),
+      end: jest.fn(),
+    }),
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter(),
   });
 
-  it('uses the token only for stdin, the header and /shutdown', () => {
-    const uses = main
-      .split('\n')
-      .filter((line) => line.includes('launchToken'))
-      .map((line) => line.trim());
-    expect(uses).toEqual([
-      'const launchToken = createLaunchToken();',
-      'token: launchToken,',
-      'token: launchToken,',
-      'buildLaunchConfig(launchToken, pearlOrigin()),',
-      'buildLaunchConfig(launchToken, pearlOrigin()),',
+const startDaemon = (options?: object) => {
+  const daemon = fakeDaemon();
+  const spawn = jest.fn(() => daemon);
+  const logger = { electron: jest.fn(), cli: jest.fn() };
+  const args = ['daemon', '--port=8765'];
+  const started = spawnDaemon({
+    spawn: spawn as never,
+    command: 'pearl_x64',
+    args,
+    options,
+    launchConfig: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
+    logger,
+  });
+  return { ...started, fake: daemon, spawn, logger, args };
+};
+
+describe('spawnDaemon', () => {
+  it('writes LaunchConfig to stdin and ends it', () => {
+    const { fake } = startDaemon();
+    const line = fake.stdin.write.mock.calls[0][0] as string;
+    expect(JSON.parse(line)).toEqual({
+      token: TOKEN,
+      allowed_origin: 'http://localhost:3000',
+    });
+    expect(fake.stdin.end).toHaveBeenCalled();
+  });
+
+  it('returns the spawned daemon', () => {
+    const { daemon, fake } = startDaemon();
+    expect(daemon).toBe(fake);
+  });
+
+  it('is ready once the daemon serves', async () => {
+    const { ready, fake } = startDaemon();
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
+    await expect(ready).resolves.toEqual({ running: true, error: null });
+  });
+
+  it('reports a port already in use', async () => {
+    const { ready, fake } = startDaemon();
+    fake.stderr.emit(
+      'data',
+      Buffer.from(
+        'ERROR: [Errno 98] error while attempting to bind on address',
+      ),
+    );
+    await expect(ready).resolves.toEqual({
+      running: false,
+      error: 'Port already in use',
+    });
+  });
+
+  it('daemon exit surfaces start-up error', async () => {
+    const { ready, fake } = startDaemon();
+    fake.emit('exit', 1, null);
+    await expect(ready).rejects.toThrow('Middleware exited with code 1');
+  });
+
+  it('token absent from spawn args, env and logs', () => {
+    const env = { PATH: '/usr/bin' };
+    const { spawn, fake, logger } = startDaemon({ env });
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
+    fake.stdout.emit('data', Buffer.from('started'));
+    fake.emit('exit', 0, null);
+
+    expect(JSON.stringify(spawn.mock.calls)).not.toContain(TOKEN);
+    expect(JSON.stringify(logger.cli.mock.calls)).not.toContain(TOKEN);
+    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain(TOKEN);
+  });
+});
+
+describe('launchServices', () => {
+  const run = ({
+    busyPorts = [] as number[],
+    isMiddlewarePortMovable = false,
+  } = {}) => {
+    const calls: string[] = [];
+    const freePorts = [39200, 39201];
+    const steps = {
+      ports: { operate: 8765, next: 3000 },
+      isMiddlewarePortMovable,
+      isPortAvailable: jest.fn(
+        async (port: number) => !busyPorts.includes(port),
+      ),
+      findAvailablePort: jest.fn(async () => {
+        calls.push('findAvailablePort');
+        return freePorts.shift()!;
+      }),
+      portRange: PORT_RANGE,
+      stopLeftoverBackend: jest.fn(async () => {
+        calls.push('stopLeftoverBackend');
+      }),
+      startDaemon: jest.fn(async () => {
+        calls.push('startDaemon');
+      }),
+      startFrontend: jest.fn(async () => {
+        calls.push('startFrontend');
+      }),
+    };
+    return { steps, calls, launch: () => launchServices(steps) };
+  };
+
+  it('stops a leftover middleware, then starts the daemon, then the frontend', async () => {
+    const { calls, launch } = run();
+    await launch();
+    expect(calls).toEqual([
+      'stopLeftoverBackend',
+      'startDaemon',
+      'startFrontend',
     ]);
   });
 
-  it('frees the port at start-up only, never at quit', () => {
-    const startup = main.slice(
-      main.indexOf("ipcMain.on('check'"),
-      main.indexOf('// APP-SPECIFIC EVENTS'),
+  it('origin uses the chosen Next port: the daemon starts with the fallback port', async () => {
+    const { steps, calls, launch } = run({ busyPorts: [3000] });
+    await expect(launch()).resolves.toEqual({ operate: 8765, next: 39200 });
+
+    expect(calls.indexOf('findAvailablePort')).toBeLessThan(
+      calls.indexOf('startDaemon'),
     );
-    expect(startup).toContain('await stopLeftoverBackend();');
-    const quit = body('async function beforeQuit(');
-    expect(quit).toContain('await stopBackend();');
-    expect(quit).not.toMatch(/stopLeftoverBackend|freePort/);
+    expect(steps.startDaemon).toHaveBeenCalledWith({
+      operate: 8765,
+      next: 39200,
+    });
+    expect(steps.findAvailablePort).toHaveBeenCalledWith({
+      ...PORT_RANGE,
+      excludePorts: [8765],
+    });
   });
 
-  it('kills a port holder only in production, and only the middleware binary', () => {
-    const leftover = body('async function stopLeftoverBackend(');
-    expect(leftover).toMatch(/await stopBackend\(\);\s*if \(isDev\) return;/);
-    expect(leftover).toContain('MIDDLEWARE_BINARY_NAMES.includes(');
-    expect(main).toContain('(await execFileAsync(file, args)).stdout');
+  it('keeps a fixed middleware port even when it is busy', async () => {
+    const { steps, launch } = run({ busyPorts: [8765] });
+    await launch();
+    expect(steps.startDaemon).toHaveBeenCalledWith({
+      operate: 8765,
+      next: 3000,
+    });
+    expect(steps.findAvailablePort).not.toHaveBeenCalled();
+  });
+
+  it('moves a movable middleware port, and keeps Next off it', async () => {
+    const { steps, launch } = run({
+      busyPorts: [8765, 3000],
+      isMiddlewarePortMovable: true,
+    });
+    await launch();
+    expect(steps.startDaemon).toHaveBeenCalledWith({
+      operate: 39200,
+      next: 39201,
+    });
+    expect(steps.findAvailablePort).toHaveBeenLastCalledWith({
+      ...PORT_RANGE,
+      excludePorts: [39200],
+    });
+  });
+
+  it('does not start the frontend when the daemon fails to start', async () => {
+    const { steps, launch } = run();
+    steps.startDaemon.mockRejectedValueOnce(new Error('Middleware exited'));
+    await expect(launch()).rejects.toThrow('Middleware exited');
+    expect(steps.startFrontend).not.toHaveBeenCalled();
   });
 });

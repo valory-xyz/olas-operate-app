@@ -7,6 +7,7 @@ import {
   ConnectSettingsBridgeResult,
 } from '@/types/ConnectSession';
 import {
+  AgentUiBounds,
   ElectronStore,
   ElectronTrayIconStatus,
   OsInfo,
@@ -118,6 +119,11 @@ type ElectronApiContextProps = {
     show?: (hash?: string) => void;
     close?: () => void;
   };
+  /** The agent UI view over the Profile area; see `electron/windows/agentUi.js`. */
+  agentUi?: {
+    setBounds?: (bounds: AgentUiBounds) => Promise<void>;
+    close?: () => Promise<void>;
+  };
   logEvent?: (message: string) => void;
   nextLogError?: (error: Error, errorInfo: unknown) => void;
   /** IPC bridge for the OS wake-lock — used by useWakeLock during auto-run. */
@@ -197,6 +203,10 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
     show: () => {},
     close: () => {},
   },
+  agentUi: {
+    setBounds: async () => {},
+    close: async () => {},
+  },
   logEvent: () => {},
   nextLogError: () => {},
   wakeLock: {
@@ -245,6 +255,14 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
   );
 
   // Stabilized for the same reason: useConnectSession keys a React Query on it.
+  const agentUi = useMemo<ElectronApiContextProps['agentUi']>(
+    () => ({
+      setBounds: getElectronApiFunction('agentUi.setBounds', true),
+      close: getElectronApiFunction('agentUi.close', true),
+    }),
+    [],
+  );
+
   const connect = useMemo<ElectronApiContextProps['connect']>(
     () => ({
       startSession: getElectronApiFunction('connect.startSession', true),
@@ -424,6 +442,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
         },
         logEvent: getElectronApiFunction('logEvent'),
         nextLogError: getElectronApiFunction('nextLogError'),
+        agentUi,
         wakeLock,
         connect,
         autoUpdater,

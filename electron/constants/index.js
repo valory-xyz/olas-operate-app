@@ -71,6 +71,9 @@ const POPUP_PARTITIONS = {
   AGENT_POPUP: 'agent-popup',
 };
 
+/** The agent UI's session; it persists so its HTTP cache survives restarts. */
+const AGENT_UI_PARTITION = 'persist:agent-ui';
+
 // URLs allowed to open as pop-ups from the agent UI
 const popupAllowedUrls = [
   `${AGENT_SERVER_URL}/privy-login`,
@@ -89,6 +92,7 @@ module.exports = {
   paths,
   popupAllowedUrls,
   POPUP_PARTITIONS,
+  AGENT_UI_PARTITION,
   AGENT_SERVER_URL,
   CONNECT_SETTINGS_TIMEOUT_MS,
   CONNECT_SESSION_TIMEOUT_MS,

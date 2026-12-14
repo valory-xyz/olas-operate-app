@@ -1,6 +1,5 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
-
+import type * as MainWindow from '../../../electron/windows/mainWindow';
+import type * as OnRamp from '../../../electron/windows/onRamp';
 import type * as Terms from '../../../electron/windows/termsAndConditions';
 import type * as Web3Auth from '../../../electron/windows/web3auth';
 import type * as SwapOwner from '../../../electron/windows/web3authSwapOwner';
@@ -9,14 +8,29 @@ jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 jest.mock(
   'electron',
   () => ({
-    BrowserWindow: jest.fn().mockImplementation(() => ({
-      loadURL: jest.fn().mockResolvedValue(undefined),
-      on: jest.fn(),
-      show: jest.fn(),
-      isDestroyed: () => false,
-      webContents: { on: jest.fn(), setWindowOpenHandler: jest.fn() },
-    })),
+    BrowserWindow: Object.assign(
+      jest.fn().mockImplementation(() => {
+        const window = {
+          destroyed: false,
+          isDestroyed: () => window.destroyed,
+          destroy: () => {
+            window.destroyed = true;
+          },
+          loadURL: jest.fn().mockResolvedValue(undefined),
+          on: jest.fn(),
+          show: jest.fn(),
+          webContents: {
+            on: jest.fn(),
+            setWindowOpenHandler: jest.fn(),
+            getURL: jest.fn(),
+          },
+        };
+        return window;
+      }),
+      { getAllWindows: jest.fn(() => []) },
+    ),
     shell: { openExternal: jest.fn().mockResolvedValue(undefined) },
+    systemPreferences: { askForMediaAccess: jest.fn() },
   }),
   { virtual: true },
 );
@@ -26,8 +40,6 @@ jest.mock('../../../electron/logger', () => ({
 
 const { BrowserWindow, shell } = jest.requireMock('electron');
 const WINDOWS = '../../../electron/windows';
-const readElectronSource = (file: string) =>
-  readFileSync(join(__dirname, '../../../electron', file), 'utf8');
 
 const partitionOfLastWindow = () =>
   BrowserWindow.mock.calls.at(-1)[0].webPreferences.partition;
@@ -115,46 +127,192 @@ describe('popup partitions', () => {
       false,
     ]);
   });
+});
 
-  it('on-ramp and agent popups in main.js use their own partitions', () => {
-    const main = readElectronSource('main.js');
-    expect(main).toContain('partition: POPUP_PARTITIONS.ONRAMP');
-    expect(main).toContain('partition: POPUP_PARTITIONS.AGENT_POPUP');
-  });
+describe('on-ramp window', () => {
+  const BASE_URL = 'http://localhost:3017';
+  const SIZE = { width: 1280, height: 700 };
+  const WALLET = '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4';
 
-  it('main and on-ramp windows in main.js are guarded to the Next origin', () => {
-    const main = readElectronSource('main.js');
-    expect(main).toMatch(
-      /guardNavigation\(mainWindow\.webContents, logger, pearlOrigin\(\)\)/,
+  const setUp = () => {
+    const handlers: Record<string, (...args: unknown[]) => unknown> = {};
+    const ipcMain = {
+      handle: jest.fn((channel: string, handler: () => unknown) => {
+        handlers[channel] = handler;
+      }),
+    };
+    const { registerOnRampIpc } = jest.requireActual<typeof OnRamp>(
+      `${WINDOWS}/onRamp`,
     );
-    expect(main).toMatch(
-      /guardNavigation\(onRampWindow\.webContents, logger, pearlOrigin\(\)\)/,
-    );
-  });
-
-  it('passes the Pearl Signer address from preload to the on-ramp URL', () => {
-    expect(readElectronSource('preload.js')).toMatch(
-      /'onramp-window-show',\s*amountToPay,\s*networkName,\s*cryptoCurrencyCode,\s*walletAddress,\s*\)/,
-    );
-    const main = readElectronSource('main.js');
-    expect(main).toMatch(
-      /\(_event, amountToPay, networkName, cryptoCurrencyCode, walletAddress\) => \{[\s\S]*?createOnRampWindow\(\s*amountToPay,\s*networkName,\s*cryptoCurrencyCode,\s*walletAddress,\s*\)/,
-    );
-    expect(main).toContain(
-      "onRampQuery.append('walletAddress', walletAddress);",
-    );
-  });
-
-  it('every window opens outside links only through the scheme filter', () => {
-    const files = [
-      'main.js',
-      'windows/termsAndConditions.js',
-      'windows/web3auth.js',
-      'windows/web3authSwapOwner.js',
-    ];
-    files.forEach((file) => {
-      const source = readElectronSource(file);
-      expect(source).not.toMatch(/shell\.openExternal\(/);
+    registerOnRampIpc(ipcMain as never, {
+      getBaseUrl: () => BASE_URL,
+      getSize: () => SIZE,
     });
+    return handlers;
+  };
+
+  /** Runs the preload's onRampWindow.show and returns the args it invokes main with. */
+  const invokeFromPreload = (...args: unknown[]) => {
+    const exposed: Record<string, Record<string, unknown>> = {};
+    const invoke = jest.fn();
+    jest.isolateModules(() => {
+      jest.doMock(
+        'electron/renderer',
+        () => ({
+          contextBridge: {
+            exposeInMainWorld: (key: string, api: Record<string, unknown>) => {
+              exposed[key] = api;
+            },
+          },
+          ipcRenderer: { invoke, send: jest.fn(), on: jest.fn() },
+        }),
+        { virtual: true },
+      );
+      jest.requireActual('../../../electron/preload');
+    });
+    const onRamp = exposed.electronAPI.onRampWindow as Record<
+      string,
+      (...showArgs: unknown[]) => void
+    >;
+    onRamp.show(...args);
+    return invoke.mock.calls[0];
+  };
+
+  beforeEach(() => {
+    // The on-ramp module keeps its open window: close the last test's.
+    BrowserWindow.mock.results.forEach(
+      ({ value }: { value: { destroy: () => void } }) => value.destroy(),
+    );
+    BrowserWindow.mockClear();
+    shell.openExternal.mockClear();
+  });
+
+  it('opens /onramp with the inputs from the preload, in the onramp partition', async () => {
+    const handlers = setUp();
+    const [channel, ...args] = invokeFromPreload(100, 'Gnosis', 'XDAI', WALLET);
+
+    await handlers[channel]({}, ...args);
+
+    expect(partitionOfLastWindow()).toBe('onramp');
+    const options = BrowserWindow.mock.calls.at(-1)[0];
+    expect(options.width).toBe(SIZE.width);
+    expect(options.height).toBe(SIZE.height);
+    const { loadURL } = BrowserWindow.mock.results.at(-1).value;
+    const url = new URL(loadURL.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe(`${BASE_URL}/onramp`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      amount: '100',
+      networkName: 'Gnosis',
+      cryptoCurrencyCode: 'XDAI',
+      walletAddress: WALLET,
+    });
+  });
+
+  it("is guarded to Pearl's origin and opens links through the scheme filter", async () => {
+    const handlers = setUp();
+    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
+
+    expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
+    expect(lastWindowBlocks(`${BASE_URL}/onramp`)).toEqual([false, false]);
+    expect(openFromLastWindow('file:///etc/hosts')).toEqual({
+      action: 'deny',
+    });
+    expect(shell.openExternal).not.toHaveBeenCalled();
+    expect(openFromLastWindow('https://other.example/help')).toEqual({
+      action: 'deny',
+    });
+    expect(shell.openExternal).toHaveBeenCalledWith(
+      'https://other.example/help',
+    );
+  });
+
+  it('shows the open window instead of opening a second one', async () => {
+    const handlers = setUp();
+    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
+    const existing = BrowserWindow.mock.results.at(-1).value;
+
+    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
+
+    expect(BrowserWindow).toHaveBeenCalledTimes(1);
+    expect(existing.show).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('main window', () => {
+  const PEARL = 'http://localhost:3017';
+  const MIDDLEWARE = 'https://localhost:8765';
+
+  const setUp = () => {
+    const onBeforeSendHeaders = jest.fn();
+    const mainWindow = {
+      isDestroyed: () => false,
+      webContents: {
+        id: 7,
+        on: jest.fn(),
+        setWindowOpenHandler: jest.fn(),
+        session: { webRequest: { onBeforeSendHeaders } },
+      },
+    };
+    const { secureMainWindow } = jest.requireActual<typeof MainWindow>(
+      `${WINDOWS}/mainWindow`,
+    );
+    secureMainWindow(mainWindow as never, {
+      pearlOrigin: PEARL,
+      middlewareOrigin: MIDDLEWARE,
+      token: 'tok',
+    });
+    const navigation = Object.fromEntries(mainWindow.webContents.on.mock.calls);
+    const blocks = (url: string) =>
+      ['will-navigate', 'will-redirect'].map((eventName) => {
+        const event = { preventDefault: jest.fn() };
+        navigation[eventName](event, url);
+        return event.preventDefault.mock.calls.length > 0;
+      });
+    const open = (url: string) =>
+      mainWindow.webContents.setWindowOpenHandler.mock.calls[0][0]({ url });
+    return { onBeforeSendHeaders, blocks, open };
+  };
+
+  beforeEach(() => shell.openExternal.mockClear());
+
+  it("adds the token header on its session for the middleware's origin", () => {
+    const { onBeforeSendHeaders } = setUp();
+    expect(onBeforeSendHeaders).toHaveBeenCalledWith(
+      { urls: [`${MIDDLEWARE}/*`] },
+      expect.any(Function),
+    );
+
+    const listener = onBeforeSendHeaders.mock.calls[0][1];
+    const callback = jest.fn();
+    listener(
+      {
+        url: `${MIDDLEWARE}/api`,
+        webContentsId: 7,
+        frame: { url: `${PEARL}/`, parent: null },
+        requestHeaders: {},
+      },
+      callback,
+    );
+    expect(callback).toHaveBeenCalledWith({
+      requestHeaders: { Authorization: 'Bearer tok' },
+    });
+  });
+
+  it("is guarded to Pearl's origin", () => {
+    const { blocks } = setUp();
+    expect(blocks('http://localhost:3018/')).toEqual([true, true]);
+    expect(blocks(`${PEARL}/x`)).toEqual([false, false]);
+  });
+
+  it('opens every popup through the scheme filter, never in-app', () => {
+    const { open } = setUp();
+    expect(open('http://127.0.0.1:8716/privy-login')).toEqual({
+      action: 'deny',
+    });
+    expect(shell.openExternal).toHaveBeenCalledWith(
+      'http://127.0.0.1:8716/privy-login',
+    );
+    expect(open('file:///etc/hosts')).toEqual({ action: 'deny' });
+    expect(shell.openExternal).toHaveBeenCalledTimes(1);
   });
 });

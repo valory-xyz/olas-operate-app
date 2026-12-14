@@ -26,19 +26,17 @@ const {
 const {
   handleTermsAndConditionsWindowShow,
 } = require('./windows/termsAndConditions');
+const { registerOnRampIpc } = require('./windows/onRamp');
 
 const { nextLogger } = require('./logger');
 const {
   createLaunchToken,
   buildLaunchConfig,
-  sendLaunchConfig,
 } = require('./utils/launchConfig');
-const { installTokenHeader } = require('./utils/tokenHeader');
+const { spawnDaemon, launchServices } = require('./utils/launchSequence');
 const { stopBackend: stopBackendGracefully } = require('./utils/stopBackend');
-const {
-  guardNavigation,
-  openExternalSafely,
-} = require('./utils/navigation');
+const { secureMainWindow } = require('./windows/mainWindow');
+const { registerAgentUiIpc } = require('./windows/agentUi');
 
 const {
   app,
@@ -46,7 +44,6 @@ const {
   Notification,
   ipcMain,
   shell,
-  systemPreferences,
   nativeImage,
   screen,
   powerSaveBlocker,
@@ -68,13 +65,8 @@ const appIcon = nativeImage.createFromPath(iconPath);
 
 const {
   paths,
-  isMac,
   isDev,
-  popupAllowedUrls,
-  POPUP_PARTITIONS,
   PORT_RANGE,
-  WIDTH,
-  HEIGHT,
 } = require('./constants');
 const { killProcesses } = require('./processes');
 const {
@@ -198,9 +190,6 @@ const launchToken = createLaunchToken();
 let mainWindow = null;
 /** @type {Electron.BrowserWindow | null} */
 let splashWindow = null;
-/** @type {Electron.BrowserWindow | null} */
-let onRampWindow = null;
-const getOnRampWindow = () => onRampWindow;
 
 /** @type {Electron.Tray | null} */
 let tray = null;
@@ -471,12 +460,12 @@ const createMainWindow = async () => {
 
   mainWindow.setMenuBarVisibility(true);
 
-  installTokenHeader(mainWindow.webContents.session, {
-    middlewareOrigin: backendUrl(),
+  secureMainWindow(mainWindow, {
     pearlOrigin: pearlOrigin(),
+    middlewareOrigin: backendUrl(),
     token: launchToken,
-    getMainWebContentsId: () => mainWindow?.webContents.id,
   });
+  registerAgentUiIpc(ipcMain, mainWindow);
 
   ipcMain.on('close-app', () => {
     mainWindow?.close();
@@ -537,34 +526,6 @@ const createMainWindow = async () => {
   mainWindow.webContents.on('ready-to-show', () => {
     mainWindow.show();
   });
-
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // If it's in the list of urls we allow to open as pop-ups, do so
-    if (popupAllowedUrls.includes(url)) {
-      return {
-        action: 'allow',
-        overrideBrowserWindowOptions: {
-          parent: mainWindow,
-          modal: true,
-          width: WIDTH,
-          height: HEIGHT,
-          autoHideMenuBar: true,
-          resizable: false,
-          webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-            partition: POPUP_PARTITIONS.AGENT_POPUP,
-          },
-        },
-      };
-    }
-
-    // If it's an external link, open url in a browser and prevent default
-    openExternalSafely(shell, logger, url);
-    return { action: 'deny' };
-  });
-
-  guardNavigation(mainWindow.webContents, logger, pearlOrigin());
 
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
@@ -654,87 +615,6 @@ function createAndLoadSslCertificate() {
   }
 }
 
-/**
- * Create the on-ramping window for displaying transak iframe
- */
-/** @type {()=>Promise<BrowserWindow|undefined>} */
-const createOnRampWindow = async (
-  amountToPay,
-  networkName,
-  cryptoCurrencyCode,
-  walletAddress,
-) => {
-  const existingWindow = getOnRampWindow();
-  if (!existingWindow || existingWindow.isDestroyed()) {
-    const { width, height: onRampHeight } = getWindowDimensions(APP_WIDTH, 700);
-    onRampWindow = new BrowserWindow({
-      title: 'Buy Crypto on Transak',
-      resizable: false,
-      draggable: true,
-      frame: false,
-      transparent: true,
-      fullscreenable: false,
-      maximizable: false,
-      closable: false,
-      width,
-      height: onRampHeight,
-      media: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, 'preload.js'),
-        partition: POPUP_PARTITIONS.ONRAMP,
-      },
-    });
-
-    onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
-      openExternalSafely(shell, logger, url);
-      return { action: 'deny' };
-    });
-    guardNavigation(onRampWindow.webContents, logger, pearlOrigin());
-
-    // query parameters for the on-ramp URL
-    const onRampQuery = new URLSearchParams();
-    if (amountToPay) {
-      onRampQuery.append('amount', amountToPay.toString());
-    }
-    if (networkName) {
-      onRampQuery.append('networkName', networkName);
-    }
-    if (cryptoCurrencyCode) {
-      onRampQuery.append('cryptoCurrencyCode', cryptoCurrencyCode);
-    }
-    if (walletAddress) {
-      onRampQuery.append('walletAddress', walletAddress);
-    }
-    const onRampUrl = `${nextUrl()}/onramp?${onRampQuery.toString()}`;
-    logger.electron(`OnRamp URL: ${onRampUrl}`);
-
-    // request camera access for KYC
-    if (isMac) {
-      try {
-        const granted = await systemPreferences.askForMediaAccess('camera');
-        logger.electron(`macOS camera permission granted: ${granted}`);
-      } catch (e) {
-        logger.electron(`Error requesting macOS camera permission: ${e}`);
-      }
-    }
-
-    onRampWindow.loadURL(onRampUrl).then(() => {
-      logger.electron(`onRampWindow: ${onRampWindow.url}`);
-    });
-  } else {
-    logger.electron('OnRamp window already exists');
-  }
-
-  onRampWindow.on('close', function (event) {
-    event.preventDefault();
-    onRampWindow?.destroy();
-  });
-
-  return onRampWindow;
-};
-
 function removeQuarantine(filePath) {
   try {
     const { execSync } = require('child_process');
@@ -750,91 +630,56 @@ function removeQuarantine(filePath) {
   }
 }
 
-async function launchDaemon() {
-  const check = new Promise(function (resolve, reject) {
-    const { keyPath, certPath } = createAndLoadSslCertificate();
-
-    const binPath = path.join(
-      process.resourcesPath,
-      binaryPaths[platform][process.arch.toString()],
-    );
-    if (platform === 'darwin') {
-      removeQuarantine(binPath);
-    }
-    logger.electron(`middleware bin path: ${binPath}`);
-    operateDaemon = spawn(
-      binPath,
-      [
-        'daemon',
-        `--port=${appConfig.ports.prod.operate}`,
-        `--home=${paths.dotOperateDirectory}`,
-        `--ssl-keyfile=${keyPath}`,
-        `--ssl-certfile=${certPath}`,
-      ],
-      { env: Env },
-    );
-    operateDaemonPid = operateDaemon.pid;
-    sendLaunchConfig(
-      operateDaemon,
-      buildLaunchConfig(launchToken, pearlOrigin()),
-      logger,
-      reject,
-    );
-
-    operateDaemon.stderr.on('data', (data) => {
-      if (data.toString().includes('Uvicorn running on')) {
-        resolve({ running: true, error: null });
-      }
-      if (
-        data.toString().includes('error while attempting to bind on address')
-      ) {
-        resolve({ running: false, error: 'Port already in use' });
-      }
-      logger.cli(data.toString().trim());
-    });
-    operateDaemon.stdout.on('data', (data) => {
-      logger.cli(data.toString().trim());
-    });
+/** Spawns the daemon with this launch's config; resolves once it serves. */
+function startDaemon(command, args, options) {
+  const { daemon, ready } = spawnDaemon({
+    spawn,
+    command,
+    args,
+    options,
+    launchConfig: buildLaunchConfig(launchToken, pearlOrigin()),
+    logger,
   });
+  operateDaemon = daemon;
+  operateDaemonPid = daemon.pid;
+  return ready;
+}
 
-  return await check;
+async function launchDaemon() {
+  const { keyPath, certPath } = createAndLoadSslCertificate();
+
+  const binPath = path.join(
+    process.resourcesPath,
+    binaryPaths[platform][process.arch.toString()],
+  );
+  if (platform === 'darwin') {
+    removeQuarantine(binPath);
+  }
+  logger.electron(`middleware bin path: ${binPath}`);
+  return startDaemon(
+    binPath,
+    [
+      'daemon',
+      `--port=${appConfig.ports.prod.operate}`,
+      `--home=${paths.dotOperateDirectory}`,
+      `--ssl-keyfile=${keyPath}`,
+      `--ssl-certfile=${certPath}`,
+    ],
+    { env: Env },
+  );
 }
 
 async function launchDaemonDev() {
   const { keyPath, certPath } = createAndLoadSslCertificate();
-  const check = new Promise(function (resolve, reject) {
-    operateDaemon = spawn('uv', [
-      'run',
-      'operate',
-      'daemon',
-      `--port=${appConfig.ports.dev.operate}`,
-      '--home=.operate',
-      `--ssl-keyfile=${keyPath}`,
-      `--ssl-certfile=${certPath}`,
-    ]);
-    operateDaemonPid = operateDaemon.pid;
-    sendLaunchConfig(
-      operateDaemon,
-      buildLaunchConfig(launchToken, pearlOrigin()),
-      logger,
-      reject,
-    );
-    operateDaemon.stderr.on('data', (data) => {
-      if (data.toString().includes('Uvicorn running on')) {
-        resolve({ running: true, error: null });
-      }
-      if (
-        data.toString().includes('error while attempting to bind on address')
-      ) {
-        resolve({ running: false, error: 'Port already in use' });
-      }
-      logger.cli(data.toString().trim());
-    });
-    operateDaemon.stdout.on('data', (data) => {
-      logger.cli(data.toString().trim());
-    });
-  });
-  return await check;
+  return startDaemon('uv', [
+    'run',
+    'operate',
+    'daemon',
+    `--port=${appConfig.ports.dev.operate}`,
+    '--home=.operate',
+    `--ssl-keyfile=${keyPath}`,
+    `--ssl-certfile=${certPath}`,
+  ]);
 }
 
 async function launchNextApp() {
@@ -894,58 +739,34 @@ ipcMain.on('check', async function (event, _argument) {
       await setupUbuntu(event.sender);
     }
 
-    // Free up backend port if already occupied
-    await stopLeftoverBackend();
-
-    // The daemon needs Pearl's origin, so pick the Next port first.
-
-    if (isDev) {
-      event.sender.send(
-        'response',
-        'Starting Pearl Daemon In Development Mode',
-      );
-
-      const daemonDevPortAvailable = await isPortAvailable(
-        appConfig.ports.dev.operate,
-      );
-
-      if (!daemonDevPortAvailable) {
-        appConfig.ports.dev.operate = await findAvailablePort({
-          ...PORT_RANGE,
-        });
-      }
-      const frontendDevPortAvailable = await isPortAvailable(
-        appConfig.ports.dev.next,
-      );
-
-      if (!frontendDevPortAvailable) {
-        appConfig.ports.dev.next = await findAvailablePort({
-          ...PORT_RANGE,
-          excludePorts: [appConfig.ports.dev.operate],
-        });
-      }
-      await launchDaemonDev();
-      event.sender.send(
-        'response',
-        'Starting Frontend Server In Development Mode',
-      );
-      await launchNextAppDev();
-    } else {
-      const frontendPortAvailable = await isPortAvailable(
-        appConfig.ports.prod.next,
-      );
-      if (!frontendPortAvailable) {
-        appConfig.ports.prod.next = await findAvailablePort({
-          ...PORT_RANGE,
-          excludePorts: [appConfig.ports.prod.operate],
-        });
-      }
-      event.sender.send('response', 'Starting Pearl Daemon');
-      await launchDaemon();
-
-      event.sender.send('response', 'Starting Frontend Server');
-      await launchNextApp();
-    }
+    const ports = isDev ? appConfig.ports.dev : appConfig.ports.prod;
+    await launchServices({
+      ports,
+      isMiddlewarePortMovable: isDev,
+      isPortAvailable,
+      findAvailablePort,
+      portRange: PORT_RANGE,
+      stopLeftoverBackend,
+      startDaemon: async (chosen) => {
+        Object.assign(ports, chosen);
+        event.sender.send(
+          'response',
+          isDev
+            ? 'Starting Pearl Daemon In Development Mode'
+            : 'Starting Pearl Daemon',
+        );
+        await (isDev ? launchDaemonDev() : launchDaemon());
+      },
+      startFrontend: async () => {
+        event.sender.send(
+          'response',
+          isDev
+            ? 'Starting Frontend Server In Development Mode'
+            : 'Starting Frontend Server',
+        );
+        await (isDev ? launchNextAppDev() : launchNextApp());
+      },
+    });
 
     event.sender.send('response', 'Launching App');
     createMainWindow();
@@ -1041,60 +862,9 @@ ipcMain.handle('next-log-error', (_event, error, errorInfo) => {
   nextLogger.error(error, errorInfo);
 });
 
-/**
- * OnRamp window handlers
- */
-ipcMain.handle(
-  'onramp-window-show',
-  (_event, amountToPay, networkName, cryptoCurrencyCode, walletAddress) => {
-    logger.electron('onramp-window-show');
-
-    if (!getOnRampWindow() || getOnRampWindow().isDestroyed()) {
-      createOnRampWindow(
-        amountToPay,
-        networkName,
-        cryptoCurrencyCode,
-        walletAddress,
-      )?.then((window) => window.show());
-    } else {
-      getOnRampWindow()?.show();
-    }
-  },
-);
-
-ipcMain.handle('onramp-window-close', () => {
-  logger.electron('onramp-window-close');
-
-  // already destroyed or not created
-  if (!getOnRampWindow() || getOnRampWindow().isDestroyed()) return;
-
-  getOnRampWindow()?.destroy();
-
-  // Notify all other windows that it has been closed
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-window-did-close to ${win.id}`);
-    win.webContents.send('onramp-window-did-close');
-  });
-});
-
-ipcMain.handle('onramp-transaction-success', () => {
-  logger.electron('onramp-transaction-success');
-
-  // Notify all other windows that the transaction was successful
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-transaction-success to ${win.id}`);
-    win.webContents.send('onramp-transaction-success');
-  });
-});
-
-ipcMain.handle('onramp-transaction-failure', () => {
-  logger.electron('onramp-transaction-failure');
-
-  // Notify all other windows that the transaction was failed
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-transaction-failure to ${win.id}`);
-    win.webContents.send('onramp-transaction-failure');
-  });
+registerOnRampIpc(ipcMain, {
+  getBaseUrl: nextUrl,
+  getSize: () => getWindowDimensions(APP_WIDTH, 700),
 });
 
 /**

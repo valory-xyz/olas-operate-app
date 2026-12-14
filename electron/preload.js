@@ -39,6 +39,12 @@ const termsAndConditionsWindow = {
   show: (hash) => ipcRenderer.invoke('terms-window-show', hash),
 };
 
+/** The agent UI view over the Profile area; see `electron/windows/agentUi.js`. */
+const agentUi = {
+  setBounds: (bounds) => ipcRenderer.invoke('agent-ui-set-bounds', bounds),
+  close: () => ipcRenderer.invoke('agent-ui-close'),
+};
+
 /** IPC methods for OS wake-lock — keeps the device awake during auto-run. */
 const wakeLock = {
   start: () => ipcRenderer.invoke('wake-lock-start'),
@@ -123,6 +129,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   web3AuthWindow,
   web3AuthSwapOwnerWindow,
   termsAndConditionsWindow,
+  agentUi,
   wakeLock,
   connect,
   logEvent: (message) => ipcRenderer.invoke('log-event', message),
