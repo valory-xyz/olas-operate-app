@@ -23,6 +23,7 @@ export const NoStakingRewardsAlert = ({
   className,
 }: NoStakingRewardsAlertProps) => (
   <Alert
+    wide
     showIcon
     type="warning"
     className={className}

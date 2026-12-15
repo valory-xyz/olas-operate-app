@@ -27,6 +27,7 @@ export const AgentLowBalanceAlert = ({ onFund }: AgentLowBalanceAlertProps) => {
 
   return (
     <Alert
+      wide
       showIcon
       className="mt-16"
       type="error"

@@ -172,6 +172,7 @@ export const TransferFunds = () => {
             Connect-only. */}
         {selectedAgentType === AgentMap.Connect ? (
           <Alert
+            wide
             showIcon
             type="warning"
             className="mt-24"

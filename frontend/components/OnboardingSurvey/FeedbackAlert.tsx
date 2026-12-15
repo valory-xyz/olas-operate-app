@@ -20,6 +20,7 @@ export const FeedbackAlert = () => {
 
   return (
     <Alert
+      wide
       type="info"
       showIcon
       customIcon={<TbMessageDots size={20} />}

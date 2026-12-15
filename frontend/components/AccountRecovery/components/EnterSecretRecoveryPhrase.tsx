@@ -128,6 +128,7 @@ export const EnterSecretRecoveryPhrase = () => {
 
         {showInvalidAlert && (
           <Alert
+            wide
             type="error"
             showIcon
             message={

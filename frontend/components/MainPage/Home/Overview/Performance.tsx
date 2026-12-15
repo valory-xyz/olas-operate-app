@@ -39,6 +39,7 @@ const RequiresProfileOpenAlert = ({
   message,
 }: RequiresProfileOpenAlertProps) => (
   <Alert
+    wide
     message={
       <Text className="text-sm">
         <div className="font-weight-500 mb-4">{title}</div>

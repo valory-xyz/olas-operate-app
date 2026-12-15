@@ -22,6 +22,7 @@ export const BackupSeedPhraseAlert = () => {
 
   return (
     <Alert
+      wide
       type="warning"
       className="mt-auto mb-16"
       showIcon

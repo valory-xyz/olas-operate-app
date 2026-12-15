@@ -31,7 +31,7 @@ const FUNDING_RUN_LABEL: Record<FundingRunMode, string> = {
 
 const DepositTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Deposit to Pearl Wallet
     </Title>
     <Text>{DEPOSIT_SUBTITLE}</Text>
@@ -45,6 +45,7 @@ const LowPearlWalletBalanceAlertForCurrentChain = () => {
 
   return (
     <Alert
+      wide
       type="error"
       showIcon
       message={

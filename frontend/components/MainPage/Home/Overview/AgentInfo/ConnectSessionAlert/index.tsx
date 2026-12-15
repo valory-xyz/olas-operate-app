@@ -53,6 +53,7 @@ export const ConnectSessionAlert = () => {
   if (errorKind === 'not-installed') {
     return (
       <Alert
+        wide
         showIcon
         closable
         onClose={dismiss}

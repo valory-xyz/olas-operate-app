@@ -8,6 +8,7 @@ const { Text } = Typography;
 /** Problems that stop the agent working, in the layout of `AgentGeoBlockedAlert`. */
 export const AgentIssuesAlert = ({ issues }: { issues: AgentIssue[] }) => (
   <Alert
+    wide
     type="warning"
     showIcon
     className="mt-16"

@@ -72,11 +72,12 @@ export const UpdateBackupWalletManualScreen = ({
       <Card styles={{ body: { padding: 24 } }}>
         <Flex vertical gap={16}>
           <BackButton onPrev={handleBack} />
-          <Title level={4} className="m-0">
+          <Title level={3} className="m-0">
             Provide Existing Backup Wallet
           </Title>
           {sameAddressError && (
             <Alert
+              wide
               type="error"
               showIcon
               message={

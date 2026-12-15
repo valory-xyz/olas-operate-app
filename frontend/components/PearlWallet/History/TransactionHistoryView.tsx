@@ -106,7 +106,7 @@ export const TransactionHistoryView = ({
   return (
     <Flex vertical gap={12}>
       <Flex align="center" gap={8}>
-        <Title level={5} className="m-0 text-lg">
+        <Title level={5} className="m-0">
           Transaction History
         </Title>
         <InfoTooltip
@@ -127,6 +127,7 @@ export const TransactionHistoryView = ({
         {rows.length > 0 && isDataDelayed ? (
           <DataDelayAlert
             type="warning"
+            wide
             showIcon
             message="Recent transactions may not appear yet"
             description="Wallet operations work normally. This usually resolves on its own."

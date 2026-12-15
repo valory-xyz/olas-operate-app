@@ -11,6 +11,7 @@ export const AgentGeoBlockedAlert = () => {
 
   return (
     <Alert
+      wide
       type="warning"
       showIcon
       className="mt-16"

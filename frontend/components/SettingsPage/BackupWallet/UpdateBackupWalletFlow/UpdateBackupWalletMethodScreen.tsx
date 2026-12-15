@@ -41,7 +41,7 @@ export const UpdateBackupWalletMethodScreen = () => {
               goto(SettingsScreenMap.Main);
             }}
           />
-          <Title level={4} className="m-0">
+          <Title level={3} className="m-0">
             Update Backup Wallet
           </Title>
           <Text type="secondary">
@@ -50,6 +50,7 @@ export const UpdateBackupWalletMethodScreen = () => {
           </Text>
           {sameAddressError && (
             <Alert
+              wide
               type="error"
               showIcon
               message={

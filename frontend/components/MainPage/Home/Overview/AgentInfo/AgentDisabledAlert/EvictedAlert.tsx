@@ -47,6 +47,7 @@ export const EvictedAlert = () => {
 
   return (
     <Alert
+      wide
       showIcon
       className="mt-16"
       type="warning"

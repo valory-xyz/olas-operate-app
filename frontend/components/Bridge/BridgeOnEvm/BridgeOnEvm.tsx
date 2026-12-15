@@ -72,6 +72,7 @@ export const BridgeOnEvm = ({
 
         {showAgentCustodyAlert && (
           <Alert
+            wide
             showIcon
             type="warning"
             className="mt-24"

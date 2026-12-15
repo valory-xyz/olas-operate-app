@@ -85,6 +85,7 @@ export const BackupWalletSection = () => {
             </Flex>
           </Flex>
           <Alert
+            wide
             type="warning"
             showIcon
             message={
@@ -147,6 +148,7 @@ export const BackupWalletSection = () => {
             </Flex>
           </Flex>
           <Alert
+            wide
             type="warning"
             showIcon
             message={

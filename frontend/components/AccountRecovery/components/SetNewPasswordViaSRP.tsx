@@ -170,6 +170,7 @@ export const SetNewPasswordViaSRP = () => {
           <PasswordSetupFields />
 
           <Alert
+            wide
             type="warning"
             showIcon
             message={

@@ -171,6 +171,7 @@ export const XAccountApiTokensSubHeader = ({
     </Text>
     {isSetupPage && (
       <Alert
+        wide
         type="info"
         showIcon
         className="rounded-12 mt-12"

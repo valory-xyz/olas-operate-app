@@ -27,6 +27,7 @@ export const LowPearlWalletBalanceAlert = () => {
 
   return (
     <Alert
+      wide
       type="error"
       showIcon
       message={

@@ -20,6 +20,8 @@ type AlertProps = {
   type: AlertType;
   fullWidth?: boolean;
   centered?: boolean;
+  /** Alerts with a title line, or a stacked button, keep the roomier 12px padding. */
+  wide?: boolean;
   className?: string;
   customIcon?: ReactNode;
 } & Omit<AntdAlertProps, 'type'>;
@@ -28,11 +30,13 @@ function getAlertClassName(
   type: string,
   fullWidth?: boolean,
   centered?: boolean,
+  wide?: boolean,
   className?: string,
 ) {
   return [
     'custom-alert',
     `custom-alert--${type}`,
+    wide && 'custom-alert--wide',
     fullWidth && 'custom-alert--full-width',
     centered && 'custom-alert--centered',
     className,
@@ -45,13 +49,14 @@ export const Alert = ({
   type,
   fullWidth,
   centered,
+  wide,
   className,
   customIcon,
   ...rest
 }: AlertProps) => (
   <AlertAntd
     type={type === 'primary' ? undefined : type}
-    className={getAlertClassName(type, fullWidth, centered, className)}
+    className={getAlertClassName(type, fullWidth, centered, wide, className)}
     icon={rest.showIcon ? customIcon || icons[type] : undefined}
     {...rest}
   />

@@ -112,6 +112,7 @@ export const FundRecoverySeedPhrase = ({
 
       {scanError && (
         <Alert
+          wide
           type="error"
           showIcon
           message={
