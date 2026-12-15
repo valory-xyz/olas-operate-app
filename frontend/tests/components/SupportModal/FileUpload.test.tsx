@@ -280,6 +280,32 @@ describe('UploadedFilesList', () => {
     fireEvent.click(removeButton);
     expect(mockOnRemove).toHaveBeenCalledWith('uid-1');
   });
+
+  it('shows the remove button as a red danger icon button (row 97a)', () => {
+    render(
+      <FileUploadWithList
+        onChange={jest.fn()}
+        uploadedFiles={[makeUploadFile('uid-1', 'screenshot.png', 1024)]}
+      />,
+    );
+    const removeButton = screen.getByRole('button', {
+      name: 'Remove screenshot.png',
+    });
+    expect(removeButton).toHaveClass('ant-btn-dangerous', 'ant-btn-sm');
+  });
+
+  it('insets the file row 4 px on the left (row 97b)', () => {
+    render(
+      <FileUploadWithList
+        onChange={jest.fn()}
+        uploadedFiles={[makeUploadFile('uid-1', 'screenshot.png', 1024)]}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove screenshot.png' })
+        .parentElement,
+    ).toHaveClass('pl-4');
+  });
 });
 
 // ---------------------------------------------------------------------------

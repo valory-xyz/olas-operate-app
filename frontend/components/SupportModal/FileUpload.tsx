@@ -92,7 +92,12 @@ const UploadedFilesList = ({
     {uploadedFiles.length > 0 && (
       <Flex vertical gap={8}>
         {uploadedFiles.map((file) => (
-          <Flex key={file.uid} align="center" justify="space-between">
+          <Flex
+            key={file.uid}
+            align="center"
+            justify="space-between"
+            className="pl-4"
+          >
             <Flex align="center" gap={8}>
               <TbPaperclip size={16} />
               <Text className="text-sm text-primary">{file.name}</Text>
@@ -103,6 +108,7 @@ const UploadedFilesList = ({
 
             <Button
               type="text"
+              danger
               size="small"
               aria-label={`Remove ${file.name}`}
               onClick={() => onRemove?.(file.uid)}
