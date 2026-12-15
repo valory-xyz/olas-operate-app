@@ -55,7 +55,7 @@ export const UpdateBackupWalletMethodScreen = () => {
               showIcon
               message={
                 <Flex vertical gap={4}>
-                  <Text className="text-sm font-weight-600">
+                  <Text className="text-sm font-weight-500">
                     Wallet Already Linked
                   </Text>
                   <Text className="text-sm">

@@ -174,8 +174,8 @@ export const SetNewPasswordViaSRP = () => {
             type="warning"
             showIcon
             message={
-              <Flex vertical gap={2}>
-                <Text className="text-sm font-weight-600">
+              <Flex vertical gap={4}>
+                <Text className="text-sm font-weight-500">
                   Full agent recovery may take up to 3 days
                 </Text>
                 <Text className="text-sm">

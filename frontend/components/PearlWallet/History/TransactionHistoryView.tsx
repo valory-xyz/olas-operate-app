@@ -53,12 +53,13 @@ const CenteredPad = styled(Flex).attrs({
 `;
 
 const DataDelayAlert = styled(Alert)`
-  .ant-alert-message {
+  && .ant-alert-message {
+    margin-bottom: 4px;
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
   }
-  .ant-alert-description {
+  && .ant-alert-description {
     font-size: 14px;
     font-weight: 400;
     line-height: 20px;

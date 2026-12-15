@@ -74,7 +74,7 @@ const MaintenanceAlert = ({
     fullWidth={false}
     showIcon
     message={
-      <Flex gap={url ? 8 : 4} vertical>
+      <Flex gap={4} vertical>
         <Text className="text-sm font-weight-500">
           {agentName} is currently unavailable
         </Text>
@@ -90,7 +90,7 @@ const MaintenanceAlert = ({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary text-sm"
+            className="text-primary text-sm mt-4"
           >
             See more here
             <span className="text-xs ml-4">

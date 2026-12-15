@@ -1,4 +1,4 @@
-import { Button, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 
 import { Alert } from '@/components/ui';
 import { useAgentFundingRequests, useServices } from '@/hooks';
@@ -33,18 +33,20 @@ export const AgentLowBalanceAlert = ({ onFund }: AgentLowBalanceAlertProps) => {
       type="error"
       message={
         <>
-          <Text className="text-sm">
-            <span className="font-weight-600">Low Agent Wallet Balance</span>
-            <br />
-            Fund your agent with at least{' '}
-            <span className="font-weight-600">
-              {agentTokenRequirementsFormatted}
-            </span>{' '}
-            to keep running your agent. It&apos;s needed for the agent to
-            perform on-chain activity
-            {hasStakingRequirements ? ' and meet staking requirements' : ''}.
-          </Text>
-          <br />
+          <Flex vertical gap={4}>
+            <Text className="text-sm font-weight-500">
+              Low Agent Wallet Balance
+            </Text>
+            <Text className="text-sm">
+              Fund your agent with at least{' '}
+              <span className="font-weight-600">
+                {agentTokenRequirementsFormatted}
+              </span>{' '}
+              to keep running your agent. It&apos;s needed for the agent to
+              perform on-chain activity
+              {hasStakingRequirements ? ' and meet staking requirements' : ''}.
+            </Text>
+          </Flex>
           <Button onClick={onFund} size="small" className="mt-8">
             Fund Agent
           </Button>

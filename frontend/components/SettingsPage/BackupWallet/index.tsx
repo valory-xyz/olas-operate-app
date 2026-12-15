@@ -90,7 +90,7 @@ export const BackupWalletSection = () => {
             showIcon
             message={
               <Flex vertical gap={4}>
-                <Text className="text-sm font-weight-600">
+                <Text className="text-sm font-weight-500">
                   Your funds are at risk!
                 </Text>
                 <Text className="text-sm">
@@ -153,7 +153,7 @@ export const BackupWalletSection = () => {
             showIcon
             message={
               <Flex vertical gap={4}>
-                <Text className="text-sm font-weight-600">{warning.title}</Text>
+                <Text className="text-sm font-weight-500">{warning.title}</Text>
                 <Text className="text-sm">{warning.body}</Text>
                 <Button
                   className="w-fit text-sm mt-6"

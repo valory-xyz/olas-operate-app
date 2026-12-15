@@ -340,6 +340,20 @@ textarea.ant-input {
     padding: 12px;
   }
 
+  // Doubled class: antd's alert-with-description icon rule ties a single one.
+  &#{&} .ant-alert-icon {
+    margin-inline-end: 10px;
+  }
+
+  // Titled alerts are wide; their icon matches the 20px title line.
+  &#{&}--wide .ant-alert-icon {
+    font-size: 20px;
+
+    &.anticon {
+      margin-top: 0;
+    }
+  }
+
   &--primary {
     border-color: #ECDCF9;
     background-color: #F5EDFC;
