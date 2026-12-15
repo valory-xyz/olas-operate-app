@@ -6,10 +6,7 @@ const path = require('path');
 const { logger } = require('../logger');
 const { WIDTH, HEIGHT } = require('../constants/size');
 const { POPUP_PARTITIONS } = require('../constants');
-const {
-  guardNavigation,
-  isolatedPopupHandler,
-} = require('../utils/navigation');
+const { guardNavigation, isolatePopups } = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let web3AuthWindow = null;
@@ -40,8 +37,11 @@ const createWeb3AuthWindow = async (baseUrl) => {
         partition: POPUP_PARTITIONS.WEB3AUTH,
       },
     });
-    web3AuthWindow.webContents.setWindowOpenHandler(
-      isolatedPopupHandler(shell, logger, POPUP_PARTITIONS.WEB3AUTH),
+    isolatePopups(
+      web3AuthWindow.webContents,
+      shell,
+      logger,
+      POPUP_PARTITIONS.WEB3AUTH,
     );
     guardNavigation(
       web3AuthWindow.webContents,

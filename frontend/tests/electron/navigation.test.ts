@@ -8,6 +8,7 @@ const {
   externalLinkHandler,
   guardNavigation,
   isolatedPopupHandler,
+  isolatePopups,
 } = jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
 
 const logger = { electron: jest.fn() };
@@ -145,6 +146,7 @@ describe('isolatedPopupHandler', () => {
   });
 
   it.each([
+    ['http://accounts.example/oauth', 1],
     ['mailto:a@b.example', 1],
     ['file:///etc/passwd', 0],
   ])(
@@ -160,6 +162,95 @@ describe('isolatedPopupHandler', () => {
       expect(shell.openExternal).toHaveBeenCalledTimes(timesOpened);
     },
   );
+});
+
+describe('isolatePopups', () => {
+  type Listener = (...args: unknown[]) => void;
+  const fakeWebContents = () => {
+    const listeners: Record<string, Listener[]> = {};
+    return {
+      listeners,
+      setWindowOpenHandler: jest.fn(),
+      on: jest.fn((name: string, fn: Listener) => {
+        (listeners[name] ??= []).push(fn);
+      }),
+    };
+  };
+  const openChild = (parent: ReturnType<typeof fakeWebContents>) => {
+    const child = fakeWebContents();
+    parent.listeners['did-create-window'][0]({ webContents: child });
+    return child;
+  };
+  const navigate = (
+    contents: ReturnType<typeof fakeWebContents>,
+    url: string,
+  ) => {
+    const event = { preventDefault: jest.fn(), url, isMainFrame: true };
+    contents.listeners['will-navigate'].forEach((fn) => fn(event));
+    contents.listeners['will-redirect'].forEach((fn) => fn({ ...event }));
+    return event;
+  };
+
+  it('gives the window the isolated popup handler', () => {
+    const parent = fakeWebContents();
+    isolatePopups(
+      parent as never,
+      resolvingShell() as never,
+      logger,
+      'web3auth',
+    );
+    const handler = parent.setWindowOpenHandler.mock.calls[0][0];
+    expect(handler({ url: 'https://accounts.example/oauth' })).toEqual(
+      expect.objectContaining({ action: 'allow' }),
+    );
+  });
+
+  it("keeps a popup's main frame on https, across origins", () => {
+    const parent = fakeWebContents();
+    isolatePopups(
+      parent as never,
+      resolvingShell() as never,
+      logger,
+      'web3auth',
+    );
+    const child = openChild(parent);
+
+    expect(
+      navigate(child, 'https://idp.example/authorize').preventDefault,
+    ).not.toHaveBeenCalled();
+    expect(
+      navigate(child, 'http://idp.example/').preventDefault,
+    ).toHaveBeenCalled();
+    expect(
+      navigate(child, 'file:///etc/passwd').preventDefault,
+    ).toHaveBeenCalled();
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Blocked a sign-in popup navigation: file:///etc/passwd',
+    );
+  });
+
+  it("gives a popup's own popups the same handler and guard", () => {
+    const parent = fakeWebContents();
+    isolatePopups(
+      parent as never,
+      resolvingShell() as never,
+      logger,
+      'web3auth',
+    );
+    const grandchild = openChild(openChild(parent));
+
+    const handler = grandchild.setWindowOpenHandler.mock.calls[0][0];
+    expect(handler({ url: 'https://accounts.example/oauth' })).toEqual(
+      expect.objectContaining({
+        overrideBrowserWindowOptions: expect.objectContaining({
+          webPreferences: expect.objectContaining({ partition: 'web3auth' }),
+        }),
+      }),
+    );
+    expect(
+      navigate(grandchild, 'http://idp.example/').preventDefault,
+    ).toHaveBeenCalled();
+  });
 });
 
 describe('externalLinkHandler', () => {
@@ -212,19 +303,6 @@ describe('logged URLs', () => {
     expect(logger.electron).toHaveBeenCalledWith(
       'Blocked opening an external URL: file:///a',
     );
-  });
-});
-
-describe('isolatedPopupHandler schemes', () => {
-  it('opens plain http popups in-app too', () => {
-    const shell = resolvingShell();
-    const result = isolatedPopupHandler(
-      shell as never,
-      logger,
-      'web3auth',
-    )({ url: 'http://accounts.example/oauth' });
-    expect(result.action).toBe('allow');
-    expect(shell.openExternal).not.toHaveBeenCalled();
   });
 });
 

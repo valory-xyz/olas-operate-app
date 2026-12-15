@@ -2,6 +2,7 @@ const { POPUP_PARTITIONS } = require('../constants');
 const { parseUrl, urlForLog } = require('./url');
 
 const WEB_URL_SCHEMES = ['https:', 'http:'];
+const SIGN_IN_POPUP_SCHEMES = ['https:'];
 const EXTERNAL_URL_SCHEMES = [...WEB_URL_SCHEMES, 'mailto:'];
 
 const isAllowedExternalUrl = (url, schemes = EXTERNAL_URL_SCHEMES) =>
@@ -31,34 +32,36 @@ const externalLinkHandler =
   };
 
 /** Main frame only: subframe redirects (third-party flows) must go through. */
-const guardNavigation = (webContents, logger, allowedOrigin) => {
-  const blockOtherOrigins = (
-    event,
-    legacyUrl,
-    _isInPlace,
-    legacyIsMainFrame,
-  ) => {
+const guardMainFrame = (webContents, logger, isAllowed, describeBlock) => {
+  const blockDisallowed = (event, legacyUrl, _isInPlace, legacyIsMainFrame) => {
     const isMainFrame = event.isMainFrame ?? legacyIsMainFrame;
     if (isMainFrame === false) return;
 
     const url = event.url ?? legacyUrl;
-    if (parseUrl(url)?.origin === allowedOrigin) return;
+    const parsed = parseUrl(url);
+    if (parsed && isAllowed(parsed)) return;
     event.preventDefault();
-    logger.electron(
-      `Blocked navigation away from ${allowedOrigin}: ${urlForLog(url)}`,
-    );
+    logger.electron(`${describeBlock}: ${urlForLog(url)}`);
   };
-  webContents.on('will-navigate', blockOtherOrigins);
-  webContents.on('will-redirect', blockOtherOrigins);
+  webContents.on('will-navigate', blockDisallowed);
+  webContents.on('will-redirect', blockDisallowed);
 };
 
-/** Popups from third-party frames: in-app but isolated, never with the preload. */
+const guardNavigation = (webContents, logger, allowedOrigin) =>
+  guardMainFrame(
+    webContents,
+    logger,
+    (url) => url.origin === allowedOrigin,
+    `Blocked navigation away from ${allowedOrigin}`,
+  );
+
+/** Popups from third-party sign-in frames: in-app over https, isolated, never with the preload. */
 const isolatedPopupHandler = (shell, logger, partition) => {
   if (!Object.values(POPUP_PARTITIONS).includes(partition)) {
     throw new Error(`Not a popup partition: ${partition}`);
   }
   return ({ url }) => {
-    if (!isAllowedExternalUrl(url, WEB_URL_SCHEMES)) {
+    if (!isAllowedExternalUrl(url, SIGN_IN_POPUP_SCHEMES)) {
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     }
@@ -76,6 +79,26 @@ const isolatedPopupHandler = (shell, logger, partition) => {
   };
 };
 
+/**
+ * Gives `webContents` the isolated popup handler, and each popup it opens the same handler and
+ * a guard that keeps its main frame on https. Sign-in popups move between providers' origins
+ * (e.g. an identity provider and back), so the guard is by scheme rather than origin.
+ */
+const isolatePopups = (webContents, shell, logger, partition) => {
+  webContents.setWindowOpenHandler(
+    isolatedPopupHandler(shell, logger, partition),
+  );
+  webContents.on('did-create-window', (child) => {
+    guardMainFrame(
+      child.webContents,
+      logger,
+      (url) => SIGN_IN_POPUP_SCHEMES.includes(url.protocol),
+      'Blocked a sign-in popup navigation',
+    );
+    isolatePopups(child.webContents, shell, logger, partition);
+  });
+};
+
 module.exports = {
   WEB_URL_SCHEMES,
   isAllowedExternalUrl,
@@ -83,4 +106,5 @@ module.exports = {
   externalLinkHandler,
   guardNavigation,
   isolatedPopupHandler,
+  isolatePopups,
 };
