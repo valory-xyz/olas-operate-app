@@ -1,4 +1,5 @@
 import { EvmChainIdMap } from '../../constants/chains';
+import { Address } from '../../types/Address';
 import {
   BACKUP_SIGNER_STATUS,
   BACKUP_WALLET_LINK_CHECK,
@@ -116,6 +117,64 @@ describe('getSafeEligibility', () => {
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.MissingBackupSigner);
     expect(result.canProceed).toBe(false);
     expect(result.shouldCreateSafe).toBe(false);
+  });
+
+  const gnosisOwnedBy = (owners: Address[]) => ({
+    chainId,
+    masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
+    masterSafesOwners: [makeMultisigOwners(EvmChainIdMap.Gnosis, owners)],
+    masterEoa,
+  });
+
+  it.each([
+    ['one other on-chain owner', [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]],
+    ['no other on-chain owner', [DEFAULT_EOA_ADDRESS]],
+    [
+      'several other on-chain owners',
+      [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS, BACKUP_SIGNER_ADDRESS_2],
+    ],
+  ])('creates the Safe with the linked wallet over %s', (_case, owners) => {
+    const result = getSafeEligibility({
+      ...gnosisOwnedBy(owners),
+      linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
+    expect(result.shouldCreateSafe).toBe(true);
+    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
+  });
+
+  it.each([null, undefined, ''])(
+    'falls back to the on-chain owner with no linked wallet (%p)',
+    (linkedBackupOwner) => {
+      const result = getSafeEligibility({
+        ...gnosisOwnedBy([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]),
+        linkedBackupOwner,
+      });
+      expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS);
+    },
+  );
+
+  it('creates no Safe on a chain that has one, even with a linked wallet', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: [makeMasterSafe(chainId)],
+      masterSafesOwners: [makeMultisigOwners(chainId, [DEFAULT_EOA_ADDRESS])],
+      masterEoa,
+      linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
+    expect(result.shouldCreateSafe).toBe(false);
+  });
+
+  it('waits for the Safes to load before using a linked wallet', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: undefined,
+      masterSafesOwners: undefined,
+      masterEoa,
+      linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
   });
 
   it('ignores owners from the selected chain when finding backup signers', () => {

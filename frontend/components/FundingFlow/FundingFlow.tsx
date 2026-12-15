@@ -249,6 +249,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const runBackupWallet = run?.backup_owner ?? undefined;
   const {
     linkAction: runLinkAction,
+    linkedWallet,
     link: linkRunBackupWallet,
     refetchStatus: refetchBackupOwnerStatus,
   } = useBackupWalletLinkAction(runBackupWallet);
@@ -261,9 +262,16 @@ export const FundingFlow = (props: FundingFlowProps) => {
       retryRun(failedRun.id);
       return;
     }
-    // The run's wallet itself can't back a Safe, so the user picks another.
-    if (errorCode === 'BACKUP_OWNER_INVALID') {
-      sendToLinkBackupWallet(mode === 'onboard');
+    // A refused or missing run wallet is never linked: retry only once another wallet is.
+    if (errorCode === 'BACKUP_OWNER_INVALID' || !failedRun.backup_owner) {
+      if (
+        linkedWallet &&
+        !areAddressesEqual(linkedWallet, failedRun.backup_owner ?? undefined)
+      ) {
+        retryRun(failedRun.id);
+      } else {
+        sendToLinkBackupWallet(mode === 'onboard');
+      }
       return;
     }
     switch (runLinkAction.action) {

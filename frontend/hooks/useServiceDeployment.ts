@@ -9,6 +9,7 @@ import {
 } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
+import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
 import { useDeployability } from '@/hooks/useDeployability';
 import { useElectronApi } from '@/hooks/useElectronApi';
@@ -42,6 +43,7 @@ const createSafeIfNeeded = async ({
   masterSafes,
   masterSafesOwners,
   masterEoa,
+  linkedBackupOwner,
   selectedAgentConfig,
   gotoSettings,
   sendToLinkBackupWallet,
@@ -52,12 +54,14 @@ const createSafeIfNeeded = async ({
   masterEoa?: MasterEoa;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
+  linkedBackupOwner?: string | null;
 }) => {
   const eligibility = getSafeEligibility({
     chainId: selectedAgentConfig.evmHomeChainId,
     masterSafes,
     masterSafesOwners,
     masterEoa,
+    linkedBackupOwner,
   });
 
   if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
@@ -119,6 +123,8 @@ export const useServiceDeployment = () => {
   } = useStakingContractContext();
   const { selectedStakingProgramId } = useStakingProgram();
   const { masterSafesOwners } = useMultisigs(masterSafes);
+  const { backupOwnerStatus } = useBackupOwnerStatus();
+  const linkedBackupOwner = backupOwnerStatus?.canonical_backup_owner;
   const { startService } = useStartService();
 
   const isLoading = useMemo(() => {
@@ -209,6 +215,7 @@ export const useServiceDeployment = () => {
             masterSafes,
             masterSafesOwners,
             masterEoa,
+            linkedBackupOwner,
             selectedAgentConfig,
             gotoSettings: () => gotoPage(PAGES.Settings),
             sendToLinkBackupWallet,
@@ -254,6 +261,7 @@ export const useServiceDeployment = () => {
     masterSafes,
     masterSafesOwners,
     masterEoa,
+    linkedBackupOwner,
     selectedAgentConfig,
     gotoPage,
     sendToLinkBackupWallet,

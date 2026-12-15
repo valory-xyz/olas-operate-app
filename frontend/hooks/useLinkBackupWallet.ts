@@ -154,5 +154,10 @@ export const useBackupWalletLinkAction = (address?: Address) => {
     }
   };
 
-  return { linkAction: getLinkAction(), link, refetchStatus };
+  return {
+    linkAction: getLinkAction(),
+    linkedWallet: backupOwnerStatus?.canonical_backup_owner ?? null,
+    link,
+    refetchStatus,
+  };
 };

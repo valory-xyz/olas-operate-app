@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { EvmChainId } from '@/constants/chains';
 import { useMasterWalletContext } from '@/hooks';
+import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
 import { useMultisigs } from '@/hooks/useMultisig';
 import { WalletService } from '@/service/Wallet';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
@@ -20,6 +21,8 @@ import { AgentMeta } from '../types';
 export const useSafeEligibility = () => {
   const { masterSafes, masterEoa } = useMasterWalletContext();
   const { masterSafesOwners } = useMultisigs(masterSafes);
+  const { backupOwnerStatus } = useBackupOwnerStatus();
+  const linkedBackupOwner = backupOwnerStatus?.canonical_backup_owner;
 
   const canCreateSafeForChain = useCallback(
     (chainId: EvmChainId) => {
@@ -29,6 +32,7 @@ export const useSafeEligibility = () => {
         masterSafes,
         masterSafesOwners,
         masterEoa,
+        linkedBackupOwner,
       });
 
       const isLoading = eligibility.status === BACKUP_SIGNER_STATUS.Loading;
@@ -52,7 +56,7 @@ export const useSafeEligibility = () => {
 
       return { ok: false, reason, isLoading };
     },
-    [masterEoa, masterSafes, masterSafesOwners],
+    [masterEoa, masterSafes, masterSafesOwners, linkedBackupOwner],
   );
 
   // Executes safe creation only when the eligibility contract says it is required.
@@ -66,6 +70,7 @@ export const useSafeEligibility = () => {
         masterSafes,
         masterSafesOwners,
         masterEoa,
+        linkedBackupOwner,
       });
 
       if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
@@ -83,7 +88,7 @@ export const useSafeEligibility = () => {
         eligibility.backupOwner,
       );
     },
-    [masterEoa, masterSafes, masterSafesOwners],
+    [masterEoa, masterSafes, masterSafesOwners, linkedBackupOwner],
   );
 
   return { canCreateSafeForChain, createSafeIfNeeded };

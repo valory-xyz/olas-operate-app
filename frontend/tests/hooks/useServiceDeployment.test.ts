@@ -70,6 +70,12 @@ jest.mock('../../hooks/useStakingProgram', () => ({
   useStakingProgram: jest.fn(),
 }));
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
+let mockLinkedBackupOwner: string | null = null;
+jest.mock('../../hooks/useBackupOwnerStatus', () => ({
+  useBackupOwnerStatus: () => ({
+    backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupOwner },
+  }),
+}));
 jest.mock('../../hooks/useStartService', () => ({
   PrestartCheckFailedError: jest.requireActual('../../hooks/useStartService')
     .PrestartCheckFailedError,
@@ -759,6 +765,23 @@ describe('useServiceDeployment', () => {
           'gnosis',
           BACKUP_SIGNER_ADDRESS,
         );
+      });
+
+      it('decides with the linked backup wallet', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+          canProceed: true,
+          shouldCreateSafe: false,
+        });
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+        );
+        mockLinkedBackupOwner = null;
       });
 
       it('shows error, redirects to Settings, and throws when canProceed is false', async () => {

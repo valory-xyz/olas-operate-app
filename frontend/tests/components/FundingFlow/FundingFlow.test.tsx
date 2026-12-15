@@ -15,6 +15,7 @@ import { PAGES } from '../../../constants/pages';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import type { BackupWalletLinkAction } from '../../../hooks/useLinkBackupWallet';
 import { FundingRequestService } from '../../../service/FundingRequest';
+import { Address } from '../../../types/Address';
 import { BackupOwnerErrorCode } from '../../../types/BackupWallet';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
@@ -135,11 +136,13 @@ let mockRunLinkAction: BackupWalletLinkAction = { action: 'proceed' };
 const mockLinkRunWallet = jest.fn();
 const mockLinkAddress = jest.fn();
 const mockRefetchBackupOwnerStatus = jest.fn();
+let mockLinkedWallet: string | null = null;
 jest.mock('../../../hooks/useLinkBackupWallet', () => ({
   useBackupWalletLinkAction: (address?: string) => {
     mockLinkAddress(address);
     return {
       linkAction: mockRunLinkAction,
+      linkedWallet: mockLinkedWallet,
       link: mockLinkRunWallet,
       refetchStatus: mockRefetchBackupOwnerStatus,
     };
@@ -1986,7 +1989,11 @@ describe('FundingFlow — Back', () => {
 });
 
 describe('FundingFlow — backup wallet refusals', () => {
-  const RUN_WALLET = '0x2222222222222222222222222222222222222222';
+  const RUN_WALLET: Address = '0x2222222222222222222222222222222222222222';
+  const OTHER_WALLET = '0x3333333333333333333333333333333333333333';
+  beforeEach(() => {
+    mockLinkedWallet = null;
+  });
   const pickBaseUsdc = () => {
     fireEvent.click(screen.getByText('Base'));
     fireEvent.click(screen.getByText('USDC'));
@@ -1999,11 +2006,14 @@ describe('FundingFlow — backup wallet refusals', () => {
         new SafeCreationError('Invalid funding run request.', code),
       ),
     );
-  const refusedRun = (errorCode: BackupOwnerErrorCode) =>
+  const refusedRun = (
+    errorCode: BackupOwnerErrorCode,
+    backupOwner: Address | null = RUN_WALLET,
+  ) =>
     hiddenStepRun(
       {
         status: 'FAILED',
-        backup_owner: RUN_WALLET,
+        backup_owner: backupOwner,
         error: {
           step_id: 'safe',
           message: "Couldn't create your Pearl Wallet",
@@ -2133,6 +2143,71 @@ describe('FundingFlow — backup wallet refusals', () => {
       expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
     },
   );
+
+  it('an INVALID run retries once a different wallet is linked', () => {
+    const run = refusedRun('BACKUP_OWNER_INVALID');
+    mockHookState = { activeRun: run };
+    const { rerender } = renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockGotoSetup).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
+    expect(mockRetry).not.toHaveBeenCalled();
+
+    mockLinkedWallet = OTHER_WALLET;
+    rerender(<FundingFlow {...ONBOARD_PROPS} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+  });
+
+  it('an INVALID run whose own wallet is the linked one still sends the user away', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_INVALID') };
+    mockLinkedWallet = RUN_WALLET.toUpperCase().replace('0X', '0x');
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockGotoSetup).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('a refused run with no wallet of its own returns to the backup step during onboarding', () => {
+    mockHookState = {
+      activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED', null),
+    };
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockGotoSetup).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('a refused run with no wallet of its own opens Settings outside onboarding', () => {
+    mockHookState = {
+      activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED', null),
+    };
+    renderFlow({
+      mode: 'deposit',
+      depositAmounts: { [FUNDING_RUN_POLYGON_OLAS]: '5' },
+    } as Partial<FundingFlowProps>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('a refused run with no wallet of its own retries once one is linked', () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED', null);
+    mockHookState = { activeRun: run };
+    mockLinkedWallet = OTHER_WALLET;
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockGotoSetup).not.toHaveBeenCalled();
+  });
 
   it('an INVALID run outside onboarding opens Settings', () => {
     mockHookState = { activeRun: refusedRun('BACKUP_OWNER_INVALID') };

@@ -20,6 +20,15 @@ type BackupSignerResolution = {
   backupOwner?: Address;
 };
 
+type SafeEligibilityInput = {
+  chainId: EvmChainId;
+  masterSafes?: MasterSafe[];
+  masterSafesOwners?: MultisigOwners[];
+  masterEoa?: MasterEoa;
+  /** The linked backup wallet, which new Safes take before any on-chain owner. */
+  linkedBackupOwner?: string | null;
+};
+
 /**
  * Resolves whether a safe exists for the chain and, if not,
  * whether we can create one with a single backup owner.
@@ -29,12 +38,8 @@ const resolveBackupSignerForChain = ({
   masterSafes,
   masterSafesOwners,
   masterEoa,
-}: {
-  chainId: EvmChainId;
-  masterSafes?: MasterSafe[];
-  masterSafesOwners?: MultisigOwners[];
-  masterEoa?: MasterEoa;
-}): BackupSignerResolution => {
+  linkedBackupOwner,
+}: SafeEligibilityInput): BackupSignerResolution => {
   if (!masterSafes || !masterSafesOwners) {
     return { status: BACKUP_SIGNER_STATUS.Loading };
   }
@@ -45,6 +50,13 @@ const resolveBackupSignerForChain = ({
   );
   if (selectedChainHasMasterSafe) {
     return { status: BACKUP_SIGNER_STATUS.HasSafe };
+  }
+
+  if (linkedBackupOwner) {
+    return {
+      status: BACKUP_SIGNER_STATUS.Ready,
+      backupOwner: linkedBackupOwner as Address,
+    };
   }
 
   // Otherwise, we need to find a backup signer that can be used to create a safe.
@@ -87,23 +99,10 @@ type SafeEligibility = {
  * Determines whether the user can proceed with the safe creation flow
  * based on their current safe and backup signer configuration.
  */
-export const getSafeEligibility = ({
-  chainId,
-  masterSafes,
-  masterSafesOwners,
-  masterEoa,
-}: {
-  chainId: EvmChainId;
-  masterSafes?: MasterSafe[];
-  masterSafesOwners?: MultisigOwners[];
-  masterEoa?: MasterEoa;
-}): SafeEligibility => {
-  const resolution = resolveBackupSignerForChain({
-    chainId,
-    masterSafes,
-    masterSafesOwners,
-    masterEoa,
-  });
+export const getSafeEligibility = (
+  input: SafeEligibilityInput,
+): SafeEligibility => {
+  const resolution = resolveBackupSignerForChain(input);
 
   // If the safe already exists, the user can proceed without creating a new safe.
   if (resolution.status === BACKUP_SIGNER_STATUS.HasSafe) {
