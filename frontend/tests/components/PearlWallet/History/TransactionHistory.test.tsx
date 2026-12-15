@@ -76,6 +76,67 @@ describe('TransactionHistory section', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the empty state in the neutral 64 px icon tile with tertiary text (rows 55a, 55b)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const text = screen.getByText('There are no transaction records yet.');
+    expect(text).toHaveClass('text-neutral-tertiary');
+
+    const tile = text.previousElementSibling as HTMLElement;
+    expect(tile.querySelector('svg')).toBeTruthy();
+    expect(getComputedStyle(tile)).toMatchObject({
+      width: '64px',
+      height: '64px',
+      borderRadius: '12px',
+      boxSizing: 'border-box',
+    });
+    expect(getComputedStyle(tile).backgroundImage).toContain(
+      'empty-icon-background-neutral.svg',
+    );
+  });
+
+  it('spaces the empty-state tile and text 24 px apart (row 55c)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const emptyState = screen.getByText('There are no transaction records yet.')
+      .parentElement as HTMLElement;
+    expect(emptyState).toHaveStyle({ gap: '24px' });
+  });
+
+  it('shows the unavailable-network state in the same tile with tertiary text (rows 55a, 55b)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: null,
+      isSuccess: false,
+      isLoading: false,
+      isError: false,
+      isUnavailable: true,
+    });
+
+    render(<TransactionHistory />);
+    const text = screen.getByText(
+      'Transaction history is not available on this network yet.',
+    );
+    expect(text).toHaveClass('text-neutral-tertiary');
+    const tile = text.previousElementSibling as HTMLElement;
+    expect(tile.querySelector('svg')).toBeTruthy();
+    expect(getComputedStyle(tile).width).toBe('64px');
+  });
+
   it('hides the data-delay banner when there are no transactions', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
@@ -114,9 +175,9 @@ describe('TransactionHistory section', () => {
     });
 
     render(<TransactionHistory />);
-    expect(
-      screen.getByText('Error loading transaction history.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Error loading transaction history.')).toHaveClass(
+      'text-neutral-tertiary',
+    );
     expect(
       screen.queryByText('There are no transaction records yet.'),
     ).not.toBeInTheDocument();

@@ -1,9 +1,10 @@
-import { HistoryOutlined } from '@ant-design/icons';
 import { Button, Flex, Spin, Typography } from 'antd';
 import { ReactNode, useEffect, useState } from 'react';
+import { LuInbox } from 'react-icons/lu';
+import { TbHistory } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { Alert, CardFlex, InfoTooltip } from '@/components/ui';
+import { Alert, CardFlex, EmptyIconTile, InfoTooltip } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { EvmChainId } from '@/constants/chains';
 import {
@@ -19,9 +20,9 @@ const EmptyState = styled(Flex).attrs({
   vertical: true,
   align: 'center',
   justify: 'center',
-  gap: 8,
+  gap: 24,
 })`
-  padding: 48px 24px;
+  padding: 24px 8px;
   color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
 `;
 
@@ -59,8 +60,6 @@ type TransactionHistoryViewProps = {
   isDataDelayed: boolean;
   // Tooltip body next to the "Transaction History" heading.
   tooltip: ReactNode;
-  // Icon for the "no records yet" empty state (default: history clock).
-  emptyIcon?: ReactNode;
   // Changing this resets client-side paging (wallet chain / safe switched).
   resetKey?: string;
   // Per-row presentation overrides (see TransactionHistoryRow). The agent
@@ -89,7 +88,6 @@ export const TransactionHistoryView = ({
   isUnavailable,
   isDataDelayed,
   tooltip,
-  emptyIcon = <HistoryOutlined style={{ fontSize: 24 }} />,
   resetKey,
   getRowLabel,
   getRowIconCategory,
@@ -143,8 +141,10 @@ export const TransactionHistoryView = ({
 
         {isUnavailable ? (
           <EmptyState>
-            <HistoryOutlined style={{ fontSize: 24 }} />
-            <Text type="secondary">
+            <EmptyIconTile>
+              <TbHistory size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
+            </EmptyIconTile>
+            <Text className="text-neutral-tertiary">
               Transaction history is not available on this network yet.
             </Text>
           </EmptyState>
@@ -152,14 +152,20 @@ export const TransactionHistoryView = ({
 
         {isError ? (
           <CenteredPad>
-            <Text type="secondary">Error loading transaction history.</Text>
+            <Text className="text-neutral-tertiary">
+              Error loading transaction history.
+            </Text>
           </CenteredPad>
         ) : null}
 
         {isSuccess && rows.length === 0 ? (
           <EmptyState>
-            {emptyIcon}
-            <Text type="secondary">There are no transaction records yet.</Text>
+            <EmptyIconTile>
+              <LuInbox size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
+            </EmptyIconTile>
+            <Text className="text-neutral-tertiary">
+              There are no transaction records yet.
+            </Text>
           </EmptyState>
         ) : null}
 

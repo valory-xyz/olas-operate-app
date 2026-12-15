@@ -11,6 +11,7 @@ export * from './ChainLogo';
 export * from './Collapse';
 export * from './CopyAddress';
 export * from './Divider';
+export * from './EmptyIconTile';
 export * from './FinishingSetupModal';
 export * from './FormFlex';
 export * from './forms';
