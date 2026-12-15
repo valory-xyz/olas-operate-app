@@ -47,6 +47,12 @@ describe('RequiredTokenList', () => {
     );
   });
 
+  it('spaces the token rows 16px apart (row 105b)', () => {
+    render(<RequiredTokenList tokenRequirements={tokenRequirements} />);
+    const container = screen.getByText('40 OLAS').parentElement?.parentElement;
+    expect(container).toHaveStyle({ gap: '16px' });
+  });
+
   it('renders title when provided', () => {
     render(
       <RequiredTokenList
