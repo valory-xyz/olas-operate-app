@@ -569,10 +569,10 @@ describe('useServiceDeployment', () => {
         },
       );
 
-      it.each<[BlockingBackupSignerStatus]>([
-        ['loading'],
-        ['linked_wallet_unreadable'],
-        ['missing_backup_signer'],
+      it.each<BlockingBackupSignerStatus>([
+        'loading',
+        'linked_wallet_unreadable',
+        'missing_backup_signer',
       ])(
         'shows only the Safe-step message when Start stops at %s',
         async (status) => {
