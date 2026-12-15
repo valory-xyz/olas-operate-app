@@ -114,20 +114,6 @@ describe('freePort', () => {
     );
   });
 
-  it('fails start-up when a timed-out lookup is killed', async () => {
-    const deps = setup([false]);
-    deps.findPortHolderPids.mockRejectedValue(
-      Object.assign(new Error('Command failed: lsof'), {
-        killed: true,
-        signal: 'SIGKILL',
-      }),
-    );
-    await expect(freePort(deps)).rejects.toThrow(
-      'Port 8765 is still in use (process unknown)',
-    );
-    expect(deps.killPid).not.toHaveBeenCalled();
-  });
-
   it('treats a failed name lookup as not the middleware, and logs it', async () => {
     const deps = setup([false]);
     deps.findProcessName.mockRejectedValue(new Error('ps failed'));

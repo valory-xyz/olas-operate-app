@@ -74,7 +74,6 @@ function isPortAvailable(port) {
   });
 }
 
-/** `execFile` for port lookups: one that runs past `timeoutMs` is killed and rejects. */
 const timedExecFile = (execFileAsync, timeoutMs) => async (file, args) =>
   (await execFileAsync(file, args, { timeout: timeoutMs, killSignal: 'SIGKILL' }))
     .stdout;
