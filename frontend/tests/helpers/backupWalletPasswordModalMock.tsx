@@ -1,5 +1,7 @@
 import React from 'react';
 
+import type { BackupWalletPasswordModal } from '../../components/ui/BackupWalletPasswordModal';
+
 /**
  * Shared jest mock for `BackupWalletPasswordModal`, for specs of the
  * components that wrap it.
@@ -9,8 +11,8 @@ import React from 'react';
  * they pass and what their callbacks do. The stub records every render's props
  * in `backupWalletPasswordModalProps` and, while `open`, renders a
  * `valid password` button (calls `onValidPassword('correct')`) and `Cancel`
- * (calls `onClose`). If the modal's props change, update this one helper
- * instead of a copy in each spec.
+ * (calls `onClose`). The props type comes from the modal, so a props
+ * change fails type-checking here instead of drifting from a copy in each spec.
  *
  * Usage:
  *
@@ -18,12 +20,9 @@ import React from 'react';
  *     BackupWalletPasswordModal: require('../../../../helpers/backupWalletPasswordModalMock').backupWalletPasswordModalMock,
  *   }));
  */
-type BackupWalletPasswordModalProps = {
-  open: boolean;
-  title?: string;
-  onValidPassword: (password: string) => Promise<void>;
-  onClose: () => void;
-};
+type BackupWalletPasswordModalProps = React.ComponentProps<
+  typeof BackupWalletPasswordModal
+>;
 
 export const backupWalletPasswordModalProps = jest.fn();
 
