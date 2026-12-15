@@ -15,6 +15,7 @@ const TableWrapper = styled.div<{ $noBorder?: boolean }>`
       border-bottom: ${({ $noBorder }) => ($noBorder ? 'none' : undefined)};
       font-weight: 400;
       font-size: 14px;
+      line-height: 20px;
       color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
       background-color: ${COLOR.BACKGROUND};
 

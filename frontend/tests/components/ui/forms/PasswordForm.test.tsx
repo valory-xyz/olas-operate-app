@@ -204,6 +204,18 @@ describe('PasswordForm', () => {
     });
   });
 
+  it('takes the line height of the caption it sits in (row 21a)', async () => {
+    render(<PasswordFormWrapper isPasswordValid={true} />);
+    fireEvent.change(screen.getByLabelText('Enter password'), {
+      target: { value: 'MyPassword123!' },
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Password strength:/)).toHaveStyle({
+        lineHeight: 'inherit',
+      });
+    });
+  });
+
   it('does not show password strength when password is empty', () => {
     render(<PasswordFormWrapper isPasswordValid={true} />);
     expect(screen.queryByText(/Password strength:/)).not.toBeInTheDocument();

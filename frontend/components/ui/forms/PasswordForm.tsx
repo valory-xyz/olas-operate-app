@@ -40,7 +40,13 @@ export const SetupPasswordTitle = ({ title }: { title: string }) => (
 
 export const PasswordStrength = ({ score }: { score: number }) => {
   return (
-    <Text style={{ color: COLOR.GRAY_2, fontSize: 'inherit' }}>
+    <Text
+      style={{
+        color: COLOR.GRAY_2,
+        fontSize: 'inherit',
+        lineHeight: 'inherit',
+      }}
+    >
       Password strength:{' '}
       <span style={{ color: colors[score] }}>{strength[score]}</span>
     </Text>
