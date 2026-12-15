@@ -12,6 +12,7 @@ import {
   cardStyles,
   Divider,
   TokenAmountInput,
+  TransferDirectionRow,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero, AgentMap, PAGES } from '@/constants';
@@ -53,7 +54,11 @@ const PearlWalletToAgentWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Text>
           <Text type="secondary">From</Text>{' '}
           <Text className="font-weight-500">Pearl Wallet</Text>
@@ -66,7 +71,7 @@ const PearlWalletToAgentWallet = () => {
           )}
           <Text className="font-weight-500">{agentName}</Text>
         </Flex>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );

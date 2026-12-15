@@ -5,7 +5,13 @@ import Image from 'next/image';
 import styled from 'styled-components';
 
 import { AgentNft } from '@/components/AgentNft';
-import { BackButton, CardFlex, Divider, Tooltip } from '@/components/ui';
+import {
+  BackButton,
+  CardFlex,
+  Divider,
+  Tooltip,
+  TransferDirectionRow,
+} from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { COLOR } from '@/constants';
@@ -59,7 +65,11 @@ const AgentWalletToPearlWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Flex gap={8} align="center">
           <Text type="secondary">From</Text>{' '}
           {agentImgSrc && (
@@ -72,7 +82,7 @@ const AgentWalletToPearlWallet = () => {
           <Text type="secondary">To</Text>{' '}
           <Text className="font-weight-500">Pearl Wallet</Text>
         </Text>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );

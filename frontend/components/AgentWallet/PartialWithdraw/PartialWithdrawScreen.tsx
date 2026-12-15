@@ -13,6 +13,7 @@ import {
   Divider,
   InsufficientSignerGasModal,
   TokenAmountInput,
+  TransferDirectionRow,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero } from '@/constants';
@@ -55,7 +56,11 @@ const AgentWalletToPearlWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Flex gap={8} align="center">
           <Text type="secondary">From</Text>{' '}
           {agentImgSrc && (
@@ -68,7 +73,7 @@ const AgentWalletToPearlWallet = () => {
           <Text type="secondary">To</Text>{' '}
           <Text className="font-weight-500">Pearl Wallet</Text>
         </Text>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );
