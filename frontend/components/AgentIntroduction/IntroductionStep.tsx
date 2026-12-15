@@ -131,7 +131,7 @@ export const IntroductionStep = ({
 
   const navAndSelection = (
     <Flex vertical gap={24} align="center" style={{ padding: '0px 24px' }}>
-      <Flex gap={12} align="center">
+      <Flex gap={16} align="center">
         <Button
           onClick={onPrev}
           disabled={!onPrev}
@@ -139,7 +139,11 @@ export const IntroductionStep = ({
           style={{ minWidth: 40 }}
           icon={<LeftOutlined />}
         />
-        {renderDot && renderDot()}
+        {renderDot && (
+          <Flex gap={8} align="center">
+            {renderDot()}
+          </Flex>
+        )}
         <Button
           onClick={onNext}
           disabled={!onNext}

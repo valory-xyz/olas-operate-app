@@ -8,6 +8,7 @@ export const COLOR = {
   PURPLE_LIGHT_3: '#F5EDFC',
   PURPLE_LIGHT_4: '#ECDCF9',
   PURPLE_HOVER: '#974BDA',
+  PURPLE_DEEP: '#5E10A2',
   BLUE: '#1677FF',
   ORANGE: '#FAAD14',
   WHITE: '#ffffff',

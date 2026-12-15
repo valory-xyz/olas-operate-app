@@ -23,11 +23,14 @@ import {
 
 const { Text } = Typography;
 
-const Dot = styled.div<{ color?: string }>`
+const Dot = styled.div<{ $isActive: boolean }>`
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: ${({ color }) => color || COLOR.GRAY_3};
+  background: ${({ $isActive }) =>
+    $isActive
+      ? `linear-gradient(180deg, ${COLOR.PURPLE} 0%, ${COLOR.PURPLE_DEEP} 100%)`
+      : COLOR.GRAY_3};
 `;
 
 const onboardingStepsMap: Record<AgentType, OnboardingStep[]> = {
@@ -118,10 +121,7 @@ export const AgentIntroduction = ({
       onNext={onboardingStep === steps.length - 1 ? undefined : onNextStep}
       renderDot={() =>
         steps.map((_, index) => (
-          <Dot
-            key={index}
-            color={index === onboardingStep ? COLOR.PURPLE : COLOR.GRAY_3}
-          />
+          <Dot key={index} $isActive={index === onboardingStep} />
         ))
       }
       renderAgentSelection={renderAgentSelection}
