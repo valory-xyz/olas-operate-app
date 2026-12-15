@@ -227,7 +227,7 @@ Pure functions for token resolution:
 | `useMultisigs` with no multicall provider for a chain | `console.error`, skips that chain (continues with others) |
 | Token config not found during safe creation transfer mapping | Throws `"Token config not found for symbol: {symbol} on chain: {chain}"` |
 | `useMasterSafeCreationAndTransfer` refuses: backup signer not `ready` | Throws `BackupWalletError`: `SIGNER_PENDING` (`pending`; "Still checking your backup wallet…"), `SIGNER_UNAVAILABLE` (`error`; "Couldn't check your backup wallet…", reason logged via `logEvent`) or `SIGNER_NEEDS_NEW_BACKUP` ("The backup wallet is not set…", and routes to `SetupBackupSigner`). `onError` branches on the code |
-| `useMasterSafeCreationAndTransfer` — `BACKUP_OWNER_CHECK_FAILED` | `message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE)`, as `useServiceDeployment` and Auto-Run show |
+| `useMasterSafeCreationAndTransfer` — `BACKUP_OWNER_CHECK_FAILED` | `message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE)`, as `useServiceDeployment` shows |
 | `useMasterSafeCreationAndTransfer` — any other mutation error | `console.error` + `message.error('Failed to create master safe.')` |
 | `useMultisigs` owners read fails (`provider.all` rejects) | Logs the first chain whose owners read fails, then the query errors (`masterSafesOwnersIsError`) and the remaining chains are skipped; earlier owner data is kept |
 | `usePearlWallet` outside `PearlWalletProvider` | Returns the context default (no-op stubs) — the guard in the source (`if (!context)`) is unreachable because `createContext` provides a non-null default object |
