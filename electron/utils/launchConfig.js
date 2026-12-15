@@ -24,6 +24,10 @@ const createLaunchTokenUses = ({ stop, token = createLaunchToken() }) => {
       middlewareOrigin,
       token,
     }),
+    /** Once this launch's daemon is stopped, `stopOwn` sends no token. */
+    forgetOwnDaemon: () => {
+      ownDaemonServing = false;
+    },
     stopLeftover: () => stop(),
     stopOwn: () => (ownDaemonServing ? stop(token) : stop()),
   };

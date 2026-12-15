@@ -113,6 +113,5 @@ module.exports = {
   externalLinkHandler,
   guardNavigation,
   guardNavigationToUrl,
-  isolatedPopupHandler,
   isolatePopups,
 };

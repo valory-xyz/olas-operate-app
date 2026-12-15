@@ -8,7 +8,6 @@ const {
   externalLinkHandler,
   guardNavigation,
   guardNavigationToUrl,
-  isolatedPopupHandler,
   isolatePopups,
 } = jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
 
@@ -18,6 +17,18 @@ const resolvingShell = () => ({
 });
 
 beforeEach(() => logger.electron.mockClear());
+
+/** The window-open handler `isolatePopups` installs for `partition`. */
+const popupHandlerFor = (shell: unknown, partition: unknown) => {
+  const webContents = { setWindowOpenHandler: jest.fn(), on: jest.fn() };
+  isolatePopups(
+    webContents as never,
+    shell as never,
+    logger,
+    partition as never,
+  );
+  return webContents.setWindowOpenHandler.mock.calls[0][0];
+};
 
 describe('externalLinks', () => {
   it.each([
@@ -169,12 +180,11 @@ describe('guardNavigationToUrl', () => {
   });
 });
 
-describe('isolatedPopupHandler', () => {
+describe('sign-in popup handler', () => {
   it('opens http(s) popups in-app without the preload, in the given partition', () => {
     const shell = resolvingShell();
-    const result = isolatedPopupHandler(
-      shell as never,
-      logger,
+    const result = popupHandlerFor(
+      shell,
       'web3auth',
     )({ url: 'https://accounts.example/oauth' });
 
@@ -203,11 +213,7 @@ describe('isolatedPopupHandler', () => {
     'denies %s in-app and sends it through the scheme filter',
     (url, timesOpened) => {
       const shell = resolvingShell();
-      const result = isolatedPopupHandler(
-        shell as never,
-        logger,
-        'web3auth',
-      )({ url });
+      const result = popupHandlerFor(shell, 'web3auth')({ url });
       expect(result).toEqual({ action: 'deny' });
       expect(shell.openExternal).toHaveBeenCalledTimes(timesOpened);
     },
@@ -356,17 +362,13 @@ describe('logged URLs', () => {
   });
 });
 
-describe('isolatedPopupHandler partitions', () => {
+describe('sign-in popup partitions', () => {
   it.each(['agent-popup', '', undefined])(
     'refuses %p, which is not a popup partition',
     (partition) => {
-      expect(() =>
-        isolatedPopupHandler(
-          resolvingShell() as never,
-          logger,
-          partition as never,
-        ),
-      ).toThrow('Not a popup partition');
+      expect(() => popupHandlerFor(resolvingShell(), partition)).toThrow(
+        'Not a popup partition',
+      );
     },
   );
 });

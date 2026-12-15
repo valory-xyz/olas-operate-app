@@ -88,7 +88,6 @@ const readLocalCertificate = () => {
 };
 
 /**
- * Trusts only `ca` when given (the cert pinned at launch), else cert.pem on disk.
  * @param {string} url
  * @param {{ ca?: string } & Record<string, any>} [options] the rest go to undici's `request`
  */
@@ -109,12 +108,25 @@ const secureFetch = async (url, { ca, ...options } = {}) => {
   return body;
 };
 
-/** A `secureFetch` that trusts only `getPinnedPem()` once it returns one. */
-const createPinnedFetch = (getPinnedPem) => (url, options) =>
-  secureFetch(url, { ...options, ca: getPinnedPem() ?? undefined });
+/**
+ * The cert.pem this launch wrote. Once pinned, the default session and `fetch` trust only it;
+ * before that, `fetch` trusts cert.pem on disk.
+ */
+const createCertificatePin = () => {
+  let pinnedPem = null;
+  return {
+    /** @param {string} pem */
+    pin: (pem) => {
+      pinnedPem = pem;
+      configureSessionCertificates(pem);
+    },
+    fetch: (url, options) =>
+      secureFetch(url, { ...options, ca: pinnedPem ?? undefined }),
+  };
+};
 
 module.exports = {
-  createPinnedFetch,
+  createCertificatePin,
   checkUrl,
   configureSessionCertificates,
   createCertificateVerifyProc,

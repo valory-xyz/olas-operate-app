@@ -22,7 +22,7 @@ jest.mock('../../../electron/logger', () => ({
 const {
   configureSessionCertificates,
   createCertificateVerifyProc,
-  createPinnedFetch,
+  createCertificatePin,
   secureFetch,
 } = jest.requireActual<typeof Certificate>(
   '../../../electron/utils/certificate',
@@ -125,21 +125,32 @@ describe('secureFetch', () => {
     expect(undici.request.mock.calls[0][1]).not.toHaveProperty('ca');
   });
 
-  it('a pinned fetch passes the pinned certificate once there is one', async () => {
+  it('a certificate pin makes its fetch and the session trust only the pinned certificate', async () => {
     const { readFileSync } = givenCertPem();
-    let pinned: string | null = null;
-    const pinnedFetch = createPinnedFetch(() => pinned);
+    const certificatePin = createCertificatePin();
 
-    await pinnedFetch('https://localhost:8765/shutdown', {});
+    await certificatePin.fetch('https://localhost:8765/shutdown', {});
     expect(readFileSync).toHaveBeenCalled();
+    expect(
+      session.defaultSession.setCertificateVerifyProc,
+    ).not.toHaveBeenCalled();
 
     readFileSync.mockClear();
-    pinned = '-----BEGIN CERTIFICATE-----\nLAUNCH\n';
-    await pinnedFetch('https://localhost:8765/shutdown', {});
+    certificatePin.pin(PINNED);
+    await certificatePin.fetch('https://localhost:8765/shutdown', {});
     expect(undici.Agent).toHaveBeenLastCalledWith({
-      connect: { ca: pinned, rejectUnauthorized: true },
+      connect: { ca: PINNED, rejectUnauthorized: true },
     });
     expect(readFileSync).not.toHaveBeenCalled();
+
+    const verifyProc =
+      session.defaultSession.setCertificateVerifyProc.mock.calls.at(-1)[0];
+    const callback = jest.fn();
+    verifyProc(
+      { hostname: 'localhost', certificate: { data: IMPOSTOR } },
+      callback,
+    );
+    expect(callback).toHaveBeenCalledWith(-2);
   });
 
   it('refuses to fetch without a cert.pem', async () => {

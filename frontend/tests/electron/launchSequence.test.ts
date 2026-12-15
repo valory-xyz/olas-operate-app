@@ -5,13 +5,13 @@ import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
 const {
+  createLaunchedDaemon,
   daemonCommand,
   launchServices,
   listen,
   listenOnLoopback,
   pearlOriginFor,
   spawnDaemon,
-  stopProcessTree,
 } = jest.requireActual<typeof LaunchSequence>(
   '../../../electron/utils/launchSequence',
 );
@@ -132,33 +132,30 @@ describe('spawnDaemon', () => {
   describe('markServing', () => {
     it('is called once the daemon serves, before ready resolves', async () => {
       const { fake, daemonLaunch, ready } = startDaemon();
-      const onServing = daemonLaunch.markServing;
-      expect(onServing).not.toHaveBeenCalled();
+      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
       fake.stderr.emit(
         'data',
         Buffer.from('INFO: Uvicorn running on https://'),
       );
       await ready;
-      expect(onServing).toHaveBeenCalledTimes(1);
+      expect(daemonLaunch.markServing).toHaveBeenCalledTimes(1);
     });
 
     it('is not called when the daemon cannot bind its port', async () => {
       const { fake, daemonLaunch, ready } = startDaemon();
-      const onServing = daemonLaunch.markServing;
       fake.stderr.emit(
         'data',
         Buffer.from('ERROR: error while attempting to bind on address'),
       );
       await expect(ready).rejects.toThrow('port already in use');
-      expect(onServing).not.toHaveBeenCalled();
+      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
     });
 
     it('is not called when the daemon exits first', async () => {
       const { fake, daemonLaunch, ready } = startDaemon();
-      const onServing = daemonLaunch.markServing;
       fake.emit('exit', 1, null);
       await expect(ready).rejects.toThrow('Middleware exited with code 1');
-      expect(onServing).not.toHaveBeenCalled();
+      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
     });
   });
 
@@ -233,6 +230,28 @@ describe('spawnDaemon', () => {
       expect(logger.electron).toHaveBeenCalledWith(
         `Middleware did not start within ${START_TIMEOUT_MS} ms`,
       );
+    });
+
+    it('gives a daemon five minutes by default', async () => {
+      const daemon = makeFakeDaemon();
+      const { ready } = spawnDaemon({
+        spawn: (() => daemon) as never,
+        command: 'pearl_x64',
+        args: [],
+        options: undefined,
+        daemonLaunch: {
+          config: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
+          markServing: jest.fn(),
+        },
+        logger: { electron: jest.fn(), cli: jest.fn() },
+      });
+      const settled = jest.fn();
+      ready.then(settled, settled);
+      jest.advanceTimersByTime(5 * 60 * 1000 - 1);
+      await Promise.resolve();
+      expect(settled).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      await expect(ready).rejects.toThrow('Middleware did not start in time');
     });
 
     it('does not fire once the daemon serves', async () => {
@@ -341,6 +360,7 @@ describe('launchServices', () => {
     expect(steps.findAvailablePort).toHaveBeenCalledWith({
       ...PORT_RANGE,
       excludePorts: [8765],
+      hosts: ['127.0.0.1', '::1'],
     });
   });
 
@@ -389,6 +409,7 @@ describe('launchServices', () => {
     expect(steps.findAvailablePort).toHaveBeenLastCalledWith({
       ...PORT_RANGE,
       excludePorts: [39200],
+      hosts: ['127.0.0.1', '::1'],
     });
   });
 
@@ -406,6 +427,31 @@ describe('launchServices', () => {
     await expect(launch()).rejects.toThrow('EADDRINUSE');
     expect(calls.slice(-2)).toEqual(['startDaemon', 'stopDaemon']);
     expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
+  });
+
+  it("probes Next's port on the loopback addresses Next binds", async () => {
+    const { steps, launch } = run({ busyPorts: [3000] });
+    await launch();
+    const loopback = ['127.0.0.1', '::1'];
+    expect(steps.isPortAvailable).toHaveBeenCalledWith(3000, loopback);
+    expect(steps.findAvailablePort).toHaveBeenCalledWith(
+      expect.objectContaining({ hosts: loopback, excludePorts: [8765] }),
+    );
+  });
+
+  it('probes the middleware port as before, on no particular address', async () => {
+    const { steps, launch } = run({ isMiddlewarePortMovable: true });
+    await launch();
+    expect(steps.isPortAvailable).toHaveBeenCalledWith(8765, undefined);
+  });
+
+  it('refuses to start, naming it, when a step is missing', async () => {
+    const { steps } = run();
+    const { stopDaemon: _stopDaemon, ...withoutStop } = steps;
+    await expect(launchServices(withoutStop as never)).rejects.toThrow(
+      'launchServices is missing stopDaemon',
+    );
+    expect(steps.stopBackend).not.toHaveBeenCalled();
   });
 
   it('leaves the daemon running when the launch succeeds', async () => {
@@ -455,7 +501,6 @@ describe('listenOnLoopback', () => {
     close: jest.Mock;
     listen: jest.Mock;
   };
-  /** Each server listens on its host unless `failures` names an error code for it. */
   const fakeServers = (failures: Record<string, string> = {}) => {
     const created: Fake[] = [];
     const createServer = () => {
@@ -516,43 +561,40 @@ describe('listenOnLoopback', () => {
   });
 });
 
-describe('stopProcessTree', () => {
-  const logger = { electron: jest.fn() };
-  beforeEach(() => logger.electron.mockClear());
+describe('createLaunchedDaemon', () => {
+  const setUp = (stopped: boolean) => {
+    const deps = {
+      stopTree: jest.fn().mockResolvedValue(stopped),
+      onStopped: jest.fn(),
+      logger: { electron: jest.fn() },
+    };
+    const launched = createLaunchedDaemon(deps);
+    return { deps, launched };
+  };
 
-  it('does nothing without a pid', async () => {
-    const killTree = jest.fn();
-    await expect(stopProcessTree({ killTree, logger })).resolves.toBe(true);
-    expect(killTree).not.toHaveBeenCalled();
+  it('has nothing to stop before a daemon is tracked', async () => {
+    const { deps, launched } = setUp(true);
+    await launched.stop();
+    expect(deps.stopTree).not.toHaveBeenCalled();
+    expect(deps.onStopped).not.toHaveBeenCalled();
   });
 
-  it('stops the tree', async () => {
-    const killTree = jest.fn().mockResolvedValue(undefined);
-    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
-      true,
-    );
-    expect(killTree).toHaveBeenCalledWith(42);
+  it('forgets the daemon, and reports it stopped, once its tree is stopped', async () => {
+    const { deps, launched } = setUp(true);
+    launched.track({ pid: 42 } as never);
+    await launched.stop();
+    expect(deps.stopTree).toHaveBeenCalledWith(42);
+    expect(launched.process).toBeNull();
+    expect(deps.onStopped).toHaveBeenCalledTimes(1);
   });
 
-  it('counts a process that is already gone as stopped', async () => {
-    const killTree = jest
-      .fn()
-      .mockRejectedValue(Object.assign(new Error('ESRCH'), { code: 'ESRCH' }));
-    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
-      true,
-    );
-  });
-
-  it('reports a failed stop without throwing', async () => {
-    const killTree = jest
-      .fn()
-      .mockRejectedValue(Object.assign(new Error('EPERM'), { code: 'EPERM' }));
-    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
-      false,
-    );
-    expect(logger.electron).toHaveBeenCalledWith(
-      expect.stringContaining('Could not stop process 42'),
-    );
+  it('keeps the daemon, so quitting tries again, when the stop fails', async () => {
+    const { deps, launched } = setUp(false);
+    const daemon = { pid: 42 };
+    launched.track(daemon as never);
+    await launched.stop();
+    expect(launched.process).toBe(daemon);
+    expect(deps.onStopped).not.toHaveBeenCalled();
   });
 });
 

@@ -1,13 +1,18 @@
+import net, { AddressInfo, Server } from 'net';
+
 import type * as Ports from '../../../electron/ports';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
 const {
+  findAvailablePort,
   findPortHolderPids,
   findProcessName,
   freePort,
+  isPortAvailable,
   killTree,
   middlewareBinaryNames,
+  stopProcessTree,
   timedExecFile,
 } = jest.requireActual<typeof Ports>('../../../electron/ports');
 
@@ -55,7 +60,7 @@ describe('freePort', () => {
       findPortHolderPids: jest.fn().mockResolvedValue(pids),
       findProcessName: jest.fn(async (pid: number) => names[pid]),
       middlewareNames: middlewareBinaryNames(BINARY_PATHS),
-      killPid: jest.fn().mockResolvedValue(undefined),
+      stopTree: jest.fn().mockResolvedValue(true),
       sleep: jest.fn().mockResolvedValue(undefined),
       logger,
       timeoutMs: 1000,
@@ -67,21 +72,21 @@ describe('freePort', () => {
     const deps = setup([true]);
     await freePort(deps);
     expect(deps.findPortHolderPids).not.toHaveBeenCalled();
-    expect(deps.killPid).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
   });
 
   it('waits for a shutting-down middleware to release the port', async () => {
     const deps = setup([false, true]);
     await freePort(deps);
     expect(deps.sleep).toHaveBeenCalledWith(500);
-    expect(deps.killPid).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
   });
 
   it('kills a leftover middleware that still holds the port', async () => {
     const deps = setup([false, false, false, true], [4242, 4243]);
     await freePort(deps);
     expect(deps.findPortHolderPids).toHaveBeenCalledWith(8765);
-    expect(deps.killPid.mock.calls).toEqual([[4242], [4243]]);
+    expect(deps.stopTree.mock.calls).toEqual([[4242], [4243]]);
   });
 
   it.each(['node', 'python3', 'pearl'])(
@@ -91,7 +96,7 @@ describe('freePort', () => {
       await expect(freePort(deps)).rejects.toThrow(
         'Port 8765 is still in use (process 4242)',
       );
-      expect(deps.killPid).not.toHaveBeenCalled();
+      expect(deps.stopTree).not.toHaveBeenCalled();
     },
   );
 
@@ -101,7 +106,7 @@ describe('freePort', () => {
       4242: 'pearl_arm64',
     });
     await freePort(deps);
-    expect(deps.killPid.mock.calls).toEqual([[4242]]);
+    expect(deps.stopTree.mock.calls).toEqual([[4242]]);
   });
 
   it('logs a holder that is not the middleware', async () => {
@@ -109,7 +114,7 @@ describe('freePort', () => {
     await expect(freePort(deps)).rejects.toThrow(
       'Port 8765 is still in use (process 4242)',
     );
-    expect(deps.killPid).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
     expect(logger.electron).toHaveBeenCalledWith(
       expect.stringContaining("not Pearl's middleware"),
     );
@@ -119,13 +124,13 @@ describe('freePort', () => {
     const deps = setup([false]);
     deps.findProcessName.mockRejectedValue(new Error('ps failed'));
     await expect(freePort(deps)).rejects.toThrow('still in use');
-    expect(deps.killPid).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
     expect(logger.electron).toHaveBeenCalledWith(
       'Could not name process 4242 on port 8765: Error: ps failed',
     );
   });
 
-  it('logs a failed listing or kill and fails start-up if the port stays held', async () => {
+  it('logs a failed listing, and fails start-up if the port stays held', async () => {
     const listing = setup([false]);
     listing.findPortHolderPids.mockRejectedValue(new Error('no lsof'));
     await expect(freePort(listing)).rejects.toThrow(
@@ -138,10 +143,9 @@ describe('freePort', () => {
     );
 
     const killing = setup([false]);
-    killing.killPid.mockRejectedValue(new Error('EPERM'));
-    await expect(freePort(killing)).rejects.toThrow('still in use');
-    expect(logger.electron).toHaveBeenCalledWith(
-      expect.stringContaining('Failed to kill process 4242'),
+    killing.stopTree.mockResolvedValue(false);
+    await expect(freePort(killing)).rejects.toThrow(
+      'Port 8765 is still in use (process 4242)',
     );
   });
 });
@@ -294,4 +298,94 @@ describe('killTree', () => {
       'Failed to kill children of 4242: Error: ps-tree failed',
     );
   });
+});
+
+describe('stopProcessTree', () => {
+  const deps = (kill: jest.Mock) => ({
+    killProcesses: jest.fn().mockResolvedValue(undefined),
+    kill,
+    logger,
+  });
+
+  it('does nothing without a pid', async () => {
+    const kill = jest.fn();
+    await expect(stopProcessTree(undefined, deps(kill))).resolves.toBe(true);
+    expect(kill).not.toHaveBeenCalled();
+  });
+
+  it('stops the tree', async () => {
+    const kill = jest.fn();
+    await expect(stopProcessTree(42, deps(kill))).resolves.toBe(true);
+    expect(kill).toHaveBeenCalledWith(42, 'SIGKILL');
+  });
+
+  it('counts a process that is already gone as stopped', async () => {
+    const kill = jest.fn(() => {
+      throw Object.assign(new Error('ESRCH'), { code: 'ESRCH' });
+    });
+    await expect(stopProcessTree(42, deps(kill))).resolves.toBe(true);
+  });
+
+  it('reports a failed stop without throwing', async () => {
+    const kill = jest.fn(() => {
+      throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+    });
+    await expect(stopProcessTree(42, deps(kill))).resolves.toBe(false);
+    expect(logger.electron).toHaveBeenCalledWith(
+      expect.stringContaining('Could not stop process 42'),
+    );
+  });
+});
+
+describe('port probes on given hosts', () => {
+  const LOOPBACK = ['127.0.0.1', '::1'];
+  let held: Server;
+  let heldPort: number;
+
+  beforeEach(async () => {
+    held = net.createServer();
+    await new Promise<void>((resolve) =>
+      held.listen(0, '127.0.0.1', () => resolve()),
+    );
+    heldPort = (held.address() as AddressInfo).port;
+  });
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await new Promise((resolve) => held.close(resolve));
+  });
+
+  it('reports a port held on 127.0.0.1 as taken', async () => {
+    await expect(isPortAvailable(heldPort, LOOPBACK)).resolves.toBe(false);
+  });
+
+  it('skips a port held on 127.0.0.1 when finding one', async () => {
+    const found = await findAvailablePort({
+      startPort: heldPort,
+      endPort: heldPort + 50,
+      hosts: LOOPBACK,
+    });
+    expect(found).not.toBe(heldPort);
+    expect(found).toBeGreaterThan(heldPort);
+  });
+
+  it.each(['EADDRNOTAVAIL', 'EAFNOSUPPORT'])(
+    'counts a host with no IPv6 loopback (%s) as free on ::1',
+    async (code) => {
+      const createServer = net.createServer;
+      jest.spyOn(net, 'createServer').mockImplementation(() => {
+        const server = createServer();
+        const listen = server.listen.bind(server);
+        server.listen = ((port: number, host: string, callback: () => void) => {
+          if (host !== '::1') return listen(port, host, callback);
+          process.nextTick(() =>
+            server.emit('error', Object.assign(new Error(code), { code })),
+          );
+          return server;
+        }) as never;
+        return server;
+      });
+      // Port 0 always binds on IPv4, so only the ::1 answer decides.
+      await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(true);
+    },
+  );
 });

@@ -3,7 +3,8 @@ const path = require('path');
 require('dotenv').config();
 
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
-const ERROR_ADDRESS_IN_USE = 'EADDRINUSE';
+/** What binding `::1` fails with on a host that has no IPv6 loopback. */
+const IPV6_UNAVAILABLE_CODES = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 
 // OS specific constants
 const isWindows = process.platform === 'win32';
@@ -78,7 +79,7 @@ const AGENT_UI_PARTITION = 'persist:agent-ui';
 
 module.exports = {
   PORT_RANGE,
-  ERROR_ADDRESS_IN_USE,
+  IPV6_UNAVAILABLE_CODES,
   isWindows,
   isMac,
   isLinux,

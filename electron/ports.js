@@ -1,78 +1,47 @@
 const net = require('net');
 const path = require('path');
-const { ERROR_ADDRESS_IN_USE } = require('./constants');
+const { IPV6_UNAVAILABLE_CODES } = require('./constants');
 
-/**
- * Finds an available port within the specified range, excluding specified ports.
- * @param {number} startPort - The start of the port range.
- * @param {number} endPort - The end of the port range.
- * @param {Array<number>} excludePorts - An array of ports to be skipped.
- * @returns {Promise<number>} The first available port found within the range that's not excluded.
- */
-function findAvailablePort({ startPort, endPort, excludePorts = [] }) {
-  return new Promise((resolve, reject) => {
-    let currentPort = startPort;
-
-    const tryPort = (port) => {
-      if (excludePorts.includes(port)) {
-        if (currentPort < endPort) {
-          tryPort(++currentPort);
-        } else {
-          reject(
-            new Error(
-              `Unable to find an available port between ${startPort} and ${endPort} excluding specified ports.`,
-            ),
-          );
-        }
-        return;
-      }
-
-      const server = net.createServer();
-
-      server.listen(port, () => {
-        server.close(() => {
-          resolve(port);
-        });
-      });
-
-      server.on('error', (err) => {
-        if (err.code === ERROR_ADDRESS_IN_USE && currentPort < endPort) {
-          // Try the next port if the current one is in use or excluded
-          tryPort(++currentPort);
-        } else {
-          reject(
-            new Error(
-              `Unable to find an available port between ${startPort} and ${endPort} excluding specified ports.`,
-            ),
-          );
-        }
-      });
-    };
-
-    tryPort(currentPort);
-  });
-}
-
-/**
- * Checks if a port is available.
- * @param {number} port - The port to check.
- * @returns {Promise<boolean>} Whether the port is available.
- */
-function isPortAvailable(port) {
-  return new Promise((resolve) => {
+/** A host with no IPv6 loopback has nothing on `::1` to collide with. */
+const canListen = (port, host) =>
+  new Promise((resolve) => {
     const server = net.createServer();
-
-    server.listen(port, () => {
-      server.close(() => {
-        resolve(true);
-      });
-    });
-
-    server.on('error', () => {
-      resolve(false);
-    });
+    server.once('error', (error) =>
+      resolve(host === '::1' && IPV6_UNAVAILABLE_CODES.includes(error.code)),
+    );
+    server.listen(port, host, () => server.close(() => resolve(true)));
   });
-}
+
+/**
+ * Whether `port` is free on every one of `hosts`; the default probes the wildcard address.
+ * @param {number} port
+ * @param {Array<string | undefined>} [hosts]
+ */
+const isPortAvailable = async (port, hosts = [undefined]) => {
+  for (const host of hosts) {
+    if (!(await canListen(port, host))) return false;
+  }
+  return true;
+};
+
+/**
+ * The first port in the range, outside `excludePorts`, that is free on every one of `hosts`.
+ * @param {{ startPort: number, endPort: number, excludePorts?: number[], hosts?: Array<string | undefined> }} options
+ */
+const findAvailablePort = async ({
+  startPort,
+  endPort,
+  excludePorts = [],
+  hosts,
+}) => {
+  for (let port = startPort; port <= endPort; port++) {
+    if (excludePorts.includes(port)) continue;
+    if (await isPortAvailable(port, hosts)) return port;
+  }
+  throw new Error(
+    `Unable to find an available port between ${startPort} and ${endPort} excluding specified ports.`,
+  );
+};
 
 const timedExecFile = (execFileAsync, timeoutMs) => async (file, args) =>
   (
@@ -147,6 +116,23 @@ const killTree = async (pid, { killProcesses, kill, logger }) => {
   kill(pid, 'SIGKILL');
 };
 
+/**
+ * Resolves to whether the tree at `pid` is stopped, and never rejects.
+ * @param {number | undefined} pid
+ * @param {{ killProcesses: (pid: number) => Promise<void>, kill: (pid: number, signal: string) => void, logger: { electron: (message: string) => void } }} deps
+ */
+const stopProcessTree = async (pid, deps) => {
+  if (!pid) return true;
+  try {
+    await killTree(pid, deps);
+    return true;
+  } catch (error) {
+    if (error?.code === 'ESRCH') return true;
+    deps.logger.electron(`Could not stop process ${pid}: ${error}`);
+    return false;
+  }
+};
+
 /** So a middleware left over from an earlier launch never blocks start-up. */
 const freePort = async ({
   port,
@@ -154,7 +140,7 @@ const freePort = async ({
   findPortHolderPids: findPids,
   findProcessName: findName,
   middlewareNames,
-  killPid,
+  stopTree,
   sleep,
   logger,
   timeoutMs = 15000,
@@ -188,9 +174,7 @@ const freePort = async ({
       continue;
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
-    await killPid(pid).catch((error) => {
-      logger.electron(`Failed to kill process ${pid}: ${error}`);
-    });
+    await stopTree(pid);
   }
 
   if (!(await waitForPort(timeoutMs))) {
@@ -208,5 +192,6 @@ module.exports = {
   isPortAvailable,
   killTree,
   middlewareBinaryNames,
+  stopProcessTree,
   timedExecFile,
 };

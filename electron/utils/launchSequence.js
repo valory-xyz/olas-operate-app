@@ -1,3 +1,4 @@
+const { IPV6_UNAVAILABLE_CODES } = require('../constants');
 const { sendLaunchConfig } = require('./launchConfig');
 
 const DAEMON_RUNNING = 'Uvicorn running on';
@@ -9,7 +10,6 @@ const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
 const pearlOriginFor = (port) => `http://localhost:${port}`;
 /** `localhost` resolves to both; Next holds each so no other process answers for Pearl's origin. */
 const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: '::1' };
-const IPV6_UNAVAILABLE = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 
 /**
  * Carries no secret: the launch config, token included, goes over stdin.
@@ -101,18 +101,29 @@ const spawnDaemon = ({
 
 const pickPort = async (
   port,
-  { isPortAvailable, findAvailablePort, portRange, excludePorts = [] },
+  { isPortAvailable, findAvailablePort, portRange, excludePorts = [], hosts },
 ) =>
-  (await isPortAvailable(port))
+  (await isPortAvailable(port, hosts))
     ? port
-    : findAvailablePort({ ...portRange, excludePorts });
+    : findAvailablePort({ ...portRange, excludePorts, hosts });
+
+const LAUNCH_STEPS = [
+  'isPortAvailable',
+  'findAvailablePort',
+  'stopBackend',
+  'freeMiddlewarePort',
+  'startDaemon',
+  'startFrontend',
+  'stopDaemon',
+];
 
 /**
- * Next's port is picked first because the daemon needs Pearl's origin.
+ * Next's port is picked first because the daemon needs Pearl's origin. Refuses to start
+ * when a step is missing, rather than failing on it mid-launch.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,
- *   isPortAvailable: (port: number) => Promise<boolean>,
+ *   isPortAvailable: (port: number, hosts?: Array<string | undefined>) => Promise<boolean>,
  *   findAvailablePort: (options: object) => Promise<number>,
  *   portRange: { startPort: number, endPort: number },
  *   stopBackend: () => Promise<void>,
@@ -122,18 +133,26 @@ const pickPort = async (
  *   stopDaemon: () => Promise<void>,
  * }} steps
  */
-const launchServices = async ({
-  ports,
-  isMiddlewarePortMovable,
-  isPortAvailable,
-  findAvailablePort,
-  portRange,
-  stopBackend,
-  freeMiddlewarePort,
-  startDaemon,
-  startFrontend,
-  stopDaemon,
-}) => {
+const launchServices = async (steps) => {
+  const missing = LAUNCH_STEPS.filter(
+    (name) => typeof steps[name] !== 'function',
+  );
+  if (missing.length > 0) {
+    throw new TypeError(`launchServices is missing ${missing.join(', ')}`);
+  }
+  const {
+    ports,
+    isMiddlewarePortMovable,
+    isPortAvailable,
+    findAvailablePort,
+    portRange,
+    stopBackend,
+    freeMiddlewarePort,
+    startDaemon,
+    startFrontend,
+    stopDaemon,
+  } = steps;
+
   await stopBackend();
   if (!isMiddlewarePortMovable) await freeMiddlewarePort();
 
@@ -144,6 +163,7 @@ const launchServices = async ({
   const next = await pickPort(ports.next, {
     ...finder,
     excludePorts: [operate],
+    hosts: Object.values(NEXT_LOOPBACK_HOSTS),
   });
   const chosen = { operate, next };
 
@@ -157,7 +177,6 @@ const launchServices = async ({
   return chosen;
 };
 
-/** Resolves once `server` listens on `host:port`, and rejects if it cannot. */
 const listen = (server, port, host) =>
   new Promise((resolve, reject) => {
     const onError = (error) => {
@@ -174,8 +193,7 @@ const listen = (server, port, host) =>
   });
 
 /**
- * Serves on both loopback addresses of `port`, or on IPv4 alone where the host has no IPv6
- * loopback. Rejects, leaving nothing listening, if either address is taken.
+ * Rejects, leaving nothing listening, unless the host merely lacks an IPv6 loopback.
  * @param {() => import('http').Server} createServer
  * @returns {Promise<import('http').Server[]>}
  */
@@ -187,7 +205,7 @@ const listenOnLoopback = async (createServer, port, logger) => {
     await listen(ipv6, port, NEXT_LOOPBACK_HOSTS.ipv6);
     return [ipv4, ipv6];
   } catch (error) {
-    if (IPV6_UNAVAILABLE.includes(error.code)) {
+    if (IPV6_UNAVAILABLE_CODES.includes(error.code)) {
       logger.electron(`No IPv6 loopback (${error.code}); serving on IPv4 only`);
       return [ipv4];
     }
@@ -197,27 +215,38 @@ const listenOnLoopback = async (createServer, port, logger) => {
 };
 
 /**
- * Stops the process tree at `pid`; resolves to whether it is stopped, and never rejects.
- * @param {{ pid?: number, killTree: (pid: number) => Promise<void>, logger: { electron: (message: string) => void } }} options
+ * This launch's daemon. `stop()` forgets it, and calls `onStopped`, only once its process
+ * tree is stopped; otherwise it keeps the handle so quitting tries again.
+ * @param {{ stopTree: (pid: number) => Promise<boolean>, onStopped: () => void, logger: { electron: (message: string) => void } }} deps
  */
-const stopProcessTree = async ({ pid, killTree, logger }) => {
-  if (!pid) return true;
-  try {
-    await killTree(pid);
-    return true;
-  } catch (error) {
-    if (error?.code === 'ESRCH') return true;
-    logger.electron(`Could not stop process ${pid}: ${error}`);
-    return false;
-  }
+const createLaunchedDaemon = ({ stopTree, onStopped, logger }) => {
+  /** @type {import('child_process').ChildProcess | null} */
+  let child = null;
+  return {
+    /** @param {import('child_process').ChildProcess} daemon */
+    track: (daemon) => {
+      child = daemon;
+    },
+    get process() {
+      return child;
+    },
+    stop: async () => {
+      if (!child) return;
+      logger.electron('Stopping the middleware after a failed launch');
+      if (await stopTree(child.pid)) {
+        child = null;
+        onStopped();
+      }
+    },
+  };
 };
 
 module.exports = {
+  createLaunchedDaemon,
   daemonCommand,
   launchServices,
   listen,
   listenOnLoopback,
-  stopProcessTree,
   pearlOriginFor,
   spawnDaemon,
 };

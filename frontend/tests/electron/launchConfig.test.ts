@@ -123,4 +123,11 @@ describe('createLaunchTokenUses', () => {
     await uses.stopOwn();
     expect(stop).toHaveBeenCalledWith();
   });
+  it('stops with no token once the daemon that served is stopped', async () => {
+    const { stop, uses } = setUp();
+    uses.daemonLaunch('http://localhost:3000').markServing();
+    uses.forgetOwnDaemon();
+    await uses.stopOwn();
+    expect(stop).toHaveBeenCalledWith();
+  });
 });

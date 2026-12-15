@@ -20,7 +20,6 @@ const {
 
 const TOKEN = process.env.E2E_LAUNCH_TOKEN;
 const CALLERS = ['main', 'subframe', 'agent-ui', 'popup'];
-/** Callers in their own sessions. */
 const ISOLATED_CALLERS = {
   'agent-ui': AGENT_UI_PARTITION,
   popup: POPUP_PARTITIONS.ONRAMP,

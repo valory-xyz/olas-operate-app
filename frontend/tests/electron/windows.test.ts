@@ -76,7 +76,6 @@ const openFromLastWindow = (url: string) => {
   return webContents.setWindowOpenHandler.mock.calls[0][0]({ url });
 };
 
-/** The child window a sign-in popup opens, as `did-create-window` hands it over. */
 const openChildOfLastWindow = () => {
   const { webContents } = BrowserWindow.mock.results.at(-1).value;
   const [, onCreate] = webContents.on.mock.calls.find(
@@ -87,6 +86,23 @@ const openChildOfLastWindow = () => {
   };
   onCreate(child);
   return child.webContents;
+};
+
+const expectGuardedChildPopup = (partition: string) => {
+  const child = openChildOfLastWindow();
+  expect(navigationBlocks(child, 'http://other.example/')).toEqual([
+    true,
+    true,
+  ]);
+  expect(navigationBlocks(child, 'https://idp.example/')).toEqual([
+    false,
+    false,
+  ]);
+  expect(
+    child.setWindowOpenHandler.mock.calls[0][0]({
+      url: 'https://accounts.example/oauth',
+    }).overrideBrowserWindowOptions.webPreferences.partition,
+  ).toBe(partition);
 };
 
 describe('popup partitions', () => {
@@ -113,20 +129,7 @@ describe('popup partitions', () => {
       undefined,
     );
 
-    const child = openChildOfLastWindow();
-    expect(navigationBlocks(child, 'http://other.example/')).toEqual([
-      true,
-      true,
-    ]);
-    expect(navigationBlocks(child, 'https://idp.example/')).toEqual([
-      false,
-      false,
-    ]);
-    expect(
-      child.setWindowOpenHandler.mock.calls[0][0]({
-        url: 'https://accounts.example/oauth',
-      }).overrideBrowserWindowOptions.webPreferences.partition,
-    ).toBe('web3auth');
+    expectGuardedChildPopup('web3auth');
   });
 
   it('web3auth swap-owner window uses its own partition', () => {
@@ -145,20 +148,7 @@ describe('popup partitions', () => {
     expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
     expect(lastWindowBlocks('http://localhost:3000/x')).toEqual([false, false]);
 
-    const child = openChildOfLastWindow();
-    expect(navigationBlocks(child, 'http://other.example/')).toEqual([
-      true,
-      true,
-    ]);
-    expect(navigationBlocks(child, 'https://idp.example/')).toEqual([
-      false,
-      false,
-    ]);
-    expect(
-      child.setWindowOpenHandler.mock.calls[0][0]({
-        url: 'https://accounts.example/oauth',
-      }).overrideBrowserWindowOptions.webPreferences.partition,
-    ).toBe('web3auth-swap-owner');
+    expectGuardedChildPopup('web3auth-swap-owner');
   });
 
   it('terms partition', () => {
