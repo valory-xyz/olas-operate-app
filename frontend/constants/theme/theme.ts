@@ -2,6 +2,7 @@ import { ThemeConfig } from 'antd';
 
 import { COLOR } from '@/constants/colors';
 
+import { TOOLTIP_RADIUS } from './radius';
 import { SHADOW } from './shadows';
 
 export const mainTheme: ThemeConfig = {
@@ -178,7 +179,7 @@ export const mainTheme: ThemeConfig = {
     Tooltip: {
       fontSize: 14,
       lineHeight: 20 / 14,
-      borderRadius: 12,
+      borderRadius: TOOLTIP_RADIUS.DEFAULT,
       colorText: 'black',
       colorTextLightSolid: 'black',
       colorBgSpotlight: 'white',
