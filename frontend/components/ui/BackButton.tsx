@@ -8,9 +8,16 @@ type AgentHeaderV1Props = {
   onPrev?: () => void;
 };
 
+// A link, not a ghost button: no inset, no fill or bevel in any state, and not the small button's icon gap.
 const Button = styled(AntdButton)`
-  font-size: 16px;
-  color: ${COLOR.TEXT_NEUTRAL_TERTIARY} !important;
+  &&& {
+    gap: 8px;
+    padding: 0;
+    font-size: 16px;
+    color: ${COLOR.TEXT_NEUTRAL_TERTIARY} !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
 `;
 
 /**
@@ -23,7 +30,6 @@ export const BackButton = ({ onPrev }: AgentHeaderV1Props) => (
         onClick={() => onPrev()}
         type="text"
         size="small"
-        style={{ paddingLeft: 4 }}
       >
         <LeftOutlined className="text-xs" /> Back
       </Button>
