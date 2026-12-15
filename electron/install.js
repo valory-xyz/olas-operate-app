@@ -8,15 +8,22 @@ const { paths } = require('./constants');
 const path = require('path');
 const { app } = require('electron');
 
+const dotenv = require('dotenv');
+const { buildDaemonEnv } = require('./utils/daemonEnv');
+
+const buildEnvPath = app.isPackaged
+  ? path.join(process.resourcesPath, '.env')
+  : path.resolve(process.cwd(), '../.env');
+
 // load env vars
-require('dotenv').config({
-  path: app.isPackaged
-    ? path.join(process.resourcesPath, '.env')
-    : path.resolve(process.cwd(), '../.env'),
-});
+dotenv.config({ path: buildEnvPath });
+
+const buildEnv = fs.existsSync(buildEnvPath)
+  ? dotenv.parse(fs.readFileSync(buildEnvPath))
+  : {};
 
 const Env = {
-  ...process.env,
+  ...buildDaemonEnv(process.env, buildEnv),
   PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`,
   HOMEBREW_NO_AUTO_UPDATE: '1',
   PYTHONUTF8: '1',

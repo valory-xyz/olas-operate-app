@@ -747,7 +747,7 @@ async function launchDaemonDev() {
       '--home=.operate',
       `--ssl-keyfile=${keyPath}`,
       `--ssl-certfile=${certPath}`,
-    ]);
+    ], { env: Env });
     operateDaemonPid = operateDaemon.pid;
     operateDaemon.stderr.on('data', (data) => {
       if (data.toString().includes('Uvicorn running on')) {
