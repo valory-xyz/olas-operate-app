@@ -34,11 +34,7 @@ export const WalletsTooltip = ({
   middlewareHomeChainId,
 }: WalletTooltipProps) => {
   return (
-    <InfoTooltip
-      size="medium"
-      iconSize={18}
-      iconColor={COLOR.BLACK}
-    >
+    <InfoTooltip size="medium" iconSize={18} iconColor={COLOR.BLACK}>
       <div className="mb-16">{DESCRIPTIONS_BY_TYPE[type]}</div>
       <div className="mb-20">
         {TITLES_BY_TYPE[type]} Wallet consists of two parts:

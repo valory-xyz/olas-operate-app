@@ -126,11 +126,7 @@ export const TransactionHistoryView = ({
         <Title level={5} className="m-0">
           Transaction History
         </Title>
-        <InfoTooltip
-          size="medium"
-          iconSize={18}
-          iconColor={COLOR.BLACK}
-        >
+        <InfoTooltip size="medium" iconSize={18} iconColor={COLOR.BLACK}>
           {tooltip}
         </InfoTooltip>
       </Flex>

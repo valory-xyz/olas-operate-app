@@ -26,11 +26,7 @@ const Button = styled(AntdButton)`
 export const BackButton = ({ onPrev }: AgentHeaderV1Props) => (
   <Flex>
     {onPrev && (
-      <Button
-        onClick={() => onPrev()}
-        type="text"
-        size="small"
-      >
+      <Button onClick={() => onPrev()} type="text" size="small">
         <LeftOutlined className="text-xs" /> Back
       </Button>
     )}

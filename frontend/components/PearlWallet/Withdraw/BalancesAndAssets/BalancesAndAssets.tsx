@@ -43,11 +43,7 @@ const AvailableAssetsTooltip = () => {
 };
 
 const StakedAssetsTooltip = () => (
-  <InfoTooltip
-    size="medium"
-    iconSize={18}
-    iconColor={COLOR.BLACK}
-  >
+  <InfoTooltip size="medium" iconSize={18} iconColor={COLOR.BLACK}>
     Shows which agents on this chain have assets staked
   </InfoTooltip>
 );

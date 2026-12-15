@@ -100,7 +100,9 @@ describe('FundingRequirementStep — Connect chain select', () => {
   it('shows the chevron as the arrow of the closed chain select (row 62c)', () => {
     render(<FundingRequirementStep agentType={AgentMap.Connect} />);
     expect(
-      document.querySelector('.ant-select-arrow [data-testid="select-chevron"]'),
+      document.querySelector(
+        '.ant-select-arrow [data-testid="select-chevron"]',
+      ),
     ).toBeInTheDocument();
   });
 
