@@ -35,7 +35,15 @@ jest.mock('../../../../../../components/ui', () => ({
     <div data-testid="metric-info">{children}</div>
   ),
   LegacyTag: () => <span>Legacy</span>,
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  Tooltip: ({
+    children,
+    isSingleLine,
+  }: {
+    children: React.ReactNode;
+    isSingleLine?: boolean;
+  }) => (
+    <span data-single-line={isSingleLine ? 'true' : undefined}>{children}</span>
+  ),
   useContentTransitionValue: <T,>(value: T) =>
     mockUseContentTransitionValue(value),
 }));
@@ -227,6 +235,15 @@ describe('AgentChatHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agent Wallet' }));
 
     expect(mockGoto).toHaveBeenCalledWith(PAGES.AgentWallet);
+  });
+
+  it('gives the one-line Agent Wallet tooltip the smaller radius (row 17d)', () => {
+    renderHeader();
+    expect(
+      screen
+        .getByRole('button', { name: 'Agent Wallet' })
+        .closest('[data-single-line="true"]'),
+    ).not.toBeNull();
   });
 
   it('opens Manage Staking from the streak flame', () => {
