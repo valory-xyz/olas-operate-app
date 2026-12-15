@@ -35,6 +35,7 @@ const {
 const {
   daemonCommand,
   launchServices,
+  listen,
   pearlOriginFor,
   spawnDaemon,
 } = require('./utils/launchSequence');
@@ -70,6 +71,7 @@ const appIcon = nativeImage.createFromPath(iconPath);
 const {
   paths,
   isDev,
+  NEXT_HOST,
   PORT_RANGE,
   PORT_LOOKUP_TIMEOUT_MS,
 } = require('./constants');
@@ -212,6 +214,9 @@ let wakeLockId = null;
 let operateDaemon;
 let operateDaemonPid;
 
+/** The cert.pem written at this launch; requests that carry the token trust only it. */
+let pinnedCertificatePem = null;
+
 // Child processes for running next app are only used in development
 // required for hot reloads and other dev features
 let devNextApp;
@@ -260,7 +265,8 @@ const stopBackend = (token) =>
   runStopSteps({
     backendUrl: backendUrl(),
     token,
-    fetch: secureFetch,
+    fetch: (url, options) =>
+      secureFetch(url, { ...options, ca: pinnedCertificatePem ?? undefined }),
     readKillSecret: () =>
       fs
         .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
@@ -595,6 +601,7 @@ function createAndLoadSslCertificate() {
     // Write to files
     fs.writeFileSync(keyPath, privateKeyPem);
     fs.writeFileSync(certPath, certificatePem);
+    pinnedCertificatePem = certificatePem;
     configureSessionCertificates(certificatePem);
     logger.electron(
       `SSL certificate created successfully at ${keyPath} and ${certPath}`,
@@ -640,7 +647,6 @@ function bundledMiddleware() {
 async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
 
-  const launchConfig = launchTokenUses.launchConfig(allowedOrigin);
   const { daemon, ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
@@ -650,8 +656,7 @@ async function launchDaemon(ports, allowedOrigin) {
       keyPath,
       certPath,
     }),
-    launchConfig: launchConfig.config,
-    onServing: launchConfig.markServing,
+    daemonLaunch: launchTokenUses.daemonLaunch(allowedOrigin),
     logger,
   });
   operateDaemon = daemon;
@@ -674,13 +679,30 @@ async function launchNextApp(port) {
   });
 
   logger.electron('Listening on Next App Server');
-  server.listen(port, () => {
-    logger.next(`> Next server running on ${pearlOriginFor(port)}`);
-  });
+  await listen(server, port, NEXT_HOST);
+  logger.next(`> Next server running on ${pearlOriginFor(port)}`);
+}
+
+/** Never throws: it runs while a failed launch is being reported. */
+async function stopLaunchedDaemon() {
+  const pid = operateDaemonPid;
+  if (!pid) return;
+  logger.electron('Stopping the middleware after a failed launch');
+  try {
+    await killTree(pid, {
+      killProcesses,
+      kill: (target, signal) => process.kill(target, signal),
+      logger,
+    });
+  } catch (e) {
+    logger.electron(`Could not stop the middleware: ${stringifyJson(e)}`);
+  }
+  operateDaemon = null;
+  operateDaemonPid = null;
 }
 
 async function launchNextAppDev(ports) {
-  await new Promise(function (resolve, _reject) {
+  await new Promise(function (resolve, reject) {
     process.env.NEXT_PUBLIC_BACKEND_PORT = ports.operate; // must set next env var to connect to backend
     devNextApp = spawn(
       'yarn',
@@ -695,6 +717,10 @@ async function launchNextAppDev(ports) {
       },
     );
     devNextAppPid = devNextApp.pid;
+    devNextApp.on('error', reject);
+    devNextApp.on('exit', (code) =>
+      reject(new Error(`Next dev server exited with code ${code}`)),
+    );
     devNextApp.stdout.on('data', (data) => {
       logger.next(data.toString().trim());
       resolve();
@@ -745,6 +771,7 @@ ipcMain.on('check', async function (event, _argument) {
         );
         await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
       },
+      stopDaemon: stopLaunchedDaemon,
     });
 
     event.sender.send('response', 'Launching App');

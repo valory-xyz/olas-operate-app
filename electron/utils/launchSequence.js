@@ -2,6 +2,8 @@ const { sendLaunchConfig } = require('./launchConfig');
 
 const DAEMON_RUNNING = 'Uvicorn running on';
 const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
+/** Generous for start-up migrations; only a middleware that never serves reaches it. */
+const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
@@ -19,14 +21,27 @@ const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
     `--ssl-certfile=${certPath}`,
   ];
   if (runner.kind === 'dev') {
-    return { command: 'uv', args: ['run', 'operate', ...daemonArgs], options: undefined };
+    return {
+      command: 'uv',
+      args: ['run', 'operate', ...daemonArgs],
+      options: undefined,
+    };
   }
   if (!runner.binPath) throw new Error('No bundled middleware binary to run');
-  return { command: runner.binPath, args: daemonArgs, options: { env: runner.env } };
+  return {
+    command: runner.binPath,
+    args: daemonArgs,
+    options: { env: runner.env },
+  };
 };
 
 /**
- * `ready` resolves once the daemon serves (after `onServing`), and rejects on any start-up failure.
+ * `ready` resolves once the daemon serves, after `daemonLaunch.markServing()`, and rejects on
+ * any start-up failure or after `startTimeoutMs`.
+ * @param {{
+ *   daemonLaunch: { config: { token: string, allowed_origin: string }, markServing: () => void },
+ *   startTimeoutMs?: number,
+ * } & Record<string, any>} options
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
  */
 const spawnDaemon = ({
@@ -34,30 +49,43 @@ const spawnDaemon = ({
   command,
   args,
   options,
-  launchConfig,
-  onServing = () => {},
+  daemonLaunch,
   logger,
+  startTimeoutMs = DAEMON_START_TIMEOUT_MS,
 }) => {
   const daemon = spawn(command, args, options);
   const ready = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      logger.electron(`Middleware did not start within ${startTimeoutMs} ms`);
+      reject(new Error('Middleware did not start in time'));
+    }, startTimeoutMs);
+    const succeed = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const fail = (error) => {
+      clearTimeout(timer);
+      reject(error);
+    };
+
     daemon.on('error', (error) => {
       logger.electron(`Could not start the middleware (${error.code})`);
-      reject(error);
+      fail(error);
     });
     daemon.on('exit', (code, signal) => {
       logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
-      reject(new Error(`Middleware exited with code ${code}`));
+      fail(new Error(`Middleware exited with code ${code}`));
     });
-    sendLaunchConfig(daemon, launchConfig, logger, reject);
+    sendLaunchConfig(daemon, daemonLaunch.config, logger, fail);
 
     daemon.stderr.on('data', (data) => {
       const output = data.toString();
       if (output.includes(DAEMON_RUNNING)) {
-        onServing();
-        resolve();
+        daemonLaunch.markServing();
+        succeed();
       }
       if (output.includes(DAEMON_PORT_IN_USE)) {
-        reject(new Error('Middleware port already in use'));
+        fail(new Error('Middleware port already in use'));
       }
       logger.cli(output.trim());
     });
@@ -88,6 +116,7 @@ const pickPort = async (
  *   freeMiddlewarePort: () => Promise<void>,
  *   startDaemon: (ports: { operate: number, next: number }, allowedOrigin: string) => Promise<unknown>,
  *   startFrontend: (ports: { operate: number, next: number }) => Promise<unknown>,
+ *   stopDaemon: () => Promise<void>,
  * }} steps
  */
 const launchServices = async ({
@@ -100,6 +129,7 @@ const launchServices = async ({
   freeMiddlewarePort,
   startDaemon,
   startFrontend,
+  stopDaemon,
 }) => {
   await stopBackend();
   if (!isMiddlewarePortMovable) await freeMiddlewarePort();
@@ -114,14 +144,37 @@ const launchServices = async ({
   });
   const chosen = { operate, next };
 
-  await startDaemon(chosen, pearlOriginFor(next));
-  await startFrontend(chosen);
+  try {
+    await startDaemon(chosen, pearlOriginFor(next));
+    await startFrontend(chosen);
+  } catch (error) {
+    // A failed launch leaves no middleware running; stopDaemon never throws.
+    await stopDaemon();
+    throw error;
+  }
   return chosen;
 };
+
+/** Resolves once `server` listens on `host:port`, and rejects if it cannot. */
+const listen = (server, port, host) =>
+  new Promise((resolve, reject) => {
+    const onError = (error) => {
+      server.off('listening', onListening);
+      reject(error);
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      resolve();
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, host);
+  });
 
 module.exports = {
   daemonCommand,
   launchServices,
+  listen,
   pearlOriginFor,
   spawnDaemon,
 };

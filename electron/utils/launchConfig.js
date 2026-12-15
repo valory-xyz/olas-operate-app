@@ -12,8 +12,8 @@ const createLaunchToken = () =>
 const createLaunchTokenUses = ({ stop, token = createLaunchToken() }) => {
   let ownDaemonServing = false;
   return {
-    /** `markServing` is for the daemon that was handed `config`, once it serves. */
-    launchConfig: (allowedOrigin) => ({
+    /** What one daemon is launched with: `markServing` is called once it serves. */
+    daemonLaunch: (allowedOrigin) => ({
       config: { token, allowed_origin: allowedOrigin },
       markServing: () => {
         ownDaemonServing = true;

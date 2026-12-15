@@ -1,7 +1,10 @@
+import { createServer, Server } from 'http';
+import { AddressInfo } from 'net';
+
 import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const { daemonCommand, launchServices, pearlOriginFor, spawnDaemon } =
+const { daemonCommand, launchServices, listen, pearlOriginFor, spawnDaemon } =
   jest.requireActual<typeof LaunchSequence>(
     '../../../electron/utils/launchSequence',
   );
@@ -9,19 +12,26 @@ const { daemonCommand, launchServices, pearlOriginFor, spawnDaemon } =
 const TOKEN = 'launch-token-value';
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
 
+const START_TIMEOUT_MS = 1000;
+
 const startDaemon = () => {
   const daemon = makeFakeDaemon();
   const spawn = jest.fn(() => daemon);
   const logger = { electron: jest.fn(), cli: jest.fn() };
+  const daemonLaunch = {
+    config: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
+    markServing: jest.fn(),
+  };
   const started = spawnDaemon({
     spawn: spawn as never,
     command: 'pearl_x64',
     args: ['daemon', '--port=8765'],
     options: { env: { PATH: '/usr/bin' } },
-    launchConfig: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
+    daemonLaunch,
     logger,
+    startTimeoutMs: START_TIMEOUT_MS,
   });
-  return { ...started, fake: daemon, spawn, logger };
+  return { ...started, fake: daemon, spawn, logger, daemonLaunch };
 };
 
 const SSL = { keyPath: '/ssl/key.pem', certPath: '/ssl/cert.pem' };
@@ -112,24 +122,10 @@ describe('spawnDaemon', () => {
     expect(daemon).toBe(fake);
   });
 
-  describe('onServing', () => {
-    const startWithOnServing = () => {
-      const fake = makeFakeDaemon();
-      const onServing = jest.fn();
-      const { ready } = spawnDaemon({
-        spawn: jest.fn(() => fake) as never,
-        command: 'pearl_x64',
-        args: [],
-        options: undefined,
-        launchConfig: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
-        onServing,
-        logger: { electron: jest.fn(), cli: jest.fn() },
-      });
-      return { fake, onServing, ready };
-    };
-
+  describe('markServing', () => {
     it('is called once the daemon serves, before ready resolves', async () => {
-      const { fake, onServing, ready } = startWithOnServing();
+      const { fake, daemonLaunch, ready } = startDaemon();
+      const onServing = daemonLaunch.markServing;
       expect(onServing).not.toHaveBeenCalled();
       fake.stderr.emit(
         'data',
@@ -140,7 +136,8 @@ describe('spawnDaemon', () => {
     });
 
     it('is not called when the daemon cannot bind its port', async () => {
-      const { fake, onServing, ready } = startWithOnServing();
+      const { fake, daemonLaunch, ready } = startDaemon();
+      const onServing = daemonLaunch.markServing;
       fake.stderr.emit(
         'data',
         Buffer.from('ERROR: error while attempting to bind on address'),
@@ -150,7 +147,8 @@ describe('spawnDaemon', () => {
     });
 
     it('is not called when the daemon exits first', async () => {
-      const { fake, onServing, ready } = startWithOnServing();
+      const { fake, daemonLaunch, ready } = startDaemon();
+      const onServing = daemonLaunch.markServing;
       fake.emit('exit', 1, null);
       await expect(ready).rejects.toThrow('Middleware exited with code 1');
       expect(onServing).not.toHaveBeenCalled();
@@ -211,6 +209,44 @@ describe('spawnDaemon', () => {
     },
   );
 
+  describe('start-up deadline', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('fails the launch when the daemon never serves', async () => {
+      const { ready, daemonLaunch, logger } = startDaemon();
+      jest.advanceTimersByTime(START_TIMEOUT_MS);
+      await expect(ready).rejects.toThrow('Middleware did not start in time');
+      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+      expect(logger.electron).toHaveBeenCalledWith(
+        `Middleware did not start within ${START_TIMEOUT_MS} ms`,
+      );
+    });
+
+    it('does not fire once the daemon serves', async () => {
+      const { ready, fake, logger } = startDaemon();
+      fake.stderr.emit(
+        'data',
+        Buffer.from('INFO: Uvicorn running on https://'),
+      );
+      await ready;
+      jest.advanceTimersByTime(START_TIMEOUT_MS);
+      expect(logger.electron).not.toHaveBeenCalledWith(
+        expect.stringContaining('did not start'),
+      );
+    });
+
+    it('does not fire once the launch has failed', async () => {
+      const { ready, fake, logger } = startDaemon();
+      fake.emit('exit', 1, null);
+      await expect(ready).rejects.toThrow('exited');
+      jest.advanceTimersByTime(START_TIMEOUT_MS);
+      expect(logger.electron).not.toHaveBeenCalledWith(
+        expect.stringContaining('did not start'),
+      );
+    });
+  });
+
   it('token absent from logs', () => {
     const { fake, logger } = startDaemon();
     fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
@@ -253,6 +289,7 @@ describe('launchServices', () => {
       freeMiddlewarePort: jest.fn(record('freeMiddlewarePort')),
       startDaemon: jest.fn(record('startDaemon')),
       startFrontend: jest.fn(record('startFrontend')),
+      stopDaemon: jest.fn(record('stopDaemon')),
     };
     return { steps, calls, launch: () => launchServices(steps) };
   };
@@ -343,11 +380,58 @@ describe('launchServices', () => {
     });
   });
 
-  it('does not start the frontend when the daemon fails to start', async () => {
+  it('does not start the frontend when the daemon fails to start, and stops the daemon', async () => {
     const { steps, launch } = run();
     steps.startDaemon.mockRejectedValueOnce(new Error('Middleware exited'));
     await expect(launch()).rejects.toThrow('Middleware exited');
     expect(steps.startFrontend).not.toHaveBeenCalled();
+    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the daemon when the frontend fails to start', async () => {
+    const { steps, calls, launch } = run();
+    steps.startFrontend.mockRejectedValueOnce(new Error('EADDRINUSE'));
+    await expect(launch()).rejects.toThrow('EADDRINUSE');
+    expect(calls.slice(-2)).toEqual(['startDaemon', 'stopDaemon']);
+    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the daemon running when the launch succeeds', async () => {
+    const { steps, launch } = run();
+    await launch();
+    expect(steps.stopDaemon).not.toHaveBeenCalled();
+  });
+});
+
+describe('listen', () => {
+  const servers: Server[] = [];
+  afterEach(async () => {
+    await Promise.all(
+      servers
+        .splice(0)
+        .map((server) => new Promise((resolve) => server.close(resolve))),
+    );
+  });
+  const serve = () => {
+    const server = createServer();
+    servers.push(server);
+    return server;
+  };
+
+  it('resolves once the server listens on the given host and port', async () => {
+    const server = serve();
+    await listen(server, 0, '127.0.0.1');
+    expect(server.listening).toBe(true);
+    expect((server.address() as AddressInfo).address).toBe('127.0.0.1');
+  });
+
+  it('rejects when the port is taken', async () => {
+    const first = serve();
+    await listen(first, 0, '127.0.0.1');
+    const { port } = first.address() as AddressInfo;
+    await expect(listen(serve(), port, '127.0.0.1')).rejects.toThrow(
+      'EADDRINUSE',
+    );
   });
 });
 

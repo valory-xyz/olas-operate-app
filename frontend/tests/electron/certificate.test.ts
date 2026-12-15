@@ -108,6 +108,22 @@ describe('secureFetch', () => {
     );
   });
 
+  it('trusts only the certificate it is given, without reading cert.pem', async () => {
+    const { readFileSync } = givenCertPem();
+    const pinnedAtLaunch = '-----BEGIN CERTIFICATE-----\nLAUNCH\n';
+
+    await secureFetch('https://localhost:8765/shutdown', {
+      ca: pinnedAtLaunch,
+      headers: { Authorization: 'Bearer x' },
+    });
+
+    expect(undici.Agent).toHaveBeenCalledWith({
+      connect: { ca: pinnedAtLaunch, rejectUnauthorized: true },
+    });
+    expect(readFileSync).not.toHaveBeenCalled();
+    expect(undici.request.mock.calls[0][1]).not.toHaveProperty('ca');
+  });
+
   it('refuses to fetch without a cert.pem', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(false);
     await expect(secureFetch('https://localhost:8765/api')).rejects.toThrow(

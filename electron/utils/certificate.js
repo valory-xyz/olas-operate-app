@@ -79,16 +79,23 @@ const configureSessionCertificates = (pinnedPem) => {
   );
 };
 
-const secureFetch = async (url, options = {}) => {
+const readLocalCertificate = () => {
   const certPath = localCertificatePath();
   if (!fs.existsSync(certPath)) {
     throw new Error('SSL certificate not found');
   }
+  return fs.readFileSync(certPath, 'utf-8');
+};
 
-  const cert = fs.readFileSync(certPath, 'utf-8');
+/**
+ * Trusts only `ca` when given (the cert pinned at launch), else cert.pem on disk.
+ * @param {string} url
+ * @param {{ ca?: string } & Record<string, any>} [options] the rest go to undici's `request`
+ */
+const secureFetch = async (url, { ca, ...options } = {}) => {
   const agent = new Agent({
     connect: {
-      ca: cert,
+      ca: ca ?? readLocalCertificate(),
       rejectUnauthorized: true,
     },
   });
