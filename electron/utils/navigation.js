@@ -1,13 +1,13 @@
 const { parseUrl, urlForLog } = require('./url');
 
-const EXTERNAL_URL_SCHEMES = ['https:', 'http:', 'mailto:'];
-const IN_APP_POPUP_SCHEMES = ['https:', 'http:'];
+const WEB_URL_SCHEMES = ['https:', 'http:'];
+const EXTERNAL_URL_SCHEMES = [...WEB_URL_SCHEMES, 'mailto:'];
 
-const isAllowedExternalUrl = (url) =>
-  EXTERNAL_URL_SCHEMES.includes(parseUrl(url)?.protocol);
+const isAllowedExternalUrl = (url, schemes = EXTERNAL_URL_SCHEMES) =>
+  schemes.includes(parseUrl(url)?.protocol);
 
-const openExternalSafely = (shell, logger, url) => {
-  if (!isAllowedExternalUrl(url)) {
+const openExternalSafely = (shell, logger, url, schemes = EXTERNAL_URL_SCHEMES) => {
+  if (!isAllowedExternalUrl(url, schemes)) {
     logger.electron(`Blocked opening an external URL: ${urlForLog(url)}`);
     return;
   }
@@ -20,9 +20,9 @@ const openExternalSafely = (shell, logger, url) => {
 
 /** Window-open handler: every URL goes to the default browser through the scheme filter. */
 const externalLinkHandler =
-  (shell, logger) =>
+  (shell, logger, schemes = EXTERNAL_URL_SCHEMES) =>
   ({ url }) => {
-    openExternalSafely(shell, logger, url);
+    openExternalSafely(shell, logger, url, schemes);
     return { action: 'deny' };
   };
 
@@ -52,7 +52,7 @@ const guardNavigation = (webContents, logger, allowedOrigin) => {
 const isolatedPopupHandler =
   (shell, logger, partition) =>
   ({ url }) => {
-    if (!IN_APP_POPUP_SCHEMES.includes(parseUrl(url)?.protocol)) {
+    if (!WEB_URL_SCHEMES.includes(parseUrl(url)?.protocol)) {
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     }
@@ -70,6 +70,7 @@ const isolatedPopupHandler =
   };
 
 module.exports = {
+  WEB_URL_SCHEMES,
   isAllowedExternalUrl,
   openExternalSafely,
   externalLinkHandler,

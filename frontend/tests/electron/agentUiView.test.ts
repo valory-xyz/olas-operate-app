@@ -367,7 +367,7 @@ describe('agent UI link logging', () => {
     agentUiLinkHandler({ url: 'file:///tmp/a.html?token=secret#x' } as never);
     expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('secret');
     expect(logger.electron).toHaveBeenCalledWith(
-      'Blocked opening an agent UI link: file:///tmp/a.html',
+      'Blocked opening an external URL: file:///tmp/a.html',
     );
   });
 });
