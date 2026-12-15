@@ -1,4 +1,4 @@
-const { parseUrl, withoutQuery } = require('./url');
+const { parseUrl, urlForLog } = require('./url');
 
 const EXTERNAL_URL_SCHEMES = ['https:', 'http:', 'mailto:'];
 const IN_APP_POPUP_SCHEMES = ['https:', 'http:'];
@@ -8,12 +8,12 @@ const isAllowedExternalUrl = (url) =>
 
 const openExternalSafely = (shell, logger, url) => {
   if (!isAllowedExternalUrl(url)) {
-    logger.electron(`Blocked opening an external URL: ${withoutQuery(url)}`);
+    logger.electron(`Blocked opening an external URL: ${urlForLog(url)}`);
     return;
   }
   shell.openExternal(url).catch((error) => {
     logger.electron(
-      `Failed to open external URL ${withoutQuery(url)}: ${error}`,
+      `Failed to open external URL ${urlForLog(url)}: ${error}`,
     );
   });
 };
@@ -41,7 +41,7 @@ const guardNavigation = (webContents, logger, allowedOrigin) => {
     if (parseUrl(url)?.origin === allowedOrigin) return;
     event.preventDefault();
     logger.electron(
-      `Blocked navigation away from ${allowedOrigin}: ${withoutQuery(url)}`,
+      `Blocked navigation away from ${allowedOrigin}: ${urlForLog(url)}`,
     );
   };
   webContents.on('will-navigate', blockOtherOrigins);

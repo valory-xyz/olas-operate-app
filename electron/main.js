@@ -181,8 +181,6 @@ let appConfig = {
 const nextUrl = () =>
   pearlOriginFor(isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next);
 
-const pearlOrigin = nextUrl;
-
 const middlewarePort = () =>
   isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
 
@@ -455,7 +453,7 @@ const createMainWindow = async () => {
   mainWindow.setMenuBarVisibility(true);
 
   secureMainWindow(mainWindow, {
-    pearlOrigin: pearlOrigin(),
+    pearlOrigin: nextUrl(),
     middlewareOrigin: backendUrl(),
     token: launchToken,
   });

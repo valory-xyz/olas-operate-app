@@ -305,11 +305,15 @@ describe('on-ramp IPC broadcasts', () => {
 });
 
 describe('web3auth swap-owner close', () => {
+  afterEach(() => BrowserWindow.getAllWindows.mockReturnValue([]));
+
   it('destroys the window and tells every window', () => {
     const {
       handleWeb3AuthSwapOwnerWindowShow,
       handleWeb3AuthWindowSwapOwnerClose,
     } = jest.requireActual<typeof SwapOwner>(`${WINDOWS}/web3authSwapOwner`);
+    // An earlier test's swap-owner window may still be open: close it first.
+    handleWeb3AuthWindowSwapOwnerClose();
     const win = { id: 1, webContents: { send: jest.fn() } };
     BrowserWindow.getAllWindows.mockReturnValue([win]);
     handleWeb3AuthSwapOwnerWindowShow('http://localhost:3000', {
@@ -320,12 +324,14 @@ describe('web3auth swap-owner close', () => {
       chainId: 100,
     });
 
+    const swapOwnerWindow = BrowserWindow.mock.results.at(-1).value;
+
     handleWeb3AuthWindowSwapOwnerClose();
 
+    expect(swapOwnerWindow.isDestroyed()).toBe(true);
     expect(win.webContents.send).toHaveBeenCalledWith(
       'web3auth-swap-owner-window-closed',
     );
-    BrowserWindow.getAllWindows.mockReturnValue([]);
   });
 });
 

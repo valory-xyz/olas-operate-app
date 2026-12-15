@@ -88,6 +88,14 @@ describe('spawnDaemon', () => {
     expect(fake.stdin.end).toHaveBeenCalled();
   });
 
+  it('spawns exactly the command it is given, with no token in it', () => {
+    const { spawn } = startDaemon();
+    expect(spawn).toHaveBeenCalledWith('pearl_x64', ['daemon', '--port=8765'], {
+      env: { PATH: '/usr/bin' },
+    });
+    expect(JSON.stringify(spawn.mock.calls)).not.toContain(TOKEN);
+  });
+
   it('returns the spawned daemon', () => {
     const { daemon, fake } = startDaemon();
     expect(daemon).toBe(fake);

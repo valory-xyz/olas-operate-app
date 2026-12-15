@@ -47,7 +47,14 @@ const fakeWindow = (zoomFactor = 1) => {
     on: jest.fn((name: string, listener: () => void) => {
       events[name] = listener;
     }),
-    webContents: { id: 1, getZoomFactor: () => zoomFactor },
+    webContents: {
+      id: 1,
+      // As Electron, a destroyed window's webContents throws.
+      getZoomFactor: () => {
+        if (window.destroyed) throw new Error('Object has been destroyed');
+        return zoomFactor;
+      },
+    },
     contentView: { addChildView: jest.fn(), removeChildView: jest.fn() },
   };
   return { window, events };
@@ -170,10 +177,12 @@ describe('agent UI view', () => {
     expect(WebContentsView).not.toHaveBeenCalled();
   });
 
-  it('is not created for a destroyed window', () => {
+  it('is not created for a destroyed window, and never touches it', () => {
     const { window } = fakeWindow();
     window.destroyed = true;
-    createAgentUiController(window as never).setBounds(BOUNDS);
+    const agentUi = createAgentUiController(window as never);
+    expect(() => agentUi.setBounds(BOUNDS)).not.toThrow();
+    expect(() => agentUi.setBounds(null)).not.toThrow();
     expect(WebContentsView).not.toHaveBeenCalled();
   });
 
@@ -245,7 +254,7 @@ describe('registerAgentUiIpc', () => {
     const mainWindow = Object.assign(window, {
       webContents: {
         id: 1,
-        getZoomFactor: () => 1,
+        getZoomFactor: window.webContents.getZoomFactor,
         on: jest.fn((name: string, listener: () => void) => {
           pageEvents[name] = listener;
         }),

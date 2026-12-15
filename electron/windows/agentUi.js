@@ -3,7 +3,7 @@ const { WebContentsView, shell } = require('electron');
 const { logger } = require('../logger');
 const { AGENT_SERVER_URL, AGENT_UI_PARTITION } = require('../constants');
 const { guardNavigation, openExternalSafely } = require('../utils/navigation');
-const { parseUrl, withoutQuery } = require('../utils/url');
+const { parseUrl, urlForLog } = require('../utils/url');
 
 /** Matches the Profile area's rounded corners. */
 const AGENT_UI_BORDER_RADIUS = 8;
@@ -15,7 +15,7 @@ const agentUiLinkHandler = ({ url }) => {
   if (AGENT_UI_LINK_SCHEMES.includes(parseUrl(url)?.protocol)) {
     openExternalSafely(shell, logger, url);
   } else {
-    logger.electron(`Blocked opening an agent UI link: ${withoutQuery(url)}`);
+    logger.electron(`Blocked opening an agent UI link: ${urlForLog(url)}`);
   }
   return { action: 'deny' };
 };

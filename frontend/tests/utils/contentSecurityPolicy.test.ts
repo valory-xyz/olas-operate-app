@@ -95,19 +95,17 @@ describe('describeCspViolation', () => {
 
   it.each([
     ['about:blank?x=1', 'about:blank'],
+    ['https://user:secret@other.example/a?b', 'https://other.example/a'],
     ['blob:http://localhost:3000/abc#frag', 'blob:http://localhost:3000/abc'],
-  ])(
-    'logs the opaque-origin URI %s without its query',
-    (blockedURI, logged) => {
-      expect(
-        describeCspViolation({
-          effectiveDirective: 'frame-src',
-          blockedURI,
-          documentURI: 'http://localhost:3000/',
-        }),
-      ).toBe(
-        `[CSP report-only] frame-src would block ${logged} on http://localhost:3000/`,
-      );
-    },
-  );
+  ])('logs %s without credentials or query', (blockedURI, logged) => {
+    expect(
+      describeCspViolation({
+        effectiveDirective: 'frame-src',
+        blockedURI,
+        documentURI: 'http://localhost:3000/',
+      }),
+    ).toBe(
+      `[CSP report-only] frame-src would block ${logged} on http://localhost:3000/`,
+    );
+  });
 });

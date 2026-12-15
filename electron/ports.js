@@ -136,10 +136,7 @@ const middlewareBinaryNames = (binaryPaths) =>
     Object.values(byArch).map((binPath) => path.basename(binPath)),
   );
 
-/**
- * So a middleware left over from an earlier launch never blocks start-up.
- * Only a holder whose executable is one of `middlewareNames` is killed.
- */
+/** So a middleware left over from an earlier launch never blocks start-up. */
 const freePort = async ({
   port,
   isPortAvailable,

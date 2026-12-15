@@ -6,10 +6,7 @@ const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
 
-/**
- * The daemon's command line. It carries no secret: the launch config goes
- * over stdin, so neither argv nor env ever holds the token.
- */
+/** Carries no secret: the launch config, token included, goes over stdin. */
 const daemonCommand = ({ isDev, binPath, port, home, keyPath, certPath, env }) => {
   const daemonArgs = [
     'daemon',
@@ -91,8 +88,6 @@ const launchServices = async ({
   startDaemon,
   startFrontend,
 }) => {
-  // A leftover middleware is stopped before any port is probed. A fixed
-  // middleware port (prod) is also freed, killing a leftover that holds it.
   await stopBackend();
   if (!isMiddlewarePortMovable) await freeMiddlewarePort();
 

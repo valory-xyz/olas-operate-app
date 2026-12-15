@@ -7,13 +7,15 @@ const parseUrl = (url) => {
   }
 };
 
-/** `url` for a log line: never its query or fragment. */
-const withoutQuery = (url) => {
+/** `url` for a log line: never its credentials, query or fragment. */
+const urlForLog = (url) => {
   const parsed = parseUrl(url);
   if (!parsed) return '<unparseable URL>';
+  parsed.username = '';
+  parsed.password = '';
   parsed.search = '';
   parsed.hash = '';
   return parsed.href;
 };
 
-module.exports = { parseUrl, withoutQuery };
+module.exports = { parseUrl, urlForLog };

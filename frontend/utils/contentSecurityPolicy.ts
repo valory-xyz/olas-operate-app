@@ -54,10 +54,12 @@ export const readCspNonce = () =>
         .querySelector<HTMLMetaElement>(`meta[property="${CSP_NONCE_META}"]`)
         ?.getAttribute('content') ?? undefined);
 
-/** `uri` without its query or fragment; keywords such as `inline` pass through. */
-const withoutQuery = (uri: string) => {
+/** `uri` without credentials, query or fragment; keywords such as `inline` pass through. */
+const urlForLog = (uri: string) => {
   try {
     const url = new URL(uri);
+    url.username = '';
+    url.password = '';
     url.search = '';
     url.hash = '';
     return url.href;
@@ -75,4 +77,4 @@ export const describeCspViolation = ({
   SecurityPolicyViolationEvent,
   'effectiveDirective' | 'blockedURI' | 'documentURI'
 >) =>
-  `[CSP report-only] ${effectiveDirective} would block ${withoutQuery(blockedURI || 'inline')} on ${withoutQuery(documentURI)}`;
+  `[CSP report-only] ${effectiveDirective} would block ${urlForLog(blockedURI || 'inline')} on ${urlForLog(documentURI)}`;
