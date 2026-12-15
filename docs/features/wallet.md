@@ -15,7 +15,7 @@ Master EOA (single, derived from mnemonic)
 - `frontend/service/Wallet.ts` — wallet fetch, EOA/Safe creation, mnemonic retrieval
 - `frontend/utils/error.ts` — `SafeCreationError` (carries any backup wallet `error_code`), `isBackupWalletRefusal` (`NOT_LINKED`/`INVALID`), `isBackupWalletCheckFailure` (`CHECK_FAILED`)
 - `frontend/hooks/useLinkBackupWallet.ts` — exposes `linkCheck` (`getBackupWalletLinkCheck` in `utils/safe.ts`: allowed only with no Pearl Safe, or when the wallet is already the only backup owner on every one) and a `link(password)` that refuses unless it is `Allowed`; `useApplyBackupWalletLink` is the shared link step (ALREADY_LINKED counts as linked), also used by `useApplyBackupDuringSetup`
-- `frontend/hooks/useSendToLinkBackupWallet.ts` — after a refusal: the backup step during onboarding, else an error and Settings
+- `frontend/hooks/useSendToLinkBackupWallet.ts` — after a refusal: the confirm-wallet message, then the backup step during onboarding, else Settings
 - `frontend/components/ui/BackupWalletPasswordModal.tsx` — the account-password modal shown before the backup wallet changes (title defaults to "Authorize Backup Wallet Setup"; Settings' Update flow passes "Authorize Wallet Update"), shared by Settings' Add and Update flows, `BackupSignerGate` (the onboarding funding screens) and a funding run's Retry
 - `frontend/context/MasterWalletProvider.tsx` — master wallet state (EOA + Safes from API, polling)
 - `frontend/context/PearlWalletProvider.tsx` — wallet chain/deposit/withdraw state for the Pearl Wallet UI
@@ -227,7 +227,7 @@ Pure functions for token resolution:
 | `getWallets` returns non-ok | Throws `"Failed to fetch wallets"` |
 | `createEoa` returns non-ok | Throws `"Failed to create EOA"` |
 | `createSafe` returns non-ok | Throws `SafeCreationError` as described above |
-| `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: onboarding returns to `SetupBackupSigner` ("Please confirm your backup wallet to continue."), other paths show an error and open Settings, Auto-Run skips the agent. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
+| `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: both show "Please confirm your backup wallet to continue."; onboarding then returns to `SetupBackupSigner` and other paths open Settings, Auto-Run skips the agent. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
 | Funding run `FAILED` with `error.error_code` | See [funding-and-refill.md](funding-and-refill.md) step 4 (Progress) |
 | `getRecoverySeedPhrase` returns non-ok | `parseApiError` with message `"Failed to login"` (copy-paste artifact) |
 | `getAddress` throws for invalid address in wallet response | Error propagates from `transformMiddlewareWalletResponse` — the transform doesn't catch |

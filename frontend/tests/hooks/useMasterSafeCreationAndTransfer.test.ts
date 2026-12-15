@@ -222,7 +222,7 @@ describe('useMasterSafeCreationAndTransfer', () => {
         await createRefused(code);
 
         expect(mockMessageError).toHaveBeenCalledWith(
-          'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
+          CONFIRM_BACKUP_WALLET_MESSAGE,
         );
         expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
         expect(mockGotoSetup).not.toHaveBeenCalled();

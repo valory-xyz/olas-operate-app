@@ -6,7 +6,6 @@ import {
   SETUP_SCREEN,
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
-import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import { usePageState } from './usePageState';
 import { useSetup } from './useSetup';
@@ -19,14 +18,11 @@ export const useSendToLinkBackupWallet = () => {
 
   return useCallback(
     (isOnboarding: boolean) => {
+      message.error(CONFIRM_BACKUP_WALLET_MESSAGE);
       if (isOnboarding) {
-        message.error(CONFIRM_BACKUP_WALLET_MESSAGE);
         gotoSetup(SETUP_SCREEN.SetupBackupSigner);
         return;
       }
-      message.error(
-        getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.MissingBackupSigner),
-      );
       gotoPage(PAGES.Settings);
     },
     [message, gotoSetup, gotoPage],
