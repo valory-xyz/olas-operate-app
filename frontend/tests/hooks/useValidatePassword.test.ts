@@ -134,13 +134,26 @@ describe('useValidatePassword', () => {
       });
 
       expect(check).toBe(expected);
-      if (expected === 'failed') {
-        expect(mockLogEvent).toHaveBeenCalledWith(
-          'Password check failed: Failed to fetch',
-        );
-      } else {
-        expect(mockLogEvent).not.toHaveBeenCalled();
-      }
+    });
+
+    it('logs a failed request, and nothing for a refused password', async () => {
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: createWrapper(),
+      });
+
+      mockLoginAccount.mockRejectedValueOnce(new LoginRejectedError('nope'));
+      await act(async () => {
+        await result.current.checkPassword('pass');
+      });
+      expect(mockLogEvent).not.toHaveBeenCalled();
+
+      mockLoginAccount.mockRejectedValueOnce(new Error('Failed to fetch'));
+      await act(async () => {
+        await result.current.checkPassword('pass');
+      });
+      expect(mockLogEvent).toHaveBeenCalledWith(
+        'Password check failed: Failed to fetch',
+      );
     });
   });
 });
