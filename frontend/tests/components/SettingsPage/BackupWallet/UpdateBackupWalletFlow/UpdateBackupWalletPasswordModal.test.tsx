@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { UpdateBackupWalletPasswordModal } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletPasswordModal';
 import { SettingsScreenMap } from '../../../../../constants/screen';
+import { backupWalletPasswordModalProps } from '../../../../helpers/backupWalletPasswordModalMock';
 
 const mockGoto = jest.fn();
 const mockSetPassword = jest.fn();
@@ -15,26 +16,13 @@ jest.mock(
   () => ({ useUpdateBackupWallet: () => ({ setPassword: mockSetPassword }) }),
 );
 
-const mockModalProps = jest.fn();
+/* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../../../../components/ui', () => ({
-  BackupWalletPasswordModal: (props: {
-    open: boolean;
-    title?: string;
-    onValidPassword: (password: string) => Promise<void>;
-    onClose: () => void;
-  }) => {
-    mockModalProps(props);
-    return props.open ? (
-      <div>
-        <div>{props.title ?? 'Authorize Backup Wallet Setup'}</div>
-        <button onClick={() => props.onValidPassword('correct')}>
-          valid password
-        </button>
-        <button onClick={props.onClose}>Cancel</button>
-      </div>
-    ) : null;
-  },
+  BackupWalletPasswordModal:
+    require('../../../../helpers/backupWalletPasswordModalMock')
+      .backupWalletPasswordModalMock,
 }));
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 describe('UpdateBackupWalletPasswordModal', () => {
   const onClose = jest.fn();
@@ -43,14 +31,16 @@ describe('UpdateBackupWalletPasswordModal', () => {
 
   it.each([true, false])('passes open=%s to the shared modal', (open) => {
     render(<UpdateBackupWalletPasswordModal open={open} onClose={onClose} />);
-    expect(mockModalProps).toHaveBeenLastCalledWith(
+    expect(backupWalletPasswordModalProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ open }),
     );
   });
 
-  it('renders the Authorize Wallet Update title', () => {
+  it('passes the Authorize Wallet Update title', () => {
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
-    expect(screen.getByText('Authorize Wallet Update')).toBeInTheDocument();
+    expect(backupWalletPasswordModalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Authorize Wallet Update' }),
+    );
   });
 
   it('stores the password, closes and goes to the method screen', () => {

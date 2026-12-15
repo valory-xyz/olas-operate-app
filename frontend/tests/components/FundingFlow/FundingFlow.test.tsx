@@ -13,6 +13,7 @@ import { CONFIRM_BACKUP_WALLET_MESSAGE } from '../../../constants/backupWallet';
 import { EvmChainIdMap } from '../../../constants/chains';
 import { PAGES } from '../../../constants/pages';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
+import type { BackupWalletLinkAction } from '../../../hooks/useLinkBackupWallet';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { BackupOwnerErrorCode } from '../../../types/BackupWallet';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
@@ -130,10 +131,7 @@ jest.mock('../../../hooks/useElectronApi', () => ({
   useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
-type RunLinkAction =
-  | { action: 'proceed' | 'pending' | 'changesSafe' | 'needsPassword' }
-  | { action: 'unreadable'; reason: string };
-let mockRunLinkAction: RunLinkAction = { action: 'proceed' };
+let mockRunLinkAction: BackupWalletLinkAction = { action: 'proceed' };
 const mockLinkRunWallet = jest.fn();
 const mockLinkAddress = jest.fn();
 const mockRefetchBackupOwnerStatus = jest.fn();

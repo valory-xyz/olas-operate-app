@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BackupSignerGate } from '../../../components/SetupPage/BackupSignerGate';
 import { useLatchedBackupSigner } from '../../../context/LatchedBackupSignerContext';
+import type { BackupWalletLinkAction } from '../../../hooks/useLinkBackupWallet';
 
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -11,10 +12,7 @@ const mockLatchedSigner = {
 };
 let mockGuard: { latchedSigner: unknown; isBackupSignerError: boolean };
 
-type LinkAction =
-  | { action: 'proceed' | 'pending' | 'changesSafe' | 'needsPassword' }
-  | { action: 'unreadable'; reason: string };
-let mockLinkAction: LinkAction;
+let mockLinkAction: BackupWalletLinkAction;
 const mockLink = jest.fn();
 const mockLinkAddress = jest.fn();
 const mockSendToLinkBackupWallet = jest.fn();
