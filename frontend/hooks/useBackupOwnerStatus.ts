@@ -77,6 +77,8 @@ export const useBackupOwnerStatus = () => {
     enabled: isOnline && isUserLoggedIn,
     staleTime: STALE_TIME,
     refetchInterval: FIVE_MINUTE_INTERVAL,
+    // Start and Auto-Run wait on a failed read, so it must recover with Pearl in the tray.
+    refetchIntervalInBackground: true,
   });
 
   return {

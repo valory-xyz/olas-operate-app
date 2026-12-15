@@ -1,4 +1,9 @@
-import { getLinkedBackupOwnerRead } from '../../hooks/useBackupOwnerStatus';
+import { renderHook } from '@testing-library/react';
+
+import {
+  getLinkedBackupOwnerRead,
+  useBackupOwnerStatus,
+} from '../../hooks/useBackupOwnerStatus';
 import { BackupOwnerStatus } from '../../types';
 
 const LINKED = '0x4444444444444444444444444444444444444444';
@@ -7,7 +12,21 @@ const status = (canonical: string | null) =>
   ({ canonical_backup_owner: canonical }) as BackupOwnerStatus;
 
 jest.mock('../../context/OnlineStatusProvider', () => ({
-  OnlineStatusContext: {},
+  OnlineStatusContext: jest
+    .requireActual('react')
+    .createContext({ isOnline: true }),
+}));
+
+let capturedQueryConfig: Record<string, unknown> | undefined;
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: (config: Record<string, unknown>) => {
+    capturedQueryConfig = config;
+    return {};
+  },
+}));
+
+jest.mock('../../hooks/usePageState', () => ({
+  usePageState: () => ({ isUserLoggedIn: true }),
 }));
 
 describe('getLinkedBackupOwnerRead', () => {
@@ -41,5 +60,13 @@ describe('getLinkedBackupOwnerRead', () => {
     expect(
       getLinkedBackupOwnerRead(read, { isFetching: false, isError: true }),
     ).toEqual({ linkedBackupOwnerReadFailed: true });
+  });
+});
+
+describe('useBackupOwnerStatus', () => {
+  it('keeps polling with Pearl in the background, so a failed read recovers', () => {
+    renderHook(() => useBackupOwnerStatus());
+
+    expect(capturedQueryConfig?.refetchIntervalInBackground).toBe(true);
   });
 });
