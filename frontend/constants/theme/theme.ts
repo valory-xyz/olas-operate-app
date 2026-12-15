@@ -208,6 +208,7 @@ export const mainTheme: ThemeConfig = {
       fontSize: 14,
       lineHeight: 20 / 14,
       borderRadius: TOOLTIP_RADIUS.DEFAULT,
+      boxShadowSecondary: SHADOW.POPOVER_EDGED,
       colorText: 'black',
       colorTextLightSolid: 'black',
       colorBgSpotlight: 'white',

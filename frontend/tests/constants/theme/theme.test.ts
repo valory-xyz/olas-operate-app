@@ -294,6 +294,12 @@ describe('mainTheme component tokens', () => {
     });
   });
 
+  it('row 68a: tooltips have the white rim in front of the popover shadow', () => {
+    expect(components.Tooltip?.boxShadowSecondary).toBe(
+      `0 0 0 3px rgba(255, 255, 255, 0.4), ${token.boxShadowSecondary}`,
+    );
+  });
+
   it('row 67a: neutral tag text', () => {
     expect(components.Tag?.defaultColor).toBe('#363F49');
   });

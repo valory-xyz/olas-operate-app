@@ -18,7 +18,8 @@ const Timer = styled(AntdTimer)`
 `;
 
 const overlayStyle: CSSProperties = {
-  maxWidth: 368,
+  width: 356,
+  maxWidth: 'none',
 } as const;
 
 const overlayInnerStyle: CSSProperties = {

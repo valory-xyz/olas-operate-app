@@ -19,7 +19,7 @@ const FundingDescriptionContainer = styled(Flex)`
 `;
 
 const ExternalWalletTooltip = () => (
-  <InfoTooltip placement="top" iconColor={COLOR.BLACK}>
+  <InfoTooltip placement="top" iconColor={COLOR.BLACK} isSingleLine>
     <Paragraph className="text-sm m-0">
       This is the wallet you use outside Pearl
     </Paragraph>

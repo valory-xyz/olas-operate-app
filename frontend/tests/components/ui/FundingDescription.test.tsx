@@ -50,8 +50,16 @@ jest.mock('antd', () => {
 });
 
 jest.mock('../../../components/ui', () => ({
-  InfoTooltip: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="info-tooltip">{children}</div>
+  InfoTooltip: ({
+    children,
+    isSingleLine,
+  }: {
+    children: React.ReactNode;
+    isSingleLine?: boolean;
+  }) => (
+    <div data-testid="info-tooltip" data-single-line={isSingleLine}>
+      {children}
+    </div>
   ),
 }));
 
@@ -104,6 +112,14 @@ describe('FundingDescription', () => {
     expect(
       screen.getByText('This is the wallet you use outside Pearl'),
     ).toBeInTheDocument();
+  });
+
+  it('lets the one-phrase wallet tooltip hug its text (row 68b)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    expect(screen.getByTestId('info-tooltip')).toHaveAttribute(
+      'data-single-line',
+      'true',
+    );
   });
 
   it('renders the address', () => {

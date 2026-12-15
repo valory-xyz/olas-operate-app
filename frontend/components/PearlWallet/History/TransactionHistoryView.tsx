@@ -128,7 +128,6 @@ export const TransactionHistoryView = ({
         </Title>
         <InfoTooltip
           size="medium"
-          styles={{ body: { padding: 12 } }}
           iconSize={18}
           iconColor={COLOR.BLACK}
         >

@@ -85,6 +85,22 @@ describe('Tooltip', () => {
       expect(inner()?.style.borderRadius).toBe('4px');
     });
 
+    it('keeps a one-line text on one line, past antd maximum width (row 68b)', () => {
+      renderOpen({ isSingleLine: true });
+      expect(inner()?.style.whiteSpace).toBe('nowrap');
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip')?.style.maxWidth,
+      ).toBe('none');
+    });
+
+    it('lets longer texts wrap at antd maximum width', () => {
+      renderOpen();
+      expect(inner()?.style.whiteSpace).toBe('');
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip')?.style.maxWidth,
+      ).toBe('');
+    });
+
     it('sets 12 px inline otherwise, which antd would cap on side placements', () => {
       renderOpen({ placement: 'right' });
       expect(inner()?.style.borderRadius).toBe('12px');

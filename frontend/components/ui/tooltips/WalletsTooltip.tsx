@@ -36,7 +36,6 @@ export const WalletsTooltip = ({
   return (
     <InfoTooltip
       size="medium"
-      styles={{ body: { padding: 16 } }}
       iconSize={18}
       iconColor={COLOR.BLACK}
     >
