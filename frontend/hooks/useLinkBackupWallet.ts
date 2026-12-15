@@ -5,6 +5,7 @@ import { BackupWalletError } from '@/service/BackupWalletService';
 import { Address } from '@/types/Address';
 import {
   BACKUP_WALLET_LINK_CHECK,
+  BackupWalletLinkCheck,
   getBackupWalletLinkCheck,
 } from '@/utils/safe';
 
@@ -42,6 +43,16 @@ export const useApplyBackupWalletLink = () => {
   );
 };
 
+/** The link check, with the failed read's reason (for Pearl's logs) when it is `Error`; `null` with no address. */
+export type BackupWalletLinkCheckResult =
+  | { linkCheck: typeof BACKUP_WALLET_LINK_CHECK.Error; reason: string }
+  | {
+      linkCheck: Exclude<
+        BackupWalletLinkCheck,
+        typeof BACKUP_WALLET_LINK_CHECK.Error
+      > | null;
+    };
+
 /** Links `address` as the backup wallet, refusing whenever `linkCheck` is not `Allowed`. */
 export const useLinkBackupWallet = (address?: Address) => {
   const {
@@ -78,16 +89,17 @@ export const useLinkBackupWallet = (address?: Address) => {
     [address, linkCheck, applyBackupWalletLink],
   );
 
-  // The read the check is stuck on, for Pearl's logs.
-  const getLinkCheckErrorReason = () => {
-    if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Error) return null;
-    if (masterSafes === undefined)
-      return getWalletsReadErrorReason(walletsError);
-    return getSafeOwnersReadErrorReason(masterSafesOwnersError);
+  const getCheckResult = (): BackupWalletLinkCheckResult => {
+    if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Error) return { linkCheck };
+    // The read the check is stuck on.
+    const reason =
+      masterSafes === undefined
+        ? getWalletsReadErrorReason(walletsError)
+        : getSafeOwnersReadErrorReason(masterSafesOwnersError);
+    return { linkCheck, reason };
   };
-  const linkCheckErrorReason = getLinkCheckErrorReason();
 
-  return { linkCheck, linkCheckErrorReason, link };
+  return { ...getCheckResult(), link };
 };
 
 /** What to do about linking `address` before a new Pearl Safe is created with it. */
@@ -103,7 +115,7 @@ export type BackupWalletLinkAction =
   /** Ask for the password, then `link`. */
   | { action: 'needsPassword' };
 
-/** Decides whether `address` must be linked first; shared by the setup gate and a funding run's Retry. */
+/** Decides whether `address` must be linked before a new Pearl Safe is created with it. */
 export const useBackupWalletLinkAction = (address?: Address) => {
   const {
     backupOwnerStatus,
@@ -111,8 +123,7 @@ export const useBackupWalletLinkAction = (address?: Address) => {
     error: statusError,
     refetch: refetchStatus,
   } = useBackupOwnerStatus();
-  const { linkCheck, linkCheckErrorReason, link } =
-    useLinkBackupWallet(address);
+  const { link, ...check } = useLinkBackupWallet(address);
 
   const getLinkAction = (): BackupWalletLinkAction => {
     if (!address) return { action: 'proceed' };
@@ -131,16 +142,13 @@ export const useBackupWalletLinkAction = (address?: Address) => {
     }
     // A wallet linked since is the one Safe creation uses; linking would replace it.
     if (backupOwnerStatus?.canonical_backup_owner) return { action: 'proceed' };
-    switch (linkCheck) {
+    switch (check.linkCheck) {
       case BACKUP_WALLET_LINK_CHECK.Allowed:
         return { action: 'needsPassword' };
       case BACKUP_WALLET_LINK_CHECK.ChangesSafe:
         return { action: 'changesSafe' };
       case BACKUP_WALLET_LINK_CHECK.Error:
-        return {
-          action: 'unreadable',
-          reason: linkCheckErrorReason ?? 'Failed to check the backup wallet',
-        };
+        return { action: 'unreadable', reason: check.reason };
       default:
         return { action: 'pending' };
     }

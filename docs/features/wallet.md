@@ -152,7 +152,7 @@ Derived values:
 
 ### Backup signer resolution (`useBackupSignerState`)
 
-`useBackupSignerState` returns `{ state: 'pending' | 'error' | 'needsNewBackup' | 'ready', backupSignerAddress? }`. A linked backup wallet (`canonical_backup_owner`) is always `ready` with that wallet; it is `pending` while the backup status loads, and `error` in Safe-creation mode when the status can't be read. Otherwise it reads the stored pick from the setup context or, until that is restored, the pearl store (`pending` until the store loads).
+`useBackupSignerState` returns `{ state: 'pending' | 'error' | 'needsNewBackup' | 'ready', backupSignerAddress? }`. A linked backup wallet (`canonical_backup_owner`) is always `ready` with that wallet; it is `pending` while the backup status loads. In Safe-creation mode it is also `pending` while the status is unknown (e.g. the query is disabled while offline), and `error` when the status can't be read. Once the status has loaded with nothing linked (or, in routing mode, whatever the status), it reads the stored pick from the setup context or, until that is restored, the pearl store (`pending` until the store loads).
 
 It has two modes. **Routing** (the default; `SetupWelcome`) never waits on the wallets or the Safe owners unless a Google/Apple pick is being ignored. **Safe creation** (`{ forSafeCreation: true }`; `BackupSignerGate` and `useMasterSafeCreationAndTransfer`) also waits for the wallets and, when the agent's home chain has no Pearl Safe yet (so one will be created), for the Safe owners before any on-chain fallback.
 

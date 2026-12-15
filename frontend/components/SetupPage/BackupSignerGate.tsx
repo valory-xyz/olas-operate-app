@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
 import {
+  BackupWalletLinkAction,
   ReadyBackupSigner,
   useBackupSignerGuard,
   useBackupWalletLinkAction,
@@ -30,12 +31,15 @@ const LinkSetupBackupWallet = ({
   const { logEvent } = useElectronApi();
   const [isLinked, setIsLinked] = useState(false);
 
-  const action = isLinked ? 'proceed' : linkAction.action;
+  const gateAction: BackupWalletLinkAction = isLinked
+    ? { action: 'proceed' }
+    : linkAction;
+  const { action } = gateAction;
   useEffect(() => {
     if (action === 'changesSafe') sendToLinkBackupWallet(false);
   }, [action, sendToLinkBackupWallet]);
   useLogBackupSignerError(
-    !isLinked && linkAction.action === 'unreadable' ? linkAction.reason : null,
+    gateAction.action === 'unreadable' ? gateAction.reason : null,
     'while linking during setup',
   );
 

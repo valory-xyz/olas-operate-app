@@ -156,8 +156,10 @@ describe('useLinkBackupWallet', () => {
       const { result } = renderHook(() =>
         useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
       );
-      expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.Error);
-      expect(result.current.linkCheckErrorReason).toBe(reason);
+      expect(result.current).toMatchObject({
+        linkCheck: BACKUP_WALLET_LINK_CHECK.Error,
+        reason,
+      });
     },
   );
 
@@ -242,6 +244,21 @@ describe('useBackupWalletLinkAction', () => {
     givenStatus(BACKUP_SIGNER_ADDRESS_2, opts);
     expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action: 'proceed' });
   });
+
+  it.each([
+    ['fails', () => given(null, { ownersError: true })],
+    [
+      'would change a Safe',
+      () => given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]),
+    ],
+  ])(
+    'proceeds once a wallet is linked, even when the link check %s',
+    (_, setUp) => {
+      setUp();
+      givenStatus(BACKUP_SIGNER_ADDRESS_2);
+      expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action: 'proceed' });
+    },
+  );
 
   it.each([
     ['needsPassword', () => given(null)],
