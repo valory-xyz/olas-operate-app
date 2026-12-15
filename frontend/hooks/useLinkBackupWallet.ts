@@ -140,7 +140,7 @@ export const useBackupWalletLinkAction = (address?: Address) => {
     if (readState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
       return { action: 'pending' };
     }
-    // A wallet linked since is the one Safe creation uses; linking would replace it.
+    // A linked wallet is the one Safe creation uses, so it is never relinked here.
     if (backupOwnerStatus?.canonical_backup_owner) return { action: 'proceed' };
     switch (check.linkCheck) {
       case BACKUP_WALLET_LINK_CHECK.Allowed:

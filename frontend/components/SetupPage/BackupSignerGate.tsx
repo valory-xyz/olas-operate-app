@@ -16,7 +16,7 @@ import { getErrorMessage } from '@/utils/error';
 
 import { BackupSignerUnavailable } from './BackupSignerUnavailable';
 
-/** Links the setup backup wallet before `children` render, so nothing is funded on a wallet the middleware would refuse. */
+/** Links the setup backup wallet before `children` render, so the screen only runs with a backup wallet the middleware accepts. */
 const LinkSetupBackupWallet = ({
   address,
   onBack,

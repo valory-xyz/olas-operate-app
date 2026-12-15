@@ -74,7 +74,7 @@ export const useBackupSignerState = ({
     };
   }
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
-  // Without the status, a new Safe could be created with a wallet other than the linked one.
+  // A new Safe is only created once the linked status is known.
   if (forSafeCreation) {
     const readState = getBackupOwnerStatusReadState(
       backupOwnerStatus,
