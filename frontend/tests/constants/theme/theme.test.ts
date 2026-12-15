@@ -1,0 +1,202 @@
+/**
+ * Pins the antd theme values the Pearl design library sets (PSA-72,
+ * design-list rows named in each test). jsdom renders no antd styles, so the
+ * theme token is what a unit test can check; the look is checked in the build.
+ */
+
+import { mainTheme } from '../../../constants/theme/theme';
+
+const { token = {}, components = {} } = mainTheme;
+
+describe('mainTheme global tokens', () => {
+  it('row 13: body text is black', () => {
+    expect(token.colorText).toBe('#000000');
+  });
+
+  it('row 15a: warning set', () => {
+    expect(token).toMatchObject({
+      colorWarning: '#9E9E00',
+      colorWarningText: '#676709',
+      colorWarningBg: '#FCFCE3',
+      colorWarningBorder: '#ECEC93',
+    });
+  });
+
+  it('row 21b: 18 px text has a 28 px line', () => {
+    expect(18 * (token.lineHeightLG ?? 0)).toBeCloseTo(28);
+  });
+
+  it('row 21c: heading level 3 is 24 / 32', () => {
+    expect(token.fontSizeHeading3).toBe(24);
+    expect(24 * (token.lineHeightHeading3 ?? 0)).toBeCloseTo(32);
+  });
+
+  it('row 21d: heading level 5 is 18 / 28', () => {
+    expect(token.fontSizeHeading5).toBe(18);
+    expect(18 * (token.lineHeightHeading5 ?? 0)).toBeCloseTo(28);
+  });
+
+  it('row 46b: heading level 2 is 32 / 40', () => {
+    expect(token.fontSizeHeading2).toBe(32);
+    expect(32 * (token.lineHeightHeading2 ?? 0)).toBeCloseTo(40);
+  });
+
+  it('row 22a: modal scrim', () => {
+    expect(token.colorBgMask).toBe('rgba(15, 22, 36, 0.2)');
+  });
+
+  it('row 25a: input placeholder', () => {
+    expect(token.colorTextPlaceholder).toBe('#A3AEBB');
+  });
+
+  it('row 30a: error set, icons apart from text', () => {
+    expect(token).toMatchObject({
+      colorError: '#FF4D5B',
+      colorErrorText: '#F00014',
+      colorErrorBg: '#FFEBEC',
+      colorErrorBorder: '#FFD6DA',
+    });
+    expect(components.Form?.labelRequiredMarkColor).toBe('#F00014');
+  });
+
+  it('row 30b: success set', () => {
+    expect(token).toMatchObject({
+      colorSuccess: '#28B858',
+      colorSuccessText: '#176932',
+      colorSuccessBg: '#DEF8E7',
+      colorSuccessBorder: '#C4F2D4',
+    });
+  });
+
+  it('row 30c: info set', () => {
+    expect(token).toMatchObject({
+      colorInfo: '#4D63FF',
+      colorInfoText: '#0016B2',
+      colorInfoBg: '#EBEDFF',
+      colorInfoBorder: '#DBE0FF',
+    });
+  });
+
+  it('row 33: dropdowns and popovers take the popover elevation', () => {
+    expect(token.boxShadowSecondary).toBe(
+      '0 36px 14px 0 rgba(115, 132, 156, 0.01), 0 20px 12px 0 rgba(115, 132, 156, 0.05), 0 9px 9px 0 rgba(115, 132, 156, 0.09), 0 2px 5px 0 rgba(115, 132, 156, 0.1)',
+    );
+  });
+});
+
+describe('mainTheme component tokens', () => {
+  it('row 17a: button radius L / M / S is 12 / 10 / 8', () => {
+    expect(components.Button).toMatchObject({
+      borderRadiusLG: 12,
+      borderRadius: 10,
+      borderRadiusSM: 8,
+    });
+  });
+
+  it('row 17b: input radius is 10, 8 when small', () => {
+    expect(components.Input).toMatchObject({
+      borderRadiusLG: 10,
+      borderRadius: 10,
+      borderRadiusSM: 8,
+    });
+  });
+
+  it('row 17c: alert radius is 10', () => {
+    expect(components.Alert?.borderRadiusLG).toBe(10);
+  });
+
+  it('row 17d: tooltip radius is 12 unless the text fits on one line', () => {
+    expect(components.Tooltip?.borderRadius).toBe(12);
+  });
+
+  it('row 17e: tag radius is 6', () => {
+    expect(components.Tag?.borderRadiusSM).toBe(6);
+  });
+
+  it('row 18a: button height L / M / S is 40 / 36 / 28', () => {
+    expect(components.Button).toMatchObject({
+      controlHeightLG: 40,
+      controlHeight: 36,
+      controlHeightSM: 28,
+    });
+  });
+
+  it('row 18b: button side padding L / M / S is 20 / 16 / 8', () => {
+    expect(components.Button).toMatchObject({
+      paddingInlineLG: 20,
+      paddingInline: 16,
+      paddingInlineSM: 8,
+    });
+  });
+
+  it('row 18c: button label L / M / S is 16 / 14 / 14 on 24 / 20 / 20 lines', () => {
+    const button = components.Button ?? {};
+    expect(button).toMatchObject({
+      contentFontSizeLG: 16,
+      contentFontSize: 14,
+      contentFontSizeSM: 14,
+    });
+    expect(16 * (button.contentLineHeightLG ?? 0)).toBeCloseTo(24);
+    expect(14 * (button.contentLineHeight ?? 0)).toBeCloseTo(20);
+    expect(14 * (button.contentLineHeightSM ?? 0)).toBeCloseTo(20);
+  });
+
+  it('row 21a: 14 px tooltip and popover text has a 20 px line', () => {
+    expect(14 * (components.Tooltip?.lineHeight ?? 0)).toBeCloseTo(20);
+    expect(14 * (components.Popover?.lineHeight ?? 0)).toBeCloseTo(20);
+  });
+
+  it('row 25b: disabled input text', () => {
+    expect(components.Input?.colorTextDisabled).toBe('#C3CFDF');
+  });
+
+  it('row 26: neutral button label when pressed', () => {
+    expect(components.Button?.defaultActiveColor).toBe('rgba(0, 0, 0, 0.8)');
+  });
+
+  it('rows 27a–27c: ghost button label and fills', () => {
+    expect(components.Button).toMatchObject({
+      textTextColor: '#617084',
+      textTextHoverColor: '#000000',
+      textTextActiveColor: 'rgba(0, 0, 0, 0.8)',
+      textHoverBg: '#EDF2F7',
+      colorBgTextActive: '#DFE6EC',
+    });
+  });
+
+  it('row 28b: link button hover fill', () => {
+    expect(components.Button?.linkHoverBg).toBe('#ECDCF9');
+  });
+
+  it('row 23a: list and table borders', () => {
+    expect(components.List?.colorBorder).toBe('#DFE6EC');
+    expect(components.Table?.borderColor).toBe('#DFE6EC');
+  });
+
+  it('row 34: toasts take the toast elevation', () => {
+    expect(components.Message?.boxShadow).toBe(
+      '0 46px 19px 0 rgba(115, 132, 156, 0.02), 0 26px 16px 0 rgba(115, 132, 156, 0.08), 0 12px 12px 0 rgba(115, 132, 156, 0.13), 0 3px 6px 0 rgba(115, 132, 156, 0.15)',
+    );
+  });
+
+  it('row 37: modals have a white ring instead of a drop shadow', () => {
+    expect(components.Modal?.boxShadow).toBe(
+      '0 0 0 3px rgba(255, 255, 255, 0.25)',
+    );
+  });
+
+  it('row 40c: error step icon', () => {
+    expect(components.Steps?.colorError).toBe('#FF4D5B');
+  });
+
+  it('row 43a: default input is 40 high with text 12 px from the edge', () => {
+    expect(components.Input).toMatchObject({
+      paddingBlock: 7,
+      paddingInline: 11,
+    });
+  });
+
+  it('row 45: plain card radius is 16', () => {
+    expect(components.Card?.borderRadiusLG).toBe(16);
+  });
+});

@@ -2,21 +2,44 @@ import { ThemeConfig } from 'antd';
 
 import { COLOR } from '@/constants/colors';
 
+import { SHADOW } from './shadows';
+
 export const mainTheme: ThemeConfig = {
   token: {
     colorLink: COLOR.PRIMARY,
     colorPrimary: COLOR.PRIMARY,
-    colorWarning: '#FF9C27',
-    colorInfoText: '#36075F',
-    colorText: '#0F172A',
+    colorWarning: COLOR.ICON_COLOR.WARNING,
+    colorWarningText: COLOR.TEXT_COLOR.WARNING.DEFAULT,
+    colorWarningBg: COLOR.BG.WARNING.DEFAULT,
+    colorWarningBorder: COLOR.BORDER_COLOR.WARNING.DEFAULT,
+    colorError: COLOR.ICON_COLOR.DANGER,
+    colorErrorText: COLOR.TEXT_COLOR.ERROR.DEFAULT,
+    colorErrorBg: COLOR.BG.ERROR.DEFAULT,
+    colorErrorBorder: COLOR.BORDER_COLOR.ERROR.DEFAULT,
+    colorSuccess: COLOR.SUCCESS,
+    colorSuccessText: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
+    colorSuccessBg: COLOR.BG.SUCCESS.DEFAULT,
+    colorSuccessBorder: COLOR.BORDER_COLOR.SUCCESS.DEFAULT,
+    colorInfo: COLOR.ICON_COLOR.INFO,
+    colorInfoText: COLOR.TEXT_INFO,
+    colorInfoBg: COLOR.BG.INFO.DEFAULT,
+    colorInfoBorder: COLOR.BORDER_COLOR.INFO.DEFAULT,
+    colorText: COLOR.TEXT_NEUTRAL_PRIMARY,
+    colorTextPlaceholder: COLOR.NEUTRAL_4,
+    colorBgMask: COLOR.SCRIM,
+    boxShadowSecondary: SHADOW.POPOVER,
     colorTextSecondary: COLOR.TEXT_NEUTRAL_SECONDARY,
     colorFillSecondary: '#E4E4E4',
     fontSize: 16,
     fontFamily: 'Inter',
     colorBgContainer: '#FFFFFF',
+    lineHeightLG: 28 / 18,
+    fontSizeHeading2: 32,
+    lineHeightHeading2: 40 / 32,
     fontSizeHeading3: 24,
-    fontSizeHeading5: 20,
-    lineHeightHeading5: 1.4,
+    lineHeightHeading3: 32 / 24,
+    fontSizeHeading5: 18,
+    lineHeightHeading5: 28 / 18,
     fontWeightStrong: 500,
   },
   components: {
@@ -24,12 +47,24 @@ export const mainTheme: ThemeConfig = {
       fontSize: 16,
       colorIcon: COLOR.TEXT_NEUTRAL_PRIMARY,
       fontSizeIcon: 16,
+      borderRadiusLG: 10,
     },
     Button: {
+      controlHeight: 36,
+      controlHeightLG: 40,
+      controlHeightSM: 28,
+      borderRadius: 10,
+      borderRadiusLG: 12,
+      borderRadiusSM: 8,
+      paddingInline: 16,
+      paddingInlineLG: 20,
+      paddingInlineSM: 8,
+      contentFontSize: 14,
+      contentFontSizeLG: 16,
       contentFontSizeSM: 14,
-      paddingInlineSM: 12,
-      fontSize: 16,
-      fontSizeLG: 16,
+      contentLineHeight: 20 / 14,
+      contentLineHeightLG: 24 / 16,
+      contentLineHeightSM: 20 / 14,
 
       // For "primary" buttons
       colorPrimary: '#7e22ce',
@@ -44,26 +79,39 @@ export const mainTheme: ThemeConfig = {
       colorText: '#000000',
       colorBorder: '#dfe6ec',
       colorBgBase: '#ffffff',
-      colorBgTextActive: '#dfe6ec',
-      colorBgTextHover: 'transparent',
+      defaultActiveColor: 'rgba(0, 0, 0, 0.8)',
+
+      // For "text" (ghost) buttons
+      textTextColor: COLOR.TEXT_NEUTRAL_TERTIARY,
+      textTextHoverColor: COLOR.TEXT_NEUTRAL_PRIMARY,
+      textTextActiveColor: 'rgba(0, 0, 0, 0.8)',
+      textHoverBg: COLOR.GRAY_1,
+      colorBgTextActive: COLOR.GRAY_3,
 
       // For "link" buttons
       colorLink: '#000000',
       colorLinkHover: '#000000',
       colorLinkActive: '#000000',
+      linkHoverBg: COLOR.PURPLE_LIGHT_4,
     },
     Card: {
       colorBgContainer: '#FFFFFF',
       padding: 20,
       fontWeightStrong: 400,
       colorBorderSecondary: '#E4E4E4',
-      borderRadiusLG: 10,
+      borderRadiusLG: 16,
+    },
+    Form: {
+      labelRequiredMarkColor: COLOR.TEXT_COLOR.ERROR.DEFAULT,
     },
     Input: {
       fontSize: 16,
-      colorTextDisabled: '#334155',
-      paddingBlock: 8,
-      paddingInline: 8,
+      colorTextDisabled: COLOR.TEXT_NEUTRAL_DISABLED,
+      borderRadius: 10,
+      borderRadiusLG: 10,
+      borderRadiusSM: 8,
+      paddingBlock: 7,
+      paddingInline: 11,
       colorBgContainer: COLOR.BACKGROUND,
       colorBorder: COLOR.GRAY_4,
       hoverBorderColor: COLOR.GRAY_3,
@@ -76,13 +124,20 @@ export const mainTheme: ThemeConfig = {
       itemMarginInline: 0,
     },
     List: {
-      colorBorder: '#DFE5EE',
+      colorBorder: COLOR.BORDER_GRAY,
+    },
+    Message: {
+      boxShadow: SHADOW.TOAST,
+    },
+    Modal: {
+      boxShadow: SHADOW.MODAL_RING,
     },
     Layout: {
       bodyBg: COLOR.BACKGROUND,
     },
     Popover: {
       fontSize: 14,
+      lineHeight: 20 / 14,
       // Keep popovers below Modal (default z-index: 1000)
       // so they don't overlap open dialogs.
       zIndexPopup: 950,
@@ -97,7 +152,7 @@ export const mainTheme: ThemeConfig = {
     },
     Steps: {
       fontSize: 16,
-      colorError: '#CF1322',
+      colorError: COLOR.ICON_COLOR.DANGER,
     },
     Segmented: {
       trackPadding: 0,
@@ -112,16 +167,18 @@ export const mainTheme: ThemeConfig = {
       padding: 12,
       headerColor: '#1F2229',
       headerBg: '#F2F4F9',
-      borderColor: '#DFE5EE',
+      borderColor: COLOR.BORDER_GRAY,
     },
     Tag: {
       defaultBg: COLOR.GRAY_1,
       colorSuccess: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
       colorSuccessBg: COLOR.BG.SUCCESS.DEFAULT,
-      borderRadius: 8,
+      borderRadiusSM: 6,
     },
     Tooltip: {
       fontSize: 14,
+      lineHeight: 20 / 14,
+      borderRadius: 12,
       colorText: 'black',
       colorTextLightSolid: 'black',
       colorBgSpotlight: 'white',
