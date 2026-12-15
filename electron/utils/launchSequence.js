@@ -186,27 +186,43 @@ const launchServices = async (steps) => {
   return chosen;
 };
 
-/** What `next dev` prints once it is listening. */
 const NEXT_DEV_READY = /\bReady in\b/;
+/** First compiles can be slow; only a dev server that never gets ready reaches it. */
+const DEV_SERVER_START_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
- * Resolves once `next dev` reports it is listening; rejects if it fails or exits first.
+ * Resolves once `next dev` reports it is listening; rejects if it fails or exits first,
+ * or after `startTimeoutMs`.
  * @param {import('child_process').ChildProcess} devServer
  * @param {{ next: (message: string) => void }} logger
  */
-const waitForDevServer = (devServer, logger) =>
+const waitForDevServer = (
+  devServer,
+  logger,
+  startTimeoutMs = DEV_SERVER_START_TIMEOUT_MS,
+) =>
   new Promise((resolve, reject) => {
-    let recent = '';
-    devServer.on('error', reject);
-    devServer.on('exit', (code) =>
-      reject(new Error(`Next dev server exited with code ${code}`)),
+    const timer = setTimeout(
+      () => reject(new Error('Next dev server did not start in time')),
+      startTimeoutMs,
     );
+    const settle = (settler) => (value) => {
+      clearTimeout(timer);
+      settler(value);
+    };
+    let recent = '';
+    devServer.on('error', settle(reject));
+    devServer.on('exit', (code) =>
+      settle(reject)(new Error(`Next dev server exited with code ${code}`)),
+    );
+    devServer.stderr.on('data', (data) => logger.next(data.toString().trim()));
     devServer.stdout.on('data', (data) => {
       const text = data.toString();
       logger.next(text.trim());
       // The ready line can arrive split across chunks.
-      recent = (recent + text).slice(-200);
-      if (NEXT_DEV_READY.test(recent)) resolve();
+      const seen = recent + text;
+      if (NEXT_DEV_READY.test(seen)) settle(resolve)();
+      recent = seen.slice(-200);
     });
   });
 
@@ -248,8 +264,7 @@ const listenOnLoopback = async (createServer, port, logger) => {
 };
 
 /**
- * Keeps the handle when `stop()` fails, so quitting tries again. A daemon that has
- * already exited is only forgotten: its pid may belong to another process by now.
+ * Keeps the handle when `stop()` fails, so quitting tries again.
  * @param {{ stopTree: (pid: number) => Promise<boolean>, tokenUses: { forgetOwnDaemon: () => void }, logger: { electron: (message: string) => void } }} deps
  */
 const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
@@ -262,10 +277,10 @@ const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
     track: (daemon) => {
       child = daemon;
     },
-    get process() {
-      return child;
+    get tracked() {
+      return child !== null;
     },
-    /** The daemon while it still runs; its pid is safe to signal only then. */
+    /** The daemon while it still runs: an exited daemon's pid may belong to another process. */
     get running() {
       return child && !hasExited() ? child : null;
     },

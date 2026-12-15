@@ -81,6 +81,7 @@ const {
 const { killProcesses } = require('./processes');
 const {
   isPortAvailable,
+  isPortUsable,
   findAvailablePort,
   findPortHolderPids,
   findProcessName,
@@ -669,7 +670,7 @@ ipcMain.on('check', async function (event, _argument) {
     await launchServices({
       ports,
       isMiddlewarePortMovable: isDev,
-      isPortAvailable,
+      isPortAvailable: (port, hosts) => isPortUsable(port, hosts, logger),
       findAvailablePort,
       portRange: PORT_RANGE,
       stopBackend: launchTokenUses.stopLeftover,

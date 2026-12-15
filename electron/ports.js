@@ -1,20 +1,18 @@
 const net = require('net');
 const path = require('path');
 const {
+  ERROR_ADDRESS_IN_USE,
   IPV6_LOOPBACK,
   IPV6_UNAVAILABLE_CODES,
   PORT_REFUSED_CODES,
 } = require('./constants');
 
-/**
- * A port the OS refuses is unusable; a host with no IPv6 loopback has nothing on it
- * to collide with; other errors propagate.
- */
+/** A host with no IPv6 loopback has nothing on it to collide with. */
 const canListen = (port, host) =>
   new Promise((resolve, reject) => {
     const server = net.createServer();
     server.once('error', (error) => {
-      if (PORT_REFUSED_CODES.includes(error.code)) resolve(false);
+      if (error.code === ERROR_ADDRESS_IN_USE) resolve(false);
       else if (
         host === IPV6_LOOPBACK &&
         IPV6_UNAVAILABLE_CODES.includes(error.code)
@@ -27,6 +25,7 @@ const canListen = (port, host) =>
 
 /**
  * Whether `port` is free on every one of `hosts`; the default probes the wildcard address.
+ * Rejects with the bind error when the OS refuses the port rather than finding it in use.
  * @param {number} port
  * @param {Array<string | undefined>} [hosts]
  */
@@ -35,6 +34,23 @@ const isPortAvailable = async (port, hosts = [undefined]) => {
     if (!(await canListen(port, host))) return false;
   }
   return true;
+};
+
+/**
+ * Like `isPortAvailable`, but a port the OS refuses only rules out that port, so a search
+ * can move on to the next one.
+ * @param {number} port
+ * @param {Array<string | undefined>} [hosts]
+ * @param {{ electron: (message: string) => void }} [logger] told which port was refused
+ */
+const isPortUsable = async (port, hosts, logger) => {
+  try {
+    return await isPortAvailable(port, hosts);
+  } catch (error) {
+    if (!PORT_REFUSED_CODES.includes(error.code)) throw error;
+    logger?.electron(`Port ${port} is refused (${error.code})`);
+    return false;
+  }
 };
 
 /**
@@ -48,7 +64,7 @@ const findAvailablePort = async ({
 }) => {
   for (let port = startPort; port <= endPort; port++) {
     if (excludePorts.includes(port)) continue;
-    if (await isPortAvailable(port, hosts)) return port;
+    if (await isPortUsable(port, hosts)) return port;
   }
   throw new Error(
     `Unable to find an available port between ${startPort} and ${endPort} excluding specified ports.`,
@@ -206,6 +222,7 @@ module.exports = {
   findProcessName,
   freePort,
   isPortAvailable,
+  isPortUsable,
   killTree,
   middlewareBinaryNames,
   stopProcessTree,

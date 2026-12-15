@@ -350,6 +350,38 @@ describe('web3auth swap-owner close', () => {
       'web3auth-swap-owner-window-closed',
     );
   });
+  it('logs the page it opens and reloads without the owner addresses', async () => {
+    const {
+      handleWeb3AuthSwapOwnerWindowShow,
+      handleWeb3AuthWindowSwapOwnerClose,
+    } = jest.requireActual<typeof SwapOwner>(`${WINDOWS}/web3authSwapOwner`);
+    const { logger } = jest.requireMock('../../../electron/logger');
+    handleWeb3AuthWindowSwapOwnerClose();
+    logger.electron.mockClear();
+
+    handleWeb3AuthSwapOwnerWindowShow(
+      'http://localhost:3000',
+      SWAP_OWNER_PARAMS,
+    );
+    await new Promise(process.nextTick);
+    handleWeb3AuthSwapOwnerWindowShow(
+      'http://localhost:3000',
+      SWAP_OWNER_PARAMS,
+    );
+    handleWeb3AuthWindowSwapOwnerClose();
+
+    const logged = logger.electron.mock.calls.flat().join('\n');
+    expect(logged).toContain(
+      'Open Web3Auth Swap Owner window: http://localhost:3000/web3auth-swap-owner',
+    );
+    expect(logged).toContain(
+      'Reloading Web3Auth Swap Owner URL: http://localhost:3000/web3auth-swap-owner',
+    );
+    expect(logged).not.toContain('?');
+    for (const value of Object.values(SWAP_OWNER_PARAMS)) {
+      expect(logged).not.toContain(`=${value}`);
+    }
+  });
 });
 
 describe('splash window', () => {

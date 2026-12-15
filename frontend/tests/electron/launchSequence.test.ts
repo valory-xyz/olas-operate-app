@@ -612,16 +612,19 @@ describe('createLaunchedDaemon', () => {
     const launched = createLaunchedDaemon(deps);
     return { deps, launched };
   };
+  const RUNNING = { pid: 42, exitCode: null, signalCode: null };
 
   it('offers the daemon as running only until it exits', () => {
     const { launched } = setUp(true);
     expect(launched.running).toBeNull();
-    const daemon = { pid: 42, exitCode: null, signalCode: null };
+    const daemon: { pid: number; exitCode: number | null; signalCode: null } = {
+      ...RUNNING,
+    };
     launched.track(daemon as never);
     expect(launched.running).toBe(daemon);
-    daemon.exitCode = 0 as never;
+    daemon.exitCode = 0;
     expect(launched.running).toBeNull();
-    expect(launched.process).toBe(daemon);
+    expect(launched.tracked).toBe(true);
   });
 
   it('has nothing to stop before a daemon is tracked', async () => {
@@ -631,18 +634,17 @@ describe('createLaunchedDaemon', () => {
     expect(deps.tokenUses.forgetOwnDaemon).not.toHaveBeenCalled();
   });
 
-  const RUNNING = { pid: 42, exitCode: null, signalCode: null };
-
   it('forgets the daemon and its token once its tree is stopped', async () => {
     const { deps, launched } = setUp(true);
     launched.track(RUNNING as never);
     await launched.stop();
     expect(deps.stopTree).toHaveBeenCalledWith(42);
-    expect(launched.process).toBeNull();
+    expect(launched.tracked).toBe(false);
     expect(deps.tokenUses.forgetOwnDaemon).toHaveBeenCalledTimes(1);
   });
 
   it.each([
+    ['a clean exit', { exitCode: 0 }],
     ['an exit code', { exitCode: 1 }],
     ['a signal', { signalCode: 'SIGTERM' }],
   ])(
@@ -652,7 +654,7 @@ describe('createLaunchedDaemon', () => {
       launched.track({ ...RUNNING, ...exit } as never);
       await launched.stop();
       expect(deps.stopTree).not.toHaveBeenCalled();
-      expect(launched.process).toBeNull();
+      expect(launched.tracked).toBe(false);
       expect(deps.tokenUses.forgetOwnDaemon).toHaveBeenCalledTimes(1);
     },
   );
@@ -662,7 +664,7 @@ describe('createLaunchedDaemon', () => {
     const daemon = { ...RUNNING };
     launched.track(daemon as never);
     await launched.stop();
-    expect(launched.process).toBe(daemon);
+    expect(launched.running).toBe(daemon);
     expect(deps.tokenUses.forgetOwnDaemon).not.toHaveBeenCalled();
   });
 
@@ -726,6 +728,61 @@ describe('waitForDevServer', () => {
     say(devServer, '   - Local: http://localhost:3000\n ✓ Rea');
     say(devServer, 'dy in 1.2s\n');
     await expect(ready).resolves.toBeUndefined();
+  });
+
+  it('is ready when more than 200 characters follow the ready line in one chunk', async () => {
+    const { devServer, ready } = setUp();
+    say(devServer, ` ✓ Ready in 1.2s\n${'x'.repeat(500)}`);
+    await expect(ready).resolves.toBeUndefined();
+  });
+
+  it("logs the dev server's errors", () => {
+    const { devServer, logger } = setUp();
+    devServer.stderr.emit('data', Buffer.from('Error: something broke\n'));
+    expect(logger.next).toHaveBeenCalledWith('Error: something broke');
+  });
+
+  describe('start-up deadline', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['the given deadline', 1000, 1000],
+      ['five minutes by default', undefined, 5 * 60 * 1000],
+    ])(
+      'fails after %s when Next never reports ready',
+      async (_name, given, deadline) => {
+        const devServer = makeFakeDaemon();
+        const ready = waitForDevServer(
+          devServer as never,
+          { next: jest.fn() },
+          given,
+        );
+        const settled = jest.fn();
+        ready.then(settled, settled);
+        jest.advanceTimersByTime(deadline - 1);
+        await Promise.resolve();
+        expect(settled).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        await expect(ready).rejects.toThrow(
+          'Next dev server did not start in time',
+        );
+      },
+    );
+
+    it('does not fire once Next is ready', async () => {
+      const devServer = makeFakeDaemon();
+      const ready = waitForDevServer(
+        devServer as never,
+        { next: jest.fn() },
+        1000,
+      );
+      say(devServer, ' ✓ Ready in 1s\n');
+      await ready;
+      jest.advanceTimersByTime(1000);
+      devServer.emit('exit', 1);
+      await expect(ready).resolves.toBeUndefined();
+    });
   });
 });
 

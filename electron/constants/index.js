@@ -7,8 +7,8 @@ const IPV6_LOOPBACK = '::1';
 /** What binding `IPV6_LOOPBACK` fails with on a host that has none. */
 const IPV6_UNAVAILABLE_CODES = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 const ERROR_ADDRESS_IN_USE = 'EADDRINUSE';
-/** Bind errors that rule out one port on one host; another port may still bind. */
-const PORT_REFUSED_CODES = [ERROR_ADDRESS_IN_USE, 'EACCES', 'EPERM'];
+/** Bind errors for a port the OS reserves or another process holds exclusively. */
+const PORT_REFUSED_CODES = ['EACCES', 'EPERM'];
 
 // OS specific constants
 const isWindows = process.platform === 'win32';

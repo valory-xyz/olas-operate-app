@@ -10,6 +10,7 @@ const {
   findProcessName,
   freePort,
   isPortAvailable,
+  isPortUsable,
   killTree,
   middlewareBinaryNames,
   stopProcessTree,
@@ -100,6 +101,18 @@ describe('freePort', () => {
       [8765, hosts],
       [8765, hosts],
     ]);
+  });
+
+  it('fails at once with the bind error when the OS refuses the port', async () => {
+    const deps = setup([true]);
+    deps.isPortAvailable
+      .mockReset()
+      .mockRejectedValue(
+        Object.assign(new Error('listen EACCES'), { code: 'EACCES' }),
+      );
+    await expect(freePort(deps)).rejects.toThrow('EACCES');
+    expect(deps.sleep).not.toHaveBeenCalled();
+    expect(deps.findPortHolderPids).not.toHaveBeenCalled();
   });
 
   it('kills nothing when the port is already free', async () => {
@@ -417,10 +430,14 @@ describe('port probes on given hosts', () => {
   });
 
   it.each(['EACCES', 'EPERM'])(
-    'reports a port the OS refuses (%s) as taken, so the search moves on',
+    'fails with %s when the OS refuses the port, which a search counts as unusable and logs',
     async (code) => {
       const hosts = stubProbes({ '127.0.0.1': code });
-      await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(false);
+      await expect(isPortAvailable(0, LOOPBACK)).rejects.toThrow(code);
+      await expect(isPortUsable(0, LOOPBACK, logger)).resolves.toBe(false);
+      expect(logger.electron).toHaveBeenCalledWith(
+        `Port 0 is refused (${code})`,
+      );
       hosts.length = 0;
       await expect(
         findAvailablePort({ startPort: 1, endPort: 2, hosts: LOOPBACK }),
@@ -429,9 +446,21 @@ describe('port probes on given hosts', () => {
     },
   );
 
-  it('reports a port the OS refuses on the wildcard address as taken', async () => {
+  it('treats a refusal on the wildcard address the same way', async () => {
     stubProbes({ [WILDCARD]: 'EACCES' });
-    await expect(isPortAvailable(0)).resolves.toBe(false);
+    await expect(isPortAvailable(0)).rejects.toThrow('EACCES');
+    await expect(isPortUsable(0)).resolves.toBe(false);
+  });
+
+  it('counts a port in use as unusable without logging it', async () => {
+    stubProbes({ '127.0.0.1': 'EADDRINUSE' });
+    await expect(isPortUsable(0, LOOPBACK, logger)).resolves.toBe(false);
+    expect(logger.electron).not.toHaveBeenCalled();
+  });
+
+  it('fails a search with any error that is not about the port', async () => {
+    stubProbes({ '127.0.0.1': 'EINVAL' });
+    await expect(isPortUsable(0, LOOPBACK)).rejects.toThrow('EINVAL');
   });
 
   it('fails with any other bind error', async () => {
