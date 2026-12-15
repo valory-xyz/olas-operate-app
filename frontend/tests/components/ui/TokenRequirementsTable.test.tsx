@@ -4,6 +4,7 @@ import {
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../../constants/chains';
+import { COLOR } from '../../../constants/colors';
 
 // Antd Table requires window.matchMedia
 beforeAll(() => {
@@ -98,6 +99,42 @@ describe('TokenRequirementsTable', () => {
     render(<TokenRequirementsTable tokensDataSource={rows} />);
     const pendingElements = screen.getAllByText(/Pending/);
     expect(pendingElements.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows the pending tag with a 16px tabler clock in tertiary grey (row 104b)', () => {
+    const rows = [makeRow({ areFundsReceived: false })];
+    render(<TokenRequirementsTable tokensDataSource={rows} />);
+    const tag = screen
+      .getByText(/^Pending \d/)
+      .closest('.ant-tag') as HTMLElement;
+    const icon = tag.querySelector('svg') as SVGElement;
+    expect(tag.querySelector('.anticon')).toBeNull();
+    expect(icon).toHaveAttribute('width', '16');
+    expect(icon).toHaveAttribute('height', '16');
+    expect(icon).toHaveAttribute('color', COLOR.TEXT_NEUTRAL_TERTIARY);
+  });
+
+  it('fixes the token column at 168px and shares the rest equally (rows 103a, 104a)', () => {
+    const { container } = render(
+      <TokenRequirementsTable tokensDataSource={[makeRow()]} />,
+    );
+    const cols = Array.from(container.querySelectorAll('colgroup col'));
+    // rc-table only renders the cols that carry a width
+    expect(cols.map((col) => (col as HTMLElement).style.width)).toEqual([
+      '168px',
+    ]);
+    expect(container.querySelector('table')).toHaveStyle({
+      tableLayout: 'fixed',
+    });
+  });
+
+  it('gives the four columns of the chain table equal widths (row 103a)', () => {
+    const rows = [makeRow({ chainName: MiddlewareChainMap.GNOSIS })];
+    const { container } = render(
+      <TokenRequirementsTable tokensDataSource={rows} showChainColumn />,
+    );
+    expect(container.querySelectorAll('colgroup col')).toHaveLength(0);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
   });
 
   it('shows "No pending amount" when funds are received', () => {
