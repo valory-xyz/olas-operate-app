@@ -9,6 +9,7 @@ import {
   getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
   getWalletsReadErrorReason,
+  toLinkedBackupOwner,
   useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';
@@ -66,12 +67,9 @@ export const useBackupSignerState = ({
     error: backupOwnerStatusError,
   } = useBackupOwnerStatus();
 
-  const linkedBackupAddress = backupOwnerStatus?.canonical_backup_owner;
+  const linkedBackupAddress = toLinkedBackupOwner(backupOwnerStatus);
   if (linkedBackupAddress) {
-    return {
-      state: 'ready',
-      backupSignerAddress: linkedBackupAddress as Address,
-    };
+    return { state: 'ready', backupSignerAddress: linkedBackupAddress };
   }
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
   // A new Safe is only created once the linked status is known.

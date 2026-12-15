@@ -17,6 +17,7 @@ import {
   getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
   getWalletsReadErrorReason,
+  toLinkedBackupOwner,
   useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useMultisigs } from './useMultisig';
@@ -126,7 +127,7 @@ export const useBackupWalletLinkAction = (address?: Address) => {
   } = useBackupOwnerStatus();
   const { link, ...check } = useLinkBackupWallet(address);
 
-  const linkedWallet = backupOwnerStatus?.canonical_backup_owner;
+  const linkedWallet = toLinkedBackupOwner(backupOwnerStatus);
   const getUnsettledAction = (): BackupWalletLinkAction | null => {
     const readState = getBackupOwnerStatusReadState(
       backupOwnerStatus,

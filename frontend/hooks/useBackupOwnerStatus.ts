@@ -49,7 +49,22 @@ export const getBackupOwnerStatusReadState = (
     : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
-/** A failed read is never settled, so a new Safe never takes a stale linked wallet. */
+/**
+ * The linked wallet in a status read, `undefined` before one; a stored value that is not an
+ * address counts as none linked, so linking a wallet replaces it.
+ */
+export const toLinkedBackupOwner = (
+  backupOwnerStatus: BackupOwnerStatus | undefined,
+): Address | null | undefined => {
+  if (backupOwnerStatus === undefined) return undefined;
+  const linked = backupOwnerStatus.canonical_backup_owner;
+  return linked && isAddress(linked) ? (linked as Address) : null;
+};
+
+/**
+ * A failed read is never settled, so a new Safe never takes a stale linked wallet; a refetch
+ * in flight changes nothing, since a link replaces the cached value.
+ */
 export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
   { isError }: { isError: boolean },
@@ -57,15 +72,9 @@ export const getLinkedBackupOwnerRead = (
   linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed: boolean;
 } => {
-  // A retry of a failed read stays failed until it succeeds.
   if (isError) return { linkedBackupOwnerReadFailed: true };
-  // A background refetch keeps the settled value; a link replaces it in the cache.
-  if (backupOwnerStatus === undefined) {
-    return { linkedBackupOwnerReadFailed: false };
-  }
-  const linked = backupOwnerStatus.canonical_backup_owner;
   return {
-    linkedBackupOwner: linked && isAddress(linked) ? (linked as Address) : null,
+    linkedBackupOwner: toLinkedBackupOwner(backupOwnerStatus),
     linkedBackupOwnerReadFailed: false,
   };
 };
@@ -97,7 +106,6 @@ export const useBackupOwnerStatus = () => {
   };
 };
 
-/** Never yields a wallet from a failed read. */
 export const useLinkedBackupOwnerRead = () => {
   const { backupOwnerStatus, isError } = useBackupOwnerStatus();
   return getLinkedBackupOwnerRead(backupOwnerStatus, { isError });

@@ -178,6 +178,14 @@ describe('useBackupSignerState', () => {
       expect(state()).toEqual(expected);
       expect(stateForSafeCreation()).toEqual(expected);
     });
+
+    it('ignores a stored value that is not an address, as no wallet linked', () => {
+      given({ pick: manualPick, linked: '0x1234' });
+      expect(state()).toEqual({
+        state: 'ready',
+        backupSignerAddress: BACKUP_SIGNER_ADDRESS,
+      });
+    });
   });
 
   describe('reading the backup status', () => {

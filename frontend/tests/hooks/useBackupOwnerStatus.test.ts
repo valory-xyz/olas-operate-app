@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import {
   getLinkedBackupOwnerRead,
+  toLinkedBackupOwner,
   useBackupOwnerStatus,
   useLinkedBackupOwnerRead,
 } from '../../hooks/useBackupOwnerStatus';
@@ -36,8 +37,18 @@ beforeEach(() => {
   capturedQueryConfig = undefined;
 });
 
+describe('toLinkedBackupOwner', () => {
+  it.each([
+    ['a linked address', status(LINKED), LINKED],
+    ['none linked', status(null), null],
+    ['a stored value that is no address', status('0x1234'), null],
+    ['no read yet', undefined, undefined],
+  ])('gives %s as %p', (_case, read, expected) => {
+    expect(toLinkedBackupOwner(read)).toBe(expected);
+  });
+});
+
 describe('getLinkedBackupOwnerRead', () => {
-  // A refetch in flight changes nothing: the cache holds the last settled read.
   it.each([
     ['a linked wallet', status(LINKED), LINKED],
     ['no linked wallet', status(null), null],
