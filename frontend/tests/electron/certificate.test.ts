@@ -84,6 +84,7 @@ describe('secureFetch', () => {
   beforeEach(() => {
     undici.Agent.mockClear();
     undici.request.mockReset();
+    session.defaultSession.setCertificateVerifyProc.mockClear();
   });
 
   it('verifies the middleware against cert.pem only', async () => {

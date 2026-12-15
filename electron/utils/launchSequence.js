@@ -219,7 +219,8 @@ const listenOnLoopback = async (createServer, port, logger) => {
 };
 
 /**
- * Keeps the handle when `stop()` fails, so quitting tries again.
+ * Keeps the handle when `stop()` fails, so quitting tries again. A daemon that has
+ * already exited is only forgotten: its pid may belong to another process by now.
  * @param {{ stopTree: (pid: number) => Promise<boolean>, tokenUses: { forgetOwnDaemon: () => void }, logger: { electron: (message: string) => void } }} deps
  */
 const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
@@ -235,11 +236,14 @@ const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
     },
     stop: async () => {
       if (!child) return;
-      logger.electron('Stopping the middleware after a failed launch');
-      if (await stopTree(child.pid)) {
-        child = null;
-        tokenUses.forgetOwnDaemon();
+      const exited =
+        typeof child.exitCode === 'number' || typeof child.signalCode === 'string';
+      if (!exited) {
+        logger.electron('Stopping the middleware after a failed launch');
+        if (!(await stopTree(child.pid))) return;
       }
+      child = null;
+      tokenUses.forgetOwnDaemon();
     },
   };
 };

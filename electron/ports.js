@@ -1,13 +1,20 @@
 const net = require('net');
 const path = require('path');
-const { IPV6_LOOPBACK, IPV6_UNAVAILABLE_CODES } = require('./constants');
+const {
+  IPV6_LOOPBACK,
+  IPV6_UNAVAILABLE_CODES,
+  PORT_REFUSED_CODES,
+} = require('./constants');
 
-/** A host with no IPv6 loopback has nothing on it to collide with; other errors propagate. */
+/**
+ * A port the OS refuses is unusable; a host with no IPv6 loopback has nothing on it
+ * to collide with; other errors propagate.
+ */
 const canListen = (port, host) =>
   new Promise((resolve, reject) => {
     const server = net.createServer();
     server.once('error', (error) => {
-      if (error.code === 'EADDRINUSE') resolve(false);
+      if (PORT_REFUSED_CODES.includes(error.code)) resolve(false);
       else if (
         host === IPV6_LOOPBACK &&
         IPV6_UNAVAILABLE_CODES.includes(error.code)

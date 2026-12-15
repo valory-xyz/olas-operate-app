@@ -461,20 +461,31 @@ describe('launchServices', () => {
     );
   });
 
-  it('probes the middleware port as before, on no particular address', async () => {
+  it('probes the middleware port on the default (wildcard) address', async () => {
     const { steps, launch } = run({ isMiddlewarePortMovable: true });
     await launch();
     expect(steps.isPortAvailable).toHaveBeenCalledWith(8765, undefined);
   });
 
-  it('refuses to start, naming it, when a step is missing', async () => {
-    const { steps } = run();
-    const { stopDaemon: _stopDaemon, ...withoutStop } = steps;
-    await expect(launchServices(withoutStop as never)).rejects.toThrow(
-      'launchServices is missing stopDaemon',
-    );
-    expect(steps.stopBackend).not.toHaveBeenCalled();
-  });
+  it.each([
+    'isPortAvailable',
+    'findAvailablePort',
+    'stopBackend',
+    'freeMiddlewarePort',
+    'startDaemon',
+    'startFrontend',
+    'stopDaemon',
+  ] as const)(
+    'refuses to start, naming it, when %s is missing',
+    async (missing) => {
+      const { steps, calls } = run();
+      const { [missing]: _dropped, ...rest } = steps;
+      await expect(launchServices(rest as never)).rejects.toThrow(
+        `launchServices is missing ${missing}`,
+      );
+      expect(calls).toEqual([]);
+    },
+  );
 
   it('leaves the daemon running when the launch succeeds', async () => {
     const { steps, launch } = run();
@@ -601,18 +612,35 @@ describe('createLaunchedDaemon', () => {
     expect(deps.tokenUses.forgetOwnDaemon).not.toHaveBeenCalled();
   });
 
-  it('forgets the daemon, and reports it stopped, once its tree is stopped', async () => {
+  const RUNNING = { pid: 42, exitCode: null, signalCode: null };
+
+  it('forgets the daemon and its token once its tree is stopped', async () => {
     const { deps, launched } = setUp(true);
-    launched.track({ pid: 42 } as never);
+    launched.track(RUNNING as never);
     await launched.stop();
     expect(deps.stopTree).toHaveBeenCalledWith(42);
     expect(launched.process).toBeNull();
     expect(deps.tokenUses.forgetOwnDaemon).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['an exit code', { exitCode: 1 }],
+    ['a signal', { signalCode: 'SIGTERM' }],
+  ])(
+    'forgets a daemon that already exited with %s, without stopping its pid',
+    async (_how, exit) => {
+      const { deps, launched } = setUp(true);
+      launched.track({ ...RUNNING, ...exit } as never);
+      await launched.stop();
+      expect(deps.stopTree).not.toHaveBeenCalled();
+      expect(launched.process).toBeNull();
+      expect(deps.tokenUses.forgetOwnDaemon).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('keeps the daemon, so quitting tries again, when the stop fails', async () => {
     const { deps, launched } = setUp(false);
-    const daemon = { pid: 42 };
+    const daemon = { ...RUNNING };
     launched.track(daemon as never);
     await launched.stop();
     expect(launched.process).toBe(daemon);
@@ -627,7 +655,7 @@ describe('createLaunchedDaemon', () => {
       tokenUses,
       logger: { electron: jest.fn() },
     });
-    launched.track({ pid: 42 } as never);
+    launched.track(RUNNING as never);
     tokenUses.daemonLaunch('http://localhost:3000').markServing();
 
     await launched.stop();

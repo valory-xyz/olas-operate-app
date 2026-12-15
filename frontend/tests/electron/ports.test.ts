@@ -20,6 +20,30 @@ const logger = { electron: jest.fn() };
 
 beforeEach(() => logger.electron.mockClear());
 
+/** The key `stubProbes` reads for a probe of the wildcard address. */
+const WILDCARD = '*';
+
+/** Records each probe's host and binds a free port instead, unless `failures` names a code for it. */
+const stubProbes = (failures: Record<string, string> = {}) => {
+  const hosts: Array<string | undefined> = [];
+  const createServer = net.createServer;
+  jest.spyOn(net, 'createServer').mockImplementation(() => {
+    const server = createServer();
+    const listen = server.listen.bind(server);
+    server.listen = ((port: number, host: string, callback: () => void) => {
+      hosts.push(host);
+      const code = failures[host ?? WILDCARD];
+      if (!code) return listen(0, '127.0.0.1', callback);
+      process.nextTick(() =>
+        server.emit('error', Object.assign(new Error(code), { code })),
+      );
+      return server;
+    }) as never;
+    return server;
+  });
+  return hosts;
+};
+
 const BINARY_PATHS = {
   darwin: {
     arm64: 'bins/middleware/pearl_arm64',
@@ -368,27 +392,6 @@ describe('port probes on given hosts', () => {
     expect(found).toBeGreaterThan(heldPort);
   });
 
-  /** Records each probe's host and binds a free port instead, unless `failures` names a code for it. */
-  const stubProbes = (failures: Record<string, string> = {}) => {
-    const hosts: Array<string | undefined> = [];
-    const createServer = net.createServer;
-    jest.spyOn(net, 'createServer').mockImplementation(() => {
-      const server = createServer();
-      const listen = server.listen.bind(server);
-      server.listen = ((port: number, host: string, callback: () => void) => {
-        hosts.push(host);
-        const code = host === undefined ? undefined : failures[host];
-        if (!code) return listen(0, '127.0.0.1', callback);
-        process.nextTick(() =>
-          server.emit('error', Object.assign(new Error(code), { code })),
-        );
-        return server;
-      }) as never;
-      return server;
-    });
-    return hosts;
-  };
-
   it('binds each given host in turn, and the wildcard address by default', async () => {
     const hosts = stubProbes();
     await isPortAvailable(0, [undefined, ...LOOPBACK]);
@@ -403,12 +406,30 @@ describe('port probes on given hosts', () => {
     await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(false);
   });
 
-  it('fails with the bind error when it is not about the port being taken', async () => {
-    stubProbes({ '127.0.0.1': 'EPERM' });
-    await expect(isPortAvailable(0, LOOPBACK)).rejects.toThrow('EPERM');
+  it.each(['EACCES', 'EPERM'])(
+    'reports a port the OS refuses (%s) as taken, so the search moves on',
+    async (code) => {
+      const hosts = stubProbes({ '127.0.0.1': code });
+      await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(false);
+      hosts.length = 0;
+      await expect(
+        findAvailablePort({ startPort: 1, endPort: 2, hosts: LOOPBACK }),
+      ).rejects.toThrow('Unable to find an available port');
+      expect(hosts).toEqual(['127.0.0.1', '127.0.0.1']);
+    },
+  );
+
+  it('reports a port the OS refuses on the wildcard address as taken', async () => {
+    stubProbes({ [WILDCARD]: 'EACCES' });
+    await expect(isPortAvailable(0)).resolves.toBe(false);
+  });
+
+  it('fails with any other bind error', async () => {
+    stubProbes({ '127.0.0.1': 'EINVAL' });
+    await expect(isPortAvailable(0, LOOPBACK)).rejects.toThrow('EINVAL');
     await expect(
       findAvailablePort({ startPort: 1, endPort: 2, hosts: LOOPBACK }),
-    ).rejects.toThrow('EPERM');
+    ).rejects.toThrow('EINVAL');
   });
 
   it.each(['EADDRNOTAVAIL', 'EAFNOSUPPORT'])(
@@ -418,36 +439,37 @@ describe('port probes on given hosts', () => {
       await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(true);
     },
   );
+
+  it.each(['EADDRNOTAVAIL', 'EAFNOSUPPORT'])(
+    'fails with %s on any host but ::1',
+    async (code) => {
+      stubProbes({ '127.0.0.1': code });
+      await expect(isPortAvailable(0, LOOPBACK)).rejects.toThrow(code);
+    },
+  );
 });
 
 describe('findAvailablePort', () => {
-  let held: Server;
-  let heldPort: number;
-  beforeEach(async () => {
-    held = net.createServer();
-    await new Promise<void>((resolve) =>
-      held.listen(0, '127.0.0.1', () => resolve()),
-    );
-    heldPort = (held.address() as AddressInfo).port;
-    await new Promise((resolve) => held.close(resolve));
-  });
+  const PORT = 40123;
+  beforeEach(() => stubProbes());
+  afterEach(() => jest.restoreAllMocks());
 
   it('returns the last port of the range when it is the only one left', async () => {
     await expect(
       findAvailablePort({
-        startPort: heldPort,
-        endPort: heldPort,
+        startPort: PORT,
+        endPort: PORT,
         hosts: ['127.0.0.1'],
       }),
-    ).resolves.toBe(heldPort);
+    ).resolves.toBe(PORT);
   });
 
   it('never returns an excluded port', async () => {
     await expect(
       findAvailablePort({
-        startPort: heldPort,
-        endPort: heldPort,
-        excludePorts: [heldPort],
+        startPort: PORT,
+        endPort: PORT,
+        excludePorts: [PORT],
         hosts: ['127.0.0.1'],
       }),
     ).rejects.toThrow('Unable to find an available port');
