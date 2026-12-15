@@ -62,7 +62,7 @@ export const HelpAndSupport = () => {
             <CardSection
               key={index}
               $borderBottom={index !== helpItems.length - 1}
-              $padding="16px"
+              $padding="16px 24px"
               vertical
             >
               {href || onClick ? (
