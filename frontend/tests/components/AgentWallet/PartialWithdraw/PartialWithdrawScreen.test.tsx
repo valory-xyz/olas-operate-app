@@ -175,7 +175,8 @@ describe('PartialWithdrawScreen', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetch).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    // The page's back control is also named Back; the error state's comes last.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
