@@ -17,7 +17,6 @@ type BackupWalletPasswordModalProps = {
   title?: string;
 };
 
-/** Asks for the account password before the backup wallet changes. */
 export const BackupWalletPasswordModal = ({
   open,
   onValidPassword,

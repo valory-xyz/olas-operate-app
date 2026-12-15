@@ -107,22 +107,16 @@ export const useLinkBackupWallet = (address?: Address) => {
 export type BackupWalletLinkAction =
   /** No address to link, or a backup wallet is already linked: go ahead. */
   | { action: 'proceed' }
-  /** The linked status or the link check is still loading: wait. */
   | { action: 'pending' }
   /** A read the decision needs failed; `reason` is for Pearl's logs. */
   | { action: 'unreadable'; reason: string }
   /** Linking would change an existing Pearl Safe: link in Settings instead. */
   | { action: 'changesSafe' }
-  /** Ask for the password, then `link`. */
   | { action: 'needsPassword' }
   /** `address` can't be linked and no other wallet is: the user picks one. */
   | { action: 'pickAnother' };
 
-/**
- * Decides whether `address` must be linked before a new Pearl Safe is created with it
- * (`linkAction`), and, for an `address` that can't be linked, whether a wallet other
- * than it is linked already (`replaceAction`: `proceed`, else `pickAnother`).
- */
+/** The gate and Retry act on one decision, so neither can link a wallet the other would refuse. */
 export const useBackupWalletLinkAction = (address?: Address) => {
   const {
     backupOwnerStatus,

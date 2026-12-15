@@ -91,8 +91,7 @@ const given = ({
   homeChainId?: number;
   /** The linked backup wallet (`canonical_backup_owner`). */
   linked?: string | null;
-  /** `refetchError`: a failed refetch over status read before, as React Query keeps it. */
-  /** `disabled`: the query is off (e.g. offline), so it neither loads nor errors. */
+  /** `refetchError`: a failed refetch over a cached read; `disabled`: the query is off (e.g. offline). */
   linkedStatus?: 'loading' | 'loaded' | 'error' | 'refetchError' | 'disabled';
 }) => {
   mockUseBackupOwnerStatus.mockReturnValue({

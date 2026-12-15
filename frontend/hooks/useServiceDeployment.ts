@@ -242,7 +242,7 @@ export const useServiceDeployment = () => {
       });
     } catch (error) {
       console.error('Error during start:', error);
-      // Gas, prestart-check, Safe-step and backup wallet errors have their own UI; no toast.
+      // These errors already show their own UI; no generic toast.
       if (
         !isInsufficientGasError(error) &&
         !(error instanceof SafeEligibilityError) &&
