@@ -204,15 +204,13 @@ describe('PasswordForm', () => {
     });
   });
 
-  it('takes the line height of the caption it sits in (row 21a)', async () => {
+  it('sets the strength caption at 14 / 20 (row 21a)', async () => {
     render(<PasswordFormWrapper isPasswordValid={true} />);
     fireEvent.change(screen.getByLabelText('Enter password'), {
       target: { value: 'MyPassword123!' },
     });
     await waitFor(() => {
-      expect(screen.getByText(/Password strength:/)).toHaveStyle({
-        lineHeight: 'inherit',
-      });
+      expect(screen.getByText(/Password strength:/)).toHaveClass('text-sm');
     });
   });
 
