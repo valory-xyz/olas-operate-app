@@ -436,6 +436,14 @@ describe('Settings (SettingsPage entry)', () => {
       expect(screen.getByRole('switch')).not.toBeChecked();
     });
 
+    it('puts 12 px between the switch and its label (row 64a)', () => {
+      setupDefaults();
+      render(<Settings />);
+      expect(screen.getByRole('switch').parentElement).toHaveStyle({
+        gap: '12px',
+      });
+    });
+
     it('renders toggle checked when keepDeviceAwake is true', () => {
       setupDefaults({ keepDeviceAwake: true });
       render(<Settings />);

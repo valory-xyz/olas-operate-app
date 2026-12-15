@@ -171,6 +171,11 @@ export const mainTheme: ThemeConfig = {
       optionSelectedColor: COLOR.TEXT_NEUTRAL_PRIMARY,
       colorTextDisabled: COLOR.TEXT_NEUTRAL_DISABLED,
     },
+    Switch: {
+      colorTextQuaternary: COLOR.GRAY_3,
+      colorTextTertiary: COLOR.GRAY_3,
+      handleShadow: SHADOW.SWITCH_HANDLE,
+    },
     Steps: {
       fontSize: 16,
       colorError: COLOR.ICON_COLOR.DANGER,

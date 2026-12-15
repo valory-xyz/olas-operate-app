@@ -139,7 +139,7 @@ const KeepDeviceAwakeSetting = () => {
             closing the lid may still trigger sleep, and battery use may be
             higher.
           </Text>
-          <Flex align="center" gap={8}>
+          <Flex align="center" gap={12}>
             <Switch
               checked={keepDeviceAwake}
               onChange={(checked) => store?.set?.('keepDeviceAwake', checked)}
