@@ -2096,11 +2096,25 @@ describe('FundingFlow — backup wallet refusals', () => {
     expect(mockLinkAddress).toHaveBeenLastCalledWith(RUN_WALLET);
   });
 
-  it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
-    'a %s run with nothing to link retries directly',
-    (code) => {
-      const run = refusedRun(code);
-      mockHookState = { activeRun: run };
+  it('a NOT_LINKED run with nothing to link retries directly', () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    renderFlow();
+
+    expect(
+      screen.getByText(BACKUP_WALLET_REFUSED_DESCRIPTION[0]),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+  });
+
+  it.each(['proceed', 'needsPassword'] as const)(
+    'an INVALID run sends the user to pick another wallet (link action %s)',
+    (action) => {
+      mockHookState = { activeRun: refusedRun('BACKUP_OWNER_INVALID') };
+      mockRunLinkAction = { action };
       renderFlow();
 
       expect(
@@ -2108,7 +2122,14 @@ describe('FundingFlow — backup wallet refusals', () => {
       ).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-      expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+      expect(mockMessageError).toHaveBeenCalledWith(
+        CONFIRM_BACKUP_WALLET_MESSAGE,
+      );
+      expect(mockGotoSetup).toHaveBeenCalledWith(
+        SETUP_SCREEN.SetupBackupSigner,
+      );
+      expect(mockRetry).not.toHaveBeenCalled();
+      expect(mockLinkRunWallet).not.toHaveBeenCalled();
       expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
     },
   );

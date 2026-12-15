@@ -256,8 +256,14 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
   const handleRetry = (failedRun: FundingRun) => {
-    if (!isBackupWalletRefusalCode(failedRun.error?.error_code)) {
+    const errorCode = failedRun.error?.error_code;
+    if (!isBackupWalletRefusalCode(errorCode)) {
       retryRun(failedRun.id);
+      return;
+    }
+    // The run's wallet itself can't back a Safe, so the user picks another.
+    if (errorCode === 'BACKUP_OWNER_INVALID') {
+      sendToLinkBackupWallet(mode === 'onboard');
       return;
     }
     switch (runLinkAction.action) {
