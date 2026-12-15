@@ -273,6 +273,48 @@ describe('useBackupWalletLinkAction', () => {
     expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action });
   });
 
+  describe('replaceAction', () => {
+    const replaceFor = (address?: typeof BACKUP_SIGNER_ADDRESS) =>
+      renderHook(() => useBackupWalletLinkAction(address)).result.current
+        .replaceAction;
+
+    it.each([
+      ['with a wallet', BACKUP_SIGNER_ADDRESS],
+      ['with none', undefined],
+    ])('proceeds once another wallet is linked (run %s)', (_, address) => {
+      givenStatus(BACKUP_SIGNER_ADDRESS_2);
+      expect(replaceFor(address)).toEqual({ action: 'proceed' });
+    });
+
+    it('picks another while the linked wallet is the run wallet, in any case', () => {
+      givenStatus(BACKUP_SIGNER_ADDRESS.toLowerCase());
+      expect(replaceFor(BACKUP_SIGNER_ADDRESS)).toEqual({
+        action: 'pickAnother',
+      });
+    });
+
+    it.each([
+      ['with a wallet', BACKUP_SIGNER_ADDRESS],
+      ['with none', undefined],
+    ])('picks another with nothing linked (run %s)', (_, address) => {
+      givenStatus(null);
+      expect(replaceFor(address)).toEqual({ action: 'pickAnother' });
+    });
+
+    it('waits while the status is unknown', () => {
+      givenStatus(undefined);
+      expect(replaceFor(undefined)).toEqual({ action: 'pending' });
+    });
+
+    it('reports a status read that never succeeded', () => {
+      givenStatus(undefined, { isError: true });
+      expect(replaceFor(BACKUP_SIGNER_ADDRESS)).toEqual({
+        action: 'unreadable',
+        reason: 'Failed to read the linked backup wallet: HTTP 500',
+      });
+    });
+  });
+
   it('reports why the link check failed', () => {
     given(null, {
       ownersError: true,

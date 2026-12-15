@@ -249,7 +249,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const runBackupWallet = run?.backup_owner ?? undefined;
   const {
     linkAction: runLinkAction,
-    linkedWallet,
+    replaceAction: runReplaceAction,
     link: linkRunBackupWallet,
     refetchStatus: refetchBackupOwnerStatus,
   } = useBackupWalletLinkAction(runBackupWallet);
@@ -263,18 +263,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
       return;
     }
     // A refused or missing run wallet is never linked: retry only once another wallet is.
-    if (errorCode === 'BACKUP_OWNER_INVALID' || !failedRun.backup_owner) {
-      if (
-        linkedWallet &&
-        !areAddressesEqual(linkedWallet, failedRun.backup_owner ?? undefined)
-      ) {
-        retryRun(failedRun.id);
-      } else {
-        sendToLinkBackupWallet(mode === 'onboard');
-      }
-      return;
-    }
-    switch (runLinkAction.action) {
+    const decision =
+      errorCode === 'BACKUP_OWNER_INVALID' || !failedRun.backup_owner
+        ? runReplaceAction
+        : runLinkAction;
+    switch (decision.action) {
       case 'proceed':
         retryRun(failedRun.id);
         return;
@@ -284,10 +277,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
       case 'changesSafe':
         sendToLinkBackupWallet(false);
         return;
+      case 'pickAnother':
+        sendToLinkBackupWallet(mode === 'onboard');
+        return;
       case 'unreadable':
-        logEvent?.(
-          `Funding run retry run=${failedRun.id}: ${runLinkAction.reason}`,
-        );
+        logEvent?.(`Funding run retry run=${failedRun.id}: ${decision.reason}`);
         refetchBackupOwnerStatus();
         message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;

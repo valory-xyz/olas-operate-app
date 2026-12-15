@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { Address } from '@/types/Address';
+import { areAddressesEqual } from '@/utils/address';
 import {
   BACKUP_WALLET_LINK_CHECK,
   BackupWalletLinkCheck,
@@ -113,9 +114,15 @@ export type BackupWalletLinkAction =
   /** Linking would change an existing Pearl Safe: link in Settings instead. */
   | { action: 'changesSafe' }
   /** Ask for the password, then `link`. */
-  | { action: 'needsPassword' };
+  | { action: 'needsPassword' }
+  /** `address` can't be linked and no other wallet is: the user picks one. */
+  | { action: 'pickAnother' };
 
-/** Decides whether `address` must be linked before a new Pearl Safe is created with it. */
+/**
+ * Decides whether `address` must be linked before a new Pearl Safe is created with it
+ * (`linkAction`), and, for an `address` that can't be linked, whether a wallet other
+ * than it is linked already (`replaceAction`: `proceed`, else `pickAnother`).
+ */
 export const useBackupWalletLinkAction = (address?: Address) => {
   const {
     backupOwnerStatus,
@@ -125,8 +132,8 @@ export const useBackupWalletLinkAction = (address?: Address) => {
   } = useBackupOwnerStatus();
   const { link, ...check } = useLinkBackupWallet(address);
 
-  const getLinkAction = (): BackupWalletLinkAction => {
-    if (!address) return { action: 'proceed' };
+  const linkedWallet = backupOwnerStatus?.canonical_backup_owner;
+  const getUnsettledAction = (): BackupWalletLinkAction | null => {
     const readState = getBackupOwnerStatusReadState(
       backupOwnerStatus,
       isStatusError,
@@ -140,8 +147,23 @@ export const useBackupWalletLinkAction = (address?: Address) => {
     if (readState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
       return { action: 'pending' };
     }
+    return null;
+  };
+
+  const getReplaceAction = (): BackupWalletLinkAction => {
+    const unsettled = getUnsettledAction();
+    if (unsettled) return unsettled;
+    return linkedWallet && !areAddressesEqual(linkedWallet, address)
+      ? { action: 'proceed' }
+      : { action: 'pickAnother' };
+  };
+
+  const getLinkAction = (): BackupWalletLinkAction => {
+    if (!address) return { action: 'proceed' };
+    const unsettled = getUnsettledAction();
+    if (unsettled) return unsettled;
     // A linked wallet is the one Safe creation uses, so it is never relinked here.
-    if (backupOwnerStatus?.canonical_backup_owner) return { action: 'proceed' };
+    if (linkedWallet) return { action: 'proceed' };
     switch (check.linkCheck) {
       case BACKUP_WALLET_LINK_CHECK.Allowed:
         return { action: 'needsPassword' };
@@ -156,7 +178,7 @@ export const useBackupWalletLinkAction = (address?: Address) => {
 
   return {
     linkAction: getLinkAction(),
-    linkedWallet: backupOwnerStatus?.canonical_backup_owner ?? null,
+    replaceAction: getReplaceAction(),
     link,
     refetchStatus,
   };

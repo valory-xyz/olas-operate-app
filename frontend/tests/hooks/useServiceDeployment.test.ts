@@ -244,6 +244,8 @@ const setupDefaults = () => {
 describe('useServiceDeployment', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLinkedBackupOwner = null;
+    mockIsBackupOwnerStatusFetching = false;
     setupDefaults();
   });
 
@@ -784,7 +786,26 @@ describe('useServiceDeployment', () => {
         expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
           expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
         );
-        mockLinkedBackupOwner = null;
+      });
+
+      it('uses the linked wallet read after the first render', async () => {
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+          canProceed: true,
+          shouldCreateSafe: false,
+        });
+        const { result, rerender } = renderHook(() => useServiceDeployment());
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        rerender();
+        await act(async () => {
+          await result.current.handleStart();
+        });
+
+        await mockStartServiceFn.mock.calls[0][0].createSafeIfNeeded();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+        );
       });
 
       it('passes no linked wallet while its status is refetching', async () => {
@@ -802,8 +823,6 @@ describe('useServiceDeployment', () => {
         expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
           expect.objectContaining({ linkedBackupOwner: undefined }),
         );
-        mockLinkedBackupOwner = null;
-        mockIsBackupOwnerStatusFetching = false;
       });
 
       it('shows error, redirects to Settings, and throws when canProceed is false', async () => {

@@ -216,6 +216,28 @@ describe('useSafeEligibility', () => {
       expect(inputs).toEqual([BACKUP_SIGNER_ADDRESS, BACKUP_SIGNER_ADDRESS]);
     });
 
+    it('uses the linked wallet read after the first render', async () => {
+      mockGetSafeEligibility.mockReturnValue({
+        status: BACKUP_SIGNER_STATUS.HasSafe,
+        canProceed: true,
+        shouldCreateSafe: false,
+      });
+      const { result, rerender } = renderHook(() => useSafeEligibility());
+      mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+      rerender();
+
+      result.current.canCreateSafeForChain(EvmChainIdMap.Gnosis);
+      expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+        expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+      );
+      await act(async () => {
+        await result.current.createSafeIfNeeded(meta);
+      });
+      expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+        expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+      );
+    });
+
     it('passes no linked wallet while its status is refetching', () => {
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
       mockIsBackupOwnerStatusFetching = true;
