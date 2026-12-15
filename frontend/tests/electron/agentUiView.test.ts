@@ -193,21 +193,80 @@ describe('agent UI view', () => {
     expect(WebContentsView).not.toHaveBeenCalled();
   });
 
-  it('logs a crashed renderer and closes the view, so the next bounds build a fresh one', () => {
+  const crash = (view: ReturnType<typeof lastView>) =>
+    Object.fromEntries(view.webContents.on.mock.calls)['render-process-gone'](
+      {},
+      { reason: 'oom', exitCode: 9 },
+    );
+
+  it('logs a crashed renderer and rebuilds the view at the bounds it was shown at', () => {
     const { window } = fakeWindow();
     const agentUi = createAgentUiController(window as never);
     agentUi.setBounds(BOUNDS);
     const crashed = lastView();
-    const events = Object.fromEntries(crashed.webContents.on.mock.calls);
 
-    events['render-process-gone']({}, { reason: 'oom', exitCode: 9 });
+    crash(crashed);
 
     expect(logger.electron).toHaveBeenCalledWith(
       'Agent UI renderer gone (oom, exit code 9)',
     );
+    expect(window.contentView.removeChildView).toHaveBeenCalledWith(crashed);
     expect(crashed.webContents.close).toHaveBeenCalled();
+    expect(WebContentsView).toHaveBeenCalledTimes(2);
+    const rebuilt = lastView();
+    expect(rebuilt.webContents.loadURL).toHaveBeenCalledWith(AGENT_UI);
+    expect(rebuilt.setBounds).toHaveBeenLastCalledWith(BOUNDS);
+    expect(rebuilt.setVisible).toHaveBeenLastCalledWith(true);
+  });
+
+  it('stops rebuilding after three crashes in a minute, and rebuilds again after it', () => {
+    const { window } = fakeWindow();
+    let at = 0;
+    const agentUi = createAgentUiController(window as never, {
+      url: AGENT_UI,
+      now: () => at,
+    });
+    agentUi.setBounds(BOUNDS);
+
+    [1, 2, 3].forEach(() => crash(lastView()));
+    expect(WebContentsView).toHaveBeenCalledTimes(4);
+    crash(lastView());
+    expect(WebContentsView).toHaveBeenCalledTimes(4);
+    expect(logger.electron).toHaveBeenCalledWith(
+      expect.stringContaining('not rebuilding'),
+    );
+
+    agentUi.setBounds({ ...BOUNDS, width: 900 });
+    at = 60_000;
+    crash(lastView());
+    expect(WebContentsView).toHaveBeenCalledTimes(6);
+  });
+
+  it('does not rebuild a view that crashed while hidden, and builds it on the next bounds', () => {
+    const { window } = fakeWindow();
+    const agentUi = createAgentUiController(window as never);
+    agentUi.setBounds(BOUNDS);
+    agentUi.setBounds(null);
+
+    crash(lastView());
+    expect(WebContentsView).toHaveBeenCalledTimes(1);
+
     agentUi.setBounds(BOUNDS);
     expect(WebContentsView).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a crash report from a view it already closed', () => {
+    const { window } = fakeWindow();
+    const agentUi = createAgentUiController(window as never);
+    agentUi.setBounds(BOUNDS);
+    const closed = lastView();
+    agentUi.close();
+    agentUi.setBounds(BOUNDS);
+
+    crash(closed);
+
+    expect(WebContentsView).toHaveBeenCalledTimes(2);
+    expect(lastView().webContents.close).not.toHaveBeenCalled();
   });
 
   it('is not created for a destroyed window, and never touches it', () => {

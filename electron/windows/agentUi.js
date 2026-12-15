@@ -14,6 +14,10 @@ const AGENT_UI_BORDER_RADIUS = 8;
 
 const agentUiLinkHandler = externalLinkHandler(shell, logger, WEB_URL_SCHEMES);
 
+/** A crashed agent UI is rebuilt at most this many times in `CRASH_REBUILD_WINDOW_MS`. */
+const MAX_CRASH_REBUILDS = 3;
+const CRASH_REBUILD_WINDOW_MS = 60_000;
+
 const isNonNegativeNumber = (value) => Number.isFinite(value) && value >= 0;
 
 /** CSS-px `AgentUiBounds` as window DIPs, `null` to hide, or `undefined` when invalid. */
@@ -42,11 +46,18 @@ const denyAllPermissions = (agentUiSession) => {
 /**
  * Closed when the Profile area unmounts, so each visit loads the agent UI afresh.
  * @param {Electron.BrowserWindow} parent
- * @param {{ url?: string }} [options]
+ * @param {{ url?: string, now?: () => number }} [options]
  */
-const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
+const createAgentUiController = (
+  parent,
+  { url = AGENT_SERVER_URL, now = Date.now } = {},
+) => {
   /** @type {Electron.WebContentsView | null} */
   let view = null;
+  /** The bounds the view was last shown at, `null` while hidden or closed. */
+  let shownBounds = null;
+  /** @type {number[]} */
+  let crashRebuilds = [];
 
   const createView = () => {
     const created = new WebContentsView({
@@ -75,7 +86,9 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
         logger.electron(
           `Agent UI renderer gone (${reason}, exit code ${exitCode})`,
         );
-        close();
+        if (created !== view) return;
+        removeView();
+        rebuildAfterCrash();
       },
     );
     parent.contentView.addChildView(created);
@@ -84,11 +97,35 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
     return created;
   };
 
-  const close = () => {
+  const removeView = () => {
     if (!view) return;
     if (!parent.isDestroyed()) parent.contentView.removeChildView(view);
     view.webContents.close();
     view = null;
+  };
+
+  /** The renderer sends no bounds while the area keeps its size, so rebuild here. */
+  const rebuildAfterCrash = () => {
+    if (!shownBounds || parent.isDestroyed()) return;
+    const at = now();
+    crashRebuilds = crashRebuilds.filter(
+      (rebuiltAt) => at - rebuiltAt < CRASH_REBUILD_WINDOW_MS,
+    );
+    if (crashRebuilds.length >= MAX_CRASH_REBUILDS) {
+      logger.electron(
+        `Agent UI crashed ${MAX_CRASH_REBUILDS} times in a minute; not rebuilding it until the Profile area is shown again`,
+      );
+      return;
+    }
+    crashRebuilds.push(at);
+    view = createView();
+    view.setBounds(shownBounds);
+    view.setVisible(true);
+  };
+
+  const close = () => {
+    shownBounds = null;
+    removeView();
   };
 
   /** @param {unknown} value */
@@ -103,9 +140,11 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
       return;
     }
     if (bounds === null) {
+      shownBounds = null;
       view?.setVisible(false);
       return;
     }
+    shownBounds = bounds;
     view = view ?? createView();
     view.setBounds(bounds);
     view.setVisible(true);

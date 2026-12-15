@@ -42,9 +42,9 @@ describe('externalLinks', () => {
 
   it.each([
     ['file:///etc/passwd', 'file:///etc/passwd'],
-    ['javascript:alert(1)', 'javascript:alert(1)'],
-    ['smb://host/share', 'smb://host/share'],
-    ['ms-settings:privacy', 'ms-settings:privacy'],
+    ['javascript:alert(1)', 'javascript:<redacted>'],
+    ['smb://host/share', 'smb:<redacted>'],
+    ['ms-settings:privacy', 'ms-settings:<redacted>'],
     ['not a url', '<unparseable URL>'],
   ])('drops and logs %s', (url, logged) => {
     const shell = resolvingShell();
@@ -63,7 +63,7 @@ describe('externalLinks', () => {
     openExternalSafely(shell as never, logger, 'mailto:a@b.example');
     await new Promise(process.nextTick);
     expect(logger.electron).toHaveBeenCalledWith(
-      expect.stringContaining('Failed to open external URL mailto:a@b.example'),
+      expect.stringContaining('Failed to open external URL mailto:<redacted>'),
     );
   });
 });
