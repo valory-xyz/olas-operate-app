@@ -2234,7 +2234,7 @@ describe('FundingFlow — backup wallet refusals', () => {
     expect(mockLogEvent).not.toHaveBeenCalled();
   });
 
-  it('still retries a run that needs no link while the decision is pending', () => {
+  it('retries a CHANGED run without waiting for the link decision', () => {
     const run = refusedRun('BACKUP_OWNER_CHANGED');
     mockHookState = { activeRun: run };
     mockRunLinkAction = { action: 'pending' };
