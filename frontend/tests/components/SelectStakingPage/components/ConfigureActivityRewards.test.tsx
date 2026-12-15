@@ -6,8 +6,17 @@ import { useServices } from '../../../../hooks';
 
 jest.mock('../../../../hooks', () => ({ useServices: jest.fn() }));
 jest.mock('../../../../components/StakingContractCard', () => ({
-  StakingContractCard: ({ stakingProgramId }: { stakingProgramId: string }) => (
-    <div>card:{stakingProgramId}</div>
+  StakingContractCard: ({
+    stakingProgramId,
+    renderAction,
+  }: {
+    stakingProgramId: string;
+    renderAction?: () => React.ReactNode;
+  }) => (
+    <div>
+      card:{stakingProgramId}
+      {renderAction?.()}
+    </div>
   ),
 }));
 jest.mock(
@@ -34,5 +43,16 @@ describe('ConfigureActivityRewards', () => {
     renderWithDefault('omenstrat_i');
 
     expect(screen.getByText('Recommended configuration')).toBeInTheDocument();
+  });
+
+  it('sets Change Configuration at middle size, 12px from Continue and 24px below the card (row 116b)', () => {
+    renderWithDefault('omenstrat_i');
+
+    const button = screen.getByRole('button', {
+      name: 'Change Configuration',
+    });
+    expect(button).not.toHaveClass('ant-btn-lg');
+    expect(button.parentElement).toHaveClass('mt-24');
+    expect(button.parentElement).toHaveStyle({ gap: '12px' });
   });
 });
