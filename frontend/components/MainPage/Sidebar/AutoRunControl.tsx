@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import { Tooltip } from '@/components/ui';
 import { AgentGroup, AgentTreeInstance } from '@/components/ui/AgentTree';
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
-import { AgentType, COLOR, SHADOW } from '@/constants';
+import { AgentType, COLOR, POPOVER_BODY_STYLE } from '@/constants';
 import { useAutoRunContext } from '@/context/AutoRunProvider';
 import { useAgentRunning, useService, useServices } from '@/hooks';
 import { Service } from '@/types';
@@ -48,7 +48,7 @@ const ExcludedDivider = styled(Divider)`
 `;
 
 const POPOVER_STYLES = {
-  body: { padding: 0, borderRadius: 12, boxShadow: SHADOW.POPOVER_EDGED },
+  body: { ...POPOVER_BODY_STYLE, padding: 0 },
 };
 
 /** Group of instances belonging to the same agent type, for auto-run display. */

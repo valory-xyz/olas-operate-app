@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 
 import { EvmChainIdMap } from '../../../../constants/chains';
@@ -42,7 +42,8 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: ({ children }: { children: React.ReactNode }) =>
     createElement('div', null, children),
   cardStyles: {},
-  SelectChevron: () => null,
+  SelectChevron: () =>
+    createElement('span', { 'data-testid': 'select-chevron' }),
   TokenAmountInput: ({
     tokenSymbol,
     value,
@@ -109,20 +110,27 @@ jest.mock('antd', () => ({
     children,
     value,
     onChange,
+    suffixIcon,
   }: {
     children: React.ReactNode;
     value: number;
     onChange: (value: number) => void;
+    suffixIcon?: React.ReactNode;
   }) =>
     createElement(
-      'select',
-      {
-        'data-testid': 'chain-select',
-        value: value ?? '',
-        onChange: (event: { target: { value: string } }) =>
-          onChange(Number(event.target.value)),
-      },
-      children,
+      'span',
+      { 'data-testid': 'chain-select-root' },
+      createElement(
+        'select',
+        {
+          'data-testid': 'chain-select',
+          value: value ?? '',
+          onChange: (event: { target: { value: string } }) =>
+            onChange(Number(event.target.value)),
+        },
+        children,
+      ),
+      suffixIcon,
     ),
   Typography: {
     Title: ({ children }: { children: React.ReactNode }) =>
@@ -249,6 +257,21 @@ describe('Deposit', () => {
     expect(mockOnWalletChainChange).toHaveBeenCalledWith(EvmChainIdMap.Base, {
       canNavigateOnReset: false,
     });
+  });
+
+  it('shows the chevron as the arrow of the chain select (row 62c)', () => {
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(
+      within(screen.getByTestId('chain-select-root')).getByTestId(
+        'select-chevron',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('normalizes empty token input values to zero', () => {

@@ -11,9 +11,10 @@ export const SettingsCard = styled(Card)`
 `;
 
 /** Section icon tile: the border sits inside the tile, which lines up with the section title. */
-export const SettingsIconContainer = styled(IconContainer)`
+export const SettingsIconContainer = styled(IconContainer).attrs({
+  $isBorderInside: true,
+})`
   && {
-    box-sizing: border-box;
     align-self: flex-start;
   }
 `;

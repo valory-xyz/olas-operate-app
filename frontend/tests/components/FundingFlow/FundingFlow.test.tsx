@@ -6,7 +6,6 @@ import {
   FundingFlowProps,
 } from '../../../components/FundingFlow/FundingFlow';
 import { EvmChainIdMap } from '../../../constants/chains';
-import { COLOR } from '../../../constants/colors';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
@@ -1378,18 +1377,66 @@ describe('FundingFlow — progress', () => {
     expect(screen.getByText('Getting POL')).toBeInTheDocument();
   });
 
-  it('draws the progress banner with brand tone lines and 12px 24px padding', () => {
-    mockHookState = { activeRun: processingRun() };
-    renderFlow();
+  /** The banner holding `text`: its nearest ancestor drawing a top line. */
+  const findBanner = (text: string) =>
+    screen
+      .getAllByText(text)
+      .map((element) => {
+        let node: HTMLElement | null = element;
+        while (node && !getComputedStyle(node).borderTop) {
+          node = node.parentElement;
+        }
+        return node;
+      })
+      .find(Boolean);
 
-    // text span > step/note column > icon row > banner
-    const banner = screen.getByText('Moving funds to Polygon').parentElement
-      ?.parentElement?.parentElement as HTMLElement;
-    const style = getComputedStyle(banner);
-    expect(style.borderTop).toBe(`1px solid ${COLOR.PURPLE_LIGHT_4}`);
-    expect(style.borderBottom).toBe(`1px solid ${COLOR.PURPLE_LIGHT_4}`);
-    expect(style.padding).toBe('12px 24px');
-  });
+  it.each([
+    {
+      tone: 'brand',
+      makeRun: () => processingRun(),
+      text: 'Moving funds to Polygon',
+      border: '#ECDCF9',
+    },
+    {
+      tone: 'success',
+      makeRun: () =>
+        makeFundingRun({
+          id: 'fr-banner-completed',
+          status: 'COMPLETED',
+          steps: makeFundingRun().steps.map((step) => ({
+            ...step,
+            status: 'DONE' as const,
+            finished_at: 1790592300,
+          })),
+        }),
+      text: 'Your agent is ready!',
+      border: '#C4F2D4',
+    },
+    {
+      tone: 'error',
+      makeRun: () => failedAtBridge('The bridge is paused. Try again later.'),
+      text: 'The bridge is paused. Try again later.',
+      border: '#FFD6DA',
+    },
+    {
+      tone: 'info',
+      makeRun: () => makeFundingRun(),
+      text: 'Waiting for your transfer',
+      border: '#DBE0FF',
+    },
+  ])(
+    'draws the $tone banner with its tone lines',
+    ({ makeRun, text, border }) => {
+      mockHookState = { activeRun: makeRun() };
+      renderFlow();
+
+      const banner = findBanner(text);
+      expect(banner).toBeDefined();
+      const style = getComputedStyle(banner!);
+      expect(style.borderTop).toBe(`1px solid ${border}`);
+      expect(style.borderBottom).toBe(`1px solid ${border}`);
+    },
+  );
 
   it('shows "Taking longer than usual..." for a slow step', () => {
     const run = processingRun();

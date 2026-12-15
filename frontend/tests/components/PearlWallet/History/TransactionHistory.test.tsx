@@ -176,7 +176,7 @@ describe('TransactionHistory section', () => {
     });
 
     render(<TransactionHistory />);
-    // row 78b: the grey arc spinner, not antd's dots
+    // The grey arc spinner, not antd's dots
     expect(
       screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
     ).toHaveAttribute('width', '20');

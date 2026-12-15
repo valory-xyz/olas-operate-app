@@ -118,6 +118,8 @@ jest.mock('../../../../constants', () => ({
   ...jest.requireActual('../../../../constants/agent'),
   COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_4: '#d9d9d9' },
   SHADOW: jest.requireActual('../../../../constants/theme/shadows').SHADOW,
+  POPOVER_BODY_STYLE: jest.requireActual('../../../../constants/theme/shadows')
+    .POPOVER_BODY_STYLE,
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -294,10 +296,6 @@ describe('AutoRunControl', () => {
       expect(screen.getByText('Off')).toBeInTheDocument();
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Popover look
-  // -----------------------------------------------------------------------
 
   describe('Popover', () => {
     it('rounds the popover to 12px without an arrow (rows 131a, 131h)', () => {

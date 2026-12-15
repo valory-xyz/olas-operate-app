@@ -1,5 +1,5 @@
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Button as AntdButton, Flex, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 
@@ -29,16 +29,6 @@ const StakingContractsWrapper = styled.div`
   justify-content: center;
   gap: 24px;
   margin-top: 32px;
-`;
-
-const Button = styled(AntdButton)<{ $overrideDisabledStyle?: boolean }>`
-  &:disabled {
-    cursor: pointer !important;
-
-    > * {
-      pointer-events: unset !important;
-    }
-  }
 `;
 
 /** Says why a contract can't be picked, in place of a disabled button. */

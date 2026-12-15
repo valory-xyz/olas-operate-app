@@ -1,10 +1,10 @@
-import { Checkbox, Flex, Select, Tag, Typography } from 'antd';
+import { Checkbox, Flex, Select, Typography } from 'antd';
 import Image from 'next/image';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import { IntroductionAnimatedContainer } from '@/components/AgentIntroduction';
-import { Alert, SelectChevron } from '@/components/ui';
+import { Alert, CompactTag, SelectChevron } from '@/components/ui';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
   TokenSymbol,
@@ -27,12 +27,6 @@ import { useInitialFundingRequirements, useServices } from '@/hooks';
 import { asEvmChainDetails, asEvmChainId, matchesAgentConfig } from '@/utils';
 
 import { InstanceCount } from './SelectAgent';
-
-const CategoryTag = styled(Tag)`
-  && {
-    padding: 1px 5px;
-  }
-`;
 
 const CONNECT_CHAIN_OPTIONS: EvmChainId[] =
   AGENT_CONFIG[AgentMap.Connect].supportedChains ?? [];
@@ -140,7 +134,7 @@ const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
         </Title>
       </Flex>
 
-      {category && <CategoryTag bordered={false}>{category}</CategoryTag>}
+      {category && <CompactTag bordered={false}>{category}</CompactTag>}
     </Flex>
     <Text className="text-neutral-secondary">{desc}</Text>
   </Flex>

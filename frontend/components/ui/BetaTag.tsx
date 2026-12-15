@@ -1,12 +1,9 @@
-import { Tag } from 'antd';
 import styled from 'styled-components';
 
-export const NoShrinkTag = styled(Tag)`
-  flex-shrink: 0;
+import { CompactTag } from './CompactTag';
 
-  && {
-    padding: 1px 5px;
-  }
+export const NoShrinkTag = styled(CompactTag)`
+  flex-shrink: 0;
 `;
 
 /** Gray "Beta" pill rendered next to an agent name (selection list, sidebar). */

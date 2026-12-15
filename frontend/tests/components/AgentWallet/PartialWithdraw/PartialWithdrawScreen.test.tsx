@@ -6,6 +6,7 @@ import { PartialWithdrawScreen } from '../../../../components/AgentWallet/Partia
 import { usePartialWithdraw } from '../../../../components/AgentWallet/PartialWithdraw/usePartialWithdraw';
 import { useSafeWithdrawableBalance } from '../../../../components/AgentWallet/PartialWithdraw/useSafeWithdrawableBalance';
 import { STEPS } from '../../../../components/AgentWallet/types';
+import { TransferDirectionRow } from '../../../../components/ui/WalletTransferDirection';
 import { MiddlewareChainMap } from '../../../../constants/chains';
 import { useAvailableAgentAssets, useServices } from '../../../../hooks';
 import { makeInsufficientGasError } from '../../../helpers/factories';
@@ -189,6 +190,18 @@ describe('PartialWithdrawScreen', () => {
         name: 'Withdraw from Agent Wallet',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('draws the transfer strip on the library pattern (row 109b)', () => {
+    render(<PartialWithdrawScreen onBack={onBack} />);
+
+    const strip = screen
+      .getByText('From')
+      .closest(`.${TransferDirectionRow.styledComponentId}`);
+    expect(strip).not.toBeNull();
+    expect(getComputedStyle(strip!).backgroundImage).toContain(
+      'transfer-direction-pattern.svg',
+    );
   });
 
   it('renders one row per available asset in useAvailableAgentAssets order', () => {

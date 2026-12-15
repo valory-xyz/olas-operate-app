@@ -26,8 +26,7 @@ const LOCALE = {
   emptyText: <EmptyText>No token requirements</EmptyText>,
 };
 
-// A fixed first column, the rest equal: uneven cell paddings keep 24px between
-// contents and 16px at the table edges while equal columns hold equal content.
+// Uneven cell paddings let equal-width columns keep equal gaps between contents.
 const CELL_PADDING_INLINE: Record<'withChain' | 'withoutChain', string[]> = {
   withoutChain: ['16px 12px', '12px 14px', '10px 16px'],
   withChain: ['16px 10px', '14px 12px', '12px 14px', '10px 16px'],

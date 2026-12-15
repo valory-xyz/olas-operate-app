@@ -17,7 +17,6 @@ describe('Modal', () => {
       />,
     );
     expect(screen.getByTestId('modal-header')).toBeInTheDocument();
-    // row 75g: 32 px between the header icon and the title
     const title = screen.getByText('With Header');
     expect(title.className).toContain('mt-32');
   });
@@ -65,7 +64,6 @@ describe('Modal', () => {
       render(<Modal size="medium" title="Medium" description="Medium modal" />);
       const title = screen.getByText('Medium');
       expect(title.className).toContain('text-center');
-      // row 75a
       expect(
         document.querySelector<HTMLElement>('.ant-modal')?.style.width,
       ).toBe('460px');

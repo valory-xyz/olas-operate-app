@@ -1,9 +1,9 @@
 import { CheckSquareFilled } from '@ant-design/icons';
-import { Flex, Tag, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 import Image from 'next/image';
 import styled from 'styled-components';
 
-import { CardFlex } from '@/components/ui';
+import { CardFlex, CompactTag } from '@/components/ui';
 import { EvmChainName } from '@/constants';
 import { useServices, useStakingProgram } from '@/hooks';
 import { isNoStakingProgram } from '@/utils/stakingProgram';
@@ -12,11 +12,7 @@ import { useShouldAllowStakingContractSwitch } from '../hooks/useShouldAllowStak
 import { ConfirmSwitchButton } from './ConfirmSwitchButton';
 import { InsufficientBalanceAlert } from './InsufficientBalanceAlert';
 
-const ReadyTag = styled(Tag)`
-  && {
-    padding: 1px 5px;
-  }
-
+const ReadyTag = styled(CompactTag)`
   && > .anticon {
     font-size: 16px;
   }

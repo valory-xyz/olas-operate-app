@@ -27,6 +27,8 @@ jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
   SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 

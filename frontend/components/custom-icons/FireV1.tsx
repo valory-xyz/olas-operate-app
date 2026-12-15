@@ -2,7 +2,7 @@ import { COLOR } from '@/constants';
 
 type FireV1Props = {
   isActive?: boolean;
-  /** 16 px flame without its tile, coloured like the other black button icons. */
+  /** Flame without its tile, coloured like the other black button icons. */
   isBare?: boolean;
 };
 

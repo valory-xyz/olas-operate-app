@@ -11,6 +11,8 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
 }));
 jest.mock('../../../../hooks', () => ({
   useServices: jest.fn(),

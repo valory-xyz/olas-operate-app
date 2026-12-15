@@ -11,7 +11,7 @@ import {
   COLOR,
   GOVERN_APP_URL,
   NA,
-  SHADOW,
+  POPOVER_BODY_STYLE,
   StakingProgramId,
 } from '@/constants';
 import { useServices } from '@/hooks';
@@ -33,7 +33,7 @@ const ContractCard = styled(CardFlex)<{ $isView?: boolean }>`
 `;
 
 const CONFIGURATION_POPOVER_STYLES = {
-  body: { borderRadius: 12, boxShadow: SHADOW.POPOVER_EDGED },
+  body: POPOVER_BODY_STYLE,
 };
 
 type ConfigurationDetailsProps = {

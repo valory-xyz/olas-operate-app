@@ -9,6 +9,7 @@ export * from './CardSection';
 export * from './CardSkeleton';
 export * from './ChainLogo';
 export * from './Collapse';
+export * from './CompactTag';
 export * from './CopyAddress';
 export * from './Divider';
 export * from './EmptyIconTile';
