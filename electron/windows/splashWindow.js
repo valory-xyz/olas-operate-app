@@ -1,10 +1,13 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, shell } = require('electron');
 
 const { logger } = require('../logger');
-const { guardNavigationToUrl } = require('../utils/navigation');
+const {
+  externalLinkHandler,
+  guardNavigationToUrl,
+} = require('../utils/navigation');
 
 const SPLASH_PAGE_URL = pathToFileURL(
   path.join(__dirname, '..', 'resources', 'app-loading.html'),
@@ -30,8 +33,15 @@ const createSplashWindow = ({ width, height, icon }) => {
       preload: path.join(__dirname, '..', 'preload-splash.js'),
     },
   });
+  splashWindow.webContents.setWindowOpenHandler(
+    externalLinkHandler(shell, logger),
+  );
   guardNavigationToUrl(splashWindow.webContents, logger, SPLASH_PAGE_URL);
-  splashWindow.loadURL(SPLASH_PAGE_URL);
+  splashWindow
+    .loadURL(SPLASH_PAGE_URL)
+    .catch((error) =>
+      logger.electron(`splashWindow failed to load its page: ${error}`),
+    );
   return splashWindow;
 };
 

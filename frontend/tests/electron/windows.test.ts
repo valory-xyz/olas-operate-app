@@ -1,3 +1,7 @@
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
+
 import type * as MainWindow from '../../../electron/windows/mainWindow';
 import type * as OnRamp from '../../../electron/windows/onRamp';
 import type * as Splash from '../../../electron/windows/splashWindow';
@@ -350,16 +354,25 @@ describe('splash window', () => {
     typeof Splash
   >(`${WINDOWS}/splashWindow`);
 
+  const ELECTRON_DIR = path.resolve(__dirname, '../../../electron');
+
   it('loads its own file page and may navigate nowhere else', () => {
     const splash = createSplashWindow({
       width: 800,
       height: 600,
       icon: {} as never,
     });
-    expect(SPLASH_PAGE_URL).toMatch(
-      /^file:\/\/.*\/resources\/app-loading\.html$/,
-    );
+    const pagePath = path.join(ELECTRON_DIR, 'resources', 'app-loading.html');
+    expect(SPLASH_PAGE_URL).toBe(pathToFileURL(pagePath).href);
+    expect(fs.existsSync(pagePath)).toBe(true);
     expect(splash.loadURL).toHaveBeenCalledWith(SPLASH_PAGE_URL);
+
+    const { preload } = BrowserWindow.mock.calls.at(-1)[0].webPreferences;
+    expect(preload).toBe(path.join(ELECTRON_DIR, 'preload-splash.js'));
+    expect(fs.existsSync(preload)).toBe(true);
+
+    expect(openFromLastWindow('https://other.example/').action).toBe('deny');
+    expect(shell.openExternal).toHaveBeenCalledWith('https://other.example/');
     expect(lastWindowBlocks(SPLASH_PAGE_URL)).toEqual([false, false]);
     expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
     expect(lastWindowBlocks('file:///etc/passwd')).toEqual([true, true]);
