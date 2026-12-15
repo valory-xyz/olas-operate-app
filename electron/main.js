@@ -640,6 +640,7 @@ function bundledMiddleware() {
 async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
 
+  const launchConfig = launchTokenUses.launchConfig(allowedOrigin);
   const { daemon, ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
@@ -649,13 +650,13 @@ async function launchDaemon(ports, allowedOrigin) {
       keyPath,
       certPath,
     }),
-    launchConfig: launchTokenUses.launchConfig(allowedOrigin),
+    launchConfig: launchConfig.config,
+    onServing: launchConfig.markServing,
     logger,
   });
   operateDaemon = daemon;
   operateDaemonPid = daemon.pid;
-  await ready;
-  launchTokenUses.markOwnDaemonServing();
+  return ready;
 }
 
 async function launchNextApp(port) {

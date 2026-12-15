@@ -12,13 +12,13 @@ const createLaunchToken = () =>
 const createLaunchTokenUses = ({ stop, token = createLaunchToken() }) => {
   let ownDaemonServing = false;
   return {
+    /** `markServing` is for the daemon that was handed `config`, once it serves. */
     launchConfig: (allowedOrigin) => ({
-      token,
-      allowed_origin: allowedOrigin,
+      config: { token, allowed_origin: allowedOrigin },
+      markServing: () => {
+        ownDaemonServing = true;
+      },
     }),
-    markOwnDaemonServing: () => {
-      ownDaemonServing = true;
-    },
     mainWindow: ({ pearlOrigin, middlewareOrigin }) => ({
       pearlOrigin,
       middlewareOrigin,

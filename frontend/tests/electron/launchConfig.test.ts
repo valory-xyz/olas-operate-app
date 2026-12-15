@@ -62,21 +62,24 @@ describe('createLaunchTokenUses', () => {
   };
 
   it('a new 43-character URL-safe token every launch', () => {
-    const first = setUp().uses.launchConfig('http://localhost:3000').token;
-    const second = setUp().uses.launchConfig('http://localhost:3000').token;
+    const first = setUp().uses.launchConfig('http://localhost:3000').config
+      .token;
+    const second = setUp().uses.launchConfig('http://localhost:3000').config
+      .token;
     expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(second).not.toBe(first);
   });
 
   it('gives the daemon, the main window and /shutdown the same token', async () => {
     const { stop, uses } = setUp();
-    const daemonToken = uses.launchConfig('http://localhost:3000').token;
+    const { config, markServing } = uses.launchConfig('http://localhost:3000');
+    const daemonToken = config.token;
     const headerToken = uses.mainWindow({
       pearlOrigin: 'http://localhost:3000',
       middlewareOrigin: 'https://localhost:8765',
     }).token;
 
-    uses.markOwnDaemonServing();
+    markServing();
     await uses.stopOwn();
 
     expect(headerToken).toBe(daemonToken);
@@ -85,7 +88,7 @@ describe('createLaunchTokenUses', () => {
 
   it('keeps each use on its own origin', () => {
     const uses = createLaunchTokenUses({ stop: jest.fn(), token: 'tok' });
-    expect(uses.launchConfig('http://localhost:3017')).toEqual({
+    expect(uses.launchConfig('http://localhost:3017').config).toEqual({
       token: 'tok',
       allowed_origin: 'http://localhost:3017',
     });
@@ -103,8 +106,7 @@ describe('createLaunchTokenUses', () => {
 
   it('stops a leftover middleware with no token', async () => {
     const { stop, uses } = setUp();
-    uses.launchConfig('http://localhost:3000');
-    uses.markOwnDaemonServing();
+    uses.launchConfig('http://localhost:3000').markServing();
     await uses.stopLeftover();
     expect(stop).toHaveBeenCalledWith();
   });

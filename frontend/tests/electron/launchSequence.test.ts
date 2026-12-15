@@ -112,6 +112,51 @@ describe('spawnDaemon', () => {
     expect(daemon).toBe(fake);
   });
 
+  describe('onServing', () => {
+    const startWithOnServing = () => {
+      const fake = makeFakeDaemon();
+      const onServing = jest.fn();
+      const { ready } = spawnDaemon({
+        spawn: jest.fn(() => fake) as never,
+        command: 'pearl_x64',
+        args: [],
+        options: undefined,
+        launchConfig: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
+        onServing,
+        logger: { electron: jest.fn(), cli: jest.fn() },
+      });
+      return { fake, onServing, ready };
+    };
+
+    it('is called once the daemon serves, before ready resolves', async () => {
+      const { fake, onServing, ready } = startWithOnServing();
+      expect(onServing).not.toHaveBeenCalled();
+      fake.stderr.emit(
+        'data',
+        Buffer.from('INFO: Uvicorn running on https://'),
+      );
+      await ready;
+      expect(onServing).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not called when the daemon cannot bind its port', async () => {
+      const { fake, onServing, ready } = startWithOnServing();
+      fake.stderr.emit(
+        'data',
+        Buffer.from('ERROR: error while attempting to bind on address'),
+      );
+      await expect(ready).rejects.toThrow('port already in use');
+      expect(onServing).not.toHaveBeenCalled();
+    });
+
+    it('is not called when the daemon exits first', async () => {
+      const { fake, onServing, ready } = startWithOnServing();
+      fake.emit('exit', 1, null);
+      await expect(ready).rejects.toThrow('Middleware exited with code 1');
+      expect(onServing).not.toHaveBeenCalled();
+    });
+  });
+
   it('is ready once the daemon serves', async () => {
     const { ready, fake } = startDaemon();
     fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));

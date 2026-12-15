@@ -26,10 +26,18 @@ const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
 };
 
 /**
- * `ready` resolves once the daemon serves, and rejects on any start-up failure.
+ * `ready` resolves once the daemon serves (after `onServing`), and rejects on any start-up failure.
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
  */
-const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) => {
+const spawnDaemon = ({
+  spawn,
+  command,
+  args,
+  options,
+  launchConfig,
+  onServing = () => {},
+  logger,
+}) => {
   const daemon = spawn(command, args, options);
   const ready = new Promise((resolve, reject) => {
     daemon.on('error', (error) => {
@@ -44,7 +52,10 @@ const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) =>
 
     daemon.stderr.on('data', (data) => {
       const output = data.toString();
-      if (output.includes(DAEMON_RUNNING)) resolve();
+      if (output.includes(DAEMON_RUNNING)) {
+        onServing();
+        resolve();
+      }
       if (output.includes(DAEMON_PORT_IN_USE)) {
         reject(new Error('Middleware port already in use'));
       }
