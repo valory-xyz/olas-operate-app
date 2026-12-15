@@ -381,6 +381,40 @@ describe('AutoRunControl', () => {
         expect(el).toHaveAttribute('data-single-line', 'true'),
       );
     });
+
+    it('keeps the default radius on the longer cannot-exclude tooltips (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [{ serviceConfigId: 'sc-trader-1', order: 0 }],
+        excludedInstances: [],
+        runningServiceConfigId: 'sc-trader-1',
+      });
+      render(<AutoRunControl />);
+
+      const runningTitle = screen
+        .getAllByTestId('tooltip-title')
+        .find(
+          (el) =>
+            el.textContent === "Can't exclude: agent is currently running",
+        );
+      expect(runningTitle).toBeDefined();
+      expect(runningTitle).not.toHaveAttribute('data-single-line');
+    });
+
+    it('keeps the default radius when the last enabled agent cannot be excluded (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [{ serviceConfigId: 'sc-trader-1', order: 0 }],
+        excludedInstances: [],
+      });
+      render(<AutoRunControl />);
+
+      const lastTitle = screen
+        .getAllByTestId('tooltip-title')
+        .find(
+          (el) => el.textContent === "Can't exclude the last enabled agent",
+        );
+      expect(lastTitle).toBeDefined();
+      expect(lastTitle).not.toHaveAttribute('data-single-line');
+    });
   });
 
   // -----------------------------------------------------------------------
@@ -520,6 +554,22 @@ describe('AutoRunControl', () => {
 
       fireEvent.click(button);
       expect(mockIncludeInstance).toHaveBeenCalledWith('sc-memeooorr-1');
+    });
+
+    it('gives the one-line include tooltip the smaller radius (row 17d)', () => {
+      defaultSetup({
+        excludedInstances: ['sc-memeooorr-1'],
+        eligibilityByInstance: {
+          'sc-memeooorr-1': { canRun: true },
+        },
+      });
+      render(<AutoRunControl />);
+
+      expect(
+        screen
+          .getAllByTestId('tooltip-title')
+          .find((el) => el.textContent === 'Include in auto-run'),
+      ).toHaveAttribute('data-single-line', 'true');
     });
 
     it('disables the + button when canRun is false', () => {

@@ -103,11 +103,16 @@ const getContinueTooltip = (
   masterSafeAddress: string | null,
   liveRun: FundingRun | null,
 ) => {
-  if (!masterSafeAddress) return 'Complete agent setup to enable';
-  if (liveRun) {
-    return `Your ${FUNDING_RUN_LABEL[liveRun.mode]} is still in progress. Finish it first.`;
+  if (!masterSafeAddress) {
+    return { title: 'Complete agent setup to enable', isSingleLine: true };
   }
-  return null;
+  if (liveRun) {
+    return {
+      title: `Your ${FUNDING_RUN_LABEL[liveRun.mode]} is still in progress. Finish it first.`,
+      isSingleLine: false,
+    };
+  }
+  return { title: null, isSingleLine: false };
 };
 
 export const Deposit = ({
@@ -164,10 +169,7 @@ export const Deposit = ({
           </Flex>
         </Flex>
 
-        <Tooltip
-          title={getContinueTooltip(masterSafeAddress, liveRun)}
-          isSingleLine={!masterSafeAddress}
-        >
+        <Tooltip {...getContinueTooltip(masterSafeAddress, liveRun)}>
           <Button
             disabled={!hasEnteredAmounts || !masterSafeAddress || !!liveRun}
             onClick={onContinue}

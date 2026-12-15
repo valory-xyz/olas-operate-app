@@ -374,6 +374,9 @@ describe('Deposit', () => {
     expect(screen.getByTestId('tooltip')).toHaveTextContent(
       'Your agent setup funding is still in progress. Finish it first.',
     );
+    expect(screen.getByTestId('tooltip')).not.toHaveAttribute(
+      'data-single-line',
+    );
   });
 
   it('does not block continue on a run that was only quoted', () => {

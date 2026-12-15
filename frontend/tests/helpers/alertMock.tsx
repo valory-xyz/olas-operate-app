@@ -1,15 +1,6 @@
 import React from 'react';
 
-/**
- * Shared jest mock for the `@/components/ui` `Alert`. It keeps `wide` visible
- * as `data-wide="true"` so suites can pin the padding of alerts with a title.
- *
- * Usage:
- *
- *   jest.mock('../../components/ui', () => ({
- *     Alert: jest.requireActual('../helpers/alertMock').alertMock,
- *   }));
- */
+/** Exposes `wide` as `data-wide` so suites can assert the roomier alert padding. */
 export const alertMock = ({
   message,
   wide,

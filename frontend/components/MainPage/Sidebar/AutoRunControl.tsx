@@ -158,17 +158,22 @@ export const AutoRunControl = () => {
                       const isLastIncluded = includedIds.length <= 1;
                       const tooltip = (() => {
                         if (isRunning)
-                          return "Can't exclude: agent is currently running";
+                          return {
+                            title: "Can't exclude: agent is currently running",
+                            isSingleLine: false,
+                          };
                         if (isLastIncluded)
-                          return "Can't exclude the last enabled agent";
-                        return 'Exclude from auto-run';
+                          return {
+                            title: "Can't exclude the last enabled agent",
+                            isSingleLine: false,
+                          };
+                        return {
+                          title: 'Exclude from auto-run',
+                          isSingleLine: true,
+                        };
                       })();
                       return (
-                        <Tooltip
-                          title={tooltip}
-                          placement="right"
-                          isSingleLine={!isRunning && !isLastIncluded}
-                        >
+                        <Tooltip {...tooltip} placement="right">
                           <Button
                             size="small"
                             type="text"
