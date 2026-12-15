@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BackupSignerGate } from '../../../components/SetupPage/BackupSignerGate';
 import { useLatchedBackupSigner } from '../../../context/LatchedBackupSignerContext';
-import { getBackupOwnerStatusErrorReason } from '../../../hooks/useBackupOwnerStatus';
 import { BackupOwnerStatus } from '../../../types/BackupWallet';
 import {
   BACKUP_SIGNER_ADDRESS,
@@ -203,7 +202,6 @@ describe('BackupSignerGate', () => {
     };
     const WHERE = 'while linking during setup';
 
-    /** Nothing linked and no Pearl Safe yet: the setup wallet must be linked with the password. */
     const needsLink = () => {
       mockStatusQuery = {
         backupOwnerStatus: status(null),
@@ -316,7 +314,7 @@ describe('BackupSignerGate', () => {
       ).toBeInTheDocument();
       expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
       expect(mockLogBackupSignerError).toHaveBeenCalledWith(
-        getBackupOwnerStatusErrorReason(error),
+        'Failed to read the linked backup wallet: HTTP 500',
         WHERE,
       );
     });

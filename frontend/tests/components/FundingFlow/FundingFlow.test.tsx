@@ -2134,6 +2134,20 @@ describe('FundingFlow — backup wallet refusals', () => {
     },
   );
 
+  it('an INVALID run outside onboarding opens Settings', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_INVALID') };
+    renderFlow({
+      mode: 'deposit',
+      depositAmounts: { [FUNDING_RUN_POLYGON_OLAS]: '5' },
+    } as Partial<FundingFlowProps>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+    expect(mockGotoSetup).not.toHaveBeenCalled();
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
   it('links the run wallet before retrying', async () => {
     const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
     mockHookState = { activeRun: run };
