@@ -91,8 +91,6 @@ describe('useSafeEligibility', () => {
         name: 'returns ok=true when HasSafe',
         eligibility: {
           status: BACKUP_SIGNER_STATUS.HasSafe,
-          canProceed: true,
-          shouldCreateSafe: false,
         },
         expected: { ok: true, isLoading: false },
       },
@@ -100,8 +98,6 @@ describe('useSafeEligibility', () => {
         name: 'returns ok=true when Ready',
         eligibility: {
           status: BACKUP_SIGNER_STATUS.Ready,
-          canProceed: true,
-          shouldCreateSafe: true,
           backupOwner: BACKUP_SIGNER_ADDRESS,
         },
         expected: { ok: true, isLoading: false },
@@ -110,8 +106,6 @@ describe('useSafeEligibility', () => {
         name: 'returns ok=false when MissingBackupSigner',
         eligibility: {
           status: BACKUP_SIGNER_STATUS.MissingBackupSigner,
-          canProceed: false,
-          shouldCreateSafe: false,
         },
         expected: {
           ok: false,
@@ -123,8 +117,6 @@ describe('useSafeEligibility', () => {
         name: 'returns ok=false when MultipleBackupSigners',
         eligibility: {
           status: BACKUP_SIGNER_STATUS.MultipleBackupSigners,
-          canProceed: false,
-          shouldCreateSafe: false,
         },
         expected: { ok: false, reason: 'Multiple backup signers detected' },
       },
@@ -132,8 +124,6 @@ describe('useSafeEligibility', () => {
         name: 'returns isLoading=true when Loading',
         eligibility: {
           status: BACKUP_SIGNER_STATUS.Loading,
-          canProceed: false,
-          shouldCreateSafe: false,
         },
         expected: { ok: false, isLoading: true, reason: 'Safe data loading' },
       },
@@ -155,8 +145,6 @@ describe('useSafeEligibility', () => {
     it('does nothing when safe already exists (HasSafe)', async () => {
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.HasSafe,
-        canProceed: true,
-        shouldCreateSafe: false,
       });
       const { result } = renderHook(() => useSafeEligibility());
       await act(async () => {
@@ -168,8 +156,6 @@ describe('useSafeEligibility', () => {
     it('calls WalletService.createSafe when Ready', async () => {
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.Ready,
-        canProceed: true,
-        shouldCreateSafe: true,
         backupOwner: BACKUP_SIGNER_ADDRESS,
       });
       mockCreateSafe.mockResolvedValue(undefined);
@@ -191,8 +177,6 @@ describe('useSafeEligibility', () => {
       };
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.Ready,
-        canProceed: true,
-        shouldCreateSafe: true,
         backupOwner: BACKUP_SIGNER_ADDRESS,
       });
       mockCreateSafe.mockResolvedValue(undefined);
@@ -213,8 +197,6 @@ describe('useSafeEligibility', () => {
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.HasSafe,
-        canProceed: true,
-        shouldCreateSafe: false,
       });
       const { result } = renderHook(() => useSafeEligibility());
       result.current.canCreateSafeForChain(EvmChainIdMap.Gnosis);
@@ -230,8 +212,6 @@ describe('useSafeEligibility', () => {
     it('uses the linked wallet read after the first render', async () => {
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.HasSafe,
-        canProceed: true,
-        shouldCreateSafe: false,
       });
       const { result, rerender } = renderHook(() => useSafeEligibility());
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
@@ -254,8 +234,6 @@ describe('useSafeEligibility', () => {
       mockIsBackupOwnerStatusError = true;
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.LinkedWalletUnreadable,
-        canProceed: false,
-        shouldCreateSafe: false,
       });
       const { result } = renderHook(() => useSafeEligibility());
 
@@ -276,8 +254,6 @@ describe('useSafeEligibility', () => {
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.Ready,
-        canProceed: true,
-        shouldCreateSafe: true,
         backupOwner: BACKUP_SIGNER_ADDRESS,
       });
       const { result } = renderHook(() => useSafeEligibility());
@@ -287,11 +263,9 @@ describe('useSafeEligibility', () => {
       );
     });
 
-    it('throws when canProceed is false', async () => {
+    it('throws for a blocking status', async () => {
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.MissingBackupSigner,
-        canProceed: false,
-        shouldCreateSafe: false,
       });
       const { result } = renderHook(() => useSafeEligibility());
       await expect(
@@ -306,8 +280,6 @@ describe('useSafeEligibility', () => {
     it('throws the typed error Auto-Run skips a turn on for an unreadable linked wallet', async () => {
       mockGetSafeEligibility.mockReturnValue({
         status: BACKUP_SIGNER_STATUS.LinkedWalletUnreadable,
-        canProceed: false,
-        shouldCreateSafe: false,
       });
       const { result } = renderHook(() => useSafeEligibility());
       const attempt = result.current.createSafeIfNeeded(meta);

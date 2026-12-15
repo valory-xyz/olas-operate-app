@@ -197,7 +197,7 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
    ├── If HasSafe → return (no-op)
    ├── Manual start (`useServiceDeployment`):
    │     ├── If Loading / LinkedWalletUnreadable → show its message, throw SafeEligibilityError (no Settings; the user retries)
-   │     ├── If !canProceed → show error message, redirect to Settings, throw SafeEligibilityError
+   │     ├── Any other status but Ready → show error message, redirect to Settings, throw SafeEligibilityError
    │     └── If Ready → WalletService.createSafe(chain, backupOwner)
    │           ├── refused (BACKUP_OWNER_NOT_LINKED / INVALID) → sendToLinkBackupWallet (error + Settings), rethrow
    │           └── BACKUP_OWNER_CHECK_FAILED → BACKUP_WALLET_CHECK_FAILED_MESSAGE, rethrow
@@ -295,7 +295,7 @@ On mount, SharedProvider queries recovery status once (via React Query with `sta
 - **useDeployability safe check** — `safeEligibility` is checked first, even before loading state. If `safeEligibility.ok` is false and not loading, deployment is blocked immediately regardless of other conditions.
 - **useDeployability slot check** — uses `!isNil(hasEnoughServiceSlots)` guard, so `null`/`undefined` slots (not yet loaded) don't trigger the "No available slots" rejection.
 - **useStartService** — throws `Error` when: service not found and `createServiceIfMissing` is false; `stakingProgramId` is missing; service template not found; staking program not found for chain.
-- **useServiceDeployment safe creation** (its `createSafeIfNeeded`, passed to `useStartService` as a callback) — while the linked backup wallet is loading or can't be read, shows its message and throws `SafeEligibilityError` without opening Settings; the user retries. Any other `!canProceed` shows the message, opens Settings and throws. A `createSafe` refused for the backup wallet goes to `sendToLinkBackupWallet`; `BACKUP_OWNER_CHECK_FAILED` shows `BACKUP_WALLET_CHECK_FAILED_MESSAGE`.
+- **useServiceDeployment safe creation** (its `createSafeIfNeeded`, passed to `useStartService` as a callback) — while the linked backup wallet is loading or can't be read, shows its message and throws `SafeEligibilityError` without opening Settings; the user retries. Any other status but `Ready` shows the message, opens Settings and throws. A `createSafe` refused for the backup wallet goes to `sendToLinkBackupWallet`; `BACKUP_OWNER_CHECK_FAILED` shows `BACKUP_WALLET_CHECK_FAILED_MESSAGE`.
 - **useServiceDeployment** — on start error: shows a notification unless the error already showed its own UI (gas, prestart check, `SafeEligibilityError`, backup wallet refusal or check failure), clears status override, resumes polling, and re-throws. State refresh errors after successful start are logged but don't throw.
 - **useServiceDeployment early return** — `handleStart` returns early (no-op) if `masterWallets[0]` is falsy. Throws if `selectedStakingProgramId` is missing.
 - **useServiceDeployment status override** — override is set to `DEPLOYING` immediately, then `DEPLOYED` after start succeeds, then cleared after 5 seconds. On error, override is cleared immediately.

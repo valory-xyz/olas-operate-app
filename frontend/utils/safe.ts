@@ -28,7 +28,7 @@ export type BlockingBackupSignerStatus = Exclude<
   typeof BACKUP_SIGNER_STATUS.Ready | typeof BACKUP_SIGNER_STATUS.HasSafe
 >;
 
-type BackupSignerResolution =
+type SafeEligibility =
   | { status: typeof BACKUP_SIGNER_STATUS.Ready; backupOwner: Address }
   | {
       status: Exclude<BackupSignerStatus, typeof BACKUP_SIGNER_STATUS.Ready>;
@@ -48,14 +48,14 @@ type SafeEligibilityInput = {
  * Resolves whether a safe exists for the chain and, if not,
  * whether we can create one with a single backup owner.
  */
-const resolveBackupSignerForChain = ({
+export const getSafeEligibility = ({
   chainId,
   masterSafes,
   masterSafesOwners,
   masterEoa,
   linkedBackupOwner,
   linkedBackupOwnerReadFailed,
-}: SafeEligibilityInput): BackupSignerResolution => {
+}: SafeEligibilityInput): SafeEligibility => {
   if (!masterSafes) return { status: BACKUP_SIGNER_STATUS.Loading };
 
   // 1. If there's already a safe for the selected chain, we're good to go.
@@ -109,61 +109,6 @@ const resolveBackupSignerForChain = ({
   return {
     status: BACKUP_SIGNER_STATUS.Ready,
     backupOwner: [...otherChainOwners][0],
-  };
-};
-
-type SafeEligibility =
-  | {
-      status: typeof BACKUP_SIGNER_STATUS.HasSafe;
-      canProceed: true;
-      shouldCreateSafe: false;
-    }
-  | {
-      status: typeof BACKUP_SIGNER_STATUS.Ready;
-      canProceed: true;
-      shouldCreateSafe: true;
-      backupOwner: Address;
-    }
-  | {
-      status: BlockingBackupSignerStatus;
-      canProceed: false;
-      shouldCreateSafe: false;
-    };
-
-/**
- * Determines whether the user can proceed with the safe creation flow
- * based on their current safe and backup signer configuration.
- */
-export const getSafeEligibility = (
-  input: SafeEligibilityInput,
-): SafeEligibility => {
-  const resolution = resolveBackupSignerForChain(input);
-
-  // If the safe already exists, the user can proceed without creating a new safe.
-  if (resolution.status === BACKUP_SIGNER_STATUS.HasSafe) {
-    return {
-      status: resolution.status,
-      canProceed: true,
-      shouldCreateSafe: false,
-    };
-  }
-
-  // If the safe doesn't exist but we have a backup signer ready,
-  // the user can proceed and we should create a new safe.
-  if (resolution.status === BACKUP_SIGNER_STATUS.Ready) {
-    return {
-      status: resolution.status,
-      canProceed: true,
-      shouldCreateSafe: true,
-      backupOwner: resolution.backupOwner,
-    };
-  }
-
-  // Otherwise, the user cannot proceed until they resolve their backup signer situation.
-  return {
-    status: resolution.status,
-    canProceed: false,
-    shouldCreateSafe: false,
   };
 };
 

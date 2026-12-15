@@ -31,8 +31,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
-    expect(result.canProceed).toBe(false);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   it('returns loading status when masterSafesOwners is undefined', () => {
@@ -44,7 +42,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
-    expect(result.canProceed).toBe(false);
   });
 
   it('returns HasSafe when safe already exists on selected chain', () => {
@@ -56,8 +53,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
-    expect(result.canProceed).toBe(true);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   it('returns Ready with backupOwner when exactly one backup signer exists on another chain', () => {
@@ -74,8 +69,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
-    expect(result.canProceed).toBe(true);
-    expect(result.shouldCreateSafe).toBe(true);
     expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS });
   });
 
@@ -90,8 +83,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.MissingBackupSigner);
-    expect(result.canProceed).toBe(false);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   it('returns MultipleBackupSigners when more than one backup signer exists', () => {
@@ -109,8 +100,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.MultipleBackupSigners);
-    expect(result.canProceed).toBe(false);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   it('returns MissingBackupSigner when no safes exist on other chains', () => {
@@ -122,8 +111,6 @@ describe('getSafeEligibility', () => {
       masterEoa,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.MissingBackupSigner);
-    expect(result.canProceed).toBe(false);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   const gnosisOwnedBy = (owners: Address[]) => ({
@@ -147,7 +134,6 @@ describe('getSafeEligibility', () => {
       linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
-    expect(result.shouldCreateSafe).toBe(true);
     expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS_2 });
   });
 
@@ -168,7 +154,6 @@ describe('getSafeEligibility', () => {
       linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 
   it('waits for the Safes to load before using a linked wallet', () => {
@@ -211,7 +196,6 @@ describe('getSafeEligibility', () => {
       linkedBackupOwner: undefined,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
-    expect(result.canProceed).toBe(false);
   });
 
   it.each([
@@ -224,7 +208,6 @@ describe('getSafeEligibility', () => {
       linkedBackupOwnerReadFailed: true,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable);
-    expect(result.canProceed).toBe(false);
     expect(result).not.toHaveProperty('backupOwner');
   });
 
@@ -264,8 +247,6 @@ describe('getSafeEligibility', () => {
     });
     // Safe exists on selected chain -> HasSafe
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
-    expect(result.canProceed).toBe(true);
-    expect(result.shouldCreateSafe).toBe(false);
   });
 });
 

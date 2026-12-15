@@ -23,6 +23,7 @@ import { useMasterWalletContext } from '../../hooks/useWallet';
 import { WalletService } from '../../service/Wallet';
 import { SafeCreationError } from '../../utils/error';
 import {
+  BlockingBackupSignerStatus,
   getSafeEligibility,
   getSafeEligibilityMessage,
 } from '../../utils/safe';
@@ -169,7 +170,9 @@ const mockUseStartService = useStartService as jest.MockedFunction<
 const mockUseDeployability = useDeployability as jest.MockedFunction<
   typeof useDeployability
 >;
-const mockGetSafeEligibility = getSafeEligibility as jest.Mock;
+const mockGetSafeEligibility = getSafeEligibility as jest.MockedFunction<
+  typeof getSafeEligibility
+>;
 const mockGetSafeEligibilityMessage = getSafeEligibilityMessage as jest.Mock;
 const mockCreateSafe = WalletService.createSafe as jest.Mock;
 
@@ -566,18 +569,14 @@ describe('useServiceDeployment', () => {
         },
       );
 
-      it.each([
-        ['loading', true],
-        ['linked_wallet_unreadable', false],
-        ['missing_backup_signer', false],
+      it.each<[BlockingBackupSignerStatus]>([
+        ['loading'],
+        ['linked_wallet_unreadable'],
+        ['missing_backup_signer'],
       ])(
         'shows only the Safe-step message when Start stops at %s',
-        async (status, canProceed) => {
-          mockGetSafeEligibility.mockReturnValue({
-            status,
-            canProceed,
-            shouldCreateSafe: false,
-          });
+        async (status) => {
+          mockGetSafeEligibility.mockReturnValue({ status });
           mockStartServiceFn.mockImplementation(
             ({
               createSafeIfNeeded,
@@ -781,8 +780,6 @@ describe('useServiceDeployment', () => {
       it('returns early when user already has a safe (HasSafe status)', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'has_safe',
-          canProceed: true,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -794,8 +791,6 @@ describe('useServiceDeployment', () => {
       it('creates safe with backup owner when eligibility is Ready', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'ready',
-          canProceed: true,
-          shouldCreateSafe: true,
           backupOwner: BACKUP_SIGNER_ADDRESS,
         });
         mockCreateSafe.mockResolvedValue(undefined);
@@ -813,8 +808,6 @@ describe('useServiceDeployment', () => {
         mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
         mockGetSafeEligibility.mockReturnValue({
           status: 'has_safe',
-          canProceed: true,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -828,8 +821,6 @@ describe('useServiceDeployment', () => {
       it('uses the linked wallet read after the first render', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'has_safe',
-          canProceed: true,
-          shouldCreateSafe: false,
         });
         const { result, rerender } = renderHook(() => useServiceDeployment());
         mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
@@ -849,8 +840,6 @@ describe('useServiceDeployment', () => {
         mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
         mockGetSafeEligibility.mockReturnValue({
           status: 'ready',
-          canProceed: true,
-          shouldCreateSafe: true,
           backupOwner: BACKUP_SIGNER_ADDRESS,
         });
         mockCreateSafe.mockResolvedValue(undefined);
@@ -870,14 +859,13 @@ describe('useServiceDeployment', () => {
         );
       });
 
-      it.each(['loading', 'linked_wallet_unreadable'])(
+      it.each<BlockingBackupSignerStatus>([
+        'loading',
+        'linked_wallet_unreadable',
+      ])(
         'shows the %s message and throws without opening Settings',
         async (status) => {
-          mockGetSafeEligibility.mockReturnValue({
-            status,
-            canProceed: false,
-            shouldCreateSafe: false,
-          });
+          mockGetSafeEligibility.mockReturnValue({ status });
 
           const createSafe = await extractCreateSafeCallback();
           await expect(createSafe()).rejects.toThrow('Safe eligibility failed');
@@ -893,8 +881,6 @@ describe('useServiceDeployment', () => {
         mockIsBackupOwnerStatusError = true;
         mockGetSafeEligibility.mockReturnValue({
           status: 'has_safe',
-          canProceed: true,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -908,11 +894,9 @@ describe('useServiceDeployment', () => {
         );
       });
 
-      it('shows error, redirects to Settings, and throws when canProceed is false', async () => {
+      it('shows error, redirects to Settings, and throws for a blocking status', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'missing_backup_signer',
-          canProceed: false,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -928,8 +912,6 @@ describe('useServiceDeployment', () => {
         const readyToCreate = () =>
           mockGetSafeEligibility.mockReturnValue({
             status: 'ready',
-            canProceed: true,
-            shouldCreateSafe: true,
             backupOwner: BACKUP_SIGNER_ADDRESS,
           });
 
