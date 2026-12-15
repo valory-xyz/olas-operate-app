@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import { Tooltip } from '@/components/ui';
 import { AgentGroup, AgentTreeInstance } from '@/components/ui/AgentTree';
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
-import { AgentType, COLOR } from '@/constants';
+import { AgentType, COLOR, SHADOW } from '@/constants';
 import { useAutoRunContext } from '@/context/AutoRunProvider';
 import { useAgentRunning, useService, useServices } from '@/hooks';
 import { Service } from '@/types';
@@ -28,6 +28,28 @@ const Container = styled(Flex)<{ $enabled: boolean }>`
 const PopoverSection = styled(Flex)`
   padding: 12px 16px;
 `;
+
+const PopoverHeader = styled(PopoverSection)`
+  && {
+    padding-block: 16px;
+  }
+`;
+
+const IncludedListSection = styled(PopoverSection)`
+  && {
+    padding-top: 0;
+  }
+`;
+
+const ExcludedDivider = styled(Divider)`
+  && {
+    border-color: ${COLOR.GRAY_3};
+  }
+`;
+
+const POPOVER_STYLES = {
+  body: { padding: 0, borderRadius: 12, boxShadow: SHADOW.POPOVER_EDGED },
+};
 
 /** Group of instances belonging to the same agent type, for auto-run display. */
 type AutoRunGroup = {
@@ -122,9 +144,11 @@ export const AutoRunControl = () => {
 
   const popoverContent = (
     <Flex vertical style={{ width: 280 }}>
-      <PopoverSection vertical gap={8}>
+      <PopoverHeader vertical gap={4}>
         <Flex align="center" justify="space-between">
-          <Text strong>Auto-run</Text>
+          <Text strong className="text-sm">
+            Auto-run
+          </Text>
           <Switch
             checked={enabled}
             onChange={setEnabled}
@@ -138,11 +162,11 @@ export const AutoRunControl = () => {
         >
           Runs agents one after another, automatically.
         </Text>
-      </PopoverSection>
+      </PopoverHeader>
 
       {enabled && (
         <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <PopoverSection>
+          <IncludedListSection>
             <Flex vertical gap={8} className="w-full">
               {includedGroups.length === 0 ? (
                 <Text type="secondary">No agents enabled.</Text>
@@ -189,7 +213,7 @@ export const AutoRunControl = () => {
                 ))
               )}
             </Flex>
-          </PopoverSection>
+          </IncludedListSection>
 
           {(excludedGroups.length > 0 || configExcludedGroups.length > 0) && (
             <>
@@ -198,7 +222,7 @@ export const AutoRunControl = () => {
                   Excluded from auto-run
                 </Text>
               </PopoverSection>
-              <Divider className="m-0" />
+              <ExcludedDivider className="m-0" />
               <PopoverSection>
                 <Flex vertical gap={8} className="w-full">
                   {excludedGroups.map((group) => (
@@ -276,7 +300,8 @@ export const AutoRunControl = () => {
             content={popoverContent}
             placement="rightTop"
             trigger="click"
-            styles={{ body: { padding: 0 } }}
+            arrow={false}
+            styles={POPOVER_STYLES}
           >
             <Button style={{ padding: '0 8px' }}>
               <LuRefreshCcw />

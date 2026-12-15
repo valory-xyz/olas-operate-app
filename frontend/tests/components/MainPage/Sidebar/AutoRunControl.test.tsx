@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ReactNode } from 'react';
+import { CSSProperties, ReactNode } from 'react';
 
 import { AutoRunControl } from '../../../../components/MainPage/Sidebar/AutoRunControl';
+import { SHADOW } from '../../../../constants/theme/shadows';
 import { IncludedAgentInstance } from '../../../../context/AutoRunProvider/types';
 
 // ---------------------------------------------------------------------------
@@ -116,6 +117,7 @@ jest.mock('../../../../utils', () => ({
 jest.mock('../../../../constants', () => ({
   ...jest.requireActual('../../../../constants/agent'),
   COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_4: '#d9d9d9' },
+  SHADOW: jest.requireActual('../../../../constants/theme/shadows').SHADOW,
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -126,6 +128,7 @@ jest.mock(
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 // Mock Popover to render its content inline for testability.
+let capturedPopoverProps: Record<string, unknown> = {};
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
   return {
@@ -133,15 +136,19 @@ jest.mock('antd', () => {
     Popover: ({
       content,
       children,
+      ...rest
     }: {
       content: ReactNode;
       children: ReactNode;
-    }) => (
-      <div data-testid="popover">
-        {children}
-        <div data-testid="popover-content">{content}</div>
-      </div>
-    ),
+    }) => {
+      capturedPopoverProps = rest;
+      return (
+        <div data-testid="popover">
+          {children}
+          <div data-testid="popover-content">{content}</div>
+        </div>
+      );
+    },
   };
 });
 
@@ -285,6 +292,42 @@ describe('AutoRunControl', () => {
       defaultSetup({ enabled: false });
       render(<AutoRunControl />);
       expect(screen.getByText('Off')).toBeInTheDocument();
+    });
+  });
+
+  // -----------------------------------------------------------------------
+  // Popover look
+  // -----------------------------------------------------------------------
+
+  describe('Popover', () => {
+    it('rounds the popover to 12px without an arrow (rows 131a, 131h)', () => {
+      render(<AutoRunControl />);
+      expect(capturedPopoverProps.arrow).toBe(false);
+      expect(
+        (capturedPopoverProps.styles as { body: CSSProperties }).body,
+      ).toMatchObject({ padding: 0, borderRadius: 12 });
+    });
+
+    it('puts the white edge ring in front of the popover shadow (row 131b)', () => {
+      render(<AutoRunControl />);
+      expect(
+        (capturedPopoverProps.styles as { body: CSSProperties }).body.boxShadow,
+      ).toBe(SHADOW.POPOVER_EDGED);
+    });
+
+    it('sets the Auto-run title at the small size (row 131d)', () => {
+      render(<AutoRunControl />);
+      expect(
+        screen.getByText('Auto-run').closest('.ant-typography'),
+      ).toHaveClass('text-sm');
+    });
+
+    it('keeps 4px between the title and the subtitle (row 131e)', () => {
+      render(<AutoRunControl />);
+      expect(
+        screen.getByText('Runs agents one after another, automatically.')
+          .parentElement,
+      ).toHaveStyle({ gap: '4px' });
     });
   });
 
