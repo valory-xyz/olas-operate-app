@@ -131,6 +131,7 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
 let mockArchivedInstances: string[] = [];
 beforeEach(() => {
   mockArchivedInstances = [];
+  mockIsPearlWalletRefillRequired.mockReturnValue(false);
 });
 jest.mock('../../../../components/MainPage/hooks/useSidebarAgents', () => ({
   useSidebarAgents: () => ({
@@ -376,7 +377,7 @@ describe('Sidebar', () => {
   });
 
   it('shows the Low tag in the error colours when the Pearl Wallet needs a refill (row 30e)', () => {
-    mockIsPearlWalletRefillRequired.mockReturnValueOnce(true);
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
     render(<Sidebar />);
     expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass(
       'ant-tag-error',

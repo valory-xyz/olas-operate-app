@@ -2,7 +2,8 @@ import { IdcardOutlined } from '@ant-design/icons';
 import { Button, Typography } from 'antd';
 import { useCallback } from 'react';
 
-import { COLOR, SETUP_SCREEN, UNICODE_SYMBOLS } from '@/constants';
+import { LIGHT_ICON_STYLE } from '@/components/ui';
+import { SETUP_SCREEN, UNICODE_SYMBOLS } from '@/constants';
 import { useSetup } from '@/hooks/useSetup';
 
 import { CardFlex } from '../ui/CardFlex';
@@ -22,9 +23,7 @@ export const EarlyAccessOnly = () => {
       $noBorder
       styles={{ body: { padding: '24px 48px', alignItems: 'center' } }}
     >
-      <IdcardOutlined
-        style={{ fontSize: '48px', color: COLOR.TEXT_NEUTRAL_TERTIARY }}
-      />
+      <IdcardOutlined style={{ ...LIGHT_ICON_STYLE, fontSize: '48px' }} />
       <Title level={3} className="m-0">
         Early access only
       </Title>
