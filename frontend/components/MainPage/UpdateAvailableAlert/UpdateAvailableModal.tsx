@@ -66,7 +66,9 @@ const AccordionHeader = styled.button`
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: 14px;
+  line-height: 20px;
   color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
   text-align: left;
 `;
@@ -82,13 +84,9 @@ const AccordionContent = styled.div`
   h3 {
     font-size: 14px;
     font-weight: 500;
+    line-height: 20px;
     color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
-    margin: 8px 0 4px;
-  }
-  h1:first-child,
-  h2:first-child,
-  h3:first-child {
-    margin-top: 0;
+    margin: 0 0 4px;
   }
   p {
     font-size: 14px;
@@ -139,9 +137,9 @@ const ReleaseNotesAccordion = ({ releaseNotes }: { releaseNotes: string }) => {
     <AccordionContainer>
       <AccordionHeader onClick={() => setIsExpanded((prev) => !prev)}>
         {isExpanded ? (
-          <PiCaretDownBold size={14} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
+          <PiCaretDownBold size={16} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
         ) : (
-          <PiCaretRightBold size={14} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
+          <PiCaretRightBold size={16} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
         )}
         What&apos;s new in this version
       </AccordionHeader>

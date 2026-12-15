@@ -161,6 +161,40 @@ describe('UpdateAvailableModal', () => {
       ).toBeInTheDocument();
     });
 
+    const renderWithNotes = (releaseNotes: string) => {
+      mockUseAppStatus.mockReturnValue({
+        data: { isOutdated: true, latestTag: 'v2.0.0', releaseNotes },
+        isFetched: true,
+      });
+      render(<UpdateAvailableModal isOpen={true} onClose={() => {}} />);
+      return screen.getByRole('button', {
+        name: "What's new in this version",
+      });
+    };
+
+    it('sets the accordion header in the app font on a 20px line (rows 125a, 125b)', () => {
+      const header = renderWithNotes('<p>Notes</p>');
+      const style = getComputedStyle(header);
+      expect(style.fontFamily).toBe('inherit');
+      expect(style.lineHeight).toBe('20px');
+    });
+
+    it('draws the accordion chevron at 16px (row 125c)', () => {
+      const header = renderWithNotes('<p>Notes</p>');
+      expect(header.querySelector('svg')).toHaveAttribute('width', '16');
+      fireEvent.click(header);
+      expect(header.querySelector('svg')).toHaveAttribute('width', '16');
+    });
+
+    it('spaces release-note headings 4px from every block (row 125d)', () => {
+      const header = renderWithNotes('<p>Intro</p><h2>Fixes</h2><p>Body</p>');
+      fireEvent.click(header);
+      const style = getComputedStyle(screen.getByText('Fixes'));
+      expect(style.lineHeight).toBe('20px');
+      expect(style.marginTop).toBe('0px');
+      expect(style.marginBottom).toBe('4px');
+    });
+
     it('does not render accordion when releaseNotes is null', () => {
       render(<UpdateAvailableModal isOpen={true} onClose={() => {}} />);
 
