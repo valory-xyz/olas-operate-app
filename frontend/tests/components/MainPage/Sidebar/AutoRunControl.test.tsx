@@ -306,6 +306,12 @@ describe('AutoRunControl', () => {
       ).toMatchObject({ padding: 0, borderRadius: 12 });
     });
 
+    it('opens the popover 4 px clear of the pill and its rim (row 131h)', () => {
+      render(<AutoRunControl />);
+      expect(capturedPopoverProps.placement).toBe('rightTop');
+      expect(capturedPopoverProps.align).toEqual({ offset: [11, 0] });
+    });
+
     it('puts the white edge ring in front of the popover shadow (row 131b)', () => {
       render(<AutoRunControl />);
       expect(

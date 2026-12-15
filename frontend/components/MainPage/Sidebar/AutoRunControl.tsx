@@ -51,6 +51,9 @@ const POPOVER_STYLES = {
   body: { ...POPOVER_BODY_STYLE, padding: 0 },
 };
 
+// Anchored to the button, so the offset also clears the pill's right padding and the popover's rim.
+const POPOVER_ALIGN = { offset: [11, 0] };
+
 /** Group of instances belonging to the same agent type, for auto-run display. */
 type AutoRunGroup = {
   agentType: AgentType;
@@ -301,6 +304,7 @@ export const AutoRunControl = () => {
             placement="rightTop"
             trigger="click"
             arrow={false}
+            align={POPOVER_ALIGN}
             styles={POPOVER_STYLES}
           >
             <Button style={{ padding: '0 8px' }}>
