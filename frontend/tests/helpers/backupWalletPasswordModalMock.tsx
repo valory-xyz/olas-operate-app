@@ -11,8 +11,8 @@ import type { BackupWalletPasswordModal } from '../../components/ui/BackupWallet
  * they pass and what their callbacks do. The stub records every render's props
  * in `backupWalletPasswordModalProps` and, while `open`, renders a
  * `valid password` button (calls `onValidPassword('correct')`) and `Cancel`
- * (calls `onClose`). The props type comes from the modal, so a props
- * change fails type-checking here instead of drifting from a copy in each spec.
+ * (calls `onClose`). Its props type comes from the modal, so renaming or
+ * retyping a prop the stub reads fails type-checking here.
  *
  * Usage:
  *
