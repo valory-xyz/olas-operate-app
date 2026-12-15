@@ -9,10 +9,7 @@ import {
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
 import { useMessageApi } from '@/context/MessageProvider';
-import {
-  getLinkedBackupOwnerRead,
-  useBackupOwnerStatus,
-} from '@/hooks/useBackupOwnerStatus';
+import { useLinkedBackupOwnerRead } from '@/hooks/useBackupOwnerStatus';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
 import { useDeployability } from '@/hooks/useDeployability';
 import { useElectronApi } from '@/hooks/useElectronApi';
@@ -29,6 +26,7 @@ import {
 } from '@/hooks/useStartService';
 import { useMasterWalletContext } from '@/hooks/useWallet';
 import { WalletService } from '@/service/Wallet';
+import { Address } from '@/types/Address';
 import { AgentConfig } from '@/types/Agent';
 import { delayInSeconds } from '@/utils/delay';
 import {
@@ -61,7 +59,7 @@ const createSafeIfNeeded = async ({
   masterEoa?: MasterEoa;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
-  linkedBackupOwner?: string | null;
+  linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed?: boolean;
 }) => {
   const eligibility = getSafeEligibility({
@@ -142,16 +140,8 @@ export const useServiceDeployment = () => {
   } = useStakingContractContext();
   const { selectedStakingProgramId } = useStakingProgram();
   const { masterSafesOwners } = useMultisigs(masterSafes);
-  const {
-    backupOwnerStatus,
-    isFetching: isBackupOwnerStatusFetching,
-    isError: isBackupOwnerStatusError,
-  } = useBackupOwnerStatus();
   const { linkedBackupOwner, linkedBackupOwnerReadFailed } =
-    getLinkedBackupOwnerRead(backupOwnerStatus, {
-      isFetching: isBackupOwnerStatusFetching,
-      isError: isBackupOwnerStatusError,
-    });
+    useLinkedBackupOwnerRead();
   const { startService } = useStartService();
 
   const isLoading = useMemo(() => {

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { isAddress } from 'ethers/lib/utils';
 import { useContext } from 'react';
 
 import {
@@ -8,7 +9,7 @@ import {
 } from '@/constants';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { BackupWalletService } from '@/service/BackupWalletService';
-import { BackupOwnerStatus } from '@/types';
+import { Address, BackupOwnerStatus } from '@/types';
 
 import { usePageState } from './usePageState';
 
@@ -53,7 +54,7 @@ export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
   { isFetching, isError }: { isFetching: boolean; isError: boolean },
 ): {
-  linkedBackupOwner?: string | null;
+  linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed: boolean;
 } => {
   if (isError) return { linkedBackupOwnerReadFailed: !isFetching };
@@ -61,8 +62,9 @@ export const getLinkedBackupOwnerRead = (
   if (backupOwnerStatus === undefined) {
     return { linkedBackupOwnerReadFailed: false };
   }
+  const linked = backupOwnerStatus.canonical_backup_owner;
   return {
-    linkedBackupOwner: backupOwnerStatus.canonical_backup_owner ?? null,
+    linkedBackupOwner: linked && isAddress(linked) ? (linked as Address) : null,
     linkedBackupOwnerReadFailed: false,
   };
 };
@@ -93,4 +95,10 @@ export const useBackupOwnerStatus = () => {
     error,
     refetch,
   };
+};
+
+/** The linked wallet as Safe creation reads it (Start and Auto-Run). */
+export const useLinkedBackupOwnerRead = () => {
+  const { backupOwnerStatus, isFetching, isError } = useBackupOwnerStatus();
+  return getLinkedBackupOwnerRead(backupOwnerStatus, { isFetching, isError });
 };

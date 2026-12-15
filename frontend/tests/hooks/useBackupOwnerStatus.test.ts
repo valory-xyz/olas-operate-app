@@ -34,6 +34,7 @@ describe('getLinkedBackupOwnerRead', () => {
   it.each([
     ['a linked wallet', status(LINKED), false, false, LINKED],
     ['no linked wallet', status(null), false, false, null],
+    ['a stored value that is no address', status('0x1234'), false, false, null],
     [
       'a background refetch over a cached wallet',
       status(LINKED),

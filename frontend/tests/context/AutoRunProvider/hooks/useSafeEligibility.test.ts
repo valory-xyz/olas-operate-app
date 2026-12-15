@@ -33,14 +33,20 @@ jest.mock('../../../../hooks/useMultisig', () => ({
 let mockLinkedBackupOwner: string | null = null;
 let mockIsBackupOwnerStatusFetching = false;
 let mockIsBackupOwnerStatusError = false;
-jest.mock('../../../../hooks/useBackupOwnerStatus', () => ({
-  ...jest.requireActual('../../../../hooks/useBackupOwnerStatus'),
-  useBackupOwnerStatus: () => ({
-    backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupOwner },
-    isFetching: mockIsBackupOwnerStatusFetching,
-    isError: mockIsBackupOwnerStatusError,
-  }),
-}));
+jest.mock('../../../../hooks/useBackupOwnerStatus', () => {
+  const actual = jest.requireActual('../../../../hooks/useBackupOwnerStatus');
+  return {
+    ...actual,
+    useLinkedBackupOwnerRead: () =>
+      actual.getLinkedBackupOwnerRead(
+        { canonical_backup_owner: mockLinkedBackupOwner },
+        {
+          isFetching: mockIsBackupOwnerStatusFetching,
+          isError: mockIsBackupOwnerStatusError,
+        },
+      ),
+  };
+});
 jest.mock('../../../../utils/safe', () => ({
   ...jest.requireActual('../../../../utils/safe'),
   getSafeEligibility: jest.fn(),

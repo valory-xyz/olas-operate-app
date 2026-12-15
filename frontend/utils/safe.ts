@@ -32,12 +32,8 @@ type SafeEligibilityInput = {
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
   masterEoa?: MasterEoa;
-  /**
-   * The linked backup wallet, which a new Safe takes before any on-chain owner:
-   * `null` when none is linked, `undefined` while that is not yet known.
-   */
-  linkedBackupOwner?: string | null;
-  /** The last read of the linked wallet failed. */
+  /** A new Safe takes it before any on-chain owner; `undefined` while unknown. */
+  linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed?: boolean;
 };
 
@@ -72,7 +68,7 @@ const resolveBackupSignerForChain = ({
   if (linkedBackupOwner) {
     return {
       status: BACKUP_SIGNER_STATUS.Ready,
-      backupOwner: linkedBackupOwner as Address,
+      backupOwner: linkedBackupOwner,
     };
   }
 

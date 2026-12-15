@@ -151,7 +151,7 @@ describe('getSafeEligibility', () => {
     expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
   });
 
-  it.each([null, ''])(
+  it.each([null])(
     'falls back to the on-chain owner with no linked wallet (%p)',
     (linkedBackupOwner) => {
       const result = getSafeEligibility({
