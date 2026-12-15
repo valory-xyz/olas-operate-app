@@ -47,7 +47,10 @@ export const useSafeEligibility = () => {
         linkedBackupOwnerReadFailed,
       });
 
-      const isLoading = eligibility.status === BACKUP_SIGNER_STATUS.Loading;
+      // A failed read clears once it succeeds, so it waits like a load.
+      const isLoading =
+        eligibility.status === BACKUP_SIGNER_STATUS.Loading ||
+        eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable;
 
       if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) {
         return { ok: true, isLoading: false };

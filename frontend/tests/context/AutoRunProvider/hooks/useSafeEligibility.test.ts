@@ -241,7 +241,7 @@ describe('useSafeEligibility', () => {
       );
     });
 
-    it('reports a failed linked-wallet read as a check failure, not loading', () => {
+    it('reports a failed linked-wallet read as a retryable check failure', () => {
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
       mockIsBackupOwnerStatusError = true;
       mockGetSafeEligibility.mockReturnValue({
@@ -254,7 +254,7 @@ describe('useSafeEligibility', () => {
       expect(result.current.canCreateSafeForChain(EvmChainIdMap.Base)).toEqual({
         ok: false,
         reason: 'Backup wallet check failed',
-        isLoading: false,
+        isLoading: true,
       });
       expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
         expect.objectContaining({

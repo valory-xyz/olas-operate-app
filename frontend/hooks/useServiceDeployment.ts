@@ -34,6 +34,7 @@ import { delayInSeconds } from '@/utils/delay';
 import {
   isBackupWalletCheckFailure,
   isBackupWalletRefusal,
+  SafeEligibilityError,
 } from '@/utils/error';
 import {
   BACKUP_SIGNER_STATUS,
@@ -78,7 +79,7 @@ const createSafeIfNeeded = async ({
     eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
   ) {
     message.error(getSafeEligibilityMessage(eligibility.status));
-    throw new Error('Safe eligibility failed');
+    throw new SafeEligibilityError();
   }
 
   if (
@@ -88,7 +89,7 @@ const createSafeIfNeeded = async ({
   ) {
     message.error(getSafeEligibilityMessage(eligibility.status));
     gotoSettings();
-    throw new Error('Safe eligibility failed');
+    throw new SafeEligibilityError();
   }
 
   try {
@@ -247,9 +248,10 @@ export const useServiceDeployment = () => {
       });
     } catch (error) {
       console.error('Error during start:', error);
-      // Gas, prestart-check and backup wallet errors have their own UI; no toast.
+      // Gas, prestart-check, Safe-step and backup wallet errors have their own UI; no toast.
       if (
         !isInsufficientGasError(error) &&
+        !(error instanceof SafeEligibilityError) &&
         !(error instanceof PrestartCheckFailedError) &&
         !isBackupWalletRefusal(error) &&
         !isBackupWalletCheckFailure(error)

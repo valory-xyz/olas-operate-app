@@ -559,6 +559,38 @@ describe('useServiceDeployment', () => {
         },
       );
 
+      it.each([
+        ['loading', true],
+        ['linked_wallet_unreadable', false],
+        ['missing_backup_signer', false],
+      ])(
+        'shows only the Safe-step message when Start stops at %s',
+        async (status, canProceed) => {
+          mockGetSafeEligibility.mockReturnValue({
+            status,
+            canProceed,
+            shouldCreateSafe: false,
+          });
+          mockStartServiceFn.mockImplementation(
+            ({
+              createSafeIfNeeded,
+            }: {
+              createSafeIfNeeded: () => Promise<void>;
+            }) => createSafeIfNeeded(),
+          );
+
+          const { result } = renderHook(() => useServiceDeployment());
+          await expect(
+            act(async () => {
+              await result.current.handleStart();
+            }),
+          ).rejects.toThrow('Safe eligibility failed');
+
+          expect(message.error).toHaveBeenCalledTimes(1);
+          expect(mockShowNotification).not.toHaveBeenCalled();
+        },
+      );
+
       it('shows the generic notification for a Safe creation error with no code', async () => {
         mockStartServiceFn.mockRejectedValue(
           new SafeCreationError('Failed to create safe'),

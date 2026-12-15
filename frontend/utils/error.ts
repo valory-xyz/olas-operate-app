@@ -71,6 +71,14 @@ export const isBackupWalletCheckFailure = (error: unknown) =>
   error instanceof SafeCreationError &&
   error.code === 'BACKUP_OWNER_CHECK_FAILED';
 
+/** Start stopped at the Safe step; the user has already been shown why. */
+export class SafeEligibilityError extends Error {
+  constructor() {
+    super('Safe eligibility failed');
+    this.name = 'SafeEligibilityError';
+  }
+}
+
 /**
  * Gets a user-friendly error message from an error object.
  */
