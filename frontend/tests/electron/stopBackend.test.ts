@@ -10,10 +10,7 @@ const logger = { electron: jest.fn() };
 beforeEach(() => logger.electron.mockClear());
 
 describe('stopBackend', () => {
-  const run = (
-    fetch: jest.Mock,
-    overrides: Record<string, unknown> = {},
-  ) =>
+  const run = (fetch: jest.Mock, overrides: Record<string, unknown> = {}) =>
     stopBackend({
       backendUrl: BACKEND,
       token: 'launch-token',
