@@ -46,7 +46,7 @@ const RowContainer = styled.div`
 
 const TransfersGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr minmax(90px, max-content);
+  grid-template-columns: 100px 88px;
   column-gap: 24px;
   row-gap: 12px;
   align-items: center;

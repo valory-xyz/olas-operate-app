@@ -274,6 +274,38 @@ describe('TransactionHistory section', () => {
     },
   );
 
+  it('sizes the amount column 100 px and the token column 88 px (row 101a)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [
+        {
+          id: 'row-widths',
+          category: 'MASTER_FUNDING_IN',
+          blockTimestamp: 1_720_000_000,
+          transactionHash: MOCK_TX_HASH_1,
+          agentSafeAddress: null,
+          transfers: [
+            {
+              tokenAddress: null,
+              amount: '10000000000000000000',
+              direction: 'in' as const,
+            },
+          ],
+        },
+      ],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const transfers = screen.getByText('+10.00').parentElement as HTMLElement;
+    expect(getComputedStyle(transfers)).toMatchObject({
+      gridTemplateColumns: '100px 88px',
+      columnGap: '24px',
+    });
+  });
+
   it('renders timestamp with year in transaction row', () => {
     const movement = makeFundsMovement({
       category: 'MASTER_FUNDING_IN',
