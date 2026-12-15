@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { SelectActivityRewardsConfiguration } from '../../../components/SelectStakingPage/components/SelectActivityRewardsConfiguration';
-import { useStakingContracts } from '../../../hooks';
+import { useCanMigrate } from '../../../components/SelectStakingPage/hooks/useCanMigrate';
+import { useStakingContracts, useStakingProgram } from '../../../hooks';
 import {
   DEFAULT_STAKING_PROGRAM_ID,
   SECOND_STAKING_PROGRAM_ID,
@@ -18,10 +19,23 @@ jest.mock('../../../hooks', () => ({
 }));
 
 jest.mock('../../../components/StakingContractCard', () => ({
-  StakingContractCard: ({ stakingProgramId }: { stakingProgramId: string }) => (
-    <div data-testid={`card-${stakingProgramId}`} />
-  ),
+  StakingContractCard: ({
+    stakingProgramId,
+    renderAction,
+  }: {
+    stakingProgramId: string;
+    renderAction?: () => React.ReactNode;
+  }) => <div data-testid={`card-${stakingProgramId}`}>{renderAction?.()}</div>,
 }));
+
+jest.mock(
+  '../../../components/SelectStakingPage/components/CooldownTooltip',
+  () => ({
+    CooldownContentTooltip: ({ children }: { children: React.ReactNode }) => (
+      <div data-testid="cooldown-tooltip">{children}</div>
+    ),
+  }),
+);
 
 jest.mock(
   '../../../components/SelectStakingPage/components/SelectStakingButton',
@@ -29,7 +43,13 @@ jest.mock(
 );
 
 jest.mock('../../../components/SelectStakingPage/hooks/useCanMigrate', () => ({
-  MigrateButtonText: {},
+  MigrateButtonText: {
+    AgentInCooldownPeriod: 'Agent in cooldown period',
+    NoSlotsAvailable: 'No slots available',
+    SelectContract: 'Select',
+    CurrentContract: 'Current',
+    CurrentlyRunning: 'Agent is currently running',
+  },
   useCanMigrate: jest.fn(() => ({ canMigrate: true, buttonText: 'Select' })),
 }));
 
@@ -236,5 +256,64 @@ describe('SelectActivityRewardsConfiguration — Omenstrat contracts full', () =
     setup({ orderedStakingProgramIds: [DEFAULT_STAKING_PROGRAM_ID] });
 
     expect(screen.queryByText(HINT)).toBeNull();
+  });
+});
+
+describe('SelectActivityRewardsConfiguration — switch action (rows 115c-115e)', () => {
+  const renderMigrate = (
+    buttonText: string,
+    canMigrate: boolean,
+    currentStakingProgramId: string | null = null,
+  ) => {
+    (useCanMigrate as jest.Mock).mockReturnValue({ buttonText, canMigrate });
+    (useStakingProgram as jest.Mock).mockReturnValue({
+      setStakingProgramIdToMigrateTo: jest.fn(),
+    });
+    mockUseStakingContracts.mockReturnValue({
+      orderedStakingProgramIds: [DEFAULT_STAKING_PROGRAM_ID],
+      stakingContractIds: [DEFAULT_STAKING_PROGRAM_ID],
+      isStakingContractsLoaded: true,
+      isStakingContractsError: false,
+      retryStakingContracts: mockRetry,
+    } as unknown as ReturnType<typeof useStakingContracts>);
+    return render(
+      <SelectActivityRewardsConfiguration
+        mode="migrate"
+        currentStakingProgramId={currentStakingProgramId}
+      />,
+    );
+  };
+
+  it('shows the current contract as a disabled neutral middle button', () => {
+    renderMigrate('Current', false, DEFAULT_STAKING_PROGRAM_ID);
+    const button = screen.getByRole('button', { name: 'Current' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass('ant-btn-default');
+    expect(button).not.toHaveClass('ant-btn-lg');
+  });
+
+  it('shows an available contract as a primary middle button', () => {
+    renderMigrate('Select', true);
+    const button = screen.getByRole('button', { name: 'Select' });
+    expect(button).toHaveClass('ant-btn-primary');
+    expect(button).not.toHaveClass('ant-btn-lg');
+  });
+
+  it.each(['No slots available', 'Agent is currently running'])(
+    'says "%s" in a status box instead of a disabled button',
+    (text) => {
+      renderMigrate(text, false);
+      expect(screen.queryByRole('button', { name: text })).toBeNull();
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
+  it('keeps the cooldown tooltip and info icon on the status box', () => {
+    renderMigrate('Agent in cooldown period', false);
+    expect(screen.queryByRole('button')).toBeNull();
+    const box = screen.getByText(/Agent in cooldown period/);
+    expect(screen.getByTestId('cooldown-tooltip')).toContainElement(box);
+    expect(box.querySelector('.anticon-info-circle')).toBeTruthy();
+    expect(box).toHaveStyle({ gap: '8px' });
   });
 });
