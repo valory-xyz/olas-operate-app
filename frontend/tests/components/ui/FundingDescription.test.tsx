@@ -199,4 +199,37 @@ describe('FundingDescription', () => {
     expect(screen.getByText('On')).toHaveClass('text-sm');
     expect(screen.getByText('From')).toHaveClass('text-sm');
   });
+
+  it('tops the chain confirmation modal with 32px (row 132a)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    expect(
+      screen
+        .getByText(`Send funds on ${defaultProps.chainName}`)
+        .closest('.ant-modal-content'),
+    ).toHaveStyle({ padding: '32px 24px 24px' });
+  });
+
+  it('sets the chain confirmation title as a level-5 heading (row 132b)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    expect(
+      screen.getByRole('heading', {
+        level: 5,
+        name: `Send funds on ${defaultProps.chainName}`,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps 8px between the confirmation title and its text (row 132c)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    const group = screen.getByText(
+      `Send funds on ${defaultProps.chainName}`,
+    ).parentElement;
+    expect(group).toHaveStyle({ gap: '8px' });
+    expect(group).toContainElement(
+      screen.getByText(/Sending funds on any other network/),
+    );
+  });
 });
