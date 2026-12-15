@@ -324,11 +324,13 @@ Work through these steps in order:
   ```
   olas-operate-middleware = {git = "https://github.com/valory-xyz/olas-operate-middleware.git", rev = "<commit_hash>"}
   ```
+  That middleware commit must carry the service allowlist regenerated from this branch's templates — see [Agent Releases](#agent-releases).
 - [ ] **12. Visual assets** — add icon to `frontend/public/agent-{agentType}-icon.png` and step images to `frontend/public/introduction/setup-agent-{agentType}-{n}.png`
 
 ### 5.4 Validate Before Opening PR
 
 - [ ] `scripts/js/check_service_templates.ts` passes with no errors
+- [ ] `scripts/js/check_service_allowlist.ts` passes: the pinned middleware lists this branch's templates (see [Agent Releases](#agent-releases))
 - [ ] `yarn quality-check:frontend` passes (lint + typecheck)
 
 ### 5.5 PR Description
@@ -340,6 +342,24 @@ Include the following in your PR description so reviewers can verify the integra
 - [ ] Home chain and staking program(s) with contract addresses
 - [ ] Restricted regions/countries (if `isGeoLocationRestricted = true`)
 - [ ] Screenshots or a screen recording of the onboarding flow and agent running in Pearl
+
+---
+
+## Agent Releases
+
+The middleware accepts service create and update requests only for the packages, agent releases and env variables in its `operate/data/service_allowlist.json`. That file is generated from this repo's `SERVICE_TEMPLATES` and never edited by hand, so every template change ships as two PRs on the same branch name, in the same Pearl release:
+
+1. **Template (this repo):** move the template to the agent's release candidate — `hash`, `service_version`, `agent_release.repository.version`.
+2. **Allowlist (middleware):** regenerate the list and commit it in the middleware PR:
+   ```bash
+   cd frontend && npx tsx ../scripts/js/check_service_allowlist.ts --write ../../olas-operate-middleware/operate/data/service_allowlist.json
+   ```
+3. **Pin (this repo):** pin `olas-operate-middleware` to that middleware commit (git source, as in step 11 of 5.3). CI's `check_service_allowlist.ts` fails while the pinned list and these templates differ.
+4. **Release candidates:** each later RC tag of the same agent version repeats 1–3 on the same two PRs. Nothing is published to PyPI.
+5. **Final release:** once QA approves the Pearl release candidate and the template points to the stable agent tag, the middleware PR gets the list regenerated for that tag and its version bump, with `main` merged in.
+6. **Merge:** a human merges and publishes the middleware release; `bump-mw-pin.yml` swaps this repo's git pin for the released version; a human merges this PR.
+
+A production release cannot ship a git pin: `scripts/check_middleware_pin.py` fails the `middleware-pin` CI job on `release/*` PRs and the first job of `production-release.yml`, before any tag or build.
 
 ---
 
