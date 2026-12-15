@@ -41,6 +41,9 @@ jest.mock('../../../hooks', () => ({
   getBackupOwnerStatusErrorReason: jest.requireActual(
     '../../../hooks/useBackupOwnerStatus',
   ).getBackupOwnerStatusErrorReason,
+  BACKUP_OWNER_STATUS_READ_STATE: jest.requireActual(
+    '../../../hooks/useBackupOwnerStatus',
+  ).BACKUP_OWNER_STATUS_READ_STATE,
   getBackupOwnerStatusReadState: jest.requireActual(
     '../../../hooks/useBackupOwnerStatus',
   ).getBackupOwnerStatusReadState,

@@ -24,6 +24,7 @@ import {
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
+  BACKUP_OWNER_STATUS_READ_STATE,
   getBackupOwnerStatusErrorReason,
   getBackupOwnerStatusReadState,
   useBackupOwnerStatus,
@@ -282,15 +283,15 @@ export const FundingFlow = (props: FundingFlowProps) => {
       backupOwnerStatus,
       isBackupOwnerStatusError,
     );
-    if (statusReadState === 'failed') {
+    if (statusReadState === BACKUP_OWNER_STATUS_READ_STATE.Failed) {
       logEvent?.(
-        `Funding run retry: ${getBackupOwnerStatusErrorReason(backupOwnerStatusError)}`,
+        `Funding run retry run=${failedRun.id}: ${getBackupOwnerStatusErrorReason(backupOwnerStatusError)}`,
       );
       refetchBackupOwnerStatus();
       message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
       return;
     }
-    if (statusReadState === 'unknown') {
+    if (statusReadState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
       message.error(BACKUP_SIGNER_CHECKING_MESSAGE);
       return;
     }
@@ -302,7 +303,9 @@ export const FundingFlow = (props: FundingFlowProps) => {
         sendToLinkBackupWallet(false);
         return;
       case BACKUP_WALLET_LINK_CHECK.Error:
-        logEvent?.(`Funding run retry: ${runLinkCheckErrorReason}`);
+        logEvent?.(
+          `Funding run retry run=${failedRun.id}: ${runLinkCheckErrorReason}`,
+        );
         message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;
       default:

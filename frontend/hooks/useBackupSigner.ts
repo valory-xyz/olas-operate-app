@@ -4,6 +4,7 @@ import { SETUP_SCREEN } from '@/constants';
 import { Address } from '@/types/Address';
 
 import {
+  BACKUP_OWNER_STATUS_READ_STATE,
   getBackupOwnerStatusErrorReason,
   getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
@@ -79,7 +80,7 @@ export const useBackupSignerState = ({
     getBackupOwnerStatusReadState(
       backupOwnerStatus,
       isBackupOwnerStatusError,
-    ) === 'failed'
+    ) === BACKUP_OWNER_STATUS_READ_STATE.Failed
   ) {
     return {
       state: 'error',

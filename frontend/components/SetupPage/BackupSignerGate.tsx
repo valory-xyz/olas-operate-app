@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
 import {
+  BACKUP_OWNER_STATUS_READ_STATE,
   getBackupOwnerStatusErrorReason,
   getBackupOwnerStatusReadState,
   ReadyBackupSigner,
@@ -51,7 +52,7 @@ const LinkSetupBackupWallet = ({
 
   const isStatusUnreadable =
     getBackupOwnerStatusReadState(backupOwnerStatus, isStatusError) ===
-    'failed';
+    BACKUP_OWNER_STATUS_READ_STATE.Failed;
   let errorReason: string | null = null;
   if (isStatusUnreadable) {
     errorReason = getBackupOwnerStatusErrorReason(statusError);

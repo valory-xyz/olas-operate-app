@@ -4,6 +4,7 @@ import { useContext } from 'react';
 import { FIVE_MINUTE_INTERVAL, REACT_QUERY_KEYS } from '@/constants';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { BackupWalletService } from '@/service/BackupWalletService';
+import { BackupOwnerStatus } from '@/types/BackupWallet';
 
 import { usePageState } from './usePageState';
 
@@ -20,13 +21,28 @@ export const getWalletsReadErrorReason = (error?: Error | null) =>
 export const getSafeOwnersReadErrorReason = (error?: Error | null) =>
   error?.message ?? 'Failed to read Safe owners';
 
-/** Status read before survives a failed refetch; only a read that never succeeded is `failed`. */
+export const BACKUP_OWNER_STATUS_READ_STATE = {
+  Loaded: 'loaded',
+  /** No status has ever been read, and the read failed. */
+  Failed: 'failed',
+  /** Loading, or the query is disabled. */
+  Unknown: 'unknown',
+} as const;
+
+export type BackupOwnerStatusReadState =
+  (typeof BACKUP_OWNER_STATUS_READ_STATE)[keyof typeof BACKUP_OWNER_STATUS_READ_STATE];
+
+/** Status read before survives a failed refetch; only a read that never succeeded is `Failed`. */
 export const getBackupOwnerStatusReadState = (
-  backupOwnerStatus: unknown,
+  backupOwnerStatus: BackupOwnerStatus | undefined,
   isError: boolean,
-): 'loaded' | 'failed' | 'unknown' => {
-  if (backupOwnerStatus !== undefined) return 'loaded';
-  return isError ? 'failed' : 'unknown';
+): BackupOwnerStatusReadState => {
+  if (backupOwnerStatus !== undefined) {
+    return BACKUP_OWNER_STATUS_READ_STATE.Loaded;
+  }
+  return isError
+    ? BACKUP_OWNER_STATUS_READ_STATE.Failed
+    : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
 export const useBackupOwnerStatus = () => {

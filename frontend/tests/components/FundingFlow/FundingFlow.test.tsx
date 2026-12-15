@@ -127,19 +127,30 @@ jest.mock('../../../hooks/usePageState', () => ({
 }));
 
 let mockLinkedBackupWallet: string | null = null;
-let mockBackupOwnerStatusState: 'loaded' | 'loading' | 'error' = 'loaded';
+/** `refetchError`: a failed refetch over status read before, as React Query keeps it. */
+let mockBackupOwnerStatusState:
+  | 'loaded'
+  | 'loading'
+  | 'error'
+  | 'refetchError' = 'loaded';
 const mockRefetchBackupOwnerStatus = jest.fn();
 jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
   ...jest.requireActual('../../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus:
-      mockBackupOwnerStatusState === 'loaded'
+      mockBackupOwnerStatusState === 'loaded' ||
+      mockBackupOwnerStatusState === 'refetchError'
         ? { canonical_backup_owner: mockLinkedBackupWallet }
         : undefined,
     isLoading: mockBackupOwnerStatusState === 'loading',
-    isError: mockBackupOwnerStatusState === 'error',
+    isError:
+      mockBackupOwnerStatusState === 'error' ||
+      mockBackupOwnerStatusState === 'refetchError',
     error:
-      mockBackupOwnerStatusState === 'error' ? new Error('HTTP 500') : null,
+      mockBackupOwnerStatusState === 'error' ||
+      mockBackupOwnerStatusState === 'refetchError'
+        ? new Error('HTTP 500')
+        : null,
     refetch: mockRefetchBackupOwnerStatus,
   }),
 }));
@@ -2208,7 +2219,11 @@ describe('FundingFlow — backup wallet refusals', () => {
       expect(mockLinkRunWallet).not.toHaveBeenCalled();
       expect(mockLogEvent.mock.calls).toEqual(
         linkCheck === BACKUP_WALLET_LINK_CHECK.Error
-          ? [['Funding run retry: Failed to read the wallets: HTTP 500']]
+          ? [
+              [
+                `Funding run retry run=${refusedRun('BACKUP_OWNER_NOT_LINKED').id}: Failed to read the wallets: HTTP 500`,
+              ],
+            ]
           : [],
       );
     },
@@ -2234,6 +2249,22 @@ describe('FundingFlow — backup wallet refusals', () => {
     },
   );
 
+  it('links on Retry when a refetch fails over status read before', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+    mockBackupOwnerStatusState = 'refetchError';
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(
+      screen.getByText('Authorize Backup Wallet Setup'),
+    ).toBeInTheDocument();
+    expect(mockRefetchBackupOwnerStatus).not.toHaveBeenCalled();
+    expect(mockLogEvent).not.toHaveBeenCalled();
+    expect(mockMessageError).not.toHaveBeenCalled();
+  });
+
   it('logs and refetches an unreadable backup status on Retry', () => {
     mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
     mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
@@ -2244,7 +2275,7 @@ describe('FundingFlow — backup wallet refusals', () => {
 
     expect(mockRefetchBackupOwnerStatus).toHaveBeenCalled();
     expect(mockLogEvent).toHaveBeenCalledWith(
-      'Funding run retry: Failed to read the linked backup wallet: HTTP 500',
+      `Funding run retry run=${refusedRun('BACKUP_OWNER_NOT_LINKED').id}: Failed to read the linked backup wallet: HTTP 500`,
     );
   });
 
