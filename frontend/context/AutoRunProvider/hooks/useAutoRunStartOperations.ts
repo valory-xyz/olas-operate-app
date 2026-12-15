@@ -7,6 +7,7 @@ import {
   isBackupWalletCheckFailure,
   isBackupWalletRefusal,
   SafeCreationError,
+  SafeEligibilityError,
 } from '@/utils/error';
 import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
@@ -212,7 +213,11 @@ export const useAutoRunStartOperations = ({
                 reason: 'Backup wallet not linked',
               };
             }
-            if (isBackupWalletCheckFailure(error)) {
+            if (
+              isBackupWalletCheckFailure(error) ||
+              (error instanceof SafeEligibilityError &&
+                error.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable)
+            ) {
               // Retried on the next rotation rather than in this one's backoff.
               recordMetric(AUTO_RUN_HEALTH_METRIC.START_ERRORS);
               logMessage(

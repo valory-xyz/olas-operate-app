@@ -290,7 +290,9 @@ describe('useSafeEligibility', () => {
         act(async () => {
           await result.current.createSafeIfNeeded(meta);
         }),
-      ).rejects.toThrow('Safe eligibility failed');
+      ).rejects.toThrow(
+        `Safe eligibility failed: ${BACKUP_SIGNER_STATUS.MissingBackupSigner}`,
+      );
     });
   });
 });

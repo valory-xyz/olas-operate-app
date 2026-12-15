@@ -18,26 +18,29 @@ import {
   TransferCompletedModal,
 } from '@/components/ui';
 import {
+  BACKUP_OWNER_ERROR_CODE,
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_WALLET_CHECK_FAILED_MESSAGE,
   MiddlewareChain,
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
+import { useBackupWalletLinkAction, useSendToLinkBackupWallet } from '@/hooks';
 import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { useFundingRun } from '@/hooks/useFundingRun';
-import { useBackupWalletLinkAction } from '@/hooks/useLinkBackupWallet';
-import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useMasterWalletContext } from '@/hooks/useWallet';
 import { Address } from '@/types/Address';
-import { isBackupWalletRefusalCode } from '@/types/BackupWallet';
 import {
   CreateFundingRunRequest,
   FundingRun,
   FundingRunMode,
 } from '@/types/FundingRun';
+import {
+  getErrorMessage,
+  isBackupWalletRefusal,
+  isBackupWalletRefusalCode,
+} from '@/utils';
 import { areAddressesEqual } from '@/utils/address';
-import { getErrorMessage, isBackupWalletRefusal } from '@/utils/error';
 
 import {
   ACTIVE_RUN_ERROR,
@@ -189,6 +192,9 @@ export const FundingFlow = (props: FundingFlowProps) => {
 
   const handleCreateError = (error: Error) => {
     if (isBackupWalletRefusal(error)) {
+      logEvent?.(
+        `Funding run create refused mode=${mode}: code=${error.code} error=${error.message}`,
+      );
       sendToLinkBackupWallet(mode === 'onboard');
       return;
     }
@@ -269,7 +275,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
     }
     // A refused or missing run wallet is never linked: retry only once another wallet is.
     const decision =
-      errorCode === 'BACKUP_OWNER_INVALID' || !failedRun.backup_owner
+      errorCode === BACKUP_OWNER_ERROR_CODE.INVALID || !failedRun.backup_owner
         ? runReplaceAction
         : runLinkAction;
     switch (decision.action) {

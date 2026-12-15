@@ -79,7 +79,7 @@ const createSafeIfNeeded = async ({
     eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
   ) {
     message.error(getSafeEligibilityMessage(eligibility.status));
-    throw new SafeEligibilityError();
+    throw new SafeEligibilityError(eligibility.status);
   }
 
   if (
@@ -89,7 +89,7 @@ const createSafeIfNeeded = async ({
   ) {
     message.error(getSafeEligibilityMessage(eligibility.status));
     gotoSettings();
-    throw new SafeEligibilityError();
+    throw new SafeEligibilityError(eligibility.status);
   }
 
   try {

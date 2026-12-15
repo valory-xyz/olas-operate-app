@@ -11,8 +11,8 @@ import {
   useLogBackupSignerError,
   useSendToLinkBackupWallet,
 } from '@/hooks';
-import { Address } from '@/types/Address';
-import { getErrorMessage } from '@/utils/error';
+import { Address } from '@/types';
+import { getErrorMessage } from '@/utils';
 
 import { BackupSignerUnavailable } from './BackupSignerUnavailable';
 
@@ -59,7 +59,7 @@ const LinkSetupBackupWallet = ({
                 await link(password);
               } catch (e) {
                 logEvent?.(
-                  `Backup wallet link failed during setup: ${getErrorMessage(e)}`,
+                  `Backup wallet link failed during setup for ${address}: ${getErrorMessage(e)}`,
                 );
                 throw e;
               }

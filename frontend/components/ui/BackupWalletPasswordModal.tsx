@@ -1,8 +1,8 @@
 import { Button, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 
-import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '@/constants/backupWallet';
-import { useValidatePassword } from '@/hooks/useValidatePassword';
+import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '@/constants';
+import { useValidatePassword } from '@/hooks';
 
 import { Alert } from './Alert';
 import { Modal } from './Modal';

@@ -1,8 +1,5 @@
-import {
-  BACKUP_OWNER_ERROR_CODES,
-  BackupOwnerErrorCode,
-  isBackupWalletRefusalCode,
-} from '@/types/BackupWallet';
+import { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
+import { BackupOwnerErrorCode } from '@/types/BackupWallet';
 
 export type ApiErrorResponse = {
   error?: string;
@@ -53,7 +50,12 @@ export class SafeCreationError extends Error {
 }
 
 const isBackupOwnerErrorCode = (code: unknown): code is BackupOwnerErrorCode =>
-  BACKUP_OWNER_ERROR_CODES.includes(code as BackupOwnerErrorCode);
+  Object.values<unknown>(BACKUP_OWNER_ERROR_CODE).includes(code);
+
+/** The user must link, or pick, another backup wallet. */
+export const isBackupWalletRefusalCode = (code?: BackupOwnerErrorCode) =>
+  code === BACKUP_OWNER_ERROR_CODE.NOT_LINKED ||
+  code === BACKUP_OWNER_ERROR_CODE.INVALID;
 
 export const parseSafeCreationError = (
   response: Response,
@@ -71,18 +73,20 @@ export const parseSafeCreationError = (
       ),
   );
 
-export const isBackupWalletRefusal = (error: unknown) =>
+export const isBackupWalletRefusal = (
+  error: unknown,
+): error is SafeCreationError =>
   error instanceof SafeCreationError && isBackupWalletRefusalCode(error.code);
 
 /** The middleware couldn't read the Pearl Safe owners to check the backup wallet; retryable. */
 export const isBackupWalletCheckFailure = (error: unknown) =>
   error instanceof SafeCreationError &&
-  error.code === 'BACKUP_OWNER_CHECK_FAILED';
+  error.code === BACKUP_OWNER_ERROR_CODE.CHECK_FAILED;
 
-/** Start stopped at the Safe step; the user has already been shown why. */
+/** Start stopped at the Safe step; `status` is the backup signer status that stopped it. */
 export class SafeEligibilityError extends Error {
-  constructor() {
-    super('Safe eligibility failed');
+  constructor(readonly status?: string) {
+    super(`Safe eligibility failed${status ? `: ${status}` : ''}`);
     this.name = 'SafeEligibilityError';
   }
 }

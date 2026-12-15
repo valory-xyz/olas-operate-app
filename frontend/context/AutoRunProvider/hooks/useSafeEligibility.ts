@@ -8,6 +8,7 @@ import {
 } from '@/hooks/useBackupOwnerStatus';
 import { useMultisigs } from '@/hooks/useMultisig';
 import { WalletService } from '@/service/Wallet';
+import { SafeEligibilityError } from '@/utils/error';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 import { BACKUP_SIGNER_STATUS, getSafeEligibility } from '@/utils/safe';
 
@@ -107,7 +108,7 @@ export const useSafeEligibility = () => {
         !eligibility.shouldCreateSafe ||
         !eligibility.backupOwner
       ) {
-        throw new Error('Safe eligibility failed');
+        throw new SafeEligibilityError(eligibility.status);
       }
 
       await WalletService.createSafe(

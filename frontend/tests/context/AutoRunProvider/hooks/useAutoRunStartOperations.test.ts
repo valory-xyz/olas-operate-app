@@ -12,7 +12,11 @@ import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/h
 import { PrestartCheckFailedError } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
 import * as delayModule from '../../../../utils/delay';
-import { SafeCreationError } from '../../../../utils/error';
+import {
+  SafeCreationError,
+  SafeEligibilityError,
+} from '../../../../utils/error';
+import { BACKUP_SIGNER_STATUS } from '../../../../utils/safe';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAutoRunAgentMeta,
@@ -342,6 +346,18 @@ describe('useAutoRunStartOperations', () => {
       expect(params.recordMetric).toHaveBeenCalledWith(
         AUTO_RUN_HEALTH_METRIC.START_ERRORS,
       );
+    });
+
+    it('maps an unreadable linked wallet to skipping this turn only', async () => {
+      const { params, startResult } = await startWith(
+        new SafeEligibilityError(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable),
+      );
+
+      expect(startResult).toEqual({
+        status: AUTO_RUN_START_STATUS.INFRA_FAILED,
+        reason: 'Backup wallet check failed',
+      });
+      expect(mockSleepAwareDelay).not.toHaveBeenCalled();
     });
 
     it('retries a Safe creation error with no code like any start error', async () => {

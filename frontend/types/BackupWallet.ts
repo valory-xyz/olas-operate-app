@@ -1,18 +1,9 @@
+import type { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
+
 export type BackupWalletType = 'web3auth' | 'manual';
 
-/** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
-export const BACKUP_OWNER_ERROR_CODES = [
-  'BACKUP_OWNER_NOT_LINKED',
-  'BACKUP_OWNER_CHECK_FAILED',
-  'BACKUP_OWNER_CHANGED',
-  'BACKUP_OWNER_INVALID',
-] as const;
-
-export type BackupOwnerErrorCode = (typeof BACKUP_OWNER_ERROR_CODES)[number];
-
-/** The user must link, or pick, another backup wallet. */
-export const isBackupWalletRefusalCode = (code?: BackupOwnerErrorCode) =>
-  code === 'BACKUP_OWNER_NOT_LINKED' || code === 'BACKUP_OWNER_INVALID';
+export type BackupOwnerErrorCode =
+  (typeof BACKUP_OWNER_ERROR_CODE)[keyof typeof BACKUP_OWNER_ERROR_CODE];
 
 /** Response of `WEB3AUTH_STATUS_URL` */
 export type Web3AuthStatusResponse = {

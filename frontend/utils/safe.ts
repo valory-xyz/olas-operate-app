@@ -1,5 +1,9 @@
-import { EvmChainId, MasterEoa, MasterSafe } from '@/constants';
-import { BACKUP_WALLET_CHECK_FAILED_MESSAGE } from '@/constants/backupWallet';
+import {
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+  EvmChainId,
+  MasterEoa,
+  MasterSafe,
+} from '@/constants';
 import { MultisigOwners } from '@/hooks/useMultisig';
 import { Address } from '@/types';
 

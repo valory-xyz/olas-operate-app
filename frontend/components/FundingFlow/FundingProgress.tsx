@@ -2,9 +2,9 @@ import { Flex, Typography } from 'antd';
 import { isNil } from 'lodash';
 import { TbArrowUpRight, TbCheck, TbSquareCheckFilled } from 'react-icons/tb';
 
-import { COLOR } from '@/constants';
-import { isBackupWalletRefusalCode } from '@/types/BackupWallet';
-import { FundingRun, FundingRunStep } from '@/types/FundingRun';
+import { BACKUP_OWNER_ERROR_CODE, COLOR } from '@/constants';
+import { FundingRun, FundingRunStep } from '@/types';
+import { isBackupWalletRefusalCode } from '@/utils';
 
 import {
   BACKUP_WALLET_CHANGED_DESCRIPTION,
@@ -88,7 +88,8 @@ const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
 
 const getFailureDescription = (run: FundingRun) => {
   const code = run.error?.error_code;
-  if (code === 'BACKUP_OWNER_CHANGED') return BACKUP_WALLET_CHANGED_DESCRIPTION;
+  if (code === BACKUP_OWNER_ERROR_CODE.CHANGED)
+    return BACKUP_WALLET_CHANGED_DESCRIPTION;
   if (isBackupWalletRefusalCode(code)) return BACKUP_WALLET_REFUSED_DESCRIPTION;
   return FUNDS_SAFE;
 };
