@@ -20,6 +20,16 @@ export const Steps = styled(AntdSteps)`
     background-color: ${COLOR.GRAY_1};
   }
 
+  && .ant-steps-item-wait .ant-steps-item-icon > .ant-steps-icon {
+    color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+  }
+
+  /* Border matches the fill, so the finished circle keeps no visible ring. */
+  && .ant-steps-item-finish .ant-steps-item-icon {
+    background-color: ${COLOR.PURPLE_LIGHT_3};
+    border-color: ${COLOR.PURPLE_LIGHT_3};
+  }
+
   .ant-steps-item-icon {
     font-size: 16px !important;
     width: 32px !important;

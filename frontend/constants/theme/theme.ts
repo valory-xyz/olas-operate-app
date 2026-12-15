@@ -202,10 +202,6 @@ export const mainTheme: ThemeConfig = {
     Steps: {
       fontSize: 16,
       colorError: COLOR.ICON_COLOR.DANGER,
-      finishIconBgColor: COLOR.PURPLE_LIGHT_3,
-      // Matches the fill, so the finished circle keeps no visible ring.
-      finishIconBorderColor: COLOR.PURPLE_LIGHT_3,
-      waitIconColor: COLOR.TEXT_NEUTRAL_TERTIARY,
     },
     Segmented: {
       trackPadding: 0,

@@ -377,14 +377,6 @@ describe('mainTheme component tokens', () => {
     expect(components.Modal?.borderRadiusSM).toBe(8);
   });
 
-  it('row 79a: finished step circle fill', () => {
-    expect(components.Steps?.finishIconBgColor).toBe('#F5EDFC');
-  });
-
-  it('row 79b: waiting step number', () => {
-    expect(components.Steps?.waitIconColor).toBe('#617084');
-  });
-
   it('row 77a: skeleton bar colour', () => {
     expect(components.Skeleton?.gradientFromColor).toBe('#DFE6EC');
   });
