@@ -74,6 +74,26 @@ describe('AgentGroupHeader', () => {
     render(<AgentGroupHeader agentType={AgentMap.PredictTrader} />);
     expect(screen.getByText('Omenstrat')).toBeInTheDocument();
   });
+
+  it('keeps the 5.25 px thumbnail and 8 px name gap outside the sidebar nav', () => {
+    render(<AgentGroupHeader agentType={AgentMap.PredictTrader} />);
+    expect(screen.getByAltText('Omenstrat')).toHaveStyle({
+      borderRadius: '5.25px',
+    });
+    expect(screen.getByText('Omenstrat').parentElement).toHaveStyle({
+      gap: '8px',
+    });
+  });
+
+  it('rounds the nav thumbnail to 6 px and spaces the Beta tag 10 px (rows 92b, 92c)', () => {
+    render(<AgentGroupHeader agentType={AgentMap.Connect} isNavItem />);
+    expect(screen.getByAltText('Connect')).toHaveStyle({
+      borderRadius: '6px',
+    });
+    expect(screen.getByText('Connect').parentElement).toHaveStyle({
+      gap: '10px',
+    });
+  });
 });
 
 describe('InstanceList', () => {
