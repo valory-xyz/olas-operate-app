@@ -35,10 +35,12 @@ const panelStyle: CSSProperties = {
   background: COLOR.WHITE,
 };
 
+// An inner line instead of a border keeps the divider out of the row height.
 const RewardRow = styled(Row)`
   padding: 12px 16px 12px 40px;
-  border-top: 1px solid ${COLOR.GRAY_3};
+  box-shadow: inset 0 1px 0 0 ${COLOR.GRAY_3};
   align-items: center;
+  gap: 24px;
 `;
 
 type Months = Array<{
@@ -126,16 +128,18 @@ const useCheckpointsByMonths = () => {
 const EarnedRewardsColumn = ({
   rewards,
   className,
+  zeroClassName = 'text-neutral-primary',
 }: {
   rewards: number;
   className?: string;
+  zeroClassName?: string;
 }) => {
   const hasPositiveRewards = rewards > 0;
   return (
     <Flex align="center" gap={8}>
       <Image src="/tokens/olas-icon.png" alt="OLAS" height={20} width={20} />
       <Text
-        className={`${className} ${hasPositiveRewards ? 'text-success-default' : 'text-neutral-primary'}`}
+        className={`${className} ${hasPositiveRewards ? 'text-success-default' : zeroClassName}`}
       >
         {hasPositiveRewards && '+'}
         {balanceFormat(rewards ?? 0, 2)} OLAS
@@ -212,11 +216,11 @@ const CheckpointRow = ({ checkpoint }: { checkpoint: Checkpoint }) => {
 
   return (
     <RewardRow key={checkpoint.epochEndTimeStamp}>
-      <Col span={10} className="leading-20">
+      <Col flex="0 0 220px" className="leading-20">
         <Text className="text-sm">{stakingProgramMeta?.name}</Text>
       </Col>
-      <Col span={4} className="leading-20">
-        <Flex align="center" gap={4}>
+      <Col flex="auto" className="leading-20">
+        <Flex align="center" gap={6}>
           <Text className="text-sm text-neutral-tertiary">
             Epoch {checkpoint.epoch}
           </Text>
@@ -225,10 +229,15 @@ const CheckpointRow = ({ checkpoint }: { checkpoint: Checkpoint }) => {
           </InfoTooltip>
         </Flex>
       </Col>
-      <Col span={10} className="justify-items-end">
+      <Col flex="none">
         <EarnedRewardsColumn
           rewards={checkpoint.reward}
           className="text-sm leading-20 "
+          zeroClassName={
+            checkpoint.earned
+              ? 'text-neutral-primary'
+              : 'text-neutral-secondary'
+          }
         />
       </Col>
     </RewardRow>
