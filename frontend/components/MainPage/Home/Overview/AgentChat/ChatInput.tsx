@@ -19,7 +19,7 @@ const InputBox = styled(Flex)<{ $isDisabled: boolean }>`
   opacity: ${({ $isDisabled }) => ($isDisabled ? 0.6 : 1)};
 
   &:focus-within {
-    border-color: ${COLOR.PURPLE_2};
+    border-color: ${COLOR.BORDER_COLOR.BRAND.ACTIVE};
   }
 
   textarea.ant-input {

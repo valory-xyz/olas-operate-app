@@ -82,7 +82,7 @@ const AccordionContent = styled.div`
   h3 {
     font-size: 14px;
     font-weight: 500;
-    color: ${COLOR.TEXT};
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
     margin: 8px 0 4px;
   }
   h1:first-child,
@@ -108,7 +108,7 @@ const AccordionContent = styled.div`
     margin-bottom: 4px;
   }
   li strong {
-    color: ${COLOR.TEXT};
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
     font-weight: 500;
   }
 `;
@@ -267,7 +267,10 @@ export const UpdateAvailableModal = ({
         </CloseButton>
         <Flex vertical gap={24}>
           <Flex vertical gap={12}>
-            <Text strong style={{ fontSize: 20, color: COLOR.TEXT }}>
+            <Text
+              strong
+              style={{ fontSize: 20, color: COLOR.TEXT_NEUTRAL_PRIMARY }}
+            >
               Downloading Update
             </Text>
             <Text
@@ -335,7 +338,10 @@ export const UpdateAvailableModal = ({
             gap={12}
             style={{ textAlign: 'center' }}
           >
-            <Text strong style={{ fontSize: 20, color: COLOR.TEXT }}>
+            <Text
+              strong
+              style={{ fontSize: 20, color: COLOR.TEXT_NEUTRAL_PRIMARY }}
+            >
               Download Failed
             </Text>
             <Text

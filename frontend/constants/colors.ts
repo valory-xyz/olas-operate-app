@@ -1,10 +1,8 @@
 export const COLOR = {
   BACKGROUND: '#F4F7FA',
   PRIMARY: '#7E22CE',
-  RED: '#EA3324',
   GREEN_2: '#00F422',
   PURPLE: '#7E22CE',
-  PURPLE_2: '#AF6FE7',
   PURPLE_DARK: '#36075F',
   PURPLE_LIGHT: '#EFCFFF',
   PURPLE_LIGHT_2: '#EBEDFF',
@@ -14,23 +12,22 @@ export const COLOR = {
   ORANGE: '#FAAD14',
   WHITE: '#ffffff',
   BLACK: '#000000',
-  BORDER_GRAY: '#DFE5EE',
+  BORDER_GRAY: '#DFE6EC',
   BORDER_LIGHT: '#f0f0f0',
   BROWN: '#873800',
-  TEXT: '#1f2229',
-  TEXT_LIGHT: '#606F85',
+  TEXT_LIGHT: '#617084',
   TEXT_INFO: '#0016B2',
   NEUTRAL_4: '#A3AEBB',
   GRAY_1: '#EDF2F7',
-  GRAY_2: '#4D596A',
+  GRAY_2: '#4C5866',
   GRAY_3: '#DFE6EC',
   GRAY_4: '#EAEDF1',
   SUCCESS: '#28B858',
-  WARNING: '#FA8C16',
   TEXT_NEUTRAL_PRIMARY: '#000000',
   TEXT_NEUTRAL_SECONDARY: '#363F49',
   TEXT_NEUTRAL_TERTIARY: '#617084',
   TEXT_NEUTRAL_DISABLED: '#C3CFDF',
+  SCRIM: 'rgba(15, 22, 36, 0.2)',
   TEXT_COLOR: {
     SUCCESS: {
       DEFAULT: '#176932',
@@ -53,8 +50,17 @@ export const COLOR = {
     ERROR: {
       DEFAULT: '#FFEBEC',
     },
+    INFO: {
+      DEFAULT: '#EBEDFF',
+    },
   },
   BORDER_COLOR: {
+    SUCCESS: {
+      DEFAULT: '#C4F2D4',
+    },
+    INFO: {
+      DEFAULT: '#DBE0FF',
+    },
     WARNING: {
       DEFAULT: '#ECEC93',
     },
@@ -63,6 +69,9 @@ export const COLOR = {
     },
     HOVER: {
       DEFAULT: '#E2CAF6',
+    },
+    BRAND: {
+      ACTIVE: '#BD89EB',
     },
   },
   ICON_COLOR: {

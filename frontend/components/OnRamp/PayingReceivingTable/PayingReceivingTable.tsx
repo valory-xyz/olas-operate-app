@@ -94,7 +94,7 @@ const TokenLoader = ({ size = 'small' }: { size?: 'small' | 'large' }) => (
 
 const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
   <Flex vertical gap={8} align="flex-start">
-    <CloseCircleOutlined style={{ color: COLOR.RED }} />
+    <CloseCircleOutlined style={{ color: COLOR.ICON_COLOR.DANGER }} />
     <Text>Quote request failed</Text>
     <Button onClick={onRetry} icon={<ReloadOutlined />} size="small">
       Try again

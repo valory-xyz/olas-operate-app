@@ -249,8 +249,8 @@ describe('PasswordForm', () => {
 
   describe('password strength colors', () => {
     const strengthColors = [
-      { score: 0, color: COLOR.RED },
-      { score: 1, color: COLOR.WARNING },
+      { score: 0, color: COLOR.TEXT_COLOR.ERROR.DEFAULT },
+      { score: 1, color: COLOR.TEXT_COLOR.WARNING.DEFAULT },
       { score: 2, color: COLOR.SUCCESS },
       { score: 3, color: COLOR.SUCCESS },
       { score: 4, color: COLOR.PURPLE },

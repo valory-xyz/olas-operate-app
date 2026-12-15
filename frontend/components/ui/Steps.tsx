@@ -5,11 +5,11 @@ import { COLOR } from '@/constants';
 
 export const Steps = styled(AntdSteps)`
   .ant-steps-item-title {
-    color: ${COLOR.TEXT} !important;
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY} !important;
   }
 
   .ant-steps-item-error .ant-steps-item-title {
-    color: ${COLOR.RED} !important;
+    color: ${COLOR.TEXT_COLOR.ERROR.DEFAULT} !important;
   }
 
   .ant-steps-item-description {

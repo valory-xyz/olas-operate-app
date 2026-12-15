@@ -26,7 +26,7 @@ const RoundInfoContainer = styled.div`
 `;
 
 const CurrentActionText = styled.span`
-  color: ${COLOR.PURPLE_2};
+  color: ${COLOR.BORDER_COLOR.BRAND.ACTIVE};
   white-space: nowrap;
   width: fit-content;
 `;
