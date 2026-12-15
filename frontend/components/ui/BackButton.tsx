@@ -1,5 +1,5 @@
-import { LeftOutlined } from '@ant-design/icons';
 import { Button as AntdButton, Flex } from 'antd';
+import { TbChevronLeft } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
@@ -11,7 +11,7 @@ type AgentHeaderV1Props = {
 // A link, not a ghost button: no inset, no fill or bevel in any state, and not the small button's icon gap.
 const Button = styled(AntdButton)`
   &&& {
-    gap: 8px;
+    gap: 6px;
     padding: 0;
     font-size: 16px;
     color: ${COLOR.TEXT_NEUTRAL_TERTIARY} !important;
@@ -27,7 +27,7 @@ export const BackButton = ({ onPrev }: AgentHeaderV1Props) => (
   <Flex>
     {onPrev && (
       <Button onClick={() => onPrev()} type="text" size="small">
-        <LeftOutlined className="text-xs" /> Back
+        <TbChevronLeft size={20} /> Back
       </Button>
     )}
   </Flex>
