@@ -17,7 +17,7 @@ const TableWrapper = styled.div<{ $noBorder?: boolean }>`
       font-size: 14px;
       line-height: 20px;
       color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
-      background-color: ${COLOR.BACKGROUND};
+      background-color: ${COLOR.GRAY_1};
 
       &:first-child {
         border-top-left-radius: 8px;
@@ -39,12 +39,14 @@ const TableWrapper = styled.div<{ $noBorder?: boolean }>`
 
   .ant-table-tbody {
     .ant-table-cell {
-      padding: 12px 16px;
-      border-color: ${COLOR.GRAY_4};
+      // The 1px divider takes its height from the bottom padding.
+      padding: 12px 16px 11px;
+      border-color: ${COLOR.GRAY_3};
     }
     .ant-table-row:last-child {
       .ant-table-cell {
         border-bottom: ${({ $noBorder }) => ($noBorder ? 'none' : undefined)};
+        padding-bottom: ${({ $noBorder }) => ($noBorder ? '12px' : undefined)};
 
         &:first-child {
           border-bottom-left-radius: ${({ $noBorder }) =>
