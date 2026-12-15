@@ -45,13 +45,11 @@ export const BackupWalletPasswordModal = ({
         setError(INVALID_PASSWORD);
         return;
       }
-      try {
-        await onValidPassword(values.password);
-        form.resetFields();
-      } catch (e) {
-        console.error(e);
-        setError(BACKUP_WALLET_LINK_FAILED_MESSAGE);
-      }
+      await onValidPassword(values.password);
+      form.resetFields();
+    } catch (e) {
+      console.error(e);
+      setError(BACKUP_WALLET_LINK_FAILED_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }

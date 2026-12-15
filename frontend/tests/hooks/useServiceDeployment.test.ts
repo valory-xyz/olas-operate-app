@@ -529,6 +529,44 @@ describe('useServiceDeployment', () => {
         consoleSpy.mockRestore();
       });
 
+      it.each([
+        ['BACKUP_OWNER_NOT_LINKED'],
+        ['BACKUP_OWNER_CHECK_FAILED'],
+      ] as const)(
+        'shows no generic notification for a %s start failure',
+        async (code) => {
+          mockStartServiceFn.mockRejectedValue(
+            new SafeCreationError('backup wallet', code),
+          );
+
+          const { result } = renderHook(() => useServiceDeployment());
+          await expect(
+            act(async () => {
+              await result.current.handleStart();
+            }),
+          ).rejects.toThrow('backup wallet');
+
+          expect(mockShowNotification).not.toHaveBeenCalled();
+        },
+      );
+
+      it('shows the generic notification for a Safe creation error with no code', async () => {
+        mockStartServiceFn.mockRejectedValue(
+          new SafeCreationError('Failed to create safe'),
+        );
+
+        const { result } = renderHook(() => useServiceDeployment());
+        await expect(
+          act(async () => {
+            await result.current.handleStart();
+          }),
+        ).rejects.toThrow('Failed to create safe');
+
+        expect(mockShowNotification).toHaveBeenCalledWith(
+          'An error occurred while starting. Please try again.',
+        );
+      });
+
       it('shows notification and resets status on start failure', async () => {
         mockStartServiceFn.mockRejectedValue(new Error('Start failed'));
 
@@ -739,7 +777,7 @@ describe('useServiceDeployment', () => {
         expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
       });
 
-      describe('when the middleware refuses the backup wallet', () => {
+      describe('when the middleware returns a backup wallet error_code', () => {
         const readyToCreate = () =>
           mockGetSafeEligibility.mockReturnValue({
             status: 'ready',
@@ -764,6 +802,20 @@ describe('useServiceDeployment', () => {
             expect(message.error).not.toHaveBeenCalled();
           },
         );
+
+        it('a Safe creation error with no code gets no backup wallet handling', async () => {
+          readyToCreate();
+          mockCreateSafe.mockRejectedValue(
+            new SafeCreationError('Failed to create safe'),
+          );
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('Failed to create safe');
+
+          expect(message.error).not.toHaveBeenCalled();
+          expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
+          expect(mockGotoPage).not.toHaveBeenCalled();
+        });
 
         it('owner check failure is temporary', async () => {
           readyToCreate();

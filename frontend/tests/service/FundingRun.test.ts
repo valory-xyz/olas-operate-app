@@ -180,7 +180,7 @@ describe('FundingRunService', () => {
       "Couldn't check the backup wallet. Please try again.",
     ],
   ] as const)(
-    'create throws a SafeCreationError carrying the %s refusal code',
+    'create throws a SafeCreationError carrying %s',
     async (status, errorCode, message) => {
       (fetch as jest.Mock).mockReturnValue(
         mockResponse({ error: message, error_code: errorCode }, status),

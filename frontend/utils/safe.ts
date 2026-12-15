@@ -151,7 +151,7 @@ export const BACKUP_WALLET_LINK_CHECK = {
   Error: 'error',
   /** No Pearl Safe yet, or the wallet is already the only backup owner on every one. */
   Allowed: 'allowed',
-  /** Linking would change the backup owner of an existing Pearl Safe. */
+  /** Linking would change the backup owner of an existing Pearl Safe, or a Safe has no owner data. */
   ChangesSafe: 'changes_safe',
 } as const;
 

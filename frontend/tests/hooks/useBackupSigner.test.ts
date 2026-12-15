@@ -92,7 +92,8 @@ const given = ({
   /** The linked backup wallet (`canonical_backup_owner`). */
   linked?: string | null;
   /** `refetchError`: a failed refetch over status read before, as React Query keeps it. */
-  linkedStatus?: 'loading' | 'loaded' | 'error' | 'refetchError';
+  /** `disabled`: the query is off (e.g. offline), so it neither loads nor errors. */
+  linkedStatus?: 'loading' | 'loaded' | 'error' | 'refetchError' | 'disabled';
 }) => {
   mockUseBackupOwnerStatus.mockReturnValue({
     backupOwnerStatus:
@@ -178,10 +179,21 @@ describe('useBackupSignerState', () => {
       expect(state()).toEqual(expected);
       expect(stateForSafeCreation()).toEqual(expected);
     });
+  });
 
+  describe('reading the backup status', () => {
     it('keeps using status read before when a refetch fails', () => {
       given({ pick: manualPick, linkedStatus: 'refetchError' });
       expect(stateForSafeCreation()).toEqual({
+        state: 'ready',
+        backupSignerAddress: BACKUP_SIGNER_ADDRESS,
+      });
+    });
+
+    it('waits for Safe creation, but not routing, while the status query is disabled', () => {
+      given({ pick: manualPick, linkedStatus: 'disabled' });
+      expect(stateForSafeCreation()).toEqual({ state: 'pending' });
+      expect(state()).toEqual({
         state: 'ready',
         backupSignerAddress: BACKUP_SIGNER_ADDRESS,
       });

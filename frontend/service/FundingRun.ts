@@ -12,8 +12,12 @@ const FUNDING_RUN_URL = `${BACKEND_URL}/funding_run`;
 const handleResponse = async <T>(
   response: Response,
   fallbackMessage: string,
+  parseError: (
+    response: Response,
+    fallbackMessage: string,
+  ) => Promise<never> = parseApiError,
 ): Promise<T> =>
-  response.ok ? response.json() : parseApiError(response, fallbackMessage);
+  response.ok ? response.json() : parseError(response, fallbackMessage);
 
 const getSources = async (): Promise<FundingRunSources> =>
   fetch(`${FUNDING_RUN_URL}/sources`, {
@@ -73,12 +77,11 @@ const create = async (
       body: JSON.stringify(request),
       signal: controller.signal,
     });
-    return response.ok
-      ? await response.json()
-      : await parseSafeCreationError(
-          response,
-          'Failed to create the funding run',
-        );
+    return await handleResponse<FundingRun>(
+      response,
+      'Failed to create the funding run',
+      parseSafeCreationError,
+    );
   } catch (error) {
     if (controller.signal.aborted) throw new Error(CREATE_TIMED_OUT);
     throw error;

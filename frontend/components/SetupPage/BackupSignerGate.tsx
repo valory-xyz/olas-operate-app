@@ -3,18 +3,15 @@ import { ReactNode, useEffect, useState } from 'react';
 import { BackupWalletPasswordModal, CardSkeleton } from '@/components/ui';
 import { LatchedBackupSignerContext } from '@/context/LatchedBackupSignerContext';
 import {
-  BACKUP_OWNER_STATUS_READ_STATE,
-  getBackupOwnerStatusErrorReason,
-  getBackupOwnerStatusReadState,
   ReadyBackupSigner,
-  useBackupOwnerStatus,
   useBackupSignerGuard,
-  useLinkBackupWallet,
+  useBackupWalletLinkAction,
+  useElectronApi,
   useLogBackupSignerError,
   useSendToLinkBackupWallet,
 } from '@/hooks';
 import { Address } from '@/types/Address';
-import { BACKUP_WALLET_LINK_CHECK } from '@/utils/safe';
+import { getErrorMessage } from '@/utils/error';
 
 import { BackupSignerUnavailable } from './BackupSignerUnavailable';
 
@@ -28,57 +25,49 @@ const LinkSetupBackupWallet = ({
   onBack: () => void;
   children: ReactNode;
 }) => {
-  const {
-    backupOwnerStatus,
-    isError: isStatusError,
-    error: statusError,
-  } = useBackupOwnerStatus();
-  const { linkCheck, linkCheckErrorReason, link } =
-    useLinkBackupWallet(address);
+  const { linkAction, link } = useBackupWalletLinkAction(address);
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
+  const { logEvent } = useElectronApi();
   const [isLinked, setIsLinked] = useState(false);
 
-  const needsLink =
-    !isLinked &&
-    !!address &&
-    backupOwnerStatus !== undefined &&
-    !backupOwnerStatus.canonical_backup_owner;
-  const isLinkRefused =
-    needsLink && linkCheck === BACKUP_WALLET_LINK_CHECK.ChangesSafe;
-
+  const action = isLinked ? 'proceed' : linkAction.action;
   useEffect(() => {
-    if (isLinkRefused) sendToLinkBackupWallet(false);
-  }, [isLinkRefused, sendToLinkBackupWallet]);
-
-  const isStatusUnreadable =
-    getBackupOwnerStatusReadState(backupOwnerStatus, isStatusError) ===
-    BACKUP_OWNER_STATUS_READ_STATE.Failed;
-  let errorReason: string | null = null;
-  if (isStatusUnreadable) {
-    errorReason = getBackupOwnerStatusErrorReason(statusError);
-  } else if (needsLink && linkCheck === BACKUP_WALLET_LINK_CHECK.Error) {
-    errorReason = linkCheckErrorReason;
-  }
-  useLogBackupSignerError(errorReason, 'while linking during setup');
-
-  if (errorReason !== null) return <BackupSignerUnavailable onBack={onBack} />;
-  if (backupOwnerStatus === undefined) return <CardSkeleton />;
-  if (!needsLink) return <>{children}</>;
-  if (linkCheck !== BACKUP_WALLET_LINK_CHECK.Allowed) return <CardSkeleton />;
-
-  return (
-    <>
-      <CardSkeleton />
-      <BackupWalletPasswordModal
-        open
-        onValidPassword={async (password) => {
-          await link(password);
-          setIsLinked(true);
-        }}
-        onClose={onBack}
-      />
-    </>
+    if (action === 'changesSafe') sendToLinkBackupWallet(false);
+  }, [action, sendToLinkBackupWallet]);
+  useLogBackupSignerError(
+    !isLinked && linkAction.action === 'unreadable' ? linkAction.reason : null,
+    'while linking during setup',
   );
+
+  switch (action) {
+    case 'proceed':
+      return <>{children}</>;
+    case 'unreadable':
+      return <BackupSignerUnavailable onBack={onBack} />;
+    case 'needsPassword':
+      return (
+        <>
+          <CardSkeleton />
+          <BackupWalletPasswordModal
+            open
+            onValidPassword={async (password) => {
+              try {
+                await link(password);
+              } catch (e) {
+                logEvent?.(
+                  `Backup wallet link failed during setup: ${getErrorMessage(e)}`,
+                );
+                throw e;
+              }
+              setIsLinked(true);
+            }}
+            onClose={onBack}
+          />
+        </>
+      );
+    default:
+      return <CardSkeleton />;
+  }
 };
 
 /** Settles and links the backup signer before an onboarding screen that creates the Pearl Safe; `onBack` is that screen's Back. */

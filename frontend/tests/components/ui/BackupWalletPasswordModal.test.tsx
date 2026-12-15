@@ -96,6 +96,26 @@ describe('BackupWalletPasswordModal', () => {
     expect(onValidPassword).not.toHaveBeenCalled();
   });
 
+  it('clears the invalid password error once the right password is entered', async () => {
+    mockValidatePassword
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    renderModal();
+
+    submit('wrong');
+    await waitFor(() =>
+      expect(screen.getByTestId('error-alert')).toHaveTextContent(
+        'Password is not valid. Please try again.',
+      ),
+    );
+    submit('correct');
+
+    await waitFor(() =>
+      expect(onValidPassword).toHaveBeenCalledWith('correct'),
+    );
+    expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+  });
+
   it('passes a valid password on', async () => {
     mockValidatePassword.mockResolvedValue(true);
     renderModal();

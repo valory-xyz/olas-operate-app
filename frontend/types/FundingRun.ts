@@ -96,7 +96,7 @@ export type FundingRun = {
 export type FundingRunError = {
   step_id: string;
   message: string;
-  /** Set when the Safe step refused the run's backup wallet. */
+  /** The backup wallet `error_code` from the Safe step, if any. */
   error_code?: BackupOwnerErrorCode;
 };
 

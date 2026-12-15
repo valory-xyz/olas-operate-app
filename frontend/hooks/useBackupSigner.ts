@@ -22,7 +22,7 @@ import { useWeb3AuthStatus } from './useWeb3AuthStatus';
 export type BackupSignerState =
   /** Not decided yet: don't route or create a Safe on it. */
   | { state: 'pending' }
-  /** A read Safe creation depends on has never succeeded; it is refetched. */
+  /** A read the decision depends on has never succeeded; it is refetched. */
   | { state: 'error'; reason: string }
   /** Nothing usable: the user must pick a new backup wallet. */
   | { state: 'needsNewBackup' }
@@ -75,17 +75,21 @@ export const useBackupSignerState = ({
   }
   if (isBackupOwnerStatusLoading) return { state: 'pending' };
   // Without the status, a new Safe could be created with a wallet other than the linked one.
-  if (
-    forSafeCreation &&
-    getBackupOwnerStatusReadState(
+  if (forSafeCreation) {
+    const readState = getBackupOwnerStatusReadState(
       backupOwnerStatus,
       isBackupOwnerStatusError,
-    ) === BACKUP_OWNER_STATUS_READ_STATE.Failed
-  ) {
-    return {
-      state: 'error',
-      reason: getBackupOwnerStatusErrorReason(backupOwnerStatusError),
-    };
+    );
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Failed) {
+      return {
+        state: 'error',
+        reason: getBackupOwnerStatusErrorReason(backupOwnerStatusError),
+      };
+    }
+    // A disabled query (e.g. offline) has not ruled out a linked wallet either.
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
+      return { state: 'pending' };
+    }
   }
 
   // Read the pick from the store too: the setup context restores it without a re-render.

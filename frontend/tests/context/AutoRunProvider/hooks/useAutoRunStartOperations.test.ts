@@ -286,7 +286,7 @@ describe('useAutoRunStartOperations', () => {
     expect(mockSleepAwareDelay).toHaveBeenCalled();
   });
 
-  describe('backup wallet refusal on Safe creation', () => {
+  describe('backup wallet error_code on Safe creation', () => {
     const startWith = async (error: Error) => {
       const params = makeHookParams({
         startService: jest.fn().mockRejectedValue(error),
@@ -342,6 +342,19 @@ describe('useAutoRunStartOperations', () => {
       expect(params.recordMetric).toHaveBeenCalledWith(
         AUTO_RUN_HEALTH_METRIC.START_ERRORS,
       );
+    });
+
+    it('retries a Safe creation error with no code like any start error', async () => {
+      const { params, startResult } = await startWith(
+        new SafeCreationError('Failed to create safe'),
+      );
+
+      expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.INFRA_FAILED);
+      expect(mockSleepAwareDelay).toHaveBeenCalled();
+      expect(
+        (params.startService as jest.Mock).mock.calls.length,
+      ).toBeGreaterThan(1);
+      expect(params.notifySkipOnce).not.toHaveBeenCalled();
     });
   });
 

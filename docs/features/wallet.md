@@ -16,7 +16,7 @@ Master EOA (single, derived from mnemonic)
 - `frontend/utils/error.ts` — `SafeCreationError` (carries any backup wallet `error_code`), `isBackupWalletRefusal` (`NOT_LINKED`/`INVALID`), `isBackupWalletCheckFailure` (`CHECK_FAILED`)
 - `frontend/hooks/useLinkBackupWallet.ts` — exposes `linkCheck` (`getBackupWalletLinkCheck` in `utils/safe.ts`: allowed only with no Pearl Safe, or when the wallet is already the only backup owner on every one) and a `link(password)` that refuses unless it is `Allowed`; `useApplyBackupWalletLink` is the shared link step (ALREADY_LINKED counts as linked), also used by `useApplyBackupDuringSetup`
 - `frontend/hooks/useSendToLinkBackupWallet.ts` — after a refusal: the backup step during onboarding, else an error and Settings
-- `frontend/components/ui/BackupWalletPasswordModal.tsx` — the account-password modal shown before the backup wallet changes (title defaults to "Authorize Backup Wallet Setup"; Settings' Update flow passes "Authorize Wallet Update"), shared by Settings' Add and Update flows, the fund screen and a funding run's Retry
+- `frontend/components/ui/BackupWalletPasswordModal.tsx` — the account-password modal shown before the backup wallet changes (title defaults to "Authorize Backup Wallet Setup"; Settings' Update flow passes "Authorize Wallet Update"), shared by Settings' Add and Update flows, `BackupSignerGate` (the onboarding funding screens) and a funding run's Retry
 - `frontend/context/MasterWalletProvider.tsx` — master wallet state (EOA + Safes from API, polling)
 - `frontend/context/PearlWalletProvider.tsx` — wallet chain/deposit/withdraw state for the Pearl Wallet UI
 - `frontend/hooks/useWallet.ts` — context accessor for `MasterWalletProvider`

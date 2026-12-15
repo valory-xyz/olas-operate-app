@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import {
-  BACKUP_WALLET_CHANGED,
-  CONFIRM_BACKUP_WALLET,
+  BACKUP_WALLET_CHANGED_DESCRIPTION,
+  BACKUP_WALLET_REFUSED_DESCRIPTION,
   NO_VISIBLE_STEP_BANNER,
 } from '../../../components/FundingFlow/constants';
 import {
@@ -18,7 +18,6 @@ import { BackupOwnerErrorCode } from '../../../types/BackupWallet';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
 import { SafeCreationError } from '../../../utils/error';
-import { BACKUP_WALLET_LINK_CHECK } from '../../../utils/safe';
 import {
   FUNDING_RUN_BASE_USDC,
   FUNDING_RUN_NATIVE,
@@ -126,52 +125,25 @@ jest.mock('../../../hooks/usePageState', () => ({
   usePageState: () => ({ goto: mockGotoPage }),
 }));
 
-let mockLinkedBackupWallet: string | null = null;
-/** `refetchError`: a failed refetch over status read before, as React Query keeps it. */
-let mockBackupOwnerStatusState:
-  | 'loaded'
-  | 'loading'
-  | 'error'
-  | 'refetchError' = 'loaded';
-const mockRefetchBackupOwnerStatus = jest.fn();
-jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
-  ...jest.requireActual('../../../hooks/useBackupOwnerStatus'),
-  useBackupOwnerStatus: () => {
-    const isError =
-      mockBackupOwnerStatusState === 'error' ||
-      mockBackupOwnerStatusState === 'refetchError';
-    return {
-      backupOwnerStatus:
-        mockBackupOwnerStatusState === 'loaded' ||
-        mockBackupOwnerStatusState === 'refetchError'
-          ? { canonical_backup_owner: mockLinkedBackupWallet }
-          : undefined,
-      isLoading: mockBackupOwnerStatusState === 'loading',
-      isError,
-      error: isError ? new Error('HTTP 500') : null,
-      refetch: mockRefetchBackupOwnerStatus,
-    };
-  },
-}));
-
 const mockLogEvent = jest.fn();
 jest.mock('../../../hooks/useElectronApi', () => ({
   useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
-let mockRunLinkCheck: string | null = null;
+type RunLinkAction =
+  | { action: 'proceed' | 'pending' | 'changesSafe' | 'needsPassword' }
+  | { action: 'unreadable'; reason: string };
+let mockRunLinkAction: RunLinkAction = { action: 'proceed' };
 const mockLinkRunWallet = jest.fn();
 const mockLinkAddress = jest.fn();
+const mockRefetchBackupOwnerStatus = jest.fn();
 jest.mock('../../../hooks/useLinkBackupWallet', () => ({
-  useLinkBackupWallet: (address?: string) => {
+  useBackupWalletLinkAction: (address?: string) => {
     mockLinkAddress(address);
     return {
-      linkCheck: mockRunLinkCheck,
-      linkCheckErrorReason:
-        mockRunLinkCheck === 'error'
-          ? 'Failed to read the wallets: HTTP 500'
-          : null,
+      linkAction: mockRunLinkAction,
       link: mockLinkRunWallet,
+      refetchStatus: mockRefetchBackupOwnerStatus,
     };
   },
 }));
@@ -284,9 +256,7 @@ beforeEach(() => {
   mockMasterSafeChainIds = [EvmChainIdMap.Polygon];
   mockIsMasterWalletsFetched = true;
   mockCancelIfOnlyQuoted.mockResolvedValue(true);
-  mockRunLinkCheck = null;
-  mockLinkedBackupWallet = null;
-  mockBackupOwnerStatusState = 'loaded';
+  mockRunLinkAction = { action: 'proceed' };
   mockCreateReset.mockImplementation(() => {
     mockHookState = { ...mockHookState, createError: undefined };
   });
@@ -2079,7 +2049,9 @@ describe('FundingFlow — backup wallet refusals', () => {
     mockHookState = { activeRun: run };
     renderFlow();
 
-    expect(screen.getByText(BACKUP_WALLET_CHANGED[0])).toBeInTheDocument();
+    expect(
+      screen.getByText(BACKUP_WALLET_CHANGED_DESCRIPTION[0]),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
   });
@@ -2096,37 +2068,108 @@ describe('FundingFlow — backup wallet refusals', () => {
     expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
   });
 
-  it('links the run wallet before retrying', async () => {
-    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
-    mockHookState = { activeRun: run };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    mockValidatePassword.mockResolvedValue(true);
-    mockLinkRunWallet.mockResolvedValue(undefined);
-    renderFlow();
-
-    expect(screen.getByText(CONFIRM_BACKUP_WALLET[0])).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(mockRetry).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('Authorize Backup Wallet Setup'),
-    ).toBeInTheDocument();
-
+  const submitPassword = async () => {
     fireEvent.change(screen.getByLabelText('Enter password'), {
       target: { value: 'correct' },
     });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
     });
+  };
 
+  it.each(['BACKUP_OWNER_CHECK_FAILED', 'BACKUP_OWNER_CHANGED'] as const)(
+    'a create failing with %s shows its message and stays',
+    (code) => {
+      mockCreate.mockImplementation((_request, options) =>
+        options.onError(new SafeCreationError('Temporary', code)),
+      );
+      renderFlow();
+      pickBaseUsdc();
+
+      expect(mockMessageError).toHaveBeenCalledWith('Temporary');
+      expect(mockGotoSetup).not.toHaveBeenCalled();
+      expect(mockGotoPage).not.toHaveBeenCalled();
+    },
+  );
+
+  it('decides about the run wallet', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    renderFlow();
     expect(mockLinkAddress).toHaveBeenLastCalledWith(RUN_WALLET);
+  });
+
+  it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+    'a %s run with nothing to link retries directly',
+    (code) => {
+      const run = refusedRun(code);
+      mockHookState = { activeRun: run };
+      renderFlow();
+
+      expect(
+        screen.getByText(BACKUP_WALLET_REFUSED_DESCRIPTION[0]),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+      expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+    },
+  );
+
+  it('links the run wallet before retrying', async () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    mockRunLinkAction = { action: 'needsPassword' };
+    mockValidatePassword.mockResolvedValue(true);
+    mockLinkRunWallet.mockResolvedValue(undefined);
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockRetry).not.toHaveBeenCalled();
+    await submitPassword();
+
     expect(mockLinkRunWallet).toHaveBeenCalledWith('correct');
     expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
     expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
   });
 
+  it('a failed link is logged, does not retry, and Retry starts the modal clean', async () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    mockRunLinkAction = { action: 'needsPassword' };
+    mockValidatePassword.mockResolvedValue(true);
+    mockLinkRunWallet.mockRejectedValueOnce(new Error('offline'));
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await submitPassword();
+
+    expect(mockRetry).not.toHaveBeenCalled();
+    expect(mockLogEvent).toHaveBeenCalledWith(
+      `Funding run retry run=${run.id}: link failed: offline`,
+    );
+    expect(
+      screen.getByText("Couldn't link your backup wallet. Please try again."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(screen.getByLabelText('Enter password')).toHaveValue('');
+    expect(
+      screen.queryByText("Couldn't link your backup wallet. Please try again."),
+    ).toBeNull();
+    mockLinkRunWallet.mockResolvedValueOnce(undefined);
+    await submitPassword();
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+  }, 20_000);
+
   it('dismissing the modal keeps the failed step', () => {
     mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
+    mockRunLinkAction = { action: 'needsPassword' };
     renderFlow();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -2142,174 +2185,11 @@ describe('FundingFlow — backup wallet refusals', () => {
       screen.getByRole('button', { name: 'Contact Support' }),
     ).toBeInTheDocument();
     expect(mockRetry).not.toHaveBeenCalled();
-    expect(mockOnTransferCompleted).not.toHaveBeenCalled();
   });
 
-  it('retries without linking once another wallet is linked', () => {
-    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
-    mockHookState = { activeRun: run };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    mockLinkedBackupWallet = '0x3333333333333333333333333333333333333333';
-    renderFlow();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
-    expect(mockLinkRunWallet).not.toHaveBeenCalled();
-  });
-
-  it('maps the invalid backup owner code like an unlinked one', () => {
-    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_INVALID') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    renderFlow();
-
-    expect(screen.getByText(CONFIRM_BACKUP_WALLET[0])).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(
-      screen.getByText('Authorize Backup Wallet Setup'),
-    ).toBeInTheDocument();
-    expect(mockRetry).not.toHaveBeenCalled();
-  });
-
-  it('a failed link does not retry', async () => {
+  it('does not link when a safe would change, and opens Settings', () => {
     mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    mockValidatePassword.mockResolvedValue(true);
-    mockLinkRunWallet.mockRejectedValue(new Error('offline'));
-    renderFlow();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    fireEvent.change(screen.getByLabelText('Enter password'), {
-      target: { value: 'correct' },
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
-    });
-
-    expect(mockLinkRunWallet).toHaveBeenCalledWith('correct');
-    expect(mockRetry).not.toHaveBeenCalled();
-    expect(
-      screen.getByText("Couldn't link your backup wallet. Please try again."),
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    [
-      BACKUP_WALLET_LINK_CHECK.Error,
-      "Couldn't check your backup wallet. Please try again.",
-    ],
-    [
-      BACKUP_WALLET_LINK_CHECK.Loading,
-      'Still checking your backup wallet. Try again in a moment.',
-    ],
-  ])(
-    'neither links nor retries while the owner check is %s',
-    (linkCheck, text) => {
-      mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-      mockRunLinkCheck = linkCheck;
-      renderFlow();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-      expect(mockMessageError).toHaveBeenCalledWith(text);
-      expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
-      expect(mockRetry).not.toHaveBeenCalled();
-      expect(mockLinkRunWallet).not.toHaveBeenCalled();
-      expect(mockLogEvent.mock.calls).toEqual(
-        linkCheck === BACKUP_WALLET_LINK_CHECK.Error
-          ? [
-              [
-                `Funding run retry run=${refusedRun('BACKUP_OWNER_NOT_LINKED').id}: Failed to read the wallets: HTTP 500`,
-              ],
-            ]
-          : [],
-      );
-    },
-  );
-
-  it.each([
-    ['loading', 'Still checking your backup wallet. Try again in a moment.'],
-    ['error', "Couldn't check your backup wallet. Please try again."],
-  ] as const)(
-    'neither links nor retries while the linked wallet is unknown (%s)',
-    (statusState, text) => {
-      mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-      mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-      mockBackupOwnerStatusState = statusState;
-      renderFlow();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-      expect(mockMessageError).toHaveBeenCalledWith(text);
-      expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
-      expect(mockRetry).not.toHaveBeenCalled();
-      expect(mockLinkRunWallet).not.toHaveBeenCalled();
-    },
-  );
-
-  it('links on Retry when a refetch fails over status read before', () => {
-    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    mockBackupOwnerStatusState = 'refetchError';
-    renderFlow();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(
-      screen.getByText('Authorize Backup Wallet Setup'),
-    ).toBeInTheDocument();
-    expect(mockRefetchBackupOwnerStatus).not.toHaveBeenCalled();
-    expect(mockLogEvent).not.toHaveBeenCalled();
-    expect(mockMessageError).not.toHaveBeenCalled();
-  });
-
-  it('logs and refetches an unreadable backup status on Retry', () => {
-    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.Allowed;
-    mockBackupOwnerStatusState = 'error';
-    renderFlow();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(mockRefetchBackupOwnerStatus).toHaveBeenCalled();
-    expect(mockLogEvent).toHaveBeenCalledWith(
-      `Funding run retry run=${refusedRun('BACKUP_OWNER_NOT_LINKED').id}: Failed to read the linked backup wallet: HTTP 500`,
-    );
-  });
-
-  it.each(['loading', 'error'] as const)(
-    'still retries a run that needs no link while the linked wallet is unknown (%s)',
-    (statusState) => {
-      const run = refusedRun('BACKUP_OWNER_CHANGED');
-      mockHookState = { activeRun: run };
-      mockBackupOwnerStatusState = statusState;
-      renderFlow();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-      expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
-      expect(mockMessageError).not.toHaveBeenCalled();
-    },
-  );
-
-  it('retries a refused run that recorded no backup wallet', () => {
-    const run = {
-      ...refusedRun('BACKUP_OWNER_NOT_LINKED'),
-      backup_owner: null,
-    };
-    mockHookState = { activeRun: run };
-    renderFlow();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
-    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
-  });
-
-  it('does not link when a safe would change', () => {
-    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
-    mockRunLinkCheck = BACKUP_WALLET_LINK_CHECK.ChangesSafe;
+    mockRunLinkAction = { action: 'changesSafe' };
     renderFlow();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -2317,6 +2197,52 @@ describe('FundingFlow — backup wallet refusals', () => {
     expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
     expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
     expect(mockRetry).not.toHaveBeenCalled();
-    expect(mockLinkRunWallet).not.toHaveBeenCalled();
+  });
+
+  it('logs and refetches when a read the decision needs failed', () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    mockRunLinkAction = {
+      action: 'unreadable',
+      reason: 'Failed to read the linked backup wallet: HTTP 500',
+    };
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockLogEvent).toHaveBeenCalledWith(
+      `Funding run retry run=${run.id}: Failed to read the linked backup wallet: HTTP 500`,
+    );
+    expect(mockRefetchBackupOwnerStatus).toHaveBeenCalled();
+    expect(mockMessageError).toHaveBeenCalledWith(
+      "Couldn't check your backup wallet. Please try again.",
+    );
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('neither links nor retries while the decision is pending', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkAction = { action: 'pending' };
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockMessageError).toHaveBeenCalledWith(
+      'Still checking your backup wallet. Try again in a moment.',
+    );
+    expect(mockRetry).not.toHaveBeenCalled();
+    expect(mockLogEvent).not.toHaveBeenCalled();
+  });
+
+  it('still retries a run that needs no link while the decision is pending', () => {
+    const run = refusedRun('BACKUP_OWNER_CHANGED');
+    mockHookState = { activeRun: run };
+    mockRunLinkAction = { action: 'pending' };
+    renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockMessageError).not.toHaveBeenCalled();
   });
 });

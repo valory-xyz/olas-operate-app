@@ -19,33 +19,22 @@ const mockModalProps = jest.fn();
 jest.mock('../../../../../components/ui', () => ({
   BackupWalletPasswordModal: (props: {
     open: boolean;
-    title: string;
+    title?: string;
     onValidPassword: (password: string) => Promise<void>;
     onClose: () => void;
   }) => {
     mockModalProps(props);
-    return mockStub(props);
+    return props.open ? (
+      <div>
+        <div>{props.title ?? 'Authorize Backup Wallet Setup'}</div>
+        <button onClick={() => props.onValidPassword('correct')}>
+          valid password
+        </button>
+        <button onClick={props.onClose}>Cancel</button>
+      </div>
+    ) : null;
   },
 }));
-
-const mockStub = ({
-  open,
-  title,
-  onValidPassword,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  onValidPassword: (password: string) => Promise<void>;
-  onClose: () => void;
-}) =>
-  open ? (
-    <div>
-      <div>{title}</div>
-      <button onClick={() => onValidPassword('correct')}>valid password</button>
-      <button onClick={onClose}>Cancel</button>
-    </div>
-  ) : null;
 
 describe('UpdateBackupWalletPasswordModal', () => {
   const onClose = jest.fn();

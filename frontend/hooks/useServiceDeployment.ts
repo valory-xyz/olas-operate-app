@@ -216,10 +216,12 @@ export const useServiceDeployment = () => {
       });
     } catch (error) {
       console.error('Error during start:', error);
-      // Gas and prestart-check errors have their own UI; no toast.
+      // Gas, prestart-check and backup wallet errors have their own UI; no toast.
       if (
         !isInsufficientGasError(error) &&
-        !(error instanceof PrestartCheckFailedError)
+        !(error instanceof PrestartCheckFailedError) &&
+        !isBackupWalletRefusal(error) &&
+        !isBackupWalletCheckFailure(error)
       ) {
         showNotification?.(
           'An error occurred while starting. Please try again.',

@@ -10,8 +10,12 @@ import {
 
 import { useApplyBackupOwner } from './useApplyBackupOwner';
 import {
+  BACKUP_OWNER_STATUS_READ_STATE,
+  getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
   getWalletsReadErrorReason,
+  useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useMultisigs } from './useMultisig';
 import { useMasterWalletContext } from './useWallet';
@@ -84,4 +88,63 @@ export const useLinkBackupWallet = (address?: Address) => {
   const linkCheckErrorReason = getLinkCheckErrorReason();
 
   return { linkCheck, linkCheckErrorReason, link };
+};
+
+/** What to do about linking `address` before a new Pearl Safe is created with it. */
+export type BackupWalletLinkAction =
+  /** No address to link, or a backup wallet is already linked: go ahead. */
+  | { action: 'proceed' }
+  /** The linked status or the link check is still loading: wait. */
+  | { action: 'pending' }
+  /** A read the decision needs failed; `reason` is for Pearl's logs. */
+  | { action: 'unreadable'; reason: string }
+  /** Linking would change an existing Pearl Safe: link in Settings instead. */
+  | { action: 'changesSafe' }
+  /** Ask for the password, then `link`. */
+  | { action: 'needsPassword' };
+
+/** Decides whether `address` must be linked first; shared by the setup gate and a funding run's Retry. */
+export const useBackupWalletLinkAction = (address?: Address) => {
+  const {
+    backupOwnerStatus,
+    isError: isStatusError,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useBackupOwnerStatus();
+  const { linkCheck, linkCheckErrorReason, link } =
+    useLinkBackupWallet(address);
+
+  const getLinkAction = (): BackupWalletLinkAction => {
+    if (!address) return { action: 'proceed' };
+    const readState = getBackupOwnerStatusReadState(
+      backupOwnerStatus,
+      isStatusError,
+    );
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Failed) {
+      return {
+        action: 'unreadable',
+        reason: getBackupOwnerStatusErrorReason(statusError),
+      };
+    }
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
+      return { action: 'pending' };
+    }
+    // A wallet linked since is the one Safe creation uses; linking would replace it.
+    if (backupOwnerStatus?.canonical_backup_owner) return { action: 'proceed' };
+    switch (linkCheck) {
+      case BACKUP_WALLET_LINK_CHECK.Allowed:
+        return { action: 'needsPassword' };
+      case BACKUP_WALLET_LINK_CHECK.ChangesSafe:
+        return { action: 'changesSafe' };
+      case BACKUP_WALLET_LINK_CHECK.Error:
+        return {
+          action: 'unreadable',
+          reason: linkCheckErrorReason ?? 'Failed to check the backup wallet',
+        };
+      default:
+        return { action: 'pending' };
+    }
+  };
+
+  return { linkAction: getLinkAction(), link, refetchStatus };
 };

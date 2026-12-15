@@ -24,11 +24,11 @@ export const BACKUP_SIGNER_CHECKING_MESSAGE =
 export const CONFIRM_BACKUP_WALLET_MESSAGE =
   'Please confirm your backup wallet to continue.';
 
-/** Linking the backup wallet failed after a valid password; the password modal stays open. */
+/** Linking the backup wallet failed after a valid password. */
 export const BACKUP_WALLET_LINK_FAILED_MESSAGE =
   "Couldn't link your backup wallet. Please try again.";
 
-/** The backup wallet can't be checked against the Pearl Safe owners right now; the user retries. */
+/** A backup-wallet check (linked status or Safe owners) failed; the user retries. */
 export const BACKUP_WALLET_CHECK_FAILED_MESSAGE =
   "Couldn't check your backup wallet. Please try again.";
 

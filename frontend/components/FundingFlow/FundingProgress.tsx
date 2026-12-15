@@ -7,8 +7,8 @@ import { isBackupWalletRefusalCode } from '@/types/BackupWallet';
 import { FundingRun, FundingRunStep } from '@/types/FundingRun';
 
 import {
-  BACKUP_WALLET_CHANGED,
-  CONFIRM_BACKUP_WALLET,
+  BACKUP_WALLET_CHANGED_DESCRIPTION,
+  BACKUP_WALLET_REFUSED_DESCRIPTION,
   FUNDS_SAFE,
   GENERIC_FAILURE,
   NO_VISIBLE_STEP_BANNER,
@@ -88,8 +88,8 @@ const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
 
 const getFailureDescription = (run: FundingRun) => {
   const code = run.error?.error_code;
-  if (code === 'BACKUP_OWNER_CHANGED') return BACKUP_WALLET_CHANGED;
-  if (isBackupWalletRefusalCode(code)) return CONFIRM_BACKUP_WALLET;
+  if (code === 'BACKUP_OWNER_CHANGED') return BACKUP_WALLET_CHANGED_DESCRIPTION;
+  if (isBackupWalletRefusalCode(code)) return BACKUP_WALLET_REFUSED_DESCRIPTION;
   return FUNDS_SAFE;
 };
 

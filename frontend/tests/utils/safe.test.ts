@@ -201,6 +201,31 @@ describe('getBackupWalletLinkCheck', () => {
     );
   });
 
+  it('decides from kept wallets when a later wallets read fails', () => {
+    expect(check({ masterSafes: [], isWalletsError: true })).toBe(
+      BACKUP_WALLET_LINK_CHECK.Allowed,
+    );
+  });
+
+  it('decides from kept owners when a later owners read fails', () => {
+    expect(
+      check({
+        isOwnersError: true,
+        masterSafesOwners: [
+          makeMultisigOwners(EvmChainIdMap.Gnosis, [
+            DEFAULT_EOA_ADDRESS,
+            BACKUP_SIGNER_ADDRESS,
+          ]),
+          makeMultisigOwners(
+            EvmChainIdMap.Base,
+            [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS],
+            SECOND_SAFE_ADDRESS,
+          ),
+        ],
+      }),
+    ).toBe(BACKUP_WALLET_LINK_CHECK.Allowed);
+  });
+
   it('allows linking when every Safe already has only that backup wallet, in any casing', () => {
     expect(
       check({

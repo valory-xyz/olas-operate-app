@@ -2,7 +2,11 @@ import { renderHook } from '@testing-library/react';
 
 import { EvmChainIdMap } from '../../constants/chains';
 import { useApplyBackupOwner } from '../../hooks/useApplyBackupOwner';
-import { useLinkBackupWallet } from '../../hooks/useLinkBackupWallet';
+import { useBackupOwnerStatus } from '../../hooks/useBackupOwnerStatus';
+import {
+  useBackupWalletLinkAction,
+  useLinkBackupWallet,
+} from '../../hooks/useLinkBackupWallet';
 import { useMultisigs } from '../../hooks/useMultisig';
 import { useMasterWalletContext } from '../../hooks/useWallet';
 import { BackupWalletError } from '../../service/BackupWalletService';
@@ -21,6 +25,10 @@ jest.mock('../../hooks/useApplyBackupOwner', () => ({
   useApplyBackupOwner: jest.fn(),
 }));
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
+jest.mock('../../hooks/useBackupOwnerStatus', () => ({
+  ...jest.requireActual('../../hooks/useBackupOwnerStatus'),
+  useBackupOwnerStatus: jest.fn(),
+}));
 jest.mock('../../hooks/useWallet', () => ({
   useMasterWalletContext: jest.fn(),
 }));
@@ -34,7 +42,11 @@ const given = (
     walletsError = false,
     ownersErrorObject = null,
     walletsErrorObject = null,
+    walletsLoading = false,
+    ownersLoading = false,
   }: {
+    walletsLoading?: boolean;
+    ownersLoading?: boolean;
     ownersError?: boolean;
     walletsError?: boolean;
     ownersErrorObject?: Error | null;
@@ -45,11 +57,12 @@ const given = (
     mutateAsync: mockApply,
   });
   (useMasterWalletContext as jest.Mock).mockReturnValue({
-    masterSafes: walletsError
-      ? undefined
-      : owners || ownersError
-        ? [makeMasterSafe(EvmChainIdMap.Gnosis)]
-        : [],
+    masterSafes:
+      walletsError || walletsLoading
+        ? undefined
+        : owners || ownersError || ownersLoading
+          ? [makeMasterSafe(EvmChainIdMap.Gnosis)]
+          : [],
     masterEoa: makeMasterEoa(),
     isError: walletsError,
     error: walletsErrorObject,
@@ -148,13 +161,28 @@ describe('useLinkBackupWallet', () => {
     },
   );
 
-  it('refuses to link unless the check allows it', async () => {
-    given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]);
+  it.each([
+    [
+      BACKUP_WALLET_LINK_CHECK.ChangesSafe,
+      () => given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]),
+    ],
+    [
+      BACKUP_WALLET_LINK_CHECK.Loading,
+      () => given(null, { walletsLoading: true }),
+    ],
+    [
+      BACKUP_WALLET_LINK_CHECK.Loading,
+      () => given(null, { ownersLoading: true }),
+    ],
+    [BACKUP_WALLET_LINK_CHECK.Error, () => given(null, { ownersError: true })],
+    [BACKUP_WALLET_LINK_CHECK.Error, () => given(null, { walletsError: true })],
+  ])('refuses to link while the check is %s', async (linkCheck, setUp) => {
+    setUp();
     const { result } = renderHook(() =>
       useLinkBackupWallet(BACKUP_SIGNER_ADDRESS),
     );
 
-    expect(result.current.linkCheck).toBe(BACKUP_WALLET_LINK_CHECK.ChangesSafe);
+    expect(result.current.linkCheck).toBe(linkCheck);
     await expect(result.current.link('pw')).rejects.toThrow();
     expect(mockApply).not.toHaveBeenCalled();
   });
@@ -163,5 +191,80 @@ describe('useLinkBackupWallet', () => {
     given(null);
     const { result } = renderHook(() => useLinkBackupWallet(undefined));
     expect(result.current.linkCheck).toBeNull();
+  });
+});
+
+describe('useBackupWalletLinkAction', () => {
+  const givenStatus = (
+    canonical: string | null | undefined,
+    { isError = false }: { isError?: boolean } = {},
+  ) =>
+    (useBackupOwnerStatus as jest.Mock).mockReturnValue({
+      backupOwnerStatus:
+        canonical === undefined
+          ? undefined
+          : { canonical_backup_owner: canonical },
+      isError,
+      error: isError ? new Error('HTTP 500') : null,
+      refetch: jest.fn(),
+    });
+  const actionFor = (address?: typeof BACKUP_SIGNER_ADDRESS) =>
+    renderHook(() => useBackupWalletLinkAction(address)).result.current
+      .linkAction;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    given(null);
+  });
+
+  it('proceeds with no address to link, whatever the status', () => {
+    givenStatus(undefined, { isError: true });
+    expect(actionFor(undefined)).toEqual({ action: 'proceed' });
+  });
+
+  it('reports a status read that never succeeded', () => {
+    givenStatus(undefined, { isError: true });
+    expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({
+      action: 'unreadable',
+      reason: 'Failed to read the linked backup wallet: HTTP 500',
+    });
+  });
+
+  it('waits while the status is unknown', () => {
+    givenStatus(undefined);
+    expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action: 'pending' });
+  });
+
+  it.each([
+    ['loaded', {}],
+    ['kept after a failed refetch', { isError: true }],
+  ])('proceeds once a wallet is linked (status %s)', (_, opts) => {
+    givenStatus(BACKUP_SIGNER_ADDRESS_2, opts);
+    expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action: 'proceed' });
+  });
+
+  it.each([
+    ['needsPassword', () => given(null)],
+    [
+      'changesSafe',
+      () => given([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS_2]),
+    ],
+    ['pending', () => given(null, { walletsLoading: true })],
+  ])('maps the link check to %s when nothing is linked', (action, setUp) => {
+    setUp();
+    givenStatus(null);
+    expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action });
+  });
+
+  it('reports why the link check failed', () => {
+    given(null, {
+      ownersError: true,
+      ownersErrorObject: new Error('owners 500'),
+    });
+    givenStatus(null);
+    expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({
+      action: 'unreadable',
+      reason: 'owners 500',
+    });
   });
 });

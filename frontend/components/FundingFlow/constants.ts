@@ -99,10 +99,10 @@ export const FUNDS_SAFE = [
   "Don't worry, your funds remain safe.",
   'Try again or contact support.',
 ];
-export const BACKUP_WALLET_CHANGED = [
+export const BACKUP_WALLET_CHANGED_DESCRIPTION = [
   'Your backup wallet changed after this funding started. Retry to create your Pearl Wallet with your current backup wallet.',
 ];
-export const CONFIRM_BACKUP_WALLET = [
+export const BACKUP_WALLET_REFUSED_DESCRIPTION = [
   'Confirm your backup wallet to finish setting up your Pearl Wallet.',
 ];
 

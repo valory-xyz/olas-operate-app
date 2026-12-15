@@ -220,25 +220,31 @@ describe('useMasterSafeCreationAndTransfer', () => {
       async (code) => {
         await createRefused(code);
 
+        expect(mockMessageError).toHaveBeenCalledWith(
+          'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
+        );
         expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
         expect(mockGotoSetup).not.toHaveBeenCalled();
       },
     );
 
-    it('onboarding: an unlinked backup wallet returns to the backup step', async () => {
-      mockPageState = PAGES.Setup;
-      await createRefused('BACKUP_OWNER_NOT_LINKED');
+    it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+      'onboarding: %s returns to the backup step',
+      async (code) => {
+        mockPageState = PAGES.Setup;
+        await createRefused(code);
 
-      expect(mockMessageError).toHaveBeenCalledWith(
-        CONFIRM_BACKUP_WALLET_MESSAGE,
-      );
-      expect(mockGotoSetup).toHaveBeenCalledWith(
-        SETUP_SCREEN.SetupBackupSigner,
-      );
-      expect(mockGotoPage).not.toHaveBeenCalled();
-    });
+        expect(mockMessageError).toHaveBeenCalledWith(
+          CONFIRM_BACKUP_WALLET_MESSAGE,
+        );
+        expect(mockGotoSetup).toHaveBeenCalledWith(
+          SETUP_SCREEN.SetupBackupSigner,
+        );
+        expect(mockGotoPage).not.toHaveBeenCalled();
+      },
+    );
 
-    it('an owner check failure is the existing creation failure', async () => {
+    it('an owner check failure shows the generic creation error', async () => {
       await createRefused('BACKUP_OWNER_CHECK_FAILED');
 
       expect(mockMessageError).toHaveBeenCalledWith(
