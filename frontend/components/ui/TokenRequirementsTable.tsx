@@ -22,10 +22,21 @@ const { Text } = Typography;
 const CustomTag = styled(Tag)<{ $isWaiting: boolean }>`
   color: ${({ $isWaiting }) =>
     $isWaiting ? COLOR.TEXT_NEUTRAL_TERTIARY : undefined};
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: none;
-  line-height: 20px;
+
+  && {
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: none;
+    line-height: 20px;
+  }
+
+  && > .anticon {
+    font-size: 16px;
+  }
+
+  && > .anticon + span {
+    margin-inline-start: 6px;
+  }
 `;
 
 export type TokenRequirementsRow = {
@@ -73,7 +84,7 @@ const getColumns = (
         return (
           <CustomTag
             $isWaiting={isWaiting}
-            color={isWaiting ? undefined : COLOR.SUCCESS}
+            color={isWaiting ? undefined : 'success'}
             icon={isWaiting ? <ClockCircleOutlined /> : <CheckCircleOutlined />}
           >
             {record.areFundsReceived

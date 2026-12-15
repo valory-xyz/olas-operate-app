@@ -28,6 +28,12 @@ import { asEvmChainDetails, asEvmChainId, matchesAgentConfig } from '@/utils';
 
 import { InstanceCount } from './SelectAgent';
 
+const CategoryTag = styled(Tag)`
+  && {
+    padding: 1px 5px;
+  }
+`;
+
 const CONNECT_CHAIN_OPTIONS: EvmChainId[] =
   AGENT_CONFIG[AgentMap.Connect].supportedChains ?? [];
 
@@ -134,7 +140,7 @@ const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
         </Title>
       </Flex>
 
-      {category && <Tag bordered={false}>{category}</Tag>}
+      {category && <CategoryTag bordered={false}>{category}</CategoryTag>}
     </Flex>
     <Text className="text-neutral-secondary">{desc}</Text>
   </Flex>

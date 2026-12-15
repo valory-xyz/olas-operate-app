@@ -294,6 +294,10 @@ describe('mainTheme component tokens', () => {
     });
   });
 
+  it('row 67a: neutral tag text', () => {
+    expect(components.Tag?.defaultColor).toBe('#363F49');
+  });
+
   it('row 65b: switch knob shadow', () => {
     expect(components.Switch?.handleShadow).toBe(
       '0 6px 2px 0 rgba(53, 0, 82, 0), 0 4px 2px 0 rgba(53, 0, 82, 0.01), 0 2px 1px 0 rgba(53, 0, 82, 0.05), 0 1px 1px 0 rgba(53, 0, 82, 0.09), 0 0 1px 0 rgba(53, 0, 82, 0.1)',

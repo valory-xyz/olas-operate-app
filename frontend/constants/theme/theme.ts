@@ -197,6 +197,7 @@ export const mainTheme: ThemeConfig = {
     },
     Tag: {
       defaultBg: COLOR.GRAY_1,
+      defaultColor: COLOR.TEXT_NEUTRAL_SECONDARY,
       colorSuccess: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
       colorSuccessBg: COLOR.BG.SUCCESS.DEFAULT,
       colorError: COLOR.TEXT_COLOR.ERROR.DEFAULT,

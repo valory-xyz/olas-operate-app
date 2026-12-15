@@ -106,6 +106,14 @@ describe('TokenRequirementsTable', () => {
     expect(screen.getByText('No pending amount')).toBeInTheDocument();
   });
 
+  it('shows "No pending amount" as a soft success tag (row 67e)', () => {
+    const rows = [makeRow({ areFundsReceived: true })];
+    render(<TokenRequirementsTable tokensDataSource={rows} />);
+    const tag = screen.getByText('No pending amount').closest('.ant-tag');
+    expect(tag).toHaveClass('ant-tag-success');
+    expect(tag).not.toHaveClass('ant-tag-has-color');
+  });
+
   it('renders empty dataSource when isLoading=true', () => {
     render(<TokenRequirementsTable tokensDataSource={[makeRow()]} isLoading />);
     // When loading, dataSource is passed as [], so no rows render
