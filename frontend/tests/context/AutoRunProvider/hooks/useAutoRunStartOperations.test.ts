@@ -349,7 +349,7 @@ describe('useAutoRunStartOperations', () => {
     });
 
     it('maps an unreadable linked wallet to skipping this turn only', async () => {
-      const { params, startResult } = await startWith(
+      const { startResult } = await startWith(
         new SafeEligibilityError(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable),
       );
 

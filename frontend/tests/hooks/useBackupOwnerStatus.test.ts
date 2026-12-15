@@ -37,37 +37,26 @@ beforeEach(() => {
 });
 
 describe('getLinkedBackupOwnerRead', () => {
+  // A refetch in flight changes nothing: the cache holds the last settled read.
   it.each([
-    ['a linked wallet', status(LINKED), false, false, LINKED],
-    ['no linked wallet', status(null), false, false, null],
-    ['a stored value that is no address', status('0x1234'), false, false, null],
-    [
-      'a background refetch over a cached wallet',
-      status(LINKED),
-      true,
-      false,
-      LINKED,
-    ],
-    ['no read yet', undefined, false, false, undefined],
-    ['the first read in flight', undefined, true, false, undefined],
-  ])(
-    'gives %s as an unfailed read of %p',
-    (_case, read, isFetching, isError, expected) => {
-      expect(getLinkedBackupOwnerRead(read, { isFetching, isError })).toEqual({
-        linkedBackupOwner: expected,
-        linkedBackupOwnerReadFailed: false,
-      });
-    },
-  );
+    ['a linked wallet', status(LINKED), LINKED],
+    ['no linked wallet', status(null), null],
+    ['a stored value that is no address', status('0x1234'), null],
+    ['no read yet', undefined, undefined],
+  ])('gives %s as an unfailed read of %p', (_case, read, expected) => {
+    expect(getLinkedBackupOwnerRead(read, { isError: false })).toEqual({
+      linkedBackupOwner: expected,
+      linkedBackupOwnerReadFailed: false,
+    });
+  });
 
   it.each([
-    ['a failed first read', undefined, false],
-    ['a failed refetch over a cached wallet', status(LINKED), false],
-    ['a retry of a failed read', status(LINKED), true],
-  ])('reports %s as failed, with no wallet', (_case, read, isFetching) => {
-    expect(
-      getLinkedBackupOwnerRead(read, { isFetching, isError: true }),
-    ).toEqual({ linkedBackupOwnerReadFailed: true });
+    ['a failed first read', undefined],
+    ['a failed refetch over a cached wallet', status(LINKED)],
+  ])('reports %s as failed, with no wallet', (_case, read) => {
+    expect(getLinkedBackupOwnerRead(read, { isError: true })).toEqual({
+      linkedBackupOwnerReadFailed: true,
+    });
   });
 });
 
@@ -95,18 +84,12 @@ describe('useBackupOwnerStatus query', () => {
 
   it('passes the read state the linked-wallet rule needs', () => {
     const error = new Error('HTTP 500');
-    mockQueryResult = {
-      data: status(LINKED),
-      isFetching: true,
-      isError: true,
-      error,
-    };
+    mockQueryResult = { data: status(LINKED), isError: true, error };
 
     const { result } = renderHook(() => useBackupOwnerStatus());
 
     expect(result.current).toMatchObject({
       backupOwnerStatus: status(LINKED),
-      isFetching: true,
       isError: true,
       error,
     });

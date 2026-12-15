@@ -52,7 +52,7 @@ export const getBackupOwnerStatusReadState = (
 /** A failed read is never settled, so a new Safe never takes a stale linked wallet. */
 export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
-  { isFetching, isError }: { isFetching: boolean; isError: boolean },
+  { isError }: { isError: boolean },
 ): {
   linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed: boolean;
@@ -74,7 +74,7 @@ export const useBackupOwnerStatus = () => {
   const { isOnline } = useContext(OnlineStatusContext);
   const { isUserLoggedIn } = usePageState();
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.BACKUP_OWNER_STATUS_KEY,
     queryFn: BackupWalletService.getBackupOwnerStatus,
     enabled: isOnline && isUserLoggedIn,
@@ -91,7 +91,6 @@ export const useBackupOwnerStatus = () => {
   return {
     backupOwnerStatus: data,
     isLoading,
-    isFetching,
     isError,
     error,
     refetch,
@@ -100,6 +99,6 @@ export const useBackupOwnerStatus = () => {
 
 /** Never yields a wallet from a failed read. */
 export const useLinkedBackupOwnerRead = () => {
-  const { backupOwnerStatus, isFetching, isError } = useBackupOwnerStatus();
-  return getLinkedBackupOwnerRead(backupOwnerStatus, { isFetching, isError });
+  const { backupOwnerStatus, isError } = useBackupOwnerStatus();
+  return getLinkedBackupOwnerRead(backupOwnerStatus, { isError });
 };

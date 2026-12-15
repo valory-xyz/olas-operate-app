@@ -75,7 +75,6 @@ jest.mock('../../hooks/useStakingProgram', () => ({
 }));
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
 let mockLinkedBackupOwner: string | null = null;
-let mockIsBackupOwnerStatusFetching = false;
 let mockIsBackupOwnerStatusError = false;
 jest.mock('../../hooks/useBackupOwnerStatus', () => {
   const actual = jest.requireActual('../../hooks/useBackupOwnerStatus');
@@ -85,7 +84,6 @@ jest.mock('../../hooks/useBackupOwnerStatus', () => {
       actual.getLinkedBackupOwnerRead(
         { canonical_backup_owner: mockLinkedBackupOwner },
         {
-          isFetching: mockIsBackupOwnerStatusFetching,
           isError: mockIsBackupOwnerStatusError,
         },
       ),
@@ -252,7 +250,6 @@ describe('useServiceDeployment', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockLinkedBackupOwner = null;
-    mockIsBackupOwnerStatusFetching = false;
     mockIsBackupOwnerStatusError = false;
     setupDefaults();
   });
@@ -848,9 +845,8 @@ describe('useServiceDeployment', () => {
         );
       });
 
-      it('decides with the cached linked wallet during a background refetch', async () => {
+      it('creates the Safe with the linked wallet the read hook gives', async () => {
         mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
-        mockIsBackupOwnerStatusFetching = true;
         mockGetSafeEligibility.mockReturnValue({
           status: 'ready',
           canProceed: true,
