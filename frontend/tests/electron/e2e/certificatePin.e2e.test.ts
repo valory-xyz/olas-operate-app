@@ -23,6 +23,7 @@ type Result = {
   shutdown: Outcome;
   status: Outcome;
   otherPin: Outcome;
+  stuck: Outcome & { seconds: number };
   tokenRequired: boolean;
   tokenNotRequired: boolean;
 };
@@ -59,6 +60,12 @@ describe("The main process's middleware requests in Electron, with Pearl's own c
 
   it('refuses a server presenting a certificate other than the pinned one', () => {
     expect(result.otherPin).toEqual({ error: 'ERR_CERT_NOT_PINNED' });
+  });
+
+  it('gives up on a server that never answers the handshake, after the connect timeout', () => {
+    expect(result.stuck.error).toBe('UND_ERR_CONNECT_TIMEOUT');
+    expect(result.stuck.seconds).toBeGreaterThanOrEqual(9);
+    expect(result.stuck.seconds).toBeLessThanOrEqual(15);
   });
 
   it('tells a middleware that requires the launch token from one that does not', () => {

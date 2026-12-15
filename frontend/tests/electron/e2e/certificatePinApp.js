@@ -1,5 +1,6 @@
 /** Electron entry for certificatePin.e2e.test.ts. */
 const https = require('https');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 const { app } = require('electron');
@@ -31,6 +32,15 @@ const serve = ({ keyPem, certPem }, apiStatus) =>
     );
   });
 
+/** Accepts connections and never answers the TLS handshake. */
+const silent = () =>
+  new Promise((resolve) => {
+    const server = net.createServer(() => {});
+    server.listen(0, 'localhost', () =>
+      resolve(`https://localhost:${server.address().port}`),
+    );
+  });
+
 const outcome = async (run) => {
   try {
     return { ok: await run() };
@@ -46,6 +56,7 @@ app
     const other = createLocalCertificate();
     const enforcing = await serve(pearl, 401);
     const open = await serve(pearl, 200);
+    const stuck = await silent();
 
     const pin = createCertificatePin();
     pin.pin(pearl.certPem);
@@ -64,6 +75,11 @@ app
         requestStatus: pin.status,
         logger: quiet,
       }),
+      stuck: await (async () => {
+        const started = Date.now();
+        const result = await outcome(() => pin.fetch(`${stuck}/shutdown`));
+        return { ...result, seconds: Math.round((Date.now() - started) / 1000) };
+      })(),
       tokenNotRequired: await checkTokenRequired({
         backendUrl: open,
         requestStatus: pin.status,

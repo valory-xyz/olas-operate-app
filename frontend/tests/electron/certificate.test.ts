@@ -1,8 +1,6 @@
 import { X509Certificate } from 'crypto';
-import { EventEmitter } from 'events';
 import fs, { readFileSync } from 'fs';
 import { join } from 'path';
-import tls from 'tls';
 
 import type * as Certificate from '../../../electron/utils/certificate';
 
@@ -15,10 +13,11 @@ jest.mock(
   }),
   { virtual: true },
 );
-jest.mock('undici', () => ({ Agent: jest.fn(), request: jest.fn() }), {
-  virtual: true,
-});
-jest.mock('tls', () => ({ connect: jest.fn() }));
+jest.mock(
+  'undici',
+  () => ({ Agent: jest.fn(), buildConnector: jest.fn(), request: jest.fn() }),
+  { virtual: true },
+);
 jest.mock('../../../electron/logger', () => ({
   logger: { electron: jest.fn() },
 }));
@@ -42,33 +41,58 @@ const PINNED = fixture('localhost-cert.pem');
 const IMPOSTOR = fixture('other-localhost-cert.pem');
 
 type Connect = (
-  options: { hostname: string; port: string; servername?: string },
+  options: Record<string, unknown>,
   callback: (error: Error | null, socket?: unknown) => void,
 ) => void;
 
-/** A TLS socket that presents `pem` once connected. */
-const presenting = (pem: string) => {
-  const socket = Object.assign(new EventEmitter(), {
-    getPeerX509Certificate: () => new X509Certificate(pem),
-    destroy: jest.fn(),
-  });
-  jest.mocked(tls.connect).mockReturnValue(socket as never);
-  return socket;
+const CONNECT_OPTIONS = {
+  hostname: 'localhost',
+  port: '8765',
+  protocol: 'https:',
 };
 
-/** Runs `connect` against a server presenting `pem`; resolves to what undici would get. */
-const connectTo = (connect: Connect, pem: string) =>
-  new Promise<{ error: Error | null; socket?: unknown; presented: unknown }>(
-    (resolve) => {
-      const presented = presenting(pem);
-      connect({ hostname: 'localhost', port: '8765' }, (error, socket) =>
-        resolve({ error, socket, presented }),
-      );
-      presented.emit('secureConnect');
-    },
+/** undici's connector, connecting to a server that presents `pem`, or failing with `error`. */
+const undiciConnectorYielding = ({
+  pem,
+  error,
+}: {
+  pem?: string;
+  error?: Error;
+}) => {
+  const socket = {
+    getPeerX509Certificate: () => new X509Certificate(pem ?? PINNED),
+    destroy: jest.fn(),
+  };
+  const connect = jest.fn((_options, callback) =>
+    error ? callback(error) : callback(null, socket),
   );
+  undici.buildConnector.mockReturnValue(connect);
+  return { socket, connect };
+};
 
-/** The certificate the last undici Agent's connect accepts, of PINNED and IMPOSTOR. */
+/** Runs `connect` (from `build`, called after undici's connector is set up) against a server presenting `pem`. */
+const connectTo = (build: () => Connect, pem: string) => {
+  const { socket, connect: undiciConnect } = undiciConnectorYielding({ pem });
+  const connect = build();
+  return new Promise<{
+    error: Error | null;
+    socket?: unknown;
+    presented: typeof socket;
+    undiciConnect: jest.Mock;
+  }>((resolve) =>
+    connect(CONNECT_OPTIONS, (error, connected) =>
+      resolve({ error, socket: connected, presented: socket, undiciConnect }),
+    ),
+  );
+};
+
+let presentedPem = PINNED;
+const socketPresenting = () => ({
+  getPeerX509Certificate: () => new X509Certificate(presentedPem),
+  destroy: jest.fn(),
+});
+
+/** The certificates, of PINNED and IMPOSTOR, the last undici Agent's connect accepts. */
 const acceptedByLastAgent = async () => {
   const { connect } = undici.Agent.mock.calls.at(-1)[0];
   const accepted = [];
@@ -76,10 +100,22 @@ const acceptedByLastAgent = async () => {
     ['PINNED', PINNED],
     ['IMPOSTOR', IMPOSTOR],
   ]) {
-    if (!(await connectTo(connect, pem)).error) accepted.push(name);
+    presentedPem = pem;
+    const error = await new Promise((resolve) =>
+      connect(CONNECT_OPTIONS, (failure: Error | null) => resolve(failure)),
+    );
+    if (!error) accepted.push(name);
   }
   return accepted;
 };
+
+beforeEach(() => {
+  undici.buildConnector.mockReset();
+  undici.buildConnector.mockReturnValue(
+    (_options: unknown, callback: (e: Error | null, s?: unknown) => void) =>
+      callback(null, socketPresenting()),
+  );
+});
 
 const verify = (hostname: string, data: string, pinnedPem = PINNED) => {
   const callback = jest.fn();
@@ -118,43 +154,46 @@ describe('createCertificateVerifyProc', () => {
 });
 
 describe('createPinnedConnect', () => {
+  it("uses undici's connector, with its connect timeout and no session reuse", () => {
+    createPinnedConnect(PINNED);
+    expect(undici.buildConnector).toHaveBeenCalledWith({
+      rejectUnauthorized: false,
+      maxCachedSessions: 0,
+    });
+  });
+
   it('hands undici the socket of a server presenting the pinned certificate', async () => {
-    const { error, socket, presented } = await connectTo(
-      createPinnedConnect(PINNED),
+    const { error, socket, presented, undiciConnect } = await connectTo(
+      () => createPinnedConnect(PINNED),
       PINNED,
     );
     expect(error).toBeNull();
     expect(socket).toBe(presented);
-    expect(tls.connect).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        host: 'localhost',
-        port: 8765,
-        servername: 'localhost',
-      }),
+    expect(undiciConnect).toHaveBeenCalledWith(
+      CONNECT_OPTIONS,
+      expect.any(Function),
     );
   });
 
   it('refuses and closes a socket presenting another certificate', async () => {
     const { error, socket, presented } = await connectTo(
-      createPinnedConnect(PINNED),
+      () => createPinnedConnect(PINNED),
       IMPOSTOR,
     );
     expect(error).toMatchObject({ code: 'ERR_CERT_NOT_PINNED' });
     expect(socket).toBeUndefined();
-    expect((presented as { destroy: jest.Mock }).destroy).toHaveBeenCalled();
+    expect(presented.destroy).toHaveBeenCalled();
   });
 
-  it('passes on a connection error once', () => {
-    const socket = presenting(PINNED);
-    const callback = jest.fn();
-    createPinnedConnect(PINNED)({ hostname: 'localhost', port: '1' }, callback);
-    const refused = Object.assign(new Error('refused'), {
-      code: 'ECONNREFUSED',
+  it("passes on undici's connection error, such as its connect timeout", () => {
+    const timedOut = Object.assign(new Error('Connect Timeout Error'), {
+      code: 'UND_ERR_CONNECT_TIMEOUT',
     });
-    socket.emit('error', refused);
-    socket.emit('secureConnect');
+    undiciConnectorYielding({ error: timedOut });
+    const callback = jest.fn();
+    createPinnedConnect(PINNED)(CONNECT_OPTIONS, callback);
     expect(callback).toHaveBeenCalledTimes(1);
-    expect(callback.mock.calls[0][0]).toBe(refused);
+    expect(callback.mock.calls[0][0]).toBe(timedOut);
   });
 });
 

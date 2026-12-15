@@ -5,9 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { paths } = require('../constants');
 const { session } = require('electron');
-const tls = require('tls');
 const { X509Certificate } = require('crypto');
-const { Agent, request } = require('undici');
+const { Agent, buildConnector, request } = require('undici');
 
 const stringifyJson = (e) =>
   JSON.stringify(e, Object.getOwnPropertyNames(e), 2);
@@ -90,32 +89,29 @@ const readLocalCertificate = () => {
 
 /**
  * An undici `connect` that accepts only a server presenting `pinnedPem`, by SHA-256
- * fingerprint: the rule the default session applies, with no chain building.
+ * fingerprint: the rule the default session applies, with no chain building. It keeps
+ * undici's own connector, and so its connect timeout.
  * @param {string} pinnedPem
- * @returns {(options: { hostname: string, port: string, servername?: string }, callback: (error: Error | null, socket?: import('tls').TLSSocket) => void) => void}
+ * @returns {(options: Record<string, any>, callback: (error: Error | null, socket?: import('tls').TLSSocket) => void) => void}
  */
 const createPinnedConnect = (pinnedPem) => {
   const pinned = certificateFingerprint(pinnedPem);
-  return ({ hostname, port, servername }, callback) => {
-    let settled = false;
-    const settle = (error, socket) => {
-      if (settled) return;
-      settled = true;
-      callback(error, socket);
-    };
-    const socket = tls.connect({
-      host: hostname,
-      port: Number(port),
-      servername: servername || hostname,
-      ALPNProtocols: ['http/1.1'],
-      // Replaced by the fingerprint match below.
-      rejectUnauthorized: false,
-    });
-    socket.once('secureConnect', () => {
+  const connect = buildConnector({
+    // Replaced by the fingerprint match below.
+    rejectUnauthorized: false,
+    // A resumed TLS session need not carry the certificate the match reads.
+    maxCachedSessions: 0,
+  });
+  return (options, callback) =>
+    connect(options, (error, socket) => {
+      if (error) {
+        callback(error);
+        return;
+      }
       const presented = socket.getPeerX509Certificate()?.fingerprint256;
       if (presented !== pinned) {
         socket.destroy();
-        settle(
+        callback(
           Object.assign(
             new Error(`Refusing certificate ${presented}: expected ${pinned}`),
             { code: 'ERR_CERT_NOT_PINNED' },
@@ -123,10 +119,8 @@ const createPinnedConnect = (pinnedPem) => {
         );
         return;
       }
-      settle(null, socket);
+      callback(null, socket);
     });
-    socket.once('error', (error) => settle(error));
-  };
 };
 
 /**
