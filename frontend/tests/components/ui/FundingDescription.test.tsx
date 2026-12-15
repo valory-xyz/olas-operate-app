@@ -193,4 +193,10 @@ describe('FundingDescription', () => {
     );
     expect(container.firstChild).toBeInTheDocument();
   });
+
+  it('sets the On and From labels at the small text size (row 122a)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    expect(screen.getByText('On')).toHaveClass('text-sm');
+    expect(screen.getByText('From')).toHaveClass('text-sm');
+  });
 });

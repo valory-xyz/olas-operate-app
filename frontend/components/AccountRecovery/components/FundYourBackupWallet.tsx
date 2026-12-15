@@ -61,7 +61,7 @@ export const FundYourBackupWallet = () => {
             <Text className="text-neutral-tertiary">
               Your backup wallet address
             </Text>
-            <AddressContainer vertical gap={20}>
+            <AddressContainer vertical>
               <CopyAddress address={backupWalletAddress} />
             </AddressContainer>
           </Flex>

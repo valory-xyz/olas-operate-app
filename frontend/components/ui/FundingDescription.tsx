@@ -96,7 +96,7 @@ export const FundingDescription = ({
   return (
     <FundingDescriptionContainer vertical gap={24} style={style}>
       <Flex vertical gap={8}>
-        <Text className="text-neutral-tertiary">On</Text>
+        <Text className="text-neutral-tertiary text-sm">On</Text>
         <Flex align="center" gap={8}>
           <Image width={20} height={20} src={chainImage} alt={chainName} />
           <Text className="text-neutral-primary">
@@ -106,7 +106,7 @@ export const FundingDescription = ({
       </Flex>
 
       <Flex vertical gap={8}>
-        <Text className="text-neutral-tertiary">From</Text>
+        <Text className="text-neutral-tertiary text-sm">From</Text>
         <Flex align="center" gap={8}>
           <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
           <Text>Your external wallet</Text>

@@ -32,8 +32,16 @@ jest.mock('antd', () => {
 });
 
 jest.mock('react-icons/tb', () => ({
-  TbCopy: () => <span data-testid="tb-copy">copy</span>,
-  TbQrcode: () => <span data-testid="tb-qrcode">qr</span>,
+  TbCopy: ({ size }: { size?: number }) => (
+    <span data-testid="tb-copy" data-size={size}>
+      copy
+    </span>
+  ),
+  TbQrcode: ({ size }: { size?: number }) => (
+    <span data-testid="tb-qrcode" data-size={size}>
+      qr
+    </span>
+  ),
   TbWallet: () => <span data-testid="tb-wallet">wallet</span>,
 }));
 
@@ -136,5 +144,27 @@ describe('CopyAddress', () => {
     await waitFor(() => {
       expect(mockMessageSuccess).toHaveBeenCalledWith('Address copied!');
     });
+  });
+
+  it('sets the "to" label at the small text size (row 122a)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} to="To Pearl Wallet" />);
+    expect(screen.getByText('To Pearl Wallet')).toHaveClass('text-sm');
+  });
+
+  it('keeps 12px between the address and the buttons (row 122b)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    const buttonRow = screen.getByRole('button', { name: /Copy/i })
+      .parentElement as HTMLElement;
+    expect(buttonRow).not.toHaveStyle({ marginTop: '-8px' });
+    expect(buttonRow.parentElement).toHaveStyle({ gap: '12px' });
+    expect(buttonRow.parentElement).toContainElement(
+      screen.getByText(DEFAULT_EOA_ADDRESS),
+    );
+  });
+
+  it('draws the Copy and Show QR Code icons at 16px (row 122c)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    expect(screen.getByTestId('tb-copy')).toHaveAttribute('data-size', '16');
+    expect(screen.getByTestId('tb-qrcode')).toHaveAttribute('data-size', '16');
   });
 });
