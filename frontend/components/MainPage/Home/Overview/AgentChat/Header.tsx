@@ -22,8 +22,8 @@ import {
   AboutAgent,
   AgentInfoAlerts,
   AutoRunAlert,
+  CompactIconButton,
   HomeChainLogo,
-  IconButton,
 } from '../AgentInfo';
 import { AgentRunButton } from '../AgentInfo/AgentRunButton';
 import { MetricsUnavailableAlert, NoMetricsAlert } from '../Performance';
@@ -40,6 +40,12 @@ const SidePanel = styled(Flex)`
   padding: 12px;
   border-radius: 12px;
   background: ${COLOR.GRAY_1};
+`;
+
+const StreakButton = styled(CompactIconButton)`
+  && {
+    padding: 4px 8px;
+  }
 `;
 
 const AlertSlot = styled.div`
@@ -80,9 +86,7 @@ const HeaderMetrics = () => {
                 />
               </InfoTooltip>
             )}
-            <Text strong className="text-sm">
-              {value}
-            </Text>
+            <Text className="text-sm font-weight-600">{value}</Text>
           </Flex>
         </Flex>
       ))}
@@ -122,7 +126,7 @@ export const AgentChatHeader = () => {
 
   return (
     <CardFlex $noBorder>
-      <Flex align="center" gap={24}>
+      <Flex align="flex-start" gap={24}>
         <Image
           key={displayedAgentType}
           src={`/agent-${displayedAgentType}-icon.png`}
@@ -145,31 +149,31 @@ export const AgentChatHeader = () => {
         </Flex>
         <SidePanel vertical gap={12}>
           <Flex gap={8} align="center">
-            <AboutAgent />
+            <AboutAgent isCompact />
             {hasSettings && (
               <Tooltip title="Agent settings" isSingleLine>
-                <IconButton
+                <CompactIconButton
                   align="center"
                   justify="center"
                   onClick={() => goto(PAGES.UpdateAgentTemplate)}
                 >
-                  <SettingOutlined style={{ fontSize: 20 }} />
-                </IconButton>
+                  <SettingOutlined style={{ fontSize: 16 }} />
+                </CompactIconButton>
               </Tooltip>
             )}
             <Tooltip title="Agent Wallet" isSingleLine>
-              <IconButton
+              <CompactIconButton
                 align="center"
                 justify="center"
                 role="button"
                 aria-label="Agent Wallet"
                 onClick={() => goto(PAGES.AgentWallet)}
               >
-                <TbWallet fontSize={20} />
-              </IconButton>
+                <TbWallet fontSize={16} />
+              </CompactIconButton>
             </Tooltip>
             {selectedAgentConfig.hasStaking && (
-              <IconButton
+              <StreakButton
                 align="center"
                 justify="center"
                 role="button"
@@ -178,7 +182,7 @@ export const AgentChatHeader = () => {
                 onClick={() => canManageStaking && goto(PAGES.AgentStaking)}
               >
                 <Streak isCompact />
-              </IconButton>
+              </StreakButton>
             )}
           </Flex>
           <HeaderMetrics />

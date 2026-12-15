@@ -41,6 +41,30 @@ export const IconButton = styled(Flex)`
   }
 `;
 
+/** The chat header's small neutral button; the old home header keeps IconButton. */
+export const CompactIconButton = styled(Flex)`
+  && {
+    padding: 6px;
+    cursor: pointer;
+    border-radius: 8px;
+    background: ${COLOR.WHITE};
+    box-shadow: var(--bevel-neutral-default);
+    transition:
+      background 0.2s ease,
+      box-shadow 0.1s ease;
+  }
+
+  &&:hover {
+    background: ${COLOR.GRAY_1};
+    box-shadow: var(--bevel-neutral-hover);
+  }
+
+  &&:active {
+    background: ${COLOR.GRAY_3};
+    box-shadow: var(--bevel-neutral-active);
+  }
+`;
+
 const AutoRunAlertContainer = styled(Flex)`
   background-color: ${COLOR.PURPLE_LIGHT_3};
   border-radius: 6px;
@@ -61,19 +85,24 @@ export const AutoRunAlert = () => (
   </Flex>
 );
 
-export const AboutAgent = () => {
+type AboutAgentProps = { isCompact?: boolean };
+
+export const AboutAgent = ({ isCompact }: AboutAgentProps) => {
   const { selectedAgentType } = useServices();
   const [isAboutAgentModalOpen, setIsAboutAgentModalOpen] = useState(false);
+  const openModal = () => setIsAboutAgentModalOpen(true);
 
   return (
     <>
-      <IconButton
-        align="center"
-        justify="center"
-        onClick={() => setIsAboutAgentModalOpen(true)}
-      >
-        <InfoCircleOutlined style={{ fontSize: 20 }} />
-      </IconButton>
+      {isCompact ? (
+        <CompactIconButton align="center" justify="center" onClick={openModal}>
+          <LuInfo size={16} />
+        </CompactIconButton>
+      ) : (
+        <IconButton align="center" justify="center" onClick={openModal}>
+          <InfoCircleOutlined style={{ fontSize: 20 }} />
+        </IconButton>
+      )}
       {isAboutAgentModalOpen && (
         <Modal
           open

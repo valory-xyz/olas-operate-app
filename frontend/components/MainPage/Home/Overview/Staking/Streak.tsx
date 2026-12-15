@@ -35,7 +35,7 @@ export const Streak = ({ isCompact }: StreakProps) => {
   const isFlameActive = optimisticStreak > 0 && isEpochTargetMet;
 
   return (
-    <Flex gap={6} align="center">
+    <Flex gap={isCompact ? 4 : 6} align="center">
       {optimisticStreak === 0 && !isCompact ? (
         <>
           <FireV1 /> No streak
@@ -43,7 +43,11 @@ export const Streak = ({ isCompact }: StreakProps) => {
       ) : (
         <>
           <FireV1 isActive={isFlameActive} isBare={isCompact} />
-          {optimisticStreak}
+          {isCompact ? (
+            <span className="text-sm">{optimisticStreak}</span>
+          ) : (
+            optimisticStreak
+          )}
         </>
       )}
     </Flex>

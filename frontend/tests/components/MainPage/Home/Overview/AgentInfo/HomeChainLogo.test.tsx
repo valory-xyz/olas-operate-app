@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
 import {
+  AboutAgent,
   ChainBadge,
+  CompactIconButton,
   HomeChainLogo,
 } from '../../../../../../components/MainPage/Home/Overview/AgentInfo';
 import { EvmChainId, EvmChainIdMap } from '../../../../../../constants/chains';
@@ -39,5 +41,39 @@ describe.each([
     const { container } = render(<Logo />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('CompactIconButton', () => {
+  it('is the small neutral button: 6 px padding, radius 8, bevel, no border (rows 133c-133e)', () => {
+    const { container } = render(<CompactIconButton>icon</CompactIconButton>);
+
+    const style = getComputedStyle(container.firstElementChild as Element);
+    expect(style.padding).toBe('6px');
+    expect(style.borderRadius).toBe('8px');
+    expect(style.boxShadow).toBe('var(--bevel-neutral-default)');
+    expect(style.borderStyle).toBe('');
+  });
+});
+
+describe('AboutAgent', () => {
+  it('shows the 16 px Lucide info icon when compact (rows 133f, 133g)', () => {
+    const { container } = render(<AboutAgent isCompact />);
+
+    expect(container.querySelector('.anticon-info-circle')).toBeNull();
+    const icon = container.querySelector('svg');
+    expect(icon).toHaveAttribute('width', '16');
+    expect(getComputedStyle(icon?.parentElement as Element).padding).toBe(
+      '6px',
+    );
+  });
+
+  it('keeps the old header its 20 px antd info icon and padding', () => {
+    const { container } = render(<AboutAgent />);
+
+    expect(container.querySelector('.anticon-info-circle')).not.toBeNull();
+    expect(
+      getComputedStyle(container.firstElementChild as Element).padding,
+    ).toBe('8px');
   });
 });

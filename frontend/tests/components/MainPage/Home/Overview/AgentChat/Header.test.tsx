@@ -51,20 +51,28 @@ jest.mock('../../../../../../components/ui', () => ({
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentInfo',
   () => ({
-    AboutAgent: () => null,
+    AboutAgent: ({ isCompact }: { isCompact?: boolean }) => (
+      <span data-testid="about-agent" data-compact={String(!!isCompact)} />
+    ),
     HomeChainLogo: () => <span>chain logo</span>,
     AutoRunAlert: () => null,
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
-    IconButton: ({
+    CompactIconButton: ({
       children,
       onClick,
+      className,
       ...rest
     }: {
       children: React.ReactNode;
       onClick?: () => void;
+      className?: string;
       'aria-label'?: string;
     }) => (
-      <button aria-label={rest['aria-label']} onClick={onClick}>
+      <button
+        aria-label={rest['aria-label']}
+        className={className}
+        onClick={onClick}
+      >
         {children}
       </button>
     ),
@@ -244,6 +252,48 @@ describe('AgentChatHeader', () => {
         .getByRole('button', { name: 'Agent Wallet' })
         .closest('[data-single-line="true"]'),
     ).not.toBeNull();
+  });
+
+  it('starts the name block at the top of the avatar (row 133b)', () => {
+    renderHeader();
+
+    expect(screen.getByAltText('polymarket_trader').parentElement).toHaveClass(
+      'ant-flex-align-flex-start',
+    );
+  });
+
+  it('shows the small About Agent button (rows 133c-133g)', () => {
+    renderHeader();
+
+    expect(screen.getByTestId('about-agent')).toHaveAttribute(
+      'data-compact',
+      'true',
+    );
+  });
+
+  it('gives the wallet button a 16 px icon (row 133f)', () => {
+    renderHeader();
+
+    expect(
+      screen.getByRole('button', { name: 'Agent Wallet' }).querySelector('svg'),
+    ).toHaveAttribute('font-size', '16');
+  });
+
+  it('pads the streak button 4 px by 8 px (row 133h)', () => {
+    renderHeader();
+
+    expect(
+      getComputedStyle(screen.getByRole('button', { name: 'Manage Staking' }))
+        .padding,
+    ).toBe('4px 8px');
+  });
+
+  it('sets the metric values in semibold, without a strong element (row 133j)', () => {
+    renderHeader();
+
+    const value = screen.getByText('10.22%');
+    expect(value.tagName).not.toBe('STRONG');
+    expect(value).toHaveClass('font-weight-600');
   });
 
   it('opens Manage Staking from the streak flame', () => {

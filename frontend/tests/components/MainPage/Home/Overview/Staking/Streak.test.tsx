@@ -85,3 +85,34 @@ describe('Streak with no streak', () => {
     expect(screen.getByTestId('flame')).toHaveAttribute('data-bare', 'false');
   });
 });
+
+describe('Streak with a streak', () => {
+  beforeEach(() => {
+    (useStakingDetails as jest.Mock).mockReturnValue({
+      isStreakLoading: false,
+      isStreakError: false,
+      optimisticStreak: 7,
+    });
+    (useRewardContext as jest.Mock).mockReturnValue({
+      isEpochTargetMet: true,
+    });
+  });
+
+  it('sets the compact count at 14/20, 4 px from the flame (rows 133h, 133i)', () => {
+    render(<Streak isCompact />);
+
+    const count = screen.getByText('7');
+    expect(count.tagName).toBe('SPAN');
+    expect(count).toHaveClass('text-sm');
+    expect(count.parentElement).toHaveStyle({ gap: '4px' });
+  });
+
+  it('keeps the Staking card count as inherited text, 6 px from the flame', () => {
+    render(<Streak />);
+
+    const row = screen.getByTestId('flame').parentElement;
+    expect(row?.querySelector('.text-sm')).toBeNull();
+    expect(row).toHaveTextContent('7');
+    expect(row).toHaveStyle({ gap: '6px' });
+  });
+});
