@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { SelectActivityRewardsConfiguration } from '../../../components/SelectStakingPage/components/SelectActivityRewardsConfiguration';
 import { useCanMigrate } from '../../../components/SelectStakingPage/hooks/useCanMigrate';
+import { StakingProgramId } from '../../../constants';
 import { useStakingContracts, useStakingProgram } from '../../../hooks';
 import {
   DEFAULT_STAKING_PROGRAM_ID,
@@ -263,7 +264,7 @@ describe('SelectActivityRewardsConfiguration — switch action (rows 115c-115e)'
   const renderMigrate = (
     buttonText: string,
     canMigrate: boolean,
-    currentStakingProgramId: string | null = null,
+    currentStakingProgramId: StakingProgramId | null = null,
   ) => {
     (useCanMigrate as jest.Mock).mockReturnValue({ buttonText, canMigrate });
     (useStakingProgram as jest.Mock).mockReturnValue({
