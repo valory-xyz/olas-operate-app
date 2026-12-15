@@ -13,6 +13,10 @@ jest.mock(
         setWindowOpenHandler: jest.fn(),
         loadURL: jest.fn().mockResolvedValue(undefined),
         close: jest.fn(),
+        session: {
+          setPermissionRequestHandler: jest.fn(),
+          setPermissionCheckHandler: jest.fn(),
+        },
       },
     })),
     shell: { openExternal: jest.fn().mockResolvedValue(undefined) },
@@ -30,11 +34,12 @@ const {
   registerAgentUiIpc,
 } = jest.requireActual<typeof AgentUi>('../../../electron/windows/agentUi');
 const { WebContentsView, shell } = jest.requireMock('electron');
+const { logger } = jest.requireMock('../../../electron/logger');
 
 const AGENT_UI = 'http://127.0.0.1:8716';
 const BOUNDS = { x: 248, y: 120, width: 1040, height: 640 };
 
-const fakeWindow = () => {
+const fakeWindow = (zoomFactor = 1) => {
   const events: Record<string, () => void> = {};
   const window = {
     destroyed: false,
@@ -42,7 +47,7 @@ const fakeWindow = () => {
     on: jest.fn((name: string, listener: () => void) => {
       events[name] = listener;
     }),
-    webContents: { id: 1 },
+    webContents: { id: 1, getZoomFactor: () => zoomFactor },
     contentView: { addChildView: jest.fn(), removeChildView: jest.fn() },
   };
   return { window, events };
@@ -53,6 +58,38 @@ const lastView = () => WebContentsView.mock.results.at(-1).value;
 beforeEach(() => {
   WebContentsView.mockClear();
   shell.openExternal.mockClear();
+  logger.electron.mockClear();
+});
+
+describe('agent UI permissions', () => {
+  it('denies every permission request and check in its session', () => {
+    const { window } = fakeWindow();
+    createAgentUiController(window as never).setBounds(BOUNDS);
+    const { session } = lastView().webContents;
+
+    const callback = jest.fn();
+    session.setPermissionRequestHandler.mock.calls[0][0]({}, 'media', callback);
+    expect(callback).toHaveBeenCalledWith(false);
+    expect(session.setPermissionCheckHandler.mock.calls[0][0]()).toBe(false);
+  });
+});
+
+describe('agent UI zoom', () => {
+  it("places the view in window DIPs at the main page's zoom", () => {
+    const { window } = fakeWindow(1.25);
+    createAgentUiController(window as never).setBounds({
+      x: 100,
+      y: 80,
+      width: 400,
+      height: 300,
+    });
+    expect(lastView().setBounds).toHaveBeenLastCalledWith({
+      x: 125,
+      y: 100,
+      width: 500,
+      height: 375,
+    });
+  });
 });
 
 describe('agent UI view', () => {
@@ -208,6 +245,7 @@ describe('registerAgentUiIpc', () => {
     const mainWindow = Object.assign(window, {
       webContents: {
         id: 1,
+        getZoomFactor: () => 1,
         on: jest.fn((name: string, listener: () => void) => {
           pageEvents[name] = listener;
         }),
@@ -222,6 +260,9 @@ describe('registerAgentUiIpc', () => {
 
     handlers['agent-ui-set-bounds']({ sender: { id: 2 } }, BOUNDS);
     expect(WebContentsView).not.toHaveBeenCalled();
+    expect(logger.electron).toHaveBeenCalledWith(
+      "Ignoring agent-ui-set-bounds from a page other than Pearl's",
+    );
 
     handlers['agent-ui-set-bounds']({ sender: window.webContents }, BOUNDS);
     expect(WebContentsView).toHaveBeenCalledTimes(1);
@@ -276,5 +317,48 @@ describe('registerAgentUiIpc', () => {
     pageEvents['render-process-gone']();
     expect(lastView().webContents.close).toHaveBeenCalledTimes(1);
     expect(WebContentsView).toHaveBeenCalledTimes(2);
+  });
+
+  it("carries the preload's agentUi calls to these handlers", () => {
+    const { handlers, window } = setUp();
+    const exposed: Record<string, Record<string, unknown>> = {};
+    const invoke = jest.fn((channel: string, ...args: unknown[]) =>
+      handlers[channel]({ sender: window.webContents }, ...args),
+    );
+    jest.isolateModules(() => {
+      jest.doMock(
+        'electron/renderer',
+        () => ({
+          contextBridge: {
+            exposeInMainWorld: (key: string, api: Record<string, unknown>) => {
+              exposed[key] = api;
+            },
+          },
+          ipcRenderer: { invoke, send: jest.fn(), on: jest.fn() },
+        }),
+        { virtual: true },
+      );
+      jest.requireActual('../../../electron/preload');
+    });
+    const agentUi = exposed.electronAPI.agentUi as {
+      setBounds: (bounds: unknown) => void;
+      close: () => void;
+    };
+
+    agentUi.setBounds(BOUNDS);
+    expect(lastView().setBounds).toHaveBeenLastCalledWith(BOUNDS);
+
+    agentUi.close();
+    expect(lastView().webContents.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('agent UI link logging', () => {
+  it('logs a dropped link without its query', () => {
+    agentUiLinkHandler({ url: 'file:///tmp/a.html?token=secret#x' } as never);
+    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('secret');
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Blocked opening an agent UI link: file:///tmp/a.html',
+    );
   });
 });

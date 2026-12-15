@@ -5,14 +5,20 @@ import { execFile } from 'child_process';
 import { randomBytes } from 'crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 
 const ROOT = join(__dirname, '../../../..');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const electronBinary: string = require(
-  require.resolve('electron', { paths: [ROOT] }),
+/** The root tree's Electron binary, as its package's own `index.js` finds it. */
+const electronDir = dirname(
+  require.resolve('electron/package.json', { paths: [ROOT] }),
+);
+const electronBinary = join(
+  electronDir,
+  'dist',
+  readFileSync(join(electronDir, 'path.txt'), 'utf8').trim(),
 );
 const APP = join(__dirname, 'tokenHeaderApp.js');
+const RESULT_PREFIX = 'E2E_RESULT ';
 
 type Received = Record<
   string,
@@ -32,6 +38,7 @@ describe('Authorization header on a real cross-origin fetch in Electron', () => 
   let output: string;
 
   beforeAll(async () => {
+    let launchError: Error | null = null;
     output = await new Promise<string>((resolve) => {
       execFile(
         electronBinary,
@@ -45,13 +52,21 @@ describe('Authorization header on a real cross-origin fetch in Electron', () => 
             E2E_LAUNCH_TOKEN: token,
           },
         },
-        (_error, stdout, stderr) => resolve(`${stdout}\n${stderr}`),
+        (error, stdout, stderr) => {
+          launchError = error;
+          resolve(`${stdout}\n${stderr}`);
+        },
       );
     });
     const resultLine = output
       .split('\n')
-      .find((line) => line.startsWith('E2E_RESULT '));
-    received = resultLine ? JSON.parse(resultLine.slice(11)) : {};
+      .find((line) => line.startsWith(RESULT_PREFIX));
+    if (!resultLine) {
+      throw new Error(
+        `Electron printed no result (${launchError ?? 'no error'}):\n${output}`,
+      );
+    }
+    received = JSON.parse(resultLine.slice(RESULT_PREFIX.length));
   }, 90000);
 
   afterAll(() => rmSync(workDir, { recursive: true, force: true }));

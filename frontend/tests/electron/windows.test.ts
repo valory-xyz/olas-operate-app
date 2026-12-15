@@ -238,6 +238,97 @@ describe('on-ramp window', () => {
   });
 });
 
+describe('on-ramp IPC broadcasts', () => {
+  const setUp = () => {
+    const handlers: Record<string, (...args: unknown[]) => unknown> = {};
+    const { registerOnRampIpc } = jest.requireActual<typeof OnRamp>(
+      `${WINDOWS}/onRamp`,
+    );
+    registerOnRampIpc(
+      {
+        handle: (channel: string, handler: () => unknown) => {
+          handlers[channel] = handler;
+        },
+      } as never,
+      {
+        getBaseUrl: () => 'http://localhost:3017',
+        getSize: () => ({ width: 1280, height: 700 }),
+      },
+    );
+    const windows = [1, 2].map((id) => ({
+      id,
+      webContents: { send: jest.fn() },
+    }));
+    BrowserWindow.getAllWindows.mockReturnValue(windows);
+    const sent = () =>
+      windows.map((win) => win.webContents.send.mock.calls.flat());
+    return { handlers, sent };
+  };
+
+  beforeEach(() => {
+    BrowserWindow.mock.results.forEach(
+      ({ value }: { value: { destroy: () => void } }) => value.destroy(),
+    );
+    BrowserWindow.mockClear();
+  });
+
+  afterEach(() => BrowserWindow.getAllWindows.mockReturnValue([]));
+
+  it('closing destroys the on-ramp window and tells every window', async () => {
+    const { handlers, sent } = setUp();
+    await handlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '0x1');
+    const onRamp = BrowserWindow.mock.results.at(-1).value;
+
+    await handlers['onramp-window-close']();
+
+    expect(onRamp.isDestroyed()).toBe(true);
+    expect(sent()).toEqual([
+      ['onramp-window-did-close'],
+      ['onramp-window-did-close'],
+    ]);
+  });
+
+  it('closing with no on-ramp window tells nobody', async () => {
+    const { handlers, sent } = setUp();
+    await handlers['onramp-window-close']();
+    expect(sent()).toEqual([[], []]);
+  });
+
+  it.each(['onramp-transaction-success', 'onramp-transaction-failure'])(
+    '%s goes to every window on its own channel',
+    async (channel) => {
+      const { handlers, sent } = setUp();
+      await handlers[channel]();
+      expect(sent()).toEqual([[channel], [channel]]);
+    },
+  );
+});
+
+describe('web3auth swap-owner close', () => {
+  it('destroys the window and tells every window', () => {
+    const {
+      handleWeb3AuthSwapOwnerWindowShow,
+      handleWeb3AuthWindowSwapOwnerClose,
+    } = jest.requireActual<typeof SwapOwner>(`${WINDOWS}/web3authSwapOwner`);
+    const win = { id: 1, webContents: { send: jest.fn() } };
+    BrowserWindow.getAllWindows.mockReturnValue([win]);
+    handleWeb3AuthSwapOwnerWindowShow('http://localhost:3000', {
+      safeAddress: '0x1',
+      oldOwnerAddress: '0x2',
+      newOwnerAddress: '0x3',
+      backupOwnerAddress: '0x4',
+      chainId: 100,
+    });
+
+    handleWeb3AuthWindowSwapOwnerClose();
+
+    expect(win.webContents.send).toHaveBeenCalledWith(
+      'web3auth-swap-owner-window-closed',
+    );
+    BrowserWindow.getAllWindows.mockReturnValue([]);
+  });
+});
+
 describe('main window', () => {
   const PEARL = 'http://localhost:3017';
   const MIDDLEWARE = 'https://localhost:8765';

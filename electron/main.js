@@ -33,7 +33,12 @@ const {
   createLaunchToken,
   buildLaunchConfig,
 } = require('./utils/launchConfig');
-const { spawnDaemon, launchServices } = require('./utils/launchSequence');
+const {
+  daemonCommand,
+  launchServices,
+  pearlOriginFor,
+  spawnDaemon,
+} = require('./utils/launchSequence');
 const { stopBackend: stopBackendGracefully } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
 const { registerAgentUiIpc } = require('./windows/agentUi');
@@ -75,6 +80,7 @@ const {
   findPortHolderPids,
   findProcessName,
   freePort,
+  middlewareBinaryNames,
 } = require('./ports');
 const { setupStoreIpc } = require('./store');
 const { logger } = require('./logger');
@@ -173,10 +179,9 @@ let appConfig = {
 };
 
 const nextUrl = () =>
-  `http://localhost:${isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next}`;
+  pearlOriginFor(isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next);
 
-/** Pearl's own origin: the one its windows load and the daemon trusts. */
-const pearlOrigin = () => new URL(nextUrl()).origin;
+const pearlOrigin = nextUrl;
 
 const middlewarePort = () =>
   isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
@@ -267,27 +272,16 @@ const stopBackend = () =>
 const runFile = async (file, args) =>
   (await execFileAsync(file, args)).stdout;
 
-const MIDDLEWARE_BINARY_NAMES = Object.values(binaryPaths).flatMap((byArch) =>
-  Object.values(byArch).map((binPath) => path.basename(binPath)),
-);
-
-/**
- * Before a launch: stop a leftover middleware. In production, where the
- * middleware port is fixed, also kill a leftover that still holds it.
- */
-async function stopLeftoverBackend() {
-  await stopBackend();
-  if (isDev) return;
-
+/** Kills a leftover middleware that still holds the fixed production port. */
+async function freeMiddlewarePort() {
   await freePort({
     port: middlewarePort(),
     isPortAvailable,
     findPortHolderPids: (port) =>
       findPortHolderPids(port, { platform, execFile: runFile }),
-    isMiddlewarePid: async (pid) =>
-      MIDDLEWARE_BINARY_NAMES.includes(
-        await findProcessName(pid, { platform, execFile: runFile }),
-      ),
+    findProcessName: (pid) =>
+      findProcessName(pid, { platform, execFile: runFile }),
+    middlewareNames: middlewareBinaryNames(binaryPaths),
     killPid: async (pid) => {
       await killProcesses(pid).catch((error) =>
         logger.electron(`Failed to kill children of ${pid}: ${error}`),
@@ -630,55 +624,39 @@ function removeQuarantine(filePath) {
   }
 }
 
-function startDaemon(command, args, options) {
+/** Spawns the daemon on `ports.operate` and hands it `allowedOrigin` with this launch's token. */
+async function launchDaemon(ports, allowedOrigin) {
+  const { keyPath, certPath } = createAndLoadSslCertificate();
+
+  let binPath;
+  if (!isDev) {
+    binPath = path.join(
+      process.resourcesPath,
+      binaryPaths[platform][process.arch.toString()],
+    );
+    if (platform === 'darwin') {
+      removeQuarantine(binPath);
+    }
+    logger.electron(`middleware bin path: ${binPath}`);
+  }
+
   const { daemon, ready } = spawnDaemon({
     spawn,
-    command,
-    args,
-    options,
-    launchConfig: buildLaunchConfig(launchToken, pearlOrigin()),
+    ...daemonCommand({
+      isDev,
+      binPath,
+      port: ports.operate,
+      home: isDev ? '.operate' : paths.dotOperateDirectory,
+      keyPath,
+      certPath,
+      env: Env,
+    }),
+    launchConfig: buildLaunchConfig(launchToken, allowedOrigin),
     logger,
   });
   operateDaemon = daemon;
   operateDaemonPid = daemon.pid;
   return ready;
-}
-
-async function launchDaemon() {
-  const { keyPath, certPath } = createAndLoadSslCertificate();
-
-  const binPath = path.join(
-    process.resourcesPath,
-    binaryPaths[platform][process.arch.toString()],
-  );
-  if (platform === 'darwin') {
-    removeQuarantine(binPath);
-  }
-  logger.electron(`middleware bin path: ${binPath}`);
-  return startDaemon(
-    binPath,
-    [
-      'daemon',
-      `--port=${appConfig.ports.prod.operate}`,
-      `--home=${paths.dotOperateDirectory}`,
-      `--ssl-keyfile=${keyPath}`,
-      `--ssl-certfile=${certPath}`,
-    ],
-    { env: Env },
-  );
-}
-
-async function launchDaemonDev() {
-  const { keyPath, certPath } = createAndLoadSslCertificate();
-  return startDaemon('uv', [
-    'run',
-    'operate',
-    'daemon',
-    `--port=${appConfig.ports.dev.operate}`,
-    '--home=.operate',
-    `--ssl-keyfile=${keyPath}`,
-    `--ssl-certfile=${certPath}`,
-  ]);
 }
 
 async function launchNextApp() {
@@ -745,8 +723,9 @@ ipcMain.on('check', async function (event, _argument) {
       isPortAvailable,
       findAvailablePort,
       portRange: PORT_RANGE,
-      stopLeftoverBackend,
-      startDaemon: async (chosen) => {
+      stopBackend,
+      freeMiddlewarePort,
+      startDaemon: async (chosen, allowedOrigin) => {
         Object.assign(ports, chosen);
         event.sender.send(
           'response',
@@ -754,7 +733,7 @@ ipcMain.on('check', async function (event, _argument) {
             ? 'Starting Pearl Daemon In Development Mode'
             : 'Starting Pearl Daemon',
         );
-        await (isDev ? launchDaemonDev() : launchDaemon());
+        await launchDaemon(chosen, allowedOrigin);
       },
       startFrontend: async () => {
         event.sender.send(

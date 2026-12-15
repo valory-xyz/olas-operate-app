@@ -80,6 +80,14 @@ describe('installTokenHeader', () => {
       },
     ],
     [
+      "a subframe on Pearl's own origin inside the main window",
+      {
+        url: `${MIDDLEWARE}/api`,
+        webContentsId: MAIN_ID,
+        frame: { url: `${PEARL}/inner`, parent: pearlTopFrame },
+      },
+    ],
+    [
       'a top frame on another origin in the main window',
       {
         url: `${MIDDLEWARE}/api`,

@@ -1,15 +1,10 @@
-import { EventEmitter } from 'events';
-
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
+import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const {
-  createLaunchToken,
-  buildLaunchConfig,
-  writeLaunchConfig,
-  sendLaunchConfig,
-} = jest.requireActual<typeof LaunchConfig>(
-  '../../../electron/utils/launchConfig',
-);
+const { createLaunchToken, buildLaunchConfig, sendLaunchConfig } =
+  jest.requireActual<typeof LaunchConfig>(
+    '../../../electron/utils/launchConfig',
+  );
 
 describe('createLaunchToken', () => {
   it('is 32 random bytes as URL-safe base64 (43 chars)', () => {
@@ -31,12 +26,18 @@ describe('buildLaunchConfig', () => {
   });
 });
 
-describe('writeLaunchConfig', () => {
+describe('sendLaunchConfig', () => {
   it('writes one JSON line to stdin and ends it', () => {
-    const daemon = { stdin: { write: jest.fn(), end: jest.fn() } };
+    const daemon = makeFakeDaemon();
+    const onFailure = jest.fn();
     const config = buildLaunchConfig('tok', 'http://localhost:3000');
 
-    writeLaunchConfig(daemon as never, config);
+    sendLaunchConfig(
+      daemon as never,
+      config,
+      { electron: jest.fn() },
+      onFailure,
+    );
 
     expect(daemon.stdin.write).toHaveBeenCalledTimes(1);
     const line = daemon.stdin.write.mock.calls[0][0] as string;
@@ -44,63 +45,18 @@ describe('writeLaunchConfig', () => {
     expect(line.slice(0, -1)).not.toContain('\n');
     expect(JSON.parse(line)).toEqual(config);
     expect(daemon.stdin.end).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('sendLaunchConfig', () => {
-  const fakeDaemon = () =>
-    Object.assign(new EventEmitter(), {
-      stdin: Object.assign(new EventEmitter(), {
-        write: jest.fn(),
-        end: jest.fn(),
-      }),
-    });
-
-  it('writes the config line, ends stdin, and fails the launch on exit', () => {
-    const daemon = fakeDaemon();
-    const logger = { electron: jest.fn() };
-    const onExit = jest.fn();
-    const config = buildLaunchConfig('tok', 'http://localhost:3000');
-
-    sendLaunchConfig(daemon as never, config, logger, onExit);
-
-    expect(JSON.parse(daemon.stdin.write.mock.calls[0][0])).toEqual(config);
-    expect(daemon.stdin.end).toHaveBeenCalled();
-    expect(onExit).not.toHaveBeenCalled();
-
-    daemon.emit('exit', 1, null);
-
-    expect(onExit).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Middleware exited with code 1' }),
-    );
-    expect(logger.electron).toHaveBeenCalledWith(
-      'Middleware exited (code 1, signal null)',
-    );
-    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('tok');
-  });
-
-  it('fails the launch on a clean exit too', () => {
-    const daemon = fakeDaemon();
-    const onExit = jest.fn();
-    sendLaunchConfig(
-      daemon as never,
-      buildLaunchConfig('tok', 'http://localhost:3000'),
-      { electron: jest.fn() },
-      onExit,
-    );
-    daemon.emit('exit', 0, null);
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
   });
 
   it('fails the launch when stdin errors, logging only the error code', () => {
-    const daemon = fakeDaemon();
+    const daemon = makeFakeDaemon();
     const logger = { electron: jest.fn() };
-    const onExit = jest.fn();
+    const onFailure = jest.fn();
     sendLaunchConfig(
       daemon as never,
       buildLaunchConfig('tok', 'http://localhost:3000'),
       logger,
-      onExit,
+      onFailure,
     );
 
     const brokenPipe = Object.assign(new Error('write EPIPE tok'), {
@@ -108,7 +64,7 @@ describe('sendLaunchConfig', () => {
     });
     expect(() => daemon.stdin.emit('error', brokenPipe)).not.toThrow();
 
-    expect(onExit).toHaveBeenCalledWith(
+    expect(onFailure).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Could not send the launch config (EPIPE)',
       }),

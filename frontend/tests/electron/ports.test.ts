@@ -2,16 +2,43 @@ import type * as Ports from '../../../electron/ports';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
-const { findPortHolderPids, findProcessName, freePort } = jest.requireActual<
-  typeof Ports
->('../../../electron/ports');
+const { findPortHolderPids, findProcessName, freePort, middlewareBinaryNames } =
+  jest.requireActual<typeof Ports>('../../../electron/ports');
 
 const logger = { electron: jest.fn() };
 
 beforeEach(() => logger.electron.mockClear());
 
+/** As `main.js` declares them. */
+const BINARY_PATHS = {
+  darwin: {
+    arm64: 'bins/middleware/pearl_arm64',
+    x64: 'bins/middleware/pearl_x64',
+  },
+  win32: { x64: 'bins/middleware/pearl_win.exe' },
+  linux: {
+    arm64: 'bins/middleware/pearl_arm64',
+    x64: 'bins/middleware/pearl_x64',
+  },
+};
+
+describe('middlewareBinaryNames', () => {
+  it('lists the executable names of every bundled middleware', () => {
+    expect(new Set(middlewareBinaryNames(BINARY_PATHS))).toEqual(
+      new Set(['pearl_arm64', 'pearl_x64', 'pearl_win.exe']),
+    );
+  });
+});
+
 describe('freePort', () => {
-  const setup = (availability: boolean[], pids: number[] = [4242]) => {
+  const setup = (
+    availability: boolean[],
+    pids: number[] = [4242],
+    names: Record<number, string> = {
+      4242: 'pearl_x64',
+      4243: 'pearl_win.exe',
+    },
+  ) => {
     const isPortAvailable = jest.fn();
     availability.forEach((value) =>
       isPortAvailable.mockResolvedValueOnce(value),
@@ -21,7 +48,8 @@ describe('freePort', () => {
       port: 8765,
       isPortAvailable,
       findPortHolderPids: jest.fn().mockResolvedValue(pids),
-      isMiddlewarePid: jest.fn().mockResolvedValue(true),
+      findProcessName: jest.fn(async (pid: number) => names[pid]),
+      middlewareNames: middlewareBinaryNames(BINARY_PATHS),
       killPid: jest.fn().mockResolvedValue(undefined),
       sleep: jest.fn().mockResolvedValue(undefined),
       logger,
@@ -51,9 +79,28 @@ describe('freePort', () => {
     expect(deps.killPid.mock.calls).toEqual([[4242], [4243]]);
   });
 
-  it('never kills a process that is not the middleware, and fails start-up', async () => {
-    const deps = setup([false]);
-    deps.isMiddlewarePid.mockResolvedValue(false);
+  it.each(['node', 'python3', 'pearl'])(
+    'never kills a %s process, and fails start-up',
+    async (name) => {
+      const deps = setup([false], [4242], { 4242: name });
+      await expect(freePort(deps)).rejects.toThrow(
+        'Port 8765 is still in use (process 4242)',
+      );
+      expect(deps.killPid).not.toHaveBeenCalled();
+    },
+  );
+
+  it('kills only the middleware among several holders', async () => {
+    const deps = setup([false, false, false, true], [1111, 4242], {
+      1111: 'node',
+      4242: 'pearl_arm64',
+    });
+    await freePort(deps);
+    expect(deps.killPid.mock.calls).toEqual([[4242]]);
+  });
+
+  it('logs a holder that is not the middleware', async () => {
+    const deps = setup([false], [4242], { 4242: 'node' });
     await expect(freePort(deps)).rejects.toThrow(
       'Port 8765 is still in use (process 4242)',
     );
@@ -63,11 +110,14 @@ describe('freePort', () => {
     );
   });
 
-  it('treats a failed name lookup as not the middleware', async () => {
+  it('treats a failed name lookup as not the middleware, and logs it', async () => {
     const deps = setup([false]);
-    deps.isMiddlewarePid.mockRejectedValue(new Error('ps failed'));
+    deps.findProcessName.mockRejectedValue(new Error('ps failed'));
     await expect(freePort(deps)).rejects.toThrow('still in use');
     expect(deps.killPid).not.toHaveBeenCalled();
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Could not name process 4242 on port 8765: Error: ps failed',
+    );
   });
 
   it('logs a failed listing or kill and fails start-up if the port stays held', async () => {

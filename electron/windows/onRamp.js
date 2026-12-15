@@ -2,6 +2,7 @@ const { BrowserWindow, shell, systemPreferences } = require('electron');
 const path = require('path');
 
 const { logger } = require('../logger');
+const { broadcast } = require('../utils/broadcast');
 const { isMac, POPUP_PARTITIONS } = require('../constants');
 const {
   externalLinkHandler,
@@ -89,14 +90,6 @@ const createOnRampWindow = async (baseUrl, size, inputs) => {
   });
 
   return window;
-};
-
-/** Tells every window, the main one included, about the on-ramp. */
-const broadcast = (channel) => {
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`${channel} to ${win.id}`);
-    win.webContents.send(channel);
-  });
 };
 
 /**

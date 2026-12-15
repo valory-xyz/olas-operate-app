@@ -3,10 +3,30 @@ const { sendLaunchConfig } = require('./launchConfig');
 const DAEMON_RUNNING = 'Uvicorn running on';
 const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
 
+/** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
+const pearlOriginFor = (port) => `http://localhost:${port}`;
+
 /**
- * `ready` resolves when the daemon serves or fails to bind, and rejects if it
- * cannot start or exits first.
- * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<{ running: boolean, error: string | null }> }}
+ * The daemon's command line. It carries no secret: the launch config goes
+ * over stdin, so neither argv nor env ever holds the token.
+ */
+const daemonCommand = ({ isDev, binPath, port, home, keyPath, certPath, env }) => {
+  const daemonArgs = [
+    'daemon',
+    `--port=${port}`,
+    `--home=${home}`,
+    `--ssl-keyfile=${keyPath}`,
+    `--ssl-certfile=${certPath}`,
+  ];
+  return isDev
+    ? { command: 'uv', args: ['run', 'operate', ...daemonArgs], options: undefined }
+    : { command: binPath, args: daemonArgs, options: { env } };
+};
+
+/**
+ * `ready` resolves once the daemon serves, and rejects if it cannot be
+ * spawned, cannot bind its port, or exits first.
+ * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
  */
 const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) => {
   const daemon = spawn(command, args, options);
@@ -15,15 +35,17 @@ const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) =>
       logger.electron(`Could not start the middleware (${error.code})`);
       reject(error);
     });
+    daemon.on('exit', (code, signal) => {
+      logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
+      reject(new Error(`Middleware exited with code ${code}`));
+    });
     sendLaunchConfig(daemon, launchConfig, logger, reject);
 
     daemon.stderr.on('data', (data) => {
       const output = data.toString();
-      if (output.includes(DAEMON_RUNNING)) {
-        resolve({ running: true, error: null });
-      }
+      if (output.includes(DAEMON_RUNNING)) resolve();
       if (output.includes(DAEMON_PORT_IN_USE)) {
-        resolve({ running: false, error: 'Port already in use' });
+        reject(new Error('Middleware port already in use'));
       }
       logger.cli(output.trim());
     });
@@ -44,15 +66,17 @@ const pickPort = async (
 
 /**
  * The Next port is picked before the daemon starts, which needs Pearl's
- * origin. Only a movable middleware port (dev) falls back to another port.
+ * origin. Only a movable middleware port (dev) falls back to another port;
+ * a fixed one (prod) is freed instead.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,
  *   isPortAvailable: (port: number) => Promise<boolean>,
  *   findAvailablePort: (options: object) => Promise<number>,
  *   portRange: { startPort: number, endPort: number },
- *   stopLeftoverBackend: () => Promise<void>,
- *   startDaemon: (ports: { operate: number, next: number }) => Promise<unknown>,
+ *   stopBackend: () => Promise<void>,
+ *   freeMiddlewarePort: () => Promise<void>,
+ *   startDaemon: (ports: { operate: number, next: number }, allowedOrigin: string) => Promise<unknown>,
  *   startFrontend: (ports: { operate: number, next: number }) => Promise<unknown>,
  * }} steps
  */
@@ -62,11 +86,15 @@ const launchServices = async ({
   isPortAvailable,
   findAvailablePort,
   portRange,
-  stopLeftoverBackend,
+  stopBackend,
+  freeMiddlewarePort,
   startDaemon,
   startFrontend,
 }) => {
-  await stopLeftoverBackend();
+  // A leftover middleware is stopped before any port is probed. A fixed
+  // middleware port (prod) is also freed, killing a leftover that holds it.
+  await stopBackend();
+  if (!isMiddlewarePortMovable) await freeMiddlewarePort();
 
   const finder = { isPortAvailable, findAvailablePort, portRange };
   const operate = isMiddlewarePortMovable
@@ -78,9 +106,14 @@ const launchServices = async ({
   });
   const chosen = { operate, next };
 
-  await startDaemon(chosen);
+  await startDaemon(chosen, pearlOriginFor(next));
   await startFrontend(chosen);
   return chosen;
 };
 
-module.exports = { spawnDaemon, launchServices };
+module.exports = {
+  daemonCommand,
+  launchServices,
+  pearlOriginFor,
+  spawnDaemon,
+};

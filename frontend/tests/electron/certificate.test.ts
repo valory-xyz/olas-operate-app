@@ -57,6 +57,10 @@ describe('createCertificateVerifyProc', () => {
     expect(verify('localhost', PINNED, IMPOSTOR)).toBe(-2);
   });
 
+  it('cannot be built from a pinned PEM that does not parse', () => {
+    expect(() => createCertificateVerifyProc('not a certificate')).toThrow();
+  });
+
   it('refuses localhost when the presented certificate does not parse', () => {
     expect(verify('localhost', 'not a certificate')).toBe(-2);
   });

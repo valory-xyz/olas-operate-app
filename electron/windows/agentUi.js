@@ -3,7 +3,7 @@ const { WebContentsView, shell } = require('electron');
 const { logger } = require('../logger');
 const { AGENT_SERVER_URL, AGENT_UI_PARTITION } = require('../constants');
 const { guardNavigation, openExternalSafely } = require('../utils/navigation');
-const { parseUrl } = require('../utils/url');
+const { parseUrl, withoutQuery } = require('../utils/url');
 
 /** Matches the Profile area's rounded corners. */
 const AGENT_UI_BORDER_RADIUS = 8;
@@ -15,7 +15,7 @@ const agentUiLinkHandler = ({ url }) => {
   if (AGENT_UI_LINK_SCHEMES.includes(parseUrl(url)?.protocol)) {
     openExternalSafely(shell, logger, url);
   } else {
-    logger.electron(`Blocked opening an agent UI link: ${url}`);
+    logger.electron(`Blocked opening an agent UI link: ${withoutQuery(url)}`);
   }
   return { action: 'deny' };
 };
@@ -23,20 +23,24 @@ const agentUiLinkHandler = ({ url }) => {
 const isNonNegativeNumber = (value) => Number.isFinite(value) && value >= 0;
 
 /**
- * The renderer's `AgentUiBounds`, rounded to whole pixels: a rectangle, or
- * `null` to hide the view. Anything else is `undefined`.
+ * The renderer's `AgentUiBounds` (CSS pixels) as window DIPs at `zoomFactor`,
+ * rounded: a rectangle, or `null` to hide the view. Anything else is `undefined`.
  */
-const parseAgentUiBounds = (value) => {
+const parseAgentUiBounds = (value, zoomFactor = 1) => {
   if (value === null) return null;
   if (typeof value !== 'object') return undefined;
   const { x, y, width, height } = value;
   if (![x, y, width, height].every(isNonNegativeNumber)) return undefined;
-  return {
-    x: Math.round(x),
-    y: Math.round(y),
-    width: Math.round(width),
-    height: Math.round(height),
-  };
+  const toDip = (cssPixels) => Math.round(cssPixels * zoomFactor);
+  return { x: toDip(x), y: toDip(y), width: toDip(width), height: toDip(height) };
+};
+
+/** No agent UI needs a browser permission (camera, microphone, ...), so none is granted. */
+const denyAllPermissions = (agentUiSession) => {
+  agentUiSession.setPermissionRequestHandler((_webContents, _permission, callback) =>
+    callback(false),
+  );
+  agentUiSession.setPermissionCheckHandler(() => false);
 };
 
 /**
@@ -57,6 +61,7 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
         partition: AGENT_UI_PARTITION,
       },
     });
+    denyAllPermissions(created.webContents.session);
     created.setBorderRadius(AGENT_UI_BORDER_RADIUS);
     created.webContents.setWindowOpenHandler(agentUiLinkHandler);
     guardNavigation(created.webContents, logger, new URL(url).origin);
@@ -83,7 +88,8 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
 
   /** @param {unknown} value */
   const setBounds = (value) => {
-    const bounds = parseAgentUiBounds(value);
+    if (parent.isDestroyed()) return;
+    const bounds = parseAgentUiBounds(value, parent.webContents.getZoomFactor());
     if (bounds === undefined) {
       logger.electron('Ignoring invalid agent UI bounds');
       return;
@@ -92,7 +98,6 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
       view?.setVisible(false);
       return;
     }
-    if (parent.isDestroyed()) return;
     view = view ?? createView();
     view.setBounds(bounds);
     view.setVisible(true);
@@ -108,14 +113,21 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
  */
 const registerAgentUiIpc = (ipcMain, mainWindow) => {
   const agentUi = createAgentUiController(mainWindow);
-  const isFromMainWindow = (event) =>
-    !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+  const isFromMainWindow = (event, channel) => {
+    if (!mainWindow.isDestroyed() && event.sender === mainWindow.webContents) {
+      return true;
+    }
+    logger.electron(`Ignoring ${channel} from a page other than Pearl's`);
+    return false;
+  };
 
   ipcMain.handle('agent-ui-set-bounds', (event, bounds) => {
-    if (isFromMainWindow(event)) agentUi.setBounds(bounds);
+    if (isFromMainWindow(event, 'agent-ui-set-bounds')) {
+      agentUi.setBounds(bounds);
+    }
   });
   ipcMain.handle('agent-ui-close', (event) => {
-    if (isFromMainWindow(event)) agentUi.close();
+    if (isFromMainWindow(event, 'agent-ui-close')) agentUi.close();
   });
   mainWindow.on('closed', agentUi.close);
   // A reload or crash of the main page skips its unmount, so close here too.

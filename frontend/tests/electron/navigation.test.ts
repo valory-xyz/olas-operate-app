@@ -27,16 +27,18 @@ describe('externalLinks', () => {
   });
 
   it.each([
-    'file:///etc/passwd',
-    'javascript:alert(1)',
-    'smb://host/share',
-    'ms-settings:privacy',
-    'not a url',
-  ])('drops and logs %s', (url) => {
+    ['file:///etc/passwd', 'file:///etc/passwd'],
+    ['javascript:alert(1)', 'javascript:alert(1)'],
+    ['smb://host/share', 'smb://host/share'],
+    ['ms-settings:privacy', 'ms-settings:privacy'],
+    ['not a url', '<unparseable URL>'],
+  ])('drops and logs %s', (url, logged) => {
     const shell = resolvingShell();
     openExternalSafely(shell as never, logger, url);
     expect(shell.openExternal).not.toHaveBeenCalled();
-    expect(logger.electron).toHaveBeenCalledWith(expect.stringContaining(url));
+    expect(logger.electron).toHaveBeenCalledWith(
+      `Blocked opening an external URL: ${logged}`,
+    );
     expect(isAllowedExternalUrl(url)).toBe(false);
   });
 
@@ -169,5 +171,56 @@ describe('externalLinkHandler', () => {
     expect(shell.openExternal.mock.calls).toEqual([
       ['https://other.example/docs'],
     ]);
+  });
+});
+
+describe('logged URLs', () => {
+  it('a blocked navigation is logged without its query', () => {
+    const webContents = { on: jest.fn() };
+    guardNavigation(webContents as never, logger, 'http://localhost:3000');
+    const [, blockOtherOrigins] = webContents.on.mock.calls[0];
+    blockOtherOrigins({
+      url: 'https://other.example/cb?code=secret#x',
+      isMainFrame: true,
+      preventDefault: jest.fn(),
+    });
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Blocked navigation away from http://localhost:3000: https://other.example/cb',
+    );
+  });
+
+  it('a blocked or failed external open is logged without its query', async () => {
+    openExternalSafely(
+      resolvingShell() as never,
+      logger,
+      'file:///a?token=secret',
+    );
+    const shell = {
+      openExternal: jest.fn().mockRejectedValue(new Error('no')),
+    };
+    openExternalSafely(
+      shell as never,
+      logger,
+      'https://other.example/x?token=secret',
+    );
+    await new Promise(process.nextTick);
+
+    expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('secret');
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Blocked opening an external URL: file:///a',
+    );
+  });
+});
+
+describe('isolatedPopupHandler schemes', () => {
+  it('opens plain http popups in-app too', () => {
+    const shell = resolvingShell();
+    const result = isolatedPopupHandler(
+      shell as never,
+      logger,
+      'web3auth',
+    )({ url: 'http://accounts.example/oauth' });
+    expect(result.action).toBe('allow');
+    expect(shell.openExternal).not.toHaveBeenCalled();
   });
 });

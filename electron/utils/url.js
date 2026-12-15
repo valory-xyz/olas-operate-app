@@ -7,4 +7,13 @@ const parseUrl = (url) => {
   }
 };
 
-module.exports = { parseUrl };
+/** `url` for a log line: never its query or fragment. */
+const withoutQuery = (url) => {
+  const parsed = parseUrl(url);
+  if (!parsed) return '<unparseable URL>';
+  parsed.search = '';
+  parsed.hash = '';
+  return parsed.href;
+};
+
+module.exports = { parseUrl, withoutQuery };

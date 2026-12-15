@@ -17,22 +17,18 @@ const writeLaunchConfig = (daemon, launchConfig) => {
   daemon.stdin.end();
 };
 
-/** A daemon that exits, or closes stdin before reading its launch config, fails the launch. */
-const sendLaunchConfig = (daemon, launchConfig, logger, onExit) => {
+/** Writes the config line and ends stdin; a daemon that closed stdin first fails through `onFailure`. */
+const sendLaunchConfig = (daemon, launchConfig, logger, onFailure) => {
   daemon.stdin.on('error', (error) => {
-    logger.electron(`Could not send the launch config (${error.code})`);
-    onExit(new Error(`Could not send the launch config (${error.code})`));
+    const message = `Could not send the launch config (${error.code})`;
+    logger.electron(message);
+    onFailure(new Error(message));
   });
   writeLaunchConfig(daemon, launchConfig);
-  daemon.on('exit', (code, signal) => {
-    logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
-    onExit(new Error(`Middleware exited with code ${code}`));
-  });
 };
 
 module.exports = {
   createLaunchToken,
   buildLaunchConfig,
-  writeLaunchConfig,
   sendLaunchConfig,
 };

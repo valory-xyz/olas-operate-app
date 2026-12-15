@@ -130,12 +130,22 @@ const findProcessName = async (pid, { platform, execFile }) => {
   return path.basename(output.trim());
 };
 
-/** So a middleware left over from an earlier launch never blocks start-up. */
+/** The executable names of the bundled middleware, from main.js's `binaryPaths`. */
+const middlewareBinaryNames = (binaryPaths) =>
+  Object.values(binaryPaths).flatMap((byArch) =>
+    Object.values(byArch).map((binPath) => path.basename(binPath)),
+  );
+
+/**
+ * So a middleware left over from an earlier launch never blocks start-up.
+ * Only a holder whose executable is one of `middlewareNames` is killed.
+ */
 const freePort = async ({
   port,
   isPortAvailable,
   findPortHolderPids: findPids,
-  isMiddlewarePid,
+  findProcessName: findName,
+  middlewareNames,
   killPid,
   sleep,
   logger,
@@ -157,9 +167,13 @@ const freePort = async ({
     return [];
   });
   for (const pid of pids) {
-    if (!(await isMiddlewarePid(pid).catch(() => false))) {
+    const name = await findName(pid).catch((error) => {
+      logger.electron(`Could not name process ${pid} on port ${port}: ${error}`);
+      return null;
+    });
+    if (!middlewareNames.includes(name)) {
       logger.electron(
-        `Port ${port} is held by process ${pid}, not Pearl's middleware; leaving it`,
+        `Port ${port} is held by process ${pid} (${name ?? 'unknown'}), not Pearl's middleware; leaving it`,
       );
       continue;
     }
@@ -182,4 +196,5 @@ module.exports = {
   findProcessName,
   freePort,
   isPortAvailable,
+  middlewareBinaryNames,
 };

@@ -148,4 +148,7 @@ app.whenReady().then(async () => {
   await onRampHandlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '');
 
   setTimeout(() => finish(received, 1), TIMEOUT_MS);
+}).catch((error) => {
+  process.stderr.write(`E2E setup failed: ${error}${os.EOL}`);
+  finish({}, 1);
 });
