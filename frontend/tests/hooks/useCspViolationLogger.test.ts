@@ -29,8 +29,7 @@ describe('useCspViolationLogger', () => {
   });
 
   it('logs violations raised before it mounted, then stops the early collector', () => {
-    // _document's first script, run as the page would run it; its listener is
-    // captured so it can be removed afterwards.
+    // _document's first script, run as the page would run it.
     const addListener = jest.spyOn(document, 'addEventListener');
     new Function(EARLY_CSP_VIOLATION_COLLECTOR)();
     const [, collectorListener] = addListener.mock.calls[0];
