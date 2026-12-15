@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { Address } from '@/types/Address';
 import { areAddressesEqual } from '@/utils/address';
+import { toLinkedBackupOwner } from '@/utils/backupWallet';
 import {
   BACKUP_WALLET_LINK_CHECK,
   BackupWalletLinkCheck,
@@ -17,7 +18,6 @@ import {
   getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
   getWalletsReadErrorReason,
-  toLinkedBackupOwner,
   useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useMultisigs } from './useMultisig';

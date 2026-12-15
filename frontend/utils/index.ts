@@ -2,6 +2,7 @@ export * from './abi';
 export * from './address';
 export * from './agentStatus';
 export * from './backoff';
+export * from './backupWallet';
 export * from './calculations';
 export * from './copyToClipboard';
 export * from './dateFormatter';

@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { BackupWalletAlert } from '../../../../components/MainPage/Sidebar/BackupWalletAlert';
 import { PAGES } from '../../../../constants';
 import { BackupOwnerStatus } from '../../../../types/BackupWallet';
+import { BACKUP_SIGNER_ADDRESS as LINKED_ADDRESS } from '../../../helpers/factories';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -77,7 +78,7 @@ describe('BackupWalletAlert', () => {
 
     it('hides alert when backup exists and all chains synced', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xABC',
+        canonical_backup_owner: LINKED_ADDRESS,
         all_chains_synced: true,
         any_backup_missing: false,
       });
@@ -110,7 +111,7 @@ describe('BackupWalletAlert', () => {
   describe('Sync variant (canonical set, out of sync)', () => {
     it('renders "Sync backup wallet" when canonical set but not synced', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xABC',
+        canonical_backup_owner: LINKED_ADDRESS,
         all_chains_synced: false,
         any_backup_missing: true,
       });
@@ -120,7 +121,7 @@ describe('BackupWalletAlert', () => {
 
     it('opens sync modal on click, does NOT navigate', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xABC',
+        canonical_backup_owner: LINKED_ADDRESS,
         all_chains_synced: false,
         any_backup_missing: true,
       });
@@ -138,14 +139,16 @@ describe('BackupWalletAlert', () => {
     });
 
     it('renders "Update backup wallet" when the backup is in sync', () => {
-      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: '0xABC' });
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: LINKED_ADDRESS,
+      });
       render(<BackupWalletAlert />);
       expect(screen.getByText('Update backup wallet')).toBeInTheDocument();
     });
 
     it('replaces "Sync backup wallet" when the backup is out of sync', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xABC',
+        canonical_backup_owner: LINKED_ADDRESS,
         all_chains_synced: false,
         any_backup_missing: true,
       });
@@ -156,7 +159,9 @@ describe('BackupWalletAlert', () => {
     });
 
     it('navigates to Settings on click', () => {
-      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: '0xABC' });
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: LINKED_ADDRESS,
+      });
       render(<BackupWalletAlert />);
       fireEvent.click(screen.getByTestId('alert'));
       expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);

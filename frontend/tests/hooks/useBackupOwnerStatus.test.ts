@@ -2,13 +2,14 @@ import { renderHook } from '@testing-library/react';
 
 import {
   getLinkedBackupOwnerRead,
-  toLinkedBackupOwner,
   useBackupOwnerStatus,
   useLinkedBackupOwnerRead,
 } from '../../hooks/useBackupOwnerStatus';
 import { BackupOwnerStatus } from '../../types';
+import { toLinkedBackupOwner } from '../../utils/backupWallet';
 
 const LINKED = '0x4444444444444444444444444444444444444444';
+const BAD_CHECKSUM = '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f';
 
 const status = (canonical: string | null) =>
   ({ canonical_backup_owner: canonical }) as BackupOwnerStatus;
@@ -42,6 +43,7 @@ describe('toLinkedBackupOwner', () => {
     ['a linked address', status(LINKED), LINKED],
     ['none linked', status(null), null],
     ['a stored value that is no address', status('0x1234'), null],
+    ['an address with a bad checksum', status(BAD_CHECKSUM), BAD_CHECKSUM],
     ['no read yet', undefined, undefined],
   ])('gives %s as %p', (_case, read, expected) => {
     expect(toLinkedBackupOwner(read)).toBe(expected);

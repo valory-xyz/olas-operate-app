@@ -273,6 +273,15 @@ describe('useBackupWalletLinkAction', () => {
     expect(actionFor(BACKUP_SIGNER_ADDRESS)).toEqual({ action });
   });
 
+  it('treats a stored value that is not an address as nothing linked', () => {
+    givenStatus('0x1234');
+    const { linkAction, replaceAction } = renderHook(() =>
+      useBackupWalletLinkAction(BACKUP_SIGNER_ADDRESS),
+    ).result.current;
+    expect(linkAction).toEqual({ action: 'needsPassword' });
+    expect(replaceAction).toEqual({ action: 'pickAnother' });
+  });
+
   describe('replaceAction', () => {
     const replaceFor = (address?: typeof BACKUP_SIGNER_ADDRESS) =>
       renderHook(() => useBackupWalletLinkAction(address)).result.current

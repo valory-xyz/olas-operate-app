@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { SETUP_SCREEN } from '@/constants';
 import { Address } from '@/types/Address';
+import { toLinkedBackupOwner } from '@/utils/backupWallet';
 
 import {
   BACKUP_OWNER_STATUS_READ_STATE,
@@ -9,7 +10,6 @@ import {
   getBackupOwnerStatusReadState,
   getSafeOwnersReadErrorReason,
   getWalletsReadErrorReason,
-  toLinkedBackupOwner,
   useBackupOwnerStatus,
 } from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { isAddress } from 'ethers/lib/utils';
 import { useContext } from 'react';
 
 import {
@@ -10,6 +9,7 @@ import {
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { BackupWalletService } from '@/service/BackupWalletService';
 import { Address, BackupOwnerStatus } from '@/types';
+import { toLinkedBackupOwner } from '@/utils/backupWallet';
 
 import { usePageState } from './usePageState';
 
@@ -49,22 +49,7 @@ export const getBackupOwnerStatusReadState = (
     : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
-/**
- * The linked wallet in a status read, `undefined` before one; a stored value that is not an
- * address counts as none linked, so linking a wallet replaces it.
- */
-export const toLinkedBackupOwner = (
-  backupOwnerStatus: BackupOwnerStatus | undefined,
-): Address | null | undefined => {
-  if (backupOwnerStatus === undefined) return undefined;
-  const linked = backupOwnerStatus.canonical_backup_owner;
-  return linked && isAddress(linked) ? (linked as Address) : null;
-};
-
-/**
- * A failed read is never settled, so a new Safe never takes a stale linked wallet; a refetch
- * in flight changes nothing, since a link replaces the cached value.
- */
+/** A failed read is never settled, so a new Safe never takes a stale linked wallet. */
 export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
   { isError }: { isError: boolean },
