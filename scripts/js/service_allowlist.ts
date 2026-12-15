@@ -23,12 +23,16 @@ const sortKeys = (value: unknown): unknown => {
 const isEqual = (a: unknown, b: unknown) =>
   JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
 
-/** An env variable as the middleware's service allowlist lists it. */
 type Fixed = typeof EnvProvisionMap.FIXED;
 
+/** An env variable as the middleware's service allowlist lists it. */
 export type AllowlistEnv =
-  | { provision_type: Fixed; value: string }
-  | { provision_type: Fixed; value_by_chain: Record<string, string> }
+  | { provision_type: Fixed; value: string; value_by_chain?: never }
+  | {
+      provision_type: Fixed;
+      value_by_chain: Record<string, string>;
+      value?: never;
+    }
   | { provision_type: Exclude<EnvProvision, Fixed> };
 
 export type AllowlistEntry = {
@@ -106,7 +110,7 @@ export const buildServiceAllowlist = (
 export const serializeServiceAllowlist = (allowlist: ServiceAllowlist) =>
   `${JSON.stringify(sortKeys(allowlist), null, 2)}\n`;
 
-/** One line per hash or env variable that differs between two lists. */
+/** One line per difference: version, missing or extra hash, agent release, or env variable. */
 export const diffServiceAllowlists = (
   expected: ServiceAllowlist,
   actual: ServiceAllowlist,
@@ -144,12 +148,13 @@ export const diffServiceAllowlists = (
   return differences;
 };
 
-/** Pearl's default RPC per middleware chain, for the chains it configures one. */
+/** Pearl's default RPC per middleware chain, for every chain it configures. */
 export const appRpcDefaults = (): Record<string, string> =>
   Object.fromEntries(
-    Object.values(CHAIN_CONFIG)
-      .filter(({ rpc }) => rpc)
-      .map(({ middlewareChain, rpc }) => [middlewareChain, rpc as string]),
+    Object.values(CHAIN_CONFIG).map(({ middlewareChain, rpc }) => [
+      middlewareChain,
+      rpc,
+    ]),
   );
 
 /** One line per chain Pearl configures whose default RPC differs from the middleware's. */
@@ -164,3 +169,69 @@ export const compareRpcDefaults = (
       (chain) =>
         `${chain}: Pearl ${app[chain]} != middleware ${middleware[chain] ?? '(none)'}`,
     );
+
+/** What `print_middleware_service_allowlist.py` prints for the pinned middleware. */
+export type MiddlewareAllowlistOutput = {
+  allowlist: string;
+  services: ServiceAllowlist;
+  default_rpcs: Record<string, string>;
+};
+
+const isStringRecord = (value: unknown): value is Record<string, string> =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((item) => typeof item === 'string');
+
+/** Throws, naming what is wrong, unless `raw` is the print script's JSON with an allowlist of the expected shape. */
+export const parseMiddlewareAllowlistOutput = (
+  raw: string,
+): MiddlewareAllowlistOutput => {
+  let parsed: { allowlist?: unknown; default_rpcs?: unknown };
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(
+      'print_middleware_service_allowlist.py did not print JSON',
+      {
+        cause: error,
+      },
+    );
+  }
+  if (typeof parsed?.allowlist !== 'string') {
+    throw new Error('The middleware output has no allowlist file text');
+  }
+  if (!isStringRecord(parsed.default_rpcs)) {
+    throw new Error('The middleware default RPCs are not a name-to-URL object');
+  }
+  let services: unknown;
+  try {
+    services = JSON.parse(parsed.allowlist);
+  } catch (error) {
+    throw new Error('The middleware service allowlist is not JSON', {
+      cause: error,
+    });
+  }
+  const list = services as Partial<ServiceAllowlist> | null;
+  if (
+    typeof list !== 'object' ||
+    list === null ||
+    typeof list.version !== 'number' ||
+    !Array.isArray(list.services) ||
+    !list.services.every(
+      (entry) =>
+        typeof entry?.hash === 'string' &&
+        typeof entry.agent_release === 'object' &&
+        typeof entry.env_variables === 'object',
+    )
+  ) {
+    throw new Error(
+      'The middleware service allowlist lacks a version or a services list of {hash, agent_release, env_variables}',
+    );
+  }
+  return {
+    allowlist: parsed.allowlist,
+    services: list as ServiceAllowlist,
+    default_rpcs: parsed.default_rpcs,
+  };
+};

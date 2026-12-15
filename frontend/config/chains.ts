@@ -26,7 +26,7 @@ export type ChainConfig = {
   nativeToken: TokenConfig;
   evmChainId: EvmChainId;
   middlewareChain: MiddlewareChain;
-  rpc?: HttpUrl;
+  rpc: HttpUrl;
   /**
    * Least amount of native token required to create a Safe in wei
    * @example for gnosis chain, 1.5 XDAI is required to create a Safe.

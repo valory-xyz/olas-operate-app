@@ -1,9 +1,9 @@
 import {
   AllowlistEntry,
-  appRpcDefaults,
   buildServiceAllowlist,
   compareRpcDefaults,
   diffServiceAllowlists,
+  parseMiddlewareAllowlistOutput,
   serializeServiceAllowlist,
 } from '../../../scripts/js/service_allowlist';
 import { MiddlewareChain } from '../../constants/chains';
@@ -92,6 +92,30 @@ describe('buildServiceAllowlist', () => {
     ).toEqual({
       provision_type: 'fixed',
       value_by_chain: { gnosis: connectFundRequirementsFor('gnosis') },
+    });
+  });
+
+  it('lists per chain when only some chains get the template value', () => {
+    const gnosisOnly = JSON.stringify({ gnosis: { a: 1 } });
+    const template: ServiceTemplate = {
+      ...CONNECT_SERVICE_TEMPLATE,
+      configurations: {
+        gnosis: CONNECT_SERVICE_TEMPLATE.configurations.gnosis,
+        base: CONNECT_SERVICE_TEMPLATE.configurations.base,
+      },
+      env_variables: {
+        FUND_REQUIREMENTS: {
+          ...CONNECT_SERVICE_TEMPLATE.env_variables.FUND_REQUIREMENTS,
+          value: gnosisOnly,
+        },
+      },
+    };
+
+    expect(
+      entryFor([template], template.hash)?.env_variables.FUND_REQUIREMENTS,
+    ).toEqual({
+      provision_type: 'fixed',
+      value_by_chain: { gnosis: gnosisOnly, base: '{}' },
     });
   });
 
@@ -247,7 +271,78 @@ describe('compareRpcDefaults', () => {
     ).toEqual(['gnosis: Pearl https://a != middleware https://b']);
   });
 
-  it('covers every chain Pearl configures, Mode included', () => {
-    expect(appRpcDefaults().mode).toBe('https://mainnet.mode.network');
+  it('covers every chain Pearl configures, with defaults when no override is set', () => {
+    const original = { ...process.env };
+    for (const name of Object.keys(process.env)) {
+      if (/_RPC$/i.test(name)) delete process.env[name];
+    }
+    let defaults: Record<string, string> = {};
+    let chains: string[] = [];
+    try {
+      jest.isolateModules(() => {
+        const script = jest.requireActual<
+          typeof import('../../../scripts/js/service_allowlist')
+        >('../../../scripts/js/service_allowlist');
+        const config = jest.requireActual<typeof import('../../config/chains')>(
+          '../../config/chains',
+        );
+        defaults = script.appRpcDefaults();
+        chains = Object.values(config.CHAIN_CONFIG).map(
+          (c) => c.middlewareChain,
+        );
+      });
+    } finally {
+      process.env = original;
+    }
+
+    expect(Object.keys(defaults).sort()).toEqual([...chains].sort());
+    expect(defaults.mode).toBe('https://mainnet.mode.network');
+    expect(defaults.gnosis).toBe(
+      'https://proxy.autonolas.tech/pearl/gnosis-rpc',
+    );
+  });
+});
+
+describe('parseMiddlewareAllowlistOutput', () => {
+  const allowlist = serializeServiceAllowlist(
+    buildServiceAllowlist([PREDICT_SERVICE_TEMPLATE]),
+  );
+  const output = (overrides: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      allowlist,
+      default_rpcs: { gnosis: 'https://g' },
+      ...overrides,
+    });
+
+  it('returns the file text, its parsed list and the RPC defaults', () => {
+    const parsed = parseMiddlewareAllowlistOutput(output());
+
+    expect(parsed.allowlist).toBe(allowlist);
+    expect(parsed.services.services[0].hash).toBe(
+      PREDICT_SERVICE_TEMPLATE.hash,
+    );
+    expect(parsed.default_rpcs).toEqual({ gnosis: 'https://g' });
+  });
+
+  it.each([
+    ['not JSON', 'nope', 'did not print JSON'],
+    ['no allowlist text', output({ allowlist: 1 }), 'no allowlist file text'],
+    [
+      'RPC defaults not strings',
+      output({ default_rpcs: { gnosis: 1 } }),
+      'name-to-URL',
+    ],
+    [
+      'allowlist not JSON',
+      output({ allowlist: '{' }),
+      'service allowlist is not JSON',
+    ],
+    [
+      'allowlist without services',
+      output({ allowlist: JSON.stringify({ version: 1 }) }),
+      'lacks a version or a services list',
+    ],
+  ])('names the problem when %s', (_case, raw, message) => {
+    expect(() => parseMiddlewareAllowlistOutput(raw)).toThrow(message);
   });
 });
