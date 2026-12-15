@@ -5,6 +5,8 @@ import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
+jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
+
 const {
   createLaunchedDaemon,
   daemonCommand,

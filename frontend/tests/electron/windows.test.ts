@@ -357,15 +357,38 @@ describe('splash window', () => {
     expect(fs.existsSync(pagePath)).toBe(true);
     expect(splash.loadURL).toHaveBeenCalledWith(SPLASH_PAGE_URL);
 
-    const { preload } = BrowserWindow.mock.calls.at(-1)[0].webPreferences;
-    expect(preload).toBe(path.join(ELECTRON_DIR, 'preload-splash.js'));
-    expect(fs.existsSync(preload)).toBe(true);
+    const { webPreferences } = BrowserWindow.mock.calls.at(-1)[0];
+    expect(webPreferences).toEqual({
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(ELECTRON_DIR, 'preload-splash.js'),
+    });
+    expect(fs.existsSync(webPreferences.preload)).toBe(true);
 
     expect(openFromLastWindow('https://other.example/').action).toBe('deny');
     expect(shell.openExternal).toHaveBeenCalledWith('https://other.example/');
     expect(lastWindowBlocks(SPLASH_PAGE_URL)).toEqual([false, false]);
     expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
     expect(lastWindowBlocks('file:///etc/passwd')).toEqual([true, true]);
+  });
+
+  it('logs when its page fails to load', async () => {
+    const { logger } = jest.requireMock('../../../electron/logger');
+    const loadURL = jest.fn().mockRejectedValue(new Error('load failed'));
+    const createWindow = BrowserWindow.getMockImplementation();
+    BrowserWindow.mockImplementationOnce((options: unknown) => ({
+      ...createWindow(options),
+      loadURL,
+    }));
+
+    createSplashWindow({ width: 800, height: 600, icon: {} as never });
+    await new Promise(process.nextTick);
+
+    expect(loadURL).toHaveBeenCalledWith(SPLASH_PAGE_URL);
+    expect(logger.electron).toHaveBeenCalledWith(
+      'splashWindow failed to load its page: Error: load failed',
+    );
   });
 });
 

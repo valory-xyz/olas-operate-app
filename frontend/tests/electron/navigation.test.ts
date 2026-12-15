@@ -134,14 +134,14 @@ describe('guardNavigationToUrl', () => {
   const PAGE = 'file:///Applications/Pearl.app/resources/app-loading.html';
   type Handler = (event: object, ...legacyArgs: unknown[]) => void;
 
-  const setup = () => {
+  const setup = (allowedUrl = PAGE) => {
     const handlers: Record<string, Handler> = {};
     const webContents = {
       on: jest.fn((name: string, fn: Handler) => {
         handlers[name] = fn;
       }),
     };
-    guardNavigationToUrl(webContents as never, logger, PAGE);
+    guardNavigationToUrl(webContents as never, logger, allowedUrl);
     return handlers;
   };
 
@@ -158,6 +158,14 @@ describe('guardNavigationToUrl', () => {
     ['will-navigate', 'file:///Applications/Pearl.app/resources/other.html'],
     ['will-navigate', 'file:///etc/passwd'],
     ['will-redirect', 'https://other.example/'],
+    [
+      'will-navigate',
+      'https://other.example/Applications/Pearl.app/resources/app-loading.html',
+    ],
+    [
+      'will-redirect',
+      'http://localhost/Applications/Pearl.app/resources/app-loading.html',
+    ],
   ])('%s to %s is blocked and logged', (eventName, url) => {
     const event = { preventDefault: jest.fn() };
     setup()[eventName](event, url);
@@ -165,16 +173,21 @@ describe('guardNavigationToUrl', () => {
     expect(logger.electron).toHaveBeenCalledWith(expect.stringContaining(url));
   });
 
+  it.each([`${PAGE}?next=1`, `${PAGE}#section`])(
+    'the page with another query or fragment (%s) is blocked',
+    (url) => {
+      const event = { preventDefault: jest.fn() };
+      setup()['will-navigate'](event, url);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(logger.electron).toHaveBeenCalledWith(
+        `Blocked navigation away from the window's page: ${PAGE}`,
+      );
+    },
+  );
+
   it('blocks everything when the page URL does not parse', () => {
-    const handlers: Record<string, Handler> = {};
-    const webContents = {
-      on: jest.fn((name: string, fn: Handler) => {
-        handlers[name] = fn;
-      }),
-    };
-    guardNavigationToUrl(webContents as never, logger, 'not a url');
     const event = { preventDefault: jest.fn() };
-    handlers['will-navigate'](event, PAGE);
+    setup('not a url')['will-navigate'](event, PAGE);
     expect(event.preventDefault).toHaveBeenCalled();
   });
 });
