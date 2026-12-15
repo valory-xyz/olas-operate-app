@@ -13,6 +13,8 @@ import {
 } from '@/constants';
 import { asEvmChainDetails, asEvmChainId, formatNumber } from '@/utils';
 
+import { LoadingSpinner } from './LoadingSpinner';
+
 const LOCALE = {
   emptyText: 'No token requirements',
 };
@@ -146,7 +148,7 @@ export const TokenRequirementsTable = ({
   <Table<TokenRequirementsRow>
     dataSource={isLoading ? [] : tokensDataSource}
     columns={getColumns(showChainColumn)}
-    loading={isLoading}
+    loading={{ spinning: !!isLoading, indicator: <LoadingSpinner /> }}
     pagination={false}
     locale={locale}
     className={className}

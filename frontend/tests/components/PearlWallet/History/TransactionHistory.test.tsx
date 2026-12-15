@@ -175,8 +175,11 @@ describe('TransactionHistory section', () => {
       isError: false,
     });
 
-    const { container } = render(<TransactionHistory />);
-    expect(container.querySelector('.ant-spin')).toBeTruthy();
+    render(<TransactionHistory />);
+    // row 78b: the grey arc spinner, not antd's dots
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '20');
   });
 
   it('renders an error message when the query errors out', () => {

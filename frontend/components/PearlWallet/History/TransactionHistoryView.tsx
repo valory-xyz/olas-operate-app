@@ -1,11 +1,17 @@
-import { Button, Flex, Spin, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useEffect, useState } from 'react';
 import { IconType } from 'react-icons';
 import { LuInbox } from 'react-icons/lu';
 import { TbHistory } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { Alert, CardFlex, EmptyIconTile, InfoTooltip } from '@/components/ui';
+import {
+  Alert,
+  CardFlex,
+  EmptyIconTile,
+  InfoTooltip,
+  LoadingSpinner,
+} from '@/components/ui';
 import { COLOR } from '@/constants';
 import { EvmChainId } from '@/constants/chains';
 import {
@@ -150,7 +156,7 @@ export const TransactionHistoryView = ({
 
         {isLoading ? (
           <CenteredPad>
-            <Spin />
+            <LoadingSpinner />
           </CenteredPad>
         ) : null}
 

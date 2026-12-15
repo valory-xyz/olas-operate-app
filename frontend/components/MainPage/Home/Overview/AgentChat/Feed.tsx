@@ -1,8 +1,9 @@
-import { Button, Flex, Spin, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TbChevronDown } from 'react-icons/tb';
 import styled from 'styled-components';
 
+import { LoadingSpinner } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { FeedItem, formatFeedDay } from '@/utils/agentChat';
 
@@ -180,7 +181,7 @@ export const Feed = ({
   if (isLoading) {
     return (
       <Flex flex={1} justify="center" align="center">
-        <Spin />
+        <LoadingSpinner />
       </Flex>
     );
   }
@@ -204,7 +205,7 @@ export const Feed = ({
     if (hasOlder) {
       return (
         <Flex flex={1} justify="center" align="center">
-          <Spin />
+          <LoadingSpinner />
         </Flex>
       );
     }
@@ -222,7 +223,7 @@ export const Feed = ({
         <Flex vertical gap={24}>
           {isFetchingOlder && (
             <Flex justify="center">
-              <Spin size="small" />
+              <LoadingSpinner size={16} />
             </Flex>
           )}
           {isFetchOlderError && !isFetchingOlder && olderError}

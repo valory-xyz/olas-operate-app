@@ -12,18 +12,26 @@ const spin = keyframes`
 const Spinner = styled.span`
   display: inline-flex;
   animation: ${spin} 1s linear infinite;
+
+  /* Block, so the icon fills the box antd gives a Spin indicator and turns on its centre. */
+  svg {
+    display: block;
+  }
 `;
 
 type LoadingSpinnerProps = {
   size?: number;
   color?: string;
+  /** Set by antd when the spinner is a Spin indicator. */
+  className?: string;
 };
 
 export const LoadingSpinner = ({
   size = 20,
   color = COLOR.TEXT_NEUTRAL_TERTIARY,
+  className,
 }: LoadingSpinnerProps) => (
-  <Spinner role="status" aria-label="Loading">
+  <Spinner role="status" aria-label="Loading" className={className}>
     <TbLoader2 size={size} color={color} />
   </Spinner>
 );

@@ -1,6 +1,7 @@
 import { Flex, TableColumnsType, Typography } from 'antd';
 import Image from 'next/image';
 
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Table } from '@/components/ui/Table';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { formatNumber } from '@/utils/numberFormatters';
@@ -48,7 +49,7 @@ export const TransactionHistoryTable = () => {
 
   return (
     <Table<TransactionHistory>
-      loading={isLoading}
+      loading={{ spinning: isLoading, indicator: <LoadingSpinner /> }}
       dataSource={transactionHistory}
       columns={columns}
       rowKey={(record) => record.symbol}

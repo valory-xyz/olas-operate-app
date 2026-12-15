@@ -1,10 +1,15 @@
 import { ApiOutlined, HistoryOutlined } from '@ant-design/icons';
-import { Button, Col, Flex, Row, Spin, Typography } from 'antd';
+import { Button, Col, Flex, Row, Typography } from 'antd';
 import Image from 'next/image';
 import { CSSProperties, useMemo } from 'react';
 import styled from 'styled-components';
 
-import { CardFlex, Collapse, InfoTooltip } from '@/components/ui';
+import {
+  CardFlex,
+  Collapse,
+  InfoTooltip,
+  LoadingSpinner,
+} from '@/components/ui';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
 import {
   COLOR,
@@ -232,7 +237,9 @@ const CheckpointRow = ({ checkpoint }: { checkpoint: Checkpoint }) => {
 
 const LoadingHistory = () => (
   <CardFlex $noBorder>
-    <Spin />
+    <Flex justify="center">
+      <LoadingSpinner />
+    </Flex>
   </CardFlex>
 );
 

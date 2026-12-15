@@ -116,6 +116,20 @@ describe('Feed', () => {
     }
   });
 
+  it('shows the 20 px spinner while the feed loads (row 78b)', () => {
+    renderFeed({ isLoading: true });
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '20');
+  });
+
+  it('shows the 16 px spinner while older entries load (row 78a)', () => {
+    renderFeed({ isFetchingOlder: true });
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '16');
+  });
+
   it('loads older entries when the loaded ones do not fill the view', () => {
     const { fetchOlder } = renderFeed({ hasOlder: true });
 

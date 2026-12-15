@@ -1,7 +1,7 @@
 import { Flex, TableColumnsType, Typography } from 'antd';
 import Image from 'next/image';
 
-import { Table } from '@/components/ui';
+import { LoadingSpinner, Table } from '@/components/ui';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
 import { AvailableAsset } from '@/types/Wallet';
@@ -41,7 +41,7 @@ export const AvailableAssetsTable = () => {
 
   return (
     <Table<AvailableAsset>
-      loading={isLoading}
+      loading={{ spinning: isLoading, indicator: <LoadingSpinner /> }}
       dataSource={availableAssets}
       columns={columns}
       rowKey={(record) => record.symbol}

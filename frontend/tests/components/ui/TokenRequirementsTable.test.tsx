@@ -120,6 +120,21 @@ describe('TokenRequirementsTable', () => {
     expect(screen.queryByText('OLAS')).not.toBeInTheDocument();
   });
 
+  it('shows the grey arc spinner only while loading (row 78b)', () => {
+    const { rerender } = render(
+      <TokenRequirementsTable tokensDataSource={[makeRow()]} isLoading />,
+    );
+    // antd centres its indicator through the dot class
+    expect(screen.getByRole('status', { name: 'Loading' })).toHaveClass(
+      'ant-spin-dot',
+    );
+
+    rerender(<TokenRequirementsTable tokensDataSource={[makeRow()]} />);
+    expect(
+      screen.queryByRole('status', { name: 'Loading' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders custom locale', () => {
     render(
       <TokenRequirementsTable

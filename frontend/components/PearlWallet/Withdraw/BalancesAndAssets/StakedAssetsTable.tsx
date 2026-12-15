@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { useMemo } from 'react';
 
 import { AgentNft } from '@/components/AgentNft';
-import { Table } from '@/components/ui';
+import { LoadingSpinner, Table } from '@/components/ui';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { NA } from '@/constants';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
@@ -110,7 +110,7 @@ export const StakedAssetsTable = () => {
 
   return (
     <Table<StakedAssetRow>
-      loading={isLoading}
+      loading={{ spinning: isLoading, indicator: <LoadingSpinner /> }}
       dataSource={dataSource}
       columns={columns}
       rowKey={(record) => record.symbol}
