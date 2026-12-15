@@ -24,7 +24,7 @@ jest.mock('../../../electron/logger', () => ({
 }));
 
 const {
-  agentPopupHandler,
+  agentUiLinkHandler,
   createAgentUiController,
   parseAgentUiBounds,
   registerAgentUiIpc,
@@ -167,36 +167,31 @@ describe('parseAgentUiBounds', () => {
   });
 });
 
-describe('agentPopupHandler', () => {
-  it('allowed popup: opens privy-login in-app, in the agent-popup partition', () => {
-    const parent = {};
-    const result = agentPopupHandler(parent as never)({
-      url: `${AGENT_UI}/privy-login`,
-    });
-
-    expect(result.action).toBe('allow');
-    expect(result.overrideBrowserWindowOptions?.parent).toBe(parent);
-    expect(result.overrideBrowserWindowOptions?.webPreferences).toEqual({
-      nodeIntegration: false,
-      contextIsolation: true,
-      partition: 'agent-popup',
-    });
+describe('agentUiLinkHandler', () => {
+  it.each([
+    `${AGENT_UI}/privy-login`,
+    'https://other.example/docs',
+    'http://other.example/docs',
+  ])('opens %s in the default browser, never in-app', (url) => {
+    expect(agentUiLinkHandler({ url } as never)).toEqual({ action: 'deny' });
+    expect(shell.openExternal).toHaveBeenCalledWith(url);
   });
 
-  it('opens any other http(s) link in the default browser', () => {
-    const result = agentPopupHandler({} as never)({
-      url: 'https://other.example/docs',
-    });
-    expect(result).toEqual({ action: 'deny' });
-    expect(shell.openExternal).toHaveBeenCalledWith(
-      'https://other.example/docs',
-    );
-  });
-
-  it('drops file: links', () => {
-    const result = agentPopupHandler({} as never)({ url: 'file:///etc/hosts' });
-    expect(result).toEqual({ action: 'deny' });
+  it.each([
+    'file:///etc/hosts',
+    'mailto:support@other.example',
+    'smb://host/share',
+  ])('drops %s', (url) => {
+    expect(agentUiLinkHandler({ url } as never)).toEqual({ action: 'deny' });
     expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it("is the view's window-open handler", () => {
+    const { window } = fakeWindow();
+    createAgentUiController(window as never).setBounds(BOUNDS);
+    expect(lastView().webContents.setWindowOpenHandler).toHaveBeenCalledWith(
+      agentUiLinkHandler,
+    );
   });
 });
 

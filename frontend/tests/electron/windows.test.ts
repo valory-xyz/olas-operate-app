@@ -306,11 +306,9 @@ describe('main window', () => {
 
   it('opens every popup through the scheme filter, never in-app', () => {
     const { open } = setUp();
-    expect(open('http://127.0.0.1:8716/privy-login')).toEqual({
-      action: 'deny',
-    });
+    expect(open('https://other.example/docs')).toEqual({ action: 'deny' });
     expect(shell.openExternal).toHaveBeenCalledWith(
-      'http://127.0.0.1:8716/privy-login',
+      'https://other.example/docs',
     );
     expect(open('file:///etc/hosts')).toEqual({ action: 'deny' });
     expect(shell.openExternal).toHaveBeenCalledTimes(1);

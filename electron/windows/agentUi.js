@@ -1,44 +1,24 @@
 const { WebContentsView, shell } = require('electron');
 
 const { logger } = require('../logger');
-const {
-  AGENT_SERVER_URL,
-  AGENT_UI_PARTITION,
-  POPUP_PARTITIONS,
-  popupAllowedUrls,
-} = require('../constants');
-const { WIDTH, HEIGHT } = require('../constants/size');
+const { AGENT_SERVER_URL, AGENT_UI_PARTITION } = require('../constants');
 const { guardNavigation, openExternalSafely } = require('../utils/navigation');
+const { parseUrl } = require('../utils/url');
 
 /** Matches the Profile area's rounded corners. */
 const AGENT_UI_BORDER_RADIUS = 8;
 
-/** @param {Electron.BrowserWindow} parent */
-const agentPopupHandler =
-  (parent) =>
-  ({ url }) => {
-    if (popupAllowedUrls.includes(url)) {
-      return {
-        action: 'allow',
-        overrideBrowserWindowOptions: {
-          parent,
-          modal: true,
-          width: WIDTH,
-          height: HEIGHT,
-          autoHideMenuBar: true,
-          resizable: false,
-          webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-            partition: POPUP_PARTITIONS.AGENT_POPUP,
-          },
-        },
-      };
-    }
+const AGENT_UI_LINK_SCHEMES = ['https:', 'http:'];
 
+/** Agent UI links open in the default browser (http/https only); nothing opens in-app. */
+const agentUiLinkHandler = ({ url }) => {
+  if (AGENT_UI_LINK_SCHEMES.includes(parseUrl(url)?.protocol)) {
     openExternalSafely(shell, logger, url);
-    return { action: 'deny' };
-  };
+  } else {
+    logger.electron(`Blocked opening an agent UI link: ${url}`);
+  }
+  return { action: 'deny' };
+};
 
 const isNonNegativeNumber = (value) => Number.isFinite(value) && value >= 0;
 
@@ -78,7 +58,7 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
       },
     });
     created.setBorderRadius(AGENT_UI_BORDER_RADIUS);
-    created.webContents.setWindowOpenHandler(agentPopupHandler(parent));
+    created.webContents.setWindowOpenHandler(agentUiLinkHandler);
     guardNavigation(created.webContents, logger, new URL(url).origin);
     created.webContents.on(
       'did-fail-load',
@@ -151,7 +131,7 @@ const registerAgentUiIpc = (ipcMain, mainWindow) => {
 };
 
 module.exports = {
-  agentPopupHandler,
+  agentUiLinkHandler,
   createAgentUiController,
   parseAgentUiBounds,
   registerAgentUiIpc,

@@ -68,17 +68,10 @@ const POPUP_PARTITIONS = {
   WEB3AUTH: 'web3auth',
   WEB3AUTH_SWAP_OWNER: 'web3auth-swap-owner',
   TERMS: 'terms',
-  AGENT_POPUP: 'agent-popup',
 };
 
 /** The agent UI's session; it persists so its HTTP cache survives restarts. */
 const AGENT_UI_PARTITION = 'persist:agent-ui';
-
-// URLs allowed to open as pop-ups from the agent UI
-const popupAllowedUrls = [
-  `${AGENT_SERVER_URL}/privy-login`,
-  'http://localhost:8716/privy-login',
-];
 
 module.exports = {
   PORT_RANGE,
@@ -90,7 +83,6 @@ module.exports = {
   isDev,
   publishOptions,
   paths,
-  popupAllowedUrls,
   POPUP_PARTITIONS,
   AGENT_UI_PARTITION,
   AGENT_SERVER_URL,
