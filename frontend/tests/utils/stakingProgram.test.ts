@@ -1,3 +1,5 @@
+import { BASE_STAKING_PROGRAMS } from '../../config/stakingPrograms/base';
+import { MODE_STAKING_PROGRAMS } from '../../config/stakingPrograms/mode';
 import { AgentMap } from '../../constants/agent';
 import { EvmChainIdMap } from '../../constants/chains';
 import {
@@ -182,6 +184,24 @@ describe('getCompatibleStakingProgramIds', () => {
       }),
     ).toEqual([RETIRED_PROGRAM, STANDARD_SAFE_PROGRAM]);
   });
+
+  it.each([
+    [AgentMap.AgentsFun, BASE_STAKING_PROGRAMS],
+    [AgentMap.PettAi, BASE_STAKING_PROGRAMS],
+    [AgentMap.Modius, MODE_STAKING_PROGRAMS],
+  ] as const)(
+    'offers %s none of its pre-0.4.0 programs, which are all retired',
+    (agentType, programs) => {
+      expect(
+        getCompatibleStakingProgramIds({
+          programs,
+          agentType,
+          isPolySafeService: false,
+          currentStakingProgramId: null,
+        }),
+      ).toEqual([]);
+    },
+  );
 
   it('puts the current program first even when deprecated', () => {
     expect(

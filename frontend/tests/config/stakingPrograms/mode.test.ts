@@ -102,11 +102,4 @@ describe('MODE_STAKING_PROGRAMS', () => {
         .stakingRequirements['OLAS'],
     ).toBe(40);
   });
-
-  it('no Mode programs are marked deprecated', () => {
-    // All Mode programs are currently active
-    for (const program of Object.values(MODE_STAKING_PROGRAMS)) {
-      expect(program.deprecated).toBeUndefined();
-    }
-  });
 });
