@@ -75,6 +75,36 @@ describe('TokenAmountInput', () => {
     expect(screen.getByTestId('tb-wallet')).toBeInTheDocument();
   });
 
+  it('shows the token logo at 24px (row 111d)', () => {
+    render(<TokenAmountInput {...defaultProps} />);
+    const logo = screen.getByAltText(TokenSymbolMap.OLAS);
+    expect(logo).toHaveAttribute('width', '24');
+    expect(logo).toHaveAttribute('height', '24');
+  });
+
+  it('shows a 16px wallet icon and a 14/20 balance (rows 111e, 111f)', () => {
+    render(<TokenAmountInput {...defaultProps} />);
+    expect(screen.getByTestId('tb-wallet')).toHaveAttribute('data-size', '16');
+    const balance = screen.getByTestId('tb-wallet').nextElementSibling;
+    expect(balance).toHaveClass('text-sm');
+    expect(balance).not.toHaveClass('leading-normal');
+  });
+
+  it('keeps the bottom row inside the container (row 111h)', () => {
+    render(<TokenAmountInput {...defaultProps} />);
+    // wallet > balance group > bottom row
+    const row = screen.getByTestId('tb-wallet').parentElement?.parentElement;
+    expect(row).toHaveClass('border-box');
+  });
+
+  it('draws the quick selects as plain text links 12px apart (row 111g)', () => {
+    render(<TokenAmountInput {...defaultProps} />);
+    const button = screen.getByText('10%').closest('button') as HTMLElement;
+    expect(button).toHaveClass('btn-text-link');
+    expect(button.style.padding).toBe('');
+    expect(button.parentElement).toHaveStyle({ gap: '12px' });
+  });
+
   it('renders quick select buttons by default', () => {
     render(<TokenAmountInput {...defaultProps} />);
     expect(screen.getByText('10%')).toBeInTheDocument();
