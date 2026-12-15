@@ -6,6 +6,7 @@ import {
   FundingFlowProps,
 } from '../../../components/FundingFlow/FundingFlow';
 import { EvmChainIdMap } from '../../../constants/chains';
+import { COLOR } from '../../../constants/colors';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
@@ -1346,7 +1347,23 @@ describe('FundingFlow — progress', () => {
       'href',
       'https://polygonscan.com/tx/0xbridge',
     );
+    expect(screen.getByRole('link', { name: /Details/ })).toHaveClass(
+      'text-sm',
+    );
     expect(screen.getByText('Getting POL')).toBeInTheDocument();
+  });
+
+  it('draws the progress banner with brand tone lines and 12px 24px padding', () => {
+    mockHookState = { activeRun: processingRun() };
+    renderFlow();
+
+    // text span > step/note column > icon row > banner
+    const banner = screen.getByText('Moving funds to Polygon').parentElement
+      ?.parentElement?.parentElement as HTMLElement;
+    const style = getComputedStyle(banner);
+    expect(style.borderTop).toBe(`1px solid ${COLOR.PURPLE_LIGHT_4}`);
+    expect(style.borderBottom).toBe(`1px solid ${COLOR.PURPLE_LIGHT_4}`);
+    expect(style.padding).toBe('12px 24px');
   });
 
   it('shows "Taking longer than usual..." for a slow step', () => {
@@ -1361,7 +1378,12 @@ describe('FundingFlow — progress', () => {
     };
     renderFlow();
 
-    expect(screen.getByText('Taking longer than usual...')).toBeInTheDocument();
+    expect(screen.getByText('Taking longer than usual...')).toHaveClass(
+      'text-xs',
+    );
+    expect(
+      getComputedStyle(screen.getByText('Taking longer than usual...')).color,
+    ).toBe('rgb(189, 137, 235)');
   });
 
   it('words swaps per mode', () => {

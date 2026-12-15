@@ -19,26 +19,50 @@ export const CardRow = styled(Flex)`
 
 type BannerTone = 'info' | 'progress' | 'success' | 'error';
 
-const BANNER_COLORS: Record<BannerTone, { background: string; text: string }> =
-  {
-    info: { background: COLOR.BG.INFO.DEFAULT, text: COLOR.TEXT_INFO },
-    progress: { background: COLOR.PURPLE_LIGHT_3, text: COLOR.PURPLE },
-    success: {
-      background: COLOR.BG.SUCCESS.DEFAULT,
-      text: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
-    },
-    error: {
-      background: COLOR.BG.ERROR.DEFAULT,
-      text: COLOR.TEXT_COLOR.ERROR.DEFAULT,
-    },
-  };
+const BANNER_COLORS: Record<
+  BannerTone,
+  { background: string; text: string; border: string }
+> = {
+  info: {
+    background: COLOR.BG.INFO.DEFAULT,
+    text: COLOR.TEXT_INFO,
+    border: COLOR.BORDER_COLOR.INFO.DEFAULT,
+  },
+  progress: {
+    background: COLOR.PURPLE_LIGHT_3,
+    text: COLOR.PURPLE,
+    border: COLOR.PURPLE_LIGHT_4,
+  },
+  success: {
+    background: COLOR.BG.SUCCESS.DEFAULT,
+    text: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
+    border: COLOR.BORDER_COLOR.SUCCESS.DEFAULT,
+  },
+  error: {
+    background: COLOR.BG.ERROR.DEFAULT,
+    text: COLOR.TEXT_COLOR.ERROR.DEFAULT,
+    border: COLOR.BORDER_COLOR.ERROR.DEFAULT,
+  },
+};
 
+// Outranks CardRow's `:last-child` reset so the tone line stays on the last row.
 const BannerRow = styled(CardRow)<{ $tone: BannerTone }>`
-  background: ${({ $tone }) => BANNER_COLORS[$tone].background};
-  color: ${({ $tone }) => BANNER_COLORS[$tone].text};
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+  &&& {
+    padding: 12px 24px;
+    background: ${({ $tone }) => BANNER_COLORS[$tone].background};
+    color: ${({ $tone }) => BANNER_COLORS[$tone].text};
+    border-top: 1px solid ${({ $tone }) => BANNER_COLORS[$tone].border};
+    border-bottom: 1px solid ${({ $tone }) => BANNER_COLORS[$tone].border};
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+`;
+
+export const SlowStepNote = styled(Text)`
+  && {
+    color: ${COLOR.BORDER_COLOR.BRAND.ACTIVE};
+  }
 `;
 
 export const Banner = ({

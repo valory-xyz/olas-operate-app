@@ -1,6 +1,10 @@
 import { Flex, Typography } from 'antd';
 import { isNil } from 'lodash';
-import { TbArrowUpRight, TbCheck, TbSquareCheckFilled } from 'react-icons/tb';
+import {
+  TbArrowUpRight,
+  TbCheck,
+  TbSquareRoundedCheckFilled,
+} from 'react-icons/tb';
 
 import { COLOR } from '@/constants';
 import { FundingRun, FundingRunStep } from '@/types/FundingRun';
@@ -13,7 +17,7 @@ import {
   SUCCESS_BANNER,
 } from './constants';
 import { FailureDetails } from './FailureDetails';
-import { Banner, CardRow } from './styles';
+import { Banner, CardRow, SlowStepNote } from './styles';
 import {
   getCurrentStep,
   getFailedStep,
@@ -42,7 +46,7 @@ const StatusBanner = ({
 }) => {
   if (run.status === 'COMPLETED') {
     return (
-      <Banner tone="success" icon={<TbCheck />}>
+      <Banner tone="success" icon={<TbCheck size={20} />}>
         {SUCCESS_BANNER[run.mode]}
       </Banner>
     );
@@ -52,22 +56,24 @@ const StatusBanner = ({
   if (!currentStep && run.status !== 'PROCESSING') return null;
   return (
     <Banner tone="progress">
-      <Flex vertical align="center">
+      <Flex vertical align="center" gap={4}>
         <span>
           {currentStep
             ? getStepText(run, currentStep, 'inProgress')
             : NO_VISIBLE_STEP_BANNER}
         </span>
-        {currentStep?.is_slow && <Text className="text-sm">{SLOW_STEP}</Text>}
+        {currentStep?.is_slow && (
+          <SlowStepNote className="text-xs">{SLOW_STEP}</SlowStepNote>
+        )}
       </Flex>
     </Banner>
   );
 };
 
 const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
-  <CardRow justify="space-between" align="center" gap={12}>
-    <Flex gap={10} align="center">
-      <TbSquareCheckFilled size={20} color={COLOR.SUCCESS} />
+  <CardRow justify="space-between" align="center" gap={16}>
+    <Flex gap={8} align="center">
+      <TbSquareRoundedCheckFilled size={24} color={COLOR.SUCCESS} />
       <Text>{getStepText(run, step, 'done')}</Text>
     </Flex>
     <Flex gap={16} align="center">
@@ -75,7 +81,12 @@ const LogRow = ({ run, step }: { run: FundingRun; step: FundingRunStep }) => (
         {formatStepTime(step.finished_at)}
       </Text>
       {step.explorer_link && (
-        <a href={step.explorer_link} target="_blank" rel="noopener noreferrer">
+        <a
+          href={step.explorer_link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm"
+        >
           Details <TbArrowUpRight />
         </a>
       )}
