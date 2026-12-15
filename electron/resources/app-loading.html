@@ -5,6 +5,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="../assets/css/antd.css">
+    <!-- Bundled with the app's own dependencies: the splash may show while offline. -->
+    <link rel="stylesheet" href="../../node_modules/@fontsource/inter/400.css">
     <style>
       body {
         -webkit-app-region: drag;
@@ -43,12 +45,14 @@
 
       .powered-by-text {
         color: #617084;
+        font-family: 'Inter', sans-serif;
         font-size: 14px;
+        line-height: 20px;
       }
 
       .powered-by-logo {
-        margin-top: 8px;
-        width: 72px;
+        margin-top: 12px;
+        width: 79px;
         height: auto;
       }
     </style>
@@ -71,7 +75,7 @@
       <div id="text" class="text"></div>
       <div class="powered-by">
         <div class="powered-by-text">Powered by</div>
-        <img src="../assets/icons/olas-logo.png" alt="OLAS logo" class="powered-by-logo" />
+        <img src="../assets/icons/olas-logo.svg" alt="OLAS logo" class="powered-by-logo" />
       </div>
     </main>
   </body>
