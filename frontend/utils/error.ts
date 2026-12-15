@@ -30,14 +30,6 @@ export const parseApiError = async (
   throw createError(apiError || fallbackMessage, errorDetails);
 };
 
-/** The middleware refused the password itself, as opposed to a request that failed. */
-export class LoginRejectedError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'LoginRejectedError';
-  }
-}
-
 /** A Safe-creating request failed; `code` carries the middleware's backup wallet `error_code`, if any. */
 export class SafeCreationError extends Error {
   constructor(

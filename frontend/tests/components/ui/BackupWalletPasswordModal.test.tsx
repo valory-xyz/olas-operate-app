@@ -206,7 +206,10 @@ describe('BackupWalletPasswordModal', () => {
 
     expect(screen.getByLabelText('Enter password')).toBeDisabled();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    });
+    expect(mockCheckPassword).toHaveBeenCalledTimes(1);
     expect(onValidPassword).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));

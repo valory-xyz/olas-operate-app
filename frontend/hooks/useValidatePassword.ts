@@ -1,9 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { AccountService } from '@/service/Account';
+import { AccountService, LoginRejectedError } from '@/service/Account';
 import { getErrorMessage } from '@/utils';
-import { LoginRejectedError } from '@/utils/error';
 
 import { useElectronApi } from './useElectronApi';
 
@@ -15,19 +14,6 @@ export const useValidatePassword = () => {
       await AccountService.loginAccount(password),
   });
 
-  const validatePassword = useCallback(
-    async (password: string) => {
-      try {
-        await mutateAsync(password);
-        return true;
-      } catch (e) {
-        console.error(getErrorMessage(e));
-        return false;
-      }
-    },
-    [mutateAsync],
-  );
-
   const { logEvent } = useElectronApi();
   // Only a refused password is "invalid"; an unreachable middleware must not read as one.
   const checkPassword = useCallback(
@@ -36,12 +22,18 @@ export const useValidatePassword = () => {
         await mutateAsync(password);
         return 'valid';
       } catch (e) {
+        console.error(getErrorMessage(e));
         if (e instanceof LoginRejectedError) return 'invalid';
         logEvent?.(`Password check failed: ${getErrorMessage(e)}`);
         return 'failed';
       }
     },
     [mutateAsync, logEvent],
+  );
+
+  const validatePassword = useCallback(
+    async (password: string) => (await checkPassword(password)) === 'valid',
+    [checkPassword],
   );
 
   return {

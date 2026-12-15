@@ -13,8 +13,7 @@ export const useApplyBackupOwner = () => {
   return useMutation({
     mutationFn: (request: ApplyBackupOwnerRequest) =>
       BackupWalletService.applyBackupOwner(request),
-    // Safe creation trusts a cached linked wallet during a refetch, so the cache must
-    // hold the new one at once, or nothing if the link may have half-applied.
+    // Safe creation trusts the cached linked wallet (docs/features/wallet.md).
     onSuccess: ({ canonical_backup_owner }) => {
       queryClient.setQueryData<BackupOwnerStatus>(
         REACT_QUERY_KEYS.BACKUP_OWNER_STATUS_KEY,

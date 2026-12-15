@@ -1,7 +1,6 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL } from '../../constants/urls';
-import { AccountService } from '../../service/Account';
-import { LoginRejectedError } from '../../utils/error';
+import { AccountService, LoginRejectedError } from '../../service/Account';
 
 const mockJsonResponse = (body: unknown, ok = true, status = 200) =>
   Promise.resolve({

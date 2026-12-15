@@ -61,13 +61,11 @@ export const BackupWalletPasswordModal = ({
 
   if (!open) return null;
 
-  // The password check runs inside the submit, so this covers it too.
-  const isBusy = isSubmitting;
   return (
     <Modal
       open={open}
       size="small"
-      closable={!isBusy}
+      closable={!isSubmitting}
       onCancel={handleClose}
       title={title}
       action={
@@ -81,13 +79,13 @@ export const BackupWalletPasswordModal = ({
                 { required: true, message: 'Please enter your password' },
               ]}
             >
-              <Input.Password size="large" disabled={isBusy} />
+              <Input.Password size="large" disabled={isSubmitting} />
             </Form.Item>
             <Flex gap={8} justify="flex-end">
-              <Button onClick={handleClose} disabled={isBusy}>
+              <Button onClick={handleClose} disabled={isSubmitting}>
                 Cancel
               </Button>
-              <Button type="primary" htmlType="submit" loading={isBusy}>
+              <Button type="primary" htmlType="submit" loading={isSubmitting}>
                 Continue
               </Button>
             </Flex>

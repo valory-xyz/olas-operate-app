@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import {
   getLinkedBackupOwnerRead,
   useBackupOwnerStatus,
+  useLinkedBackupOwnerRead,
 } from '../../hooks/useBackupOwnerStatus';
 import { BackupOwnerStatus } from '../../types';
 
@@ -30,6 +31,11 @@ jest.mock('../../hooks/usePageState', () => ({
   usePageState: () => ({ isUserLoggedIn: true }),
 }));
 
+beforeEach(() => {
+  mockQueryResult = {};
+  capturedQueryConfig = undefined;
+});
+
 describe('getLinkedBackupOwnerRead', () => {
   it.each([
     ['a linked wallet', status(LINKED), false, false, LINKED],
@@ -44,7 +50,6 @@ describe('getLinkedBackupOwnerRead', () => {
     ],
     ['no read yet', undefined, false, false, undefined],
     ['the first read in flight', undefined, true, false, undefined],
-    ['a read in flight after a failure', status(LINKED), true, true, undefined],
   ])(
     'gives %s as an unfailed read of %p',
     (_case, read, isFetching, isError, expected) => {
@@ -56,11 +61,12 @@ describe('getLinkedBackupOwnerRead', () => {
   );
 
   it.each([
-    ['a failed first read', undefined],
-    ['a failed refetch over a cached wallet', status(LINKED)],
-  ])('reports %s as failed, with no wallet', (_case, read) => {
+    ['a failed first read', undefined, false],
+    ['a failed refetch over a cached wallet', status(LINKED), false],
+    ['a retry of a failed read', status(LINKED), true],
+  ])('reports %s as failed, with no wallet', (_case, read, isFetching) => {
     expect(
-      getLinkedBackupOwnerRead(read, { isFetching: false, isError: true }),
+      getLinkedBackupOwnerRead(read, { isFetching, isError: true }),
     ).toEqual({ linkedBackupOwnerReadFailed: true });
   });
 });
@@ -104,6 +110,24 @@ describe('useBackupOwnerStatus query', () => {
       isError: true,
       error,
     });
-    mockQueryResult = {};
+  });
+
+  it.each([
+    [
+      'a failed refetch',
+      { isFetching: false, isError: true },
+      { linkedBackupOwnerReadFailed: true },
+    ],
+    [
+      'a background refetch',
+      { isFetching: true, isError: false },
+      { linkedBackupOwner: LINKED, linkedBackupOwnerReadFailed: false },
+    ],
+  ])('reads the linked wallet over %s', (_case, flags, expected) => {
+    mockQueryResult = { data: status(LINKED), ...flags };
+
+    const { result } = renderHook(() => useLinkedBackupOwnerRead());
+
+    expect(result.current).toEqual(expected);
   });
 });

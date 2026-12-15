@@ -57,7 +57,8 @@ export const getLinkedBackupOwnerRead = (
   linkedBackupOwner?: Address | null;
   linkedBackupOwnerReadFailed: boolean;
 } => {
-  if (isError) return { linkedBackupOwnerReadFailed: !isFetching };
+  // A retry of a failed read stays failed until it succeeds.
+  if (isError) return { linkedBackupOwnerReadFailed: true };
   // A background refetch keeps the settled value; a link replaces it in the cache.
   if (backupOwnerStatus === undefined) {
     return { linkedBackupOwnerReadFailed: false };
@@ -97,7 +98,7 @@ export const useBackupOwnerStatus = () => {
   };
 };
 
-/** The linked wallet as Safe creation reads it (Start and Auto-Run). */
+/** Never yields a wallet from a failed read. */
 export const useLinkedBackupOwnerRead = () => {
   const { backupOwnerStatus, isFetching, isError } = useBackupOwnerStatus();
   return getLinkedBackupOwnerRead(backupOwnerStatus, { isFetching, isError });

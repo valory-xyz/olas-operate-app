@@ -3,8 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
 import { useValidatePassword } from '../../hooks/useValidatePassword';
-import { AccountService } from '../../service/Account';
-import { LoginRejectedError } from '../../utils/error';
+import { AccountService, LoginRejectedError } from '../../service/Account';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -15,9 +14,15 @@ jest.mock(
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 jest.mock('../../service/Account', () => ({
+  ...jest.requireActual('../../service/Account'),
   AccountService: {
     loginAccount: jest.fn(),
   },
+}));
+
+const mockLogEvent = jest.fn();
+jest.mock('../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
@@ -129,6 +134,13 @@ describe('useValidatePassword', () => {
       });
 
       expect(check).toBe(expected);
+      if (expected === 'failed') {
+        expect(mockLogEvent).toHaveBeenCalledWith(
+          'Password check failed: Failed to fetch',
+        );
+      } else {
+        expect(mockLogEvent).not.toHaveBeenCalled();
+      }
     });
   });
 });

@@ -360,6 +360,17 @@ describe('useAutoRunStartOperations', () => {
       expect(mockSleepAwareDelay).not.toHaveBeenCalled();
     });
 
+    it('retries any other eligibility stop like a start error', async () => {
+      const { startResult } = await startWith(
+        new SafeEligibilityError(BACKUP_SIGNER_STATUS.MissingBackupSigner),
+      );
+
+      expect(startResult).not.toEqual(
+        expect.objectContaining({ reason: 'Backup wallet check failed' }),
+      );
+      expect(mockSleepAwareDelay).toHaveBeenCalled();
+    });
+
     it('retries a Safe creation error with no code like any start error', async () => {
       const { params, startResult } = await startWith(
         new SafeCreationError('Failed to create safe'),
