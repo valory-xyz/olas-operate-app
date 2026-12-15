@@ -1,5 +1,8 @@
+import { X509Certificate } from 'crypto';
+import { EventEmitter } from 'events';
 import fs, { readFileSync } from 'fs';
 import { join } from 'path';
+import tls from 'tls';
 
 import type * as Certificate from '../../../electron/utils/certificate';
 
@@ -15,6 +18,7 @@ jest.mock(
 jest.mock('undici', () => ({ Agent: jest.fn(), request: jest.fn() }), {
   virtual: true,
 });
+jest.mock('tls', () => ({ connect: jest.fn() }));
 jest.mock('../../../electron/logger', () => ({
   logger: { electron: jest.fn() },
 }));
@@ -23,7 +27,9 @@ const {
   configureSessionCertificates,
   createCertificateVerifyProc,
   createCertificatePin,
+  createPinnedConnect,
   secureFetch,
+  secureStatus,
 } = jest.requireActual<typeof Certificate>(
   '../../../electron/utils/certificate',
 );
@@ -34,6 +40,46 @@ const fixture = (name: string) =>
   readFileSync(join(__dirname, 'fixtures', name), 'utf-8');
 const PINNED = fixture('localhost-cert.pem');
 const IMPOSTOR = fixture('other-localhost-cert.pem');
+
+type Connect = (
+  options: { hostname: string; port: string; servername?: string },
+  callback: (error: Error | null, socket?: unknown) => void,
+) => void;
+
+/** A TLS socket that presents `pem` once connected. */
+const presenting = (pem: string) => {
+  const socket = Object.assign(new EventEmitter(), {
+    getPeerX509Certificate: () => new X509Certificate(pem),
+    destroy: jest.fn(),
+  });
+  jest.mocked(tls.connect).mockReturnValue(socket as never);
+  return socket;
+};
+
+/** Runs `connect` against a server presenting `pem`; resolves to what undici would get. */
+const connectTo = (connect: Connect, pem: string) =>
+  new Promise<{ error: Error | null; socket?: unknown; presented: unknown }>(
+    (resolve) => {
+      const presented = presenting(pem);
+      connect({ hostname: 'localhost', port: '8765' }, (error, socket) =>
+        resolve({ error, socket, presented }),
+      );
+      presented.emit('secureConnect');
+    },
+  );
+
+/** The certificate the last undici Agent's connect accepts, of PINNED and IMPOSTOR. */
+const acceptedByLastAgent = async () => {
+  const { connect } = undici.Agent.mock.calls.at(-1)[0];
+  const accepted = [];
+  for (const [name, pem] of [
+    ['PINNED', PINNED],
+    ['IMPOSTOR', IMPOSTOR],
+  ]) {
+    if (!(await connectTo(connect, pem)).error) accepted.push(name);
+  }
+  return accepted;
+};
 
 const verify = (hostname: string, data: string, pinnedPem = PINNED) => {
   const callback = jest.fn();
@@ -71,6 +117,47 @@ describe('createCertificateVerifyProc', () => {
   });
 });
 
+describe('createPinnedConnect', () => {
+  it('hands undici the socket of a server presenting the pinned certificate', async () => {
+    const { error, socket, presented } = await connectTo(
+      createPinnedConnect(PINNED),
+      PINNED,
+    );
+    expect(error).toBeNull();
+    expect(socket).toBe(presented);
+    expect(tls.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        host: 'localhost',
+        port: 8765,
+        servername: 'localhost',
+      }),
+    );
+  });
+
+  it('refuses and closes a socket presenting another certificate', async () => {
+    const { error, socket, presented } = await connectTo(
+      createPinnedConnect(PINNED),
+      IMPOSTOR,
+    );
+    expect(error).toMatchObject({ code: 'ERR_CERT_NOT_PINNED' });
+    expect(socket).toBeUndefined();
+    expect((presented as { destroy: jest.Mock }).destroy).toHaveBeenCalled();
+  });
+
+  it('passes on a connection error once', () => {
+    const socket = presenting(PINNED);
+    const callback = jest.fn();
+    createPinnedConnect(PINNED)({ hostname: 'localhost', port: '1' }, callback);
+    const refused = Object.assign(new Error('refused'), {
+      code: 'ECONNREFUSED',
+    });
+    socket.emit('error', refused);
+    socket.emit('secureConnect');
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][0]).toBe(refused);
+  });
+});
+
 describe('secureFetch', () => {
   const givenCertPem = () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
@@ -94,9 +181,7 @@ describe('secureFetch', () => {
       'body',
     );
 
-    expect(undici.Agent).toHaveBeenCalledWith({
-      connect: { ca: PINNED, rejectUnauthorized: true },
-    });
+    expect(await acceptedByLastAgent()).toEqual(['PINNED']);
   });
 
   it("reads this launch's .operate/ssl/cert.pem", async () => {
@@ -112,18 +197,15 @@ describe('secureFetch', () => {
 
   it('trusts only the certificate it is given, without reading cert.pem', async () => {
     const { readFileSync } = givenCertPem();
-    const pinnedAtLaunch = '-----BEGIN CERTIFICATE-----\nLAUNCH\n';
 
     await secureFetch('https://localhost:8765/shutdown', {
-      ca: pinnedAtLaunch,
+      pinnedPem: IMPOSTOR,
       headers: { Authorization: 'Bearer x' },
     });
 
-    expect(undici.Agent).toHaveBeenCalledWith({
-      connect: { ca: pinnedAtLaunch, rejectUnauthorized: true },
-    });
     expect(readFileSync).not.toHaveBeenCalled();
-    expect(undici.request.mock.calls[0][1]).not.toHaveProperty('ca');
+    expect(undici.request.mock.calls[0][1]).not.toHaveProperty('pinnedPem');
+    expect(await acceptedByLastAgent()).toEqual(['IMPOSTOR']);
   });
 
   it('a certificate pin makes its fetch and the session trust only the pinned certificate', async () => {
@@ -139,10 +221,8 @@ describe('secureFetch', () => {
     readFileSync.mockClear();
     certificatePin.pin(PINNED);
     await certificatePin.fetch('https://localhost:8765/shutdown', {});
-    expect(undici.Agent).toHaveBeenLastCalledWith({
-      connect: { ca: PINNED, rejectUnauthorized: true },
-    });
     expect(readFileSync).not.toHaveBeenCalled();
+    expect(await acceptedByLastAgent()).toEqual(['PINNED']);
 
     const verifyProc =
       session.defaultSession.setCertificateVerifyProc.mock.calls.at(-1)[0];
@@ -196,5 +276,32 @@ describe('configureSessionCertificates', () => {
     expect(accepted).toHaveBeenCalledWith(0);
     expect(refused).toHaveBeenCalledWith(-2);
     expect(readFileSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('secureStatus', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('resolves to the status and drains the body', async () => {
+    const dump = jest.fn().mockResolvedValue(undefined);
+    undici.request.mockResolvedValue({ statusCode: 401, body: { dump } });
+
+    await expect(
+      secureStatus('https://localhost:8765/api', { pinnedPem: PINNED }),
+    ).resolves.toBe(401);
+    expect(dump).toHaveBeenCalled();
+  });
+
+  it("a certificate pin's status uses the pinned certificate", async () => {
+    undici.request.mockResolvedValue({
+      statusCode: 200,
+      body: { dump: jest.fn() },
+    });
+    const certificatePin = createCertificatePin();
+    certificatePin.pin(IMPOSTOR);
+
+    await certificatePin.status('https://localhost:8765/api');
+
+    expect(await acceptedByLastAgent()).toEqual(['IMPOSTOR']);
   });
 });

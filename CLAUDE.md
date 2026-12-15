@@ -20,7 +20,6 @@ Common commands (full list in `package.json` scripts):
 - `yarn install-deps` — installs all three layers
 - `yarn dev` — Electron app with hot reload
 - `yarn dev:frontend` — frontend only (port 3000)
-- `yarn dev:backend` — Python middleware
 - `yarn dev:hardhat` — local Hardhat node
 - `yarn test:e2e:electron` — Electron e2e tests (`frontend/tests/electron/e2e/`, needs the root tree's Electron; not part of `yarn test`)
 - `yarn test:frontend`, `yarn lint:frontend`, `yarn quality-check:frontend` (lint+typecheck), `yarn typequality-check:frontend` (typecheck only). For autofix, run `cd frontend && yarn lint:fix` — the root `lint:frontend` script doesn't forward `--fix`.
@@ -44,8 +43,8 @@ The application uses a multi-layered communication architecture:
    - Raw IPC escape hatch: `electronAPI.ipcRenderer.{send,on,invoke,removeListener}` — used sparingly; prefer the named APIs.
 
 2. **Electron → Python Backend**: Spawned child process communication
-   - Dev: `uv run python -m operate.cli daemon`. Packaged: PyInstaller executable in `electron/bins/middleware/`.
-   - HTTPS over localhost:8765 with a self-signed cert regenerated at `~/.operate/ssl/{cert,key}.pem` on every launch (`createAndLoadSslCertificate` in `electron/main.js`). The middleware is verified against that `cert.pem` (see `electron/utils/certificate.js`), and the main window adds a per-launch token to its middleware requests (`electron/utils/tokenHeader.js`), which the daemon receives on stdin at start-up. Frontend services in `frontend/service/` hit this API directly.
+   - Dev: `uv run python -m operate.cli daemon`, started by Electron, which writes the launch config the daemon needs to its stdin (it exits without one). Packaged: PyInstaller executable in `electron/bins/middleware/`.
+   - HTTPS over localhost:8765 with a self-signed cert regenerated at `~/.operate/ssl/{cert,key}.pem` on every launch (`electron/utils/localCertificate.js`). The middleware is verified by that `cert.pem`'s SHA-256 fingerprint, in the default session and in the main process's own requests (see `electron/utils/certificate.js`); once it is ready, the main process checks that a request without the token gets 401 and logs an error if not (`checkTokenRequired`), and the main window adds a per-launch token to its middleware requests (`electron/utils/tokenHeader.js`), which the daemon receives on stdin at start-up. Frontend services in `frontend/service/` hit this API directly.
    - 50+ FastAPI endpoints, mostly under `/api/v2/*` for services and `/api/*` for account/wallet/bridge/recovery/store.
 
 3. **Web content isolation** (`electron/windows/`):
@@ -87,7 +86,7 @@ IPC handles: `store`, `store-get`, `store-set`, `store-delete`, `store-clear`. N
 
 - `/operate/` is a **thin shim** — `pearl.py` (PyInstaller entry) and `tendermint.py` (Tendermint binary manager). No `__init__.py`; the real backend lives in `olas-operate-middleware`.
 - `olas-operate-middleware` is **version-pinned** in `pyproject.toml` (`==0.15.25` on `main` — re-check the pin before relying on this). Workflows occasionally swap that for a `git+https://github.com/valory-xyz/olas-operate-middleware.git@<sha>` revision pin during rc cycles (see `.github/workflows/calculate-and-update-version.yml`), but the steady-state pin is an exact PyPI release. Every pin bump can change API response shapes — see Backend Contract Types below. Installed source: `.venv/lib/python3.14/site-packages/operate/`.
-- Dev entry: `uv run python -m operate.cli daemon`. Packaged: PyInstaller executable in `electron/bins/middleware/`, built from `operate/pearl.py` via `build_pearl.sh`. Includes Tendermint binary for consensus.
+- Dev entry: `uv run python -m operate.cli daemon`, started by Electron (see above). Packaged: PyInstaller executable in `electron/bins/middleware/`, built from `operate/pearl.py` via `build_pearl.sh`. Includes Tendermint binary for consensus.
 
 ### Build Process
 

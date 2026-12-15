@@ -92,6 +92,16 @@ describe('freePort', () => {
     };
   };
 
+  it('probes the port on the hosts it is given', async () => {
+    const hosts = [undefined, '127.0.0.1', '::1'];
+    const deps = { ...setup([false, true]), hosts };
+    await freePort(deps);
+    expect(deps.isPortAvailable.mock.calls).toEqual([
+      [8765, hosts],
+      [8765, hosts],
+    ]);
+  });
+
   it('kills nothing when the port is already free', async () => {
     const deps = setup([true]);
     await freePort(deps);

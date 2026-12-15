@@ -29,6 +29,7 @@ const { registerOnRampIpc } = require('./windows/onRamp');
 
 const { nextLogger } = require('./logger');
 const {
+  checkTokenRequired,
   createLaunchTokenUses,
 } = require('./utils/launchConfig');
 const {
@@ -36,6 +37,7 @@ const {
   daemonCommand,
   launchServices,
   listenOnLoopback,
+  LOCAL_PROBE_HOSTS,
   pearlOriginFor,
   spawnDaemon,
   waitForDevServer,
@@ -95,7 +97,7 @@ const {
   verifyPendingInstall,
 } = require('./autoUpdater');
 
-const { pki } = require('node-forge');
+const { createLocalCertificate } = require('./utils/localCertificate');
 
 // Register IPC handlers for logs
 require('./features/logs');
@@ -290,6 +292,7 @@ const launchedDaemon = createLaunchedDaemon({
 async function freeMiddlewarePort() {
   await freePort({
     port: middlewarePort(),
+    hosts: LOCAL_PROBE_HOSTS,
     isPortAvailable,
     findPortHolderPids: (port) =>
       findPortHolderPids(port, { platform, execFile: runFile }),
@@ -542,42 +545,8 @@ function createAndLoadSslCertificate() {
     const keyPath = path.join(certDir, 'key.pem');
     const certPath = path.join(certDir, 'cert.pem');
 
-    // Generate a key pair
-    const keys = pki.rsa.generateKeyPair(2048);
-
-    // Create a certificate
-    const cert = pki.createCertificate();
-    cert.publicKey = keys.publicKey;
-    cert.serialNumber = '01';
-    cert.validity.notBefore = new Date();
-
-    // Valid for 1 year
-    cert.validity.notAfter = new Date(
-      cert.validity.notBefore.getTime() + 365 * 24 * 60 * 60 * 1000,
-    );
-
-    const attrs = [
-      { name: 'countryName', value: 'CH' },
-      { name: 'stateOrProvinceName', value: 'Local' },
-      { name: 'localityName', value: 'Local' },
-      { name: 'organizationName', value: 'Valory AG' },
-      { name: 'commonName', value: 'localhost' },
-    ];
-
-    cert.setSubject(attrs);
-    cert.setIssuer(attrs);
-    cert.setExtensions([
-      { name: 'basicConstraints', cA: false },
-      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true },
-      { name: 'extKeyUsage', serverAuth: true },
-    ]);
-
-    // Sign the certificate
-    cert.sign(keys.privateKey);
-
-    // Convert to PEM format
-    const privateKeyPem = pki.privateKeyToPem(keys.privateKey);
-    const certificatePem = pki.certificateToPem(cert);
+    const { keyPem: privateKeyPem, certPem: certificatePem } =
+      createLocalCertificate();
 
     // Write to files
     fs.writeFileSync(keyPath, privateKeyPem);
@@ -640,7 +609,12 @@ async function launchDaemon(ports, allowedOrigin) {
     launchedDaemon,
     logger,
   });
-  return ready;
+  await ready;
+  await checkTokenRequired({
+    backendUrl: backendUrl(),
+    requestStatus: certificatePin.status,
+    logger,
+  });
 }
 
 async function launchNextApp(port) {

@@ -145,9 +145,13 @@ const stopProcessTree = async (pid, deps) => {
   }
 };
 
-/** So a middleware left over from an earlier launch never blocks start-up. */
+/**
+ * So a middleware left over from an earlier launch never blocks start-up.
+ * @param {{ port: number, hosts?: Array<string | undefined> } & Record<string, any>} options `hosts` as for `isPortAvailable`
+ */
 const freePort = async ({
   port,
+  hosts = [undefined],
   isPortAvailable,
   findPortHolderPids: findPids,
   findProcessName: findName,
@@ -160,10 +164,10 @@ const freePort = async ({
 }) => {
   const waitForPort = async (budgetMs) => {
     for (let waited = 0; waited < budgetMs; waited += intervalMs) {
-      if (await isPortAvailable(port)) return true;
+      if (await isPortAvailable(port, hosts)) return true;
       await sleep(intervalMs);
     }
-    return isPortAvailable(port);
+    return isPortAvailable(port, hosts);
   };
 
   if (await waitForPort(timeoutMs)) return;

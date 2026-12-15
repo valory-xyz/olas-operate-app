@@ -11,7 +11,8 @@ const pearlOriginFor = (port) => `http://localhost:${port}`;
 /** `localhost` resolves to both; Next holds each so no other process answers for Pearl's origin. */
 const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: IPV6_LOOPBACK };
 /** Production binds the loopbacks; `next dev` binds the wildcard address. */
-const NEXT_PROBE_HOSTS = [undefined, ...Object.values(NEXT_LOOPBACK_HOSTS)];
+/** The wildcard address and both loopbacks: a server bound to one loopback is invisible to a wildcard probe on macOS. */
+const LOCAL_PROBE_HOSTS = [undefined, ...Object.values(NEXT_LOOPBACK_HOSTS)];
 
 /**
  * Carries no secret: the launch config, token included, goes over stdin.
@@ -160,14 +161,18 @@ const launchServices = async (steps) => {
   await stopBackend();
   if (!isMiddlewarePortMovable) await freeMiddlewarePort();
 
-  const finder = { isPortAvailable, findAvailablePort, portRange };
+  const finder = {
+    isPortAvailable,
+    findAvailablePort,
+    portRange,
+    hosts: LOCAL_PROBE_HOSTS,
+  };
   const operate = isMiddlewarePortMovable
     ? await pickPort(ports.operate, finder)
     : ports.operate;
   const next = await pickPort(ports.next, {
     ...finder,
     excludePorts: [operate],
-    hosts: NEXT_PROBE_HOSTS,
   });
   const chosen = { operate, next };
 
@@ -282,6 +287,7 @@ module.exports = {
   launchServices,
   listen,
   listenOnLoopback,
+  LOCAL_PROBE_HOSTS,
   pearlOriginFor,
   spawnDaemon,
   waitForDevServer,

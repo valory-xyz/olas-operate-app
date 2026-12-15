@@ -44,7 +44,28 @@ const sendLaunchConfig = (daemon, launchConfig, logger, onFailure) => {
   daemon.stdin.end();
 };
 
+/**
+ * Resolves to whether the middleware answers a request without the launch token with 401.
+ * Logs and resolves false otherwise; never rejects.
+ * @param {{ backendUrl: string, requestStatus: (url: string) => Promise<number>, logger: { electron: (message: string) => void } }} deps
+ */
+const checkTokenRequired = async ({ backendUrl, requestStatus, logger }) => {
+  try {
+    const status = await requestStatus(`${backendUrl}/api`);
+    if (status === 401) return true;
+    logger.electron(
+      `ERROR: the middleware does not require the launch token (GET /api without it answered ${status})`,
+    );
+  } catch (error) {
+    logger.electron(
+      `ERROR: could not check that the middleware requires the launch token (${error?.code ?? error?.message})`,
+    );
+  }
+  return false;
+};
+
 module.exports = {
+  checkTokenRequired,
   createLaunchTokenUses,
   sendLaunchConfig,
 };

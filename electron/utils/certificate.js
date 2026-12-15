@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { paths } = require('../constants');
 const { session } = require('electron');
+const tls = require('tls');
 const { X509Certificate } = require('crypto');
 const { Agent, request } = require('undici');
 
@@ -88,27 +89,71 @@ const readLocalCertificate = () => {
 };
 
 /**
- * @param {string} url
- * @param {{ ca?: string } & Record<string, any>} [options] the rest go to undici's `request`
+ * An undici `connect` that accepts only a server presenting `pinnedPem`, by SHA-256
+ * fingerprint: the rule the default session applies, with no chain building.
+ * @param {string} pinnedPem
+ * @returns {(options: { hostname: string, port: string, servername?: string }, callback: (error: Error | null, socket?: import('tls').TLSSocket) => void) => void}
  */
-const secureFetch = async (url, { ca, ...options } = {}) => {
-  const agent = new Agent({
-    connect: {
-      ca: ca ?? readLocalCertificate(),
-      rejectUnauthorized: true,
-    },
-  });
-
-  const { body } = await request(url, {
-    ...options,
-    method: options.method || 'GET',
-    dispatcher: agent,
-  });
-
-  return body;
+const createPinnedConnect = (pinnedPem) => {
+  const pinned = certificateFingerprint(pinnedPem);
+  return ({ hostname, port, servername }, callback) => {
+    let settled = false;
+    const settle = (error, socket) => {
+      if (settled) return;
+      settled = true;
+      callback(error, socket);
+    };
+    const socket = tls.connect({
+      host: hostname,
+      port: Number(port),
+      servername: servername || hostname,
+      ALPNProtocols: ['http/1.1'],
+      // Replaced by the fingerprint match below.
+      rejectUnauthorized: false,
+    });
+    socket.once('secureConnect', () => {
+      const presented = socket.getPeerX509Certificate()?.fingerprint256;
+      if (presented !== pinned) {
+        socket.destroy();
+        settle(
+          Object.assign(
+            new Error(`Refusing certificate ${presented}: expected ${pinned}`),
+            { code: 'ERR_CERT_NOT_PINNED' },
+          ),
+        );
+        return;
+      }
+      settle(null, socket);
+    });
+    socket.once('error', (error) => settle(error));
+  };
 };
 
-/** Until `pin`, `fetch` trusts cert.pem on disk; after, it and the default session trust only the pin. */
+/**
+ * @param {string} url
+ * @param {{ pinnedPem?: string } & Record<string, any>} [options] the rest go to undici's `request`
+ */
+const secureRequest = async (url, { pinnedPem, ...options } = {}) =>
+  request(url, {
+    ...options,
+    method: options.method || 'GET',
+    dispatcher: new Agent({
+      connect: createPinnedConnect(pinnedPem ?? readLocalCertificate()),
+    }),
+  });
+
+/** The response body of `secureRequest`. */
+const secureFetch = async (url, options) =>
+  (await secureRequest(url, options)).body;
+
+/** The status of `secureRequest`, with the body drained. */
+const secureStatus = async (url, options) => {
+  const { statusCode, body } = await secureRequest(url, options);
+  await body.dump();
+  return statusCode;
+};
+
+/** Until `pin`, `fetch` and `status` trust cert.pem on disk; after, they and the default session trust only the pin. */
 const createCertificatePin = () => {
   let pinnedPem = null;
   return {
@@ -118,7 +163,9 @@ const createCertificatePin = () => {
       configureSessionCertificates(pem);
     },
     fetch: (url, options) =>
-      secureFetch(url, { ...options, ca: pinnedPem ?? undefined }),
+      secureFetch(url, { ...options, pinnedPem: pinnedPem ?? undefined }),
+    status: (url, options) =>
+      secureStatus(url, { ...options, pinnedPem: pinnedPem ?? undefined }),
   };
 };
 
@@ -127,6 +174,8 @@ module.exports = {
   checkUrl,
   configureSessionCertificates,
   createCertificateVerifyProc,
+  createPinnedConnect,
   stringifyJson,
   secureFetch,
+  secureStatus,
 };

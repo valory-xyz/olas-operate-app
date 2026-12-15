@@ -104,7 +104,6 @@
     "test:license-check": "node --test scripts/license-check.test.mjs",
     "build:pearl": "sh build_pearl.sh",
     "dev": "dotenv -e .env -- electron .",
-    "dev:backend": "uv run python -m operate.cli daemon",
     "dev:frontend": "cd frontend && yarn dev",
     "dev:hardhat": "hardhat node",
     "download-binaries": "sh download_binaries.sh",

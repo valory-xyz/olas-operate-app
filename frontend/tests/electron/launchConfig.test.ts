@@ -1,9 +1,10 @@
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const { createLaunchTokenUses, sendLaunchConfig } = jest.requireActual<
-  typeof LaunchConfig
->('../../../electron/utils/launchConfig');
+const { checkTokenRequired, createLaunchTokenUses, sendLaunchConfig } =
+  jest.requireActual<typeof LaunchConfig>(
+    '../../../electron/utils/launchConfig',
+  );
 
 describe('sendLaunchConfig', () => {
   it('writes one JSON line to stdin and ends it', () => {
@@ -129,5 +130,53 @@ describe('createLaunchTokenUses', () => {
     uses.forgetOwnDaemon();
     await uses.stopOwn();
     expect(stop).toHaveBeenCalledWith();
+  });
+});
+
+describe('checkTokenRequired', () => {
+  const BACKEND = 'https://localhost:8765';
+  const check = (requestStatus: jest.Mock) => {
+    const logger = { electron: jest.fn() };
+    return {
+      logger,
+      result: checkTokenRequired({
+        backendUrl: BACKEND,
+        requestStatus,
+        logger,
+      }),
+    };
+  };
+
+  it('passes, silently, when a request without the token gets 401', async () => {
+    const requestStatus = jest.fn().mockResolvedValue(401);
+    const { logger, result } = check(requestStatus);
+    await expect(result).resolves.toBe(true);
+    expect(requestStatus).toHaveBeenCalledWith(`${BACKEND}/api`);
+    expect(logger.electron).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 403, 500])(
+    'logs an error when a request without the token gets %i',
+    async (status) => {
+      const { logger, result } = check(jest.fn().mockResolvedValue(status));
+      await expect(result).resolves.toBe(false);
+      expect(logger.electron).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^ERROR: .* answered ${status}\\)$`)),
+      );
+    },
+  );
+
+  it('logs an error, and does not reject, when the check request fails', async () => {
+    const { logger, result } = check(
+      jest
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }),
+        ),
+    );
+    await expect(result).resolves.toBe(false);
+    expect(logger.electron).toHaveBeenCalledWith(
+      expect.stringMatching(/^ERROR: could not check .*\(ECONNREFUSED\)$/),
+    );
   });
 });

@@ -462,10 +462,17 @@ describe('launchServices', () => {
     );
   });
 
-  it('probes the middleware port on the default (wildcard) address', async () => {
-    const { steps, launch } = run({ isMiddlewarePortMovable: true });
+  it('probes a movable middleware port on the wildcard address and both loopbacks', async () => {
+    const { steps, launch } = run({
+      busyPorts: [8765],
+      isMiddlewarePortMovable: true,
+    });
     await launch();
-    expect(steps.isPortAvailable).toHaveBeenCalledWith(8765, undefined);
+    const hosts = [undefined, '127.0.0.1', '::1'];
+    expect(steps.isPortAvailable).toHaveBeenCalledWith(8765, hosts);
+    expect(steps.findAvailablePort).toHaveBeenCalledWith(
+      expect.objectContaining({ hosts, excludePorts: [] }),
+    );
   });
 
   it.each([
