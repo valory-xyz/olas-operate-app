@@ -29,6 +29,7 @@ export * from './Progress';
 export * from './RequiredMark';
 export * from './RequiredTokenList';
 export * from './Segmented';
+export * from './SelectChevron';
 export * from './SetupCard';
 export * from './Steps';
 export * from './styles';

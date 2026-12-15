@@ -115,6 +115,15 @@ textarea.ant-input {
 }
 
 
+// The field's large radius token also rounds the open list, which takes its own.
+.ant-select-dropdown.ant-select-dropdown {
+  border-radius: 12px;
+}
+
+.ant-select-dropdown .ant-select-item-option:not(.ant-select-item-option-active):not(.ant-select-item-option-selected):not(.ant-select-item-option-disabled) {
+  color: #363F49;
+}
+
 /* === Start: button redesigns === */
 .ant-btn.ant-btn-primary,
 .ant-btn.ant-btn-text,

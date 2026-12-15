@@ -229,5 +229,50 @@ describe('mainTheme component tokens', () => {
 
   it('row 61c: focused input ring', () => {
     expect(components.Input?.activeShadow).toBe('0 0 0 2px #F5EDFC');
+    expect(components.Select?.activeOutlineColor).toBe('#F5EDFC');
+  });
+
+  it('row 62a: select border', () => {
+    expect(components.Select?.colorBorder).toBe('#EAEDF1');
+  });
+
+  it('row 62b: large select field radius is 10', () => {
+    expect(components.Select?.borderRadiusLG).toBe(10);
+  });
+
+  it('row 62e: open select list has the white rim in front of the popover shadow', () => {
+    expect(components.Select?.boxShadowSecondary).toBe(
+      `0 0 0 3px rgba(255, 255, 255, 0.4), ${token.boxShadowSecondary}`,
+    );
+  });
+
+  it('row 62f: select options are 14 / 20 and 36 high', () => {
+    expect(components.Select).toMatchObject({
+      optionFontSize: 14,
+      optionHeight: 36,
+      optionPadding: 8,
+    });
+    expect(14 * (components.Select?.optionLineHeight as number)).toBeCloseTo(
+      20,
+    );
+  });
+
+  it('row 62g: select option radius is 8', () => {
+    expect(components.Select?.borderRadiusSM).toBe(8);
+  });
+
+  it('row 62h: disabled select option text', () => {
+    expect(components.Select?.colorTextDisabled).toBe('#C3CFDF');
+  });
+
+  it('row 62i: highlighted and chosen select options', () => {
+    expect(components.Select).toMatchObject({
+      optionActiveBg: '#EDF2F7',
+      optionSelectedColor: '#000000',
+    });
+  });
+
+  it('row 62j: select hover border', () => {
+    expect(components.Select?.hoverBorderColor).toBe('#974BDA');
   });
 });

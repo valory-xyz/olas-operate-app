@@ -9,6 +9,7 @@ import {
   BackButton,
   CardFlex,
   cardStyles,
+  SelectChevron,
   TokenAmountInput,
   Tooltip,
   WalletTransferDirection,
@@ -73,6 +74,7 @@ const SelectChainToDeposit = () => {
         onWalletChainChange(value, { canNavigateOnReset: false })
       }
       size="large"
+      suffixIcon={<SelectChevron />}
       style={{ maxWidth: 200 }}
     >
       {chains.map((chain) => (

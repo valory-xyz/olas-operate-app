@@ -42,6 +42,7 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: ({ children }: { children: React.ReactNode }) =>
     createElement('div', null, children),
   cardStyles: {},
+  SelectChevron: () => null,
   TokenAmountInput: ({
     tokenSymbol,
     value,

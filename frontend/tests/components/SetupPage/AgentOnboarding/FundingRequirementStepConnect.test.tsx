@@ -31,6 +31,7 @@ jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
+  SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 
 const mockUseServices = jest.fn();
@@ -94,6 +95,13 @@ describe('FundingRequirementStep — Connect chain select', () => {
     expect(
       screen.queryByText(/minimum funding requirements/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the chevron as the arrow of the closed chain select (row 62c)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.Connect} />);
+    expect(
+      document.querySelector('.ant-select-arrow [data-testid="select-chevron"]'),
+    ).toBeInTheDocument();
   });
 
   it('lists the supported chains in their configured order', () => {

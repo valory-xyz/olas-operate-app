@@ -4,7 +4,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import { IntroductionAnimatedContainer } from '@/components/AgentIntroduction';
-import { Alert } from '@/components/ui';
+import { Alert, SelectChevron } from '@/components/ui';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
   TokenSymbol,
@@ -243,6 +243,7 @@ const ConnectChainSelect = ({
         value={selectedChain}
         onChange={(value) => onSelectChain?.(value)}
         status={showError ? 'error' : undefined}
+        suffixIcon={<SelectChevron />}
         style={{ width: '100%' }}
       >
         {CONNECT_CHAIN_OPTIONS.map((chainId) => {

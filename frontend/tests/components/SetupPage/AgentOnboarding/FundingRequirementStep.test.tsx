@@ -27,6 +27,7 @@ jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
+  SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 
 jest.mock('../../../../hooks', () => ({
