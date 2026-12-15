@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { StakingContractCard } from '../../components/StakingContractCard';
 import { EvmChainIdMap } from '../../constants/chains';
+import { SHADOW } from '../../constants/theme/shadows';
 import { useServices } from '../../hooks';
 import { useStakingContractContext } from '../../hooks/useStakingContractDetails';
 
@@ -67,6 +68,32 @@ describe('StakingContractCard', () => {
       screen.getByText('5000 OLAS – required deposit'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Unstaked')).toBeNull();
+  });
+
+  it('sets the APR value 10px from its icon, on the label baseline 8px away (rows 115a, 115b)', () => {
+    render(<StakingContractCard stakingProgramId="connect_i" />);
+
+    const valueRow = screen.getByText('12%').parentElement as HTMLElement;
+    expect(valueRow).toHaveClass('ant-flex-align-baseline');
+    expect(valueRow).toHaveStyle({ gap: '8px' });
+    expect(valueRow.parentElement).toHaveStyle({ gap: '10px' });
+  });
+
+  it('opens the configuration popover with 12px corners, a rim and no arrow (rows 115f-115h)', async () => {
+    render(<StakingContractCard stakingProgramId="connect_i" />);
+
+    // the info icon closes the header row
+    fireEvent.mouseEnter(
+      screen.getByText('APR').closest('.ant-flex-justify-space-between')
+        ?.lastElementChild as Element,
+    );
+
+    const title = await screen.findByText('Configuration details');
+    const popover = title.closest('.ant-popover') as HTMLElement;
+    const inner = popover.querySelector('.ant-popover-inner') as HTMLElement;
+    expect(inner.style.borderRadius).toBe('12px');
+    expect(inner.style.boxShadow).toBe(SHADOW.POPOVER_EDGED);
+    expect(popover.querySelector('.ant-popover-arrow')).toBeNull();
   });
 
   it('shows no "undefined" while the contract details load', () => {
