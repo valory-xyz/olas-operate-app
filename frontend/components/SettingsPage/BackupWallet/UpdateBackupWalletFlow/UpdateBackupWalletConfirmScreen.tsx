@@ -11,8 +11,7 @@ import {
   useSyncBackupOwner,
 } from '@/hooks';
 import { BackupWalletError } from '@/service/BackupWalletService';
-import { copyToClipboard } from '@/utils';
-import { toLinkedBackupOwner } from '@/utils/backupWallet';
+import { copyToClipboard, toLinkedBackupOwner } from '@/utils';
 
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';

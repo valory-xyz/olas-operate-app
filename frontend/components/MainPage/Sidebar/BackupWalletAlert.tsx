@@ -9,7 +9,7 @@ import {
   useBackupWalletUpdatePrompt,
   usePageState,
 } from '@/hooks';
-import { toLinkedBackupOwner } from '@/utils/backupWallet';
+import { toLinkedBackupOwner } from '@/utils';
 
 export const BackupWalletAlert = () => {
   const { goto: gotoPage } = usePageState();

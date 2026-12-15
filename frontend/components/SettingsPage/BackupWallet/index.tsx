@@ -11,7 +11,7 @@ import {
 import { COLOR } from '@/constants';
 import { useBackupOwnerStatus, useBackupWalletUpdatePrompt } from '@/hooks';
 import { Address } from '@/types/Address';
-import { toLinkedBackupOwner } from '@/utils/backupWallet';
+import { toLinkedBackupOwner } from '@/utils';
 
 import { AddBackupWalletPasswordModal } from './AddBackupWalletFlow';
 import { SyncBackupWalletModal } from './SyncBackupWalletModal';

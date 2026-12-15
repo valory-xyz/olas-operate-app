@@ -5,7 +5,7 @@ import { Alert, BackButton, cardStyles } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useBackupOwnerStatus, useSettings } from '@/hooks';
 import { Address } from '@/types/Address';
-import { toLinkedBackupOwner } from '@/utils/backupWallet';
+import { toLinkedBackupOwner } from '@/utils';
 
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 

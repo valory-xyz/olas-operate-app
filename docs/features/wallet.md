@@ -227,7 +227,7 @@ Pure functions for token resolution:
 | `getWallets` returns non-ok | Throws `"Failed to fetch wallets"` |
 | `createEoa` returns non-ok | Throws `"Failed to create EOA"` |
 | `createSafe` returns non-ok | Throws `SafeCreationError` as described above |
-| `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: both show "Please confirm your backup wallet to continue."; onboarding then returns to `SetupBackupSigner` and other paths open Settings, Auto-Run skips the agent. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
+| `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: through `sendToLinkBackupWallet`, both show "Please confirm your backup wallet to continue."; onboarding then returns to `SetupBackupSigner` and other paths open Settings. Auto-Run shows no such message: it skips the agent with the missing-backup-signer notice. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
 | Funding run `FAILED` with `error.error_code` | See [funding-and-refill.md](funding-and-refill.md) step 4 (Progress) |
 | `getRecoverySeedPhrase` returns non-ok | `parseApiError` with message `"Failed to login"` (copy-paste artifact) |
 | `getAddress` throws for invalid address in wallet response | Error propagates from `transformMiddlewareWalletResponse` — the transform doesn't catch |
