@@ -63,7 +63,7 @@ const MODE_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.MODE,
-  rpc: process.env.MODE_RPC as HttpUrl | undefined,
+  rpc: (process.env.MODE_RPC || 'https://mainnet.mode.network') as HttpUrl,
   safeCreationThreshold: BigInt(parseEther(0.0005)),
 } as const;
 

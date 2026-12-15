@@ -60,7 +60,7 @@ export const sortByCreationTime = (
  * everywhere, and reaching into a service template's config from here would
  * drag the token config in with it.
  */
-const narrowFundRequirementsToHomeChain = (
+export const narrowFundRequirementsToHomeChain = (
   template: ServiceTemplate,
   homeChain: MiddlewareChain,
 ): ServiceTemplate => {
@@ -91,6 +91,15 @@ const narrowFundRequirementsToHomeChain = (
   };
 };
 
+/** The template as Pearl sends it for a service on `homeChain`: Connect's `FUND_REQUIREMENTS` narrowed to that chain. */
+export const templateForHomeChain = (
+  template: ServiceTemplate,
+  homeChain: MiddlewareChain,
+): ServiceTemplate =>
+  template.agentType === AgentMap.Connect
+    ? narrowFundRequirementsToHomeChain(template, homeChain)
+    : template;
+
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
@@ -110,10 +119,10 @@ export const updateServiceIfNeeded = async (
   // the narrowing done at creation — leaving the agent reporting deficits for
   // chains this instance does not run on. Narrow to this service's home chain
   // first, so the value compared (and any value sent) is the per-chain one.
-  const serviceTemplate: ServiceTemplate =
-    foundTemplate.agentType === AgentMap.Connect
-      ? narrowFundRequirementsToHomeChain(foundTemplate, service.home_chain)
-      : foundTemplate;
+  const serviceTemplate = templateForHomeChain(
+    foundTemplate,
+    service.home_chain,
+  );
 
   // Check if the hash is different
   if (service.hash !== serviceTemplate.hash) {
