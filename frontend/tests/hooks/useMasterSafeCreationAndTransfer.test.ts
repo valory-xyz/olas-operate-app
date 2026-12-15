@@ -8,6 +8,7 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
   CONFIRM_BACKUP_WALLET_MESSAGE,
 } from '../../constants/backupWallet';
 import { MiddlewareChainMap } from '../../constants/chains';
@@ -244,10 +245,13 @@ describe('useMasterSafeCreationAndTransfer', () => {
       },
     );
 
-    it('an owner check failure shows the generic creation error', async () => {
+    it('an owner check failure shows the temporary check-failed error', async () => {
       await createRefused('BACKUP_OWNER_CHECK_FAILED');
 
       expect(mockMessageError).toHaveBeenCalledWith(
+        BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+      );
+      expect(mockMessageError).not.toHaveBeenCalledWith(
         'Failed to create master safe.',
       );
       expect(mockGotoPage).not.toHaveBeenCalled();

@@ -6,6 +6,7 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
   PAGES,
   SETUP_SCREEN,
 } from '@/constants';
@@ -22,7 +23,10 @@ import { BackupWalletError } from '@/service/BackupWalletService';
 import { WalletService } from '@/service/Wallet';
 import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
-import { isBackupWalletRefusal } from '@/utils/error';
+import {
+  isBackupWalletCheckFailure,
+  isBackupWalletRefusal,
+} from '@/utils/error';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
 
@@ -159,6 +163,10 @@ export const useMasterSafeCreationAndTransfer = (
       }
       if (isBackupWalletRefusal(error)) {
         sendToLinkBackupWallet(pageState === PAGES.Setup);
+        return;
+      }
+      if (isBackupWalletCheckFailure(error)) {
+        message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;
       }
       message.error('Failed to create master safe.');
