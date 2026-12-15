@@ -31,10 +31,33 @@ const isCoveredByOverlay = (area: DOMRect) =>
     overlaps(overlay.getBoundingClientRect(), area),
   );
 
+const CLIPPING_OVERFLOW = /auto|scroll|hidden|clip/;
+/** Layout rounding can put the area a fraction of a pixel past its container. */
+const CLIP_TOLERANCE_PX = 1;
+
+const isInside = (area: DOMRect, clip: DOMRect) =>
+  area.left >= clip.left - CLIP_TOLERANCE_PX &&
+  area.top >= clip.top - CLIP_TOLERANCE_PX &&
+  area.right <= clip.right + CLIP_TOLERANCE_PX &&
+  area.bottom <= clip.bottom + CLIP_TOLERANCE_PX;
+
+/** The native view can't be clipped, so any part scrolled out of a container hides it. */
+const isClippedByAncestor = (element: HTMLElement, area: DOMRect) => {
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    const { overflow, overflowX, overflowY } = getComputedStyle(el);
+    if (!CLIPPING_OVERFLOW.test(`${overflow} ${overflowX} ${overflowY}`)) {
+      continue;
+    }
+    if (!isInside(area, el.getBoundingClientRect())) return true;
+  }
+  return false;
+};
+
 const getAgentUiBounds = (element: HTMLElement): AgentUiBounds => {
   const area = element.getBoundingClientRect();
   if (area.width === 0 || area.height === 0) return null;
   if (isCoveredByOverlay(area)) return null;
+  if (isClippedByAncestor(element, area)) return null;
   return { x: area.x, y: area.y, width: area.width, height: area.height };
 };
 
@@ -73,12 +96,15 @@ export const AgentUiView = () => {
       attributeFilter: ['class', 'style'],
     });
     window.addEventListener('resize', report);
+    // A scroll moves the area without resizing it; capture sees every container's scroll.
+    window.addEventListener('scroll', report, true);
     report();
 
     return () => {
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       window.removeEventListener('resize', report);
+      window.removeEventListener('scroll', report, true);
       close?.();
     };
   }, [setBounds, close]);

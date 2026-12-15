@@ -117,6 +117,44 @@ describe('AgentUiView', () => {
     expect(setBounds).toHaveBeenLastCalledWith(resized);
   });
 
+  describe('inside a scrolling container', () => {
+    /** Renders the view in an `overflow: auto` container placed at the Profile area. */
+    const renderInScroller = () => {
+      const { container } = render(
+        <div style={{ overflow: 'auto' }}>
+          <AgentUiView />
+        </div>,
+      );
+      const scroller = container.firstElementChild as HTMLElement;
+      const area = scroller.firstElementChild as HTMLElement;
+      placeAt(scroller, PROFILE_AREA);
+      const scroll = (to: Rect) => {
+        placeAt(area, to);
+        act(() => {
+          // Scroll events don't bubble; the view listens in the capture phase.
+          scroller.dispatchEvent(new Event('scroll'));
+        });
+      };
+      return { scroll };
+    };
+
+    it('follows a scroll that moves the area without resizing it', () => {
+      const { scroll } = renderInScroller();
+      const moved = { ...PROFILE_AREA, y: PROFILE_AREA.y + 0.5 };
+      scroll(moved);
+      expect(setBounds).toHaveBeenLastCalledWith(moved);
+    });
+
+    it('hides the view while part of the area is scrolled out, and shows it again', () => {
+      const { scroll } = renderInScroller();
+      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - 80 });
+      expect(setBounds).toHaveBeenLastCalledWith(null);
+
+      scroll(PROFILE_AREA);
+      expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+    });
+  });
+
   it('sends unchanged bounds only once', () => {
     render(<AgentUiView />);
     fireResize();
