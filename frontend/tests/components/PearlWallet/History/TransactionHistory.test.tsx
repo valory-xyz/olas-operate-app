@@ -274,7 +274,7 @@ describe('TransactionHistory section', () => {
     },
   );
 
-  it('sizes the amount column 100 px and the token column 88 px (row 101a)', () => {
+  it('sizes the amount column 100 px and the token column at least 88 px on one line (row 101a)', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [
         {
@@ -301,9 +301,12 @@ describe('TransactionHistory section', () => {
     render(<TransactionHistory />);
     const transfers = screen.getByText('+10.00').parentElement as HTMLElement;
     expect(getComputedStyle(transfers)).toMatchObject({
-      gridTemplateColumns: '100px 88px',
+      gridTemplateColumns: '100px minmax(88px,max-content)',
       columnGap: '24px',
     });
+    expect(
+      getComputedStyle(transfers.children[1] as HTMLElement).whiteSpace,
+    ).toBe('nowrap');
   });
 
   it('renders timestamp with year in transaction row', () => {
