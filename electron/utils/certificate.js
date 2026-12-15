@@ -68,11 +68,7 @@ const checkUrl = (url) => {
   });
 };
 
-/**
- * Configure session to handle self-signed certificates for localhost
- * This is the Electron equivalent of setting { ca: localCert } in Node.js HTTPS agent
- * @link docs: https://www.electronjs.org/docs/latest/api/session#sessetcertificateverifyprocproc
- */
+/** Pins the default session's localhost certificate to `pinnedPem`'s fingerprint. */
 const configureSessionCertificates = (pinnedPem) => {
   session.defaultSession.setCertificateVerifyProc(
     createCertificateVerifyProc(pinnedPem),
@@ -88,9 +84,7 @@ const readLocalCertificate = () => {
 };
 
 /**
- * An undici `connect` that accepts only a server presenting `pinnedPem`, by SHA-256
- * fingerprint: the rule the default session applies, with no chain building. It keeps
- * undici's own connector, and so its connect timeout.
+ * Keeps undici's own connector, and so its connect timeout.
  * @param {string} pinnedPem
  * @returns {(options: Record<string, any>, callback: (error: Error | null, socket?: import('tls').TLSSocket) => void) => void}
  */
@@ -125,7 +119,7 @@ const createPinnedConnect = (pinnedPem) => {
 
 /**
  * @param {string} url
- * @param {{ pinnedPem?: string } & Record<string, any>} [options] the rest go to undici's `request`
+ * @param {{ pinnedPem?: string } & Record<string, any>} [options] the rest go to undici's `request`, except `dispatcher`, which is always the pinned agent
  */
 const secureRequest = async (url, { pinnedPem, ...options } = {}) =>
   request(url, {
@@ -136,11 +130,9 @@ const secureRequest = async (url, { pinnedPem, ...options } = {}) =>
     }),
   });
 
-/** The response body of `secureRequest`. */
 const secureFetch = async (url, options) =>
   (await secureRequest(url, options)).body;
 
-/** The status of `secureRequest`, with the body drained. */
 const secureStatus = async (url, options) => {
   const { statusCode, body } = await secureRequest(url, options);
   await body.dump();

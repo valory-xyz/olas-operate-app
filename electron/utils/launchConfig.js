@@ -2,6 +2,9 @@ const crypto = require('crypto');
 
 const TOKEN_BYTES = 32;
 
+/** The `Authorization` value the daemon accepts for `token`. */
+const bearerAuthorization = (token) => `Bearer ${token}`;
+
 const createLaunchToken = () =>
   crypto.randomBytes(TOKEN_BYTES).toString('base64url');
 
@@ -65,6 +68,7 @@ const checkTokenRequired = async ({ backendUrl, requestStatus, logger }) => {
 };
 
 module.exports = {
+  bearerAuthorization,
   checkTokenRequired,
   createLaunchTokenUses,
   sendLaunchConfig,

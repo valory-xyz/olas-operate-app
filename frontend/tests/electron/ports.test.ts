@@ -25,7 +25,11 @@ beforeEach(() => logger.electron.mockClear());
 const WILDCARD = '*';
 
 /** Records each probe's host and binds a free port instead, unless `failures` names a code for it. */
-const stubProbes = (failures: Record<string, string> = {}) => {
+const stubProbes = (
+  failures:
+    | Record<string, string>
+    | ((port: number, host?: string) => string | undefined) = {},
+) => {
   const hosts: Array<string | undefined> = [];
   const createServer = net.createServer;
   jest.spyOn(net, 'createServer').mockImplementation(() => {
@@ -33,7 +37,10 @@ const stubProbes = (failures: Record<string, string> = {}) => {
     const listen = server.listen.bind(server);
     server.listen = ((port: number, host: string, callback: () => void) => {
       hosts.push(host);
-      const code = failures[host ?? WILDCARD];
+      const code =
+        typeof failures === 'function'
+          ? failures(port, host)
+          : failures[host ?? WILDCARD];
       if (!code) return listen(0, '127.0.0.1', callback);
       process.nextTick(() =>
         server.emit('error', Object.assign(new Error(code), { code })),
@@ -123,6 +130,18 @@ describe('freePort', () => {
     await expect(freePort(deps)).resolves.toBeUndefined();
     expect(deps.sleep).not.toHaveBeenCalled();
     expect(deps.stopTree).toHaveBeenCalledWith(4242);
+  });
+
+  it('fails at once, naming it, when the refused port is held by a middleware it cannot stop', async () => {
+    const deps = setup([true]);
+    deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+    deps.stopTree.mockResolvedValue(false);
+    const failure = freePort(deps);
+    await expect(failure).rejects.toThrow(
+      'Could not stop the leftover middleware (process 4242) holding port 8765',
+    );
+    await expect(failure).rejects.toHaveProperty('cause.code', 'EACCES');
+    expect(deps.sleep).not.toHaveBeenCalled();
   });
 
   it('fails with the bind error when the port stays refused after the middleware is stopped', async () => {
@@ -529,6 +548,29 @@ describe('findAvailablePort', () => {
         hosts: ['127.0.0.1'],
       }),
     ).resolves.toBe(PORT);
+  });
+
+  it('logs the refused ports it skipped once, whether it finds a port or not', async () => {
+    jest.restoreAllMocks();
+    stubProbes((port) => (port < PORT + 2 ? 'EACCES' : undefined));
+    const range = { startPort: PORT, hosts: ['127.0.0.1'], logger };
+    const summary = `Skipped 2 refused port(s) (EACCES) from ${PORT} to ${PORT + 1}`;
+
+    await expect(
+      findAvailablePort({ ...range, endPort: PORT + 2 }),
+    ).resolves.toBe(PORT + 2);
+    expect(logger.electron.mock.calls).toEqual([[summary]]);
+
+    logger.electron.mockClear();
+    await expect(
+      findAvailablePort({ ...range, endPort: PORT + 1 }),
+    ).rejects.toThrow('Unable to find an available port');
+    expect(logger.electron.mock.calls).toEqual([[summary]]);
+  });
+
+  it('logs nothing when no port was refused', async () => {
+    await findAvailablePort({ startPort: PORT, endPort: PORT, logger });
+    expect(logger.electron).not.toHaveBeenCalled();
   });
 
   it('never returns an excluded port', async () => {

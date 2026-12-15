@@ -1,3 +1,5 @@
+const { bearerAuthorization } = require('./launchConfig');
+
 /** The kill route runs only if the middleware still answers on `/api`. */
 const stopBackend = async ({
   backendUrl,
@@ -11,7 +13,9 @@ const stopBackend = async ({
     logger.electron('Killing backend server by shutdown endpoint!');
     const result = await fetch(
       `${backendUrl}/shutdown`,
-      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+      token
+        ? { headers: { Authorization: bearerAuthorization(token) } }
+        : undefined,
     );
     logger.electron(
       `Backend stopped with result: ${stringify(await result.json())}`,

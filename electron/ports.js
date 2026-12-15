@@ -25,7 +25,7 @@ const canListen = (port, host) =>
 
 /**
  * Whether `port` is free on every one of `hosts`; the default probes the wildcard address.
- * Rejects with the bind error when the OS refuses the port rather than finding it in use.
+ * Rejects with the bind error on any error but a port in use or, on `::1`, a missing IPv6 loopback.
  * @param {number} port
  * @param {Array<string | undefined>} [hosts]
  */
@@ -37,35 +37,61 @@ const isPortAvailable = async (port, hosts = [undefined]) => {
 };
 
 /**
- * Like `isPortAvailable`, but a port the OS refuses only rules out that port, so a search
- * can move on to the next one.
+ * Wraps a probe like `isPortAvailable` so a refused port (`PORT_REFUSED_CODES`) reads as
+ * `{ free: false, refusal }`; any other error still rejects.
+ * @param {(port: number, hosts?: Array<string | undefined>) => Promise<boolean>} probe
+ */
+const refusalAware = (probe) => async (port, hosts) => {
+  try {
+    return { free: await probe(port, hosts), refusal: null };
+  } catch (error) {
+    if (!PORT_REFUSED_CODES.includes(error.code)) throw error;
+    return { free: false, refusal: error };
+  }
+};
+const probePort = refusalAware(isPortAvailable);
+
+/**
+ * Like `isPortAvailable`, but a refused port only rules out that port.
  * @param {number} port
  * @param {Array<string | undefined>} [hosts]
  * @param {{ electron: (message: string) => void }} [logger] told which port was refused
  */
 const isPortUsable = async (port, hosts, logger) => {
-  try {
-    return await isPortAvailable(port, hosts);
-  } catch (error) {
-    if (!PORT_REFUSED_CODES.includes(error.code)) throw error;
-    logger?.electron(`Port ${port} is refused (${error.code})`);
-    return false;
-  }
+  const { free, refusal } = await probePort(port, hosts);
+  if (refusal) logger?.electron(`Port ${port} is refused (${refusal.code})`);
+  return free;
 };
 
 /**
- * @param {{ startPort: number, endPort: number, excludePorts?: number[], hosts?: Array<string | undefined> }} options
+ * The first usable port; the ports it skipped as refused are logged once, together.
+ * @param {{ startPort: number, endPort: number, excludePorts?: number[], hosts?: Array<string | undefined>, logger?: { electron: (message: string) => void } }} options
  */
 const findAvailablePort = async ({
   startPort,
   endPort,
   excludePorts = [],
   hosts,
+  logger,
 }) => {
+  const refused = [];
+  const logRefused = () => {
+    if (refused.length === 0) return;
+    const codes = [...new Set(refused.map(({ code }) => code))].join(', ');
+    logger?.electron(
+      `Skipped ${refused.length} refused port(s) (${codes}) from ${refused[0].port} to ${refused.at(-1).port}`,
+    );
+  };
   for (let port = startPort; port <= endPort; port++) {
     if (excludePorts.includes(port)) continue;
-    if (await isPortUsable(port, hosts)) return port;
+    const { free, refusal } = await probePort(port, hosts);
+    if (refusal) refused.push({ port, code: refusal.code });
+    if (free) {
+      logRefused();
+      return port;
+    }
   }
+  logRefused();
   throw new Error(
     `Unable to find an available port between ${startPort} and ${endPort} excluding specified ports.`,
   );
@@ -168,7 +194,7 @@ const stopProcessTree = async (pid, deps) => {
 const freePort = async ({
   port,
   hosts = [undefined],
-  isPortAvailable,
+  isPortAvailable: probe,
   findPortHolderPids: findPids,
   findProcessName: findName,
   middlewareNames,
@@ -180,16 +206,12 @@ const freePort = async ({
 }) => {
   // A refusal can come from the OS reserving the port, or from a leftover middleware
   // holding it exclusively: only the holder lookup below tells them apart.
+  const probeHere = refusalAware(probe);
   let refusal = null;
   const isFree = async () => {
-    refusal = null;
-    try {
-      return await isPortAvailable(port, hosts);
-    } catch (error) {
-      if (!PORT_REFUSED_CODES.includes(error.code)) throw error;
-      refusal = error;
-      return false;
-    }
+    const result = await probeHere(port, hosts);
+    refusal = result.refusal;
+    return result.free;
   };
   const waitForPort = async (budgetMs, { untilRefused = false } = {}) => {
     for (let waited = 0; waited < budgetMs; waited += intervalMs) {
@@ -203,6 +225,7 @@ const freePort = async ({
   if (await waitForPort(timeoutMs, { untilRefused: true })) return;
 
   let stoppedMiddleware = false;
+  const unstopped = [];
   const pids = await findPids(port).catch((error) => {
     logger.electron(`Could not list processes on port ${port}: ${error}`);
     return [];
@@ -221,10 +244,16 @@ const freePort = async ({
       continue;
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
-    await stopTree(pid);
-    stoppedMiddleware = true;
+    if (await stopTree(pid)) stoppedMiddleware = true;
+    else unstopped.push(pid);
   }
-  if (refusal && !stoppedMiddleware) throw refusal;
+  if (refusal && !stoppedMiddleware) {
+    if (unstopped.length === 0) throw refusal;
+    throw new Error(
+      `Could not stop the leftover middleware (process ${unstopped.join(', ')}) holding port ${port}`,
+      { cause: refusal },
+    );
+  }
 
   if (!(await waitForPort(timeoutMs))) {
     if (refusal) throw refusal;

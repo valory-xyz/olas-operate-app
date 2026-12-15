@@ -175,6 +175,21 @@ describe('createPinnedConnect', () => {
     );
   });
 
+  it('refuses and closes a socket that presents no certificate', async () => {
+    const { socket } = undiciConnectorYielding({});
+    socket.getPeerX509Certificate = () => undefined as never;
+    const connect = createPinnedConnect(PINNED);
+    const result = await new Promise<{ error: Error | null; socket?: unknown }>(
+      (resolve) =>
+        connect(CONNECT_OPTIONS, (error, connected) =>
+          resolve({ error, socket: connected }),
+        ),
+    );
+    expect(result.error).toMatchObject({ code: 'ERR_CERT_NOT_PINNED' });
+    expect(result.socket).toBeUndefined();
+    expect(socket.destroy).toHaveBeenCalled();
+  });
+
   it('refuses and closes a socket presenting another certificate', async () => {
     const { error, socket, presented } = await connectTo(
       () => createPinnedConnect(PINNED),

@@ -10,8 +10,10 @@ const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
 const pearlOriginFor = (port) => `http://localhost:${port}`;
 /** `localhost` resolves to both; Next holds each so no other process answers for Pearl's origin. */
 const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: IPV6_LOOPBACK };
-/** Production binds the loopbacks; `next dev` binds the wildcard address. */
-/** The wildcard address and both loopbacks: a server bound to one loopback is invisible to a wildcard probe on macOS. */
+/**
+ * The wildcard address (`next dev`'s) and both loopbacks (production's): a server bound to one
+ * loopback is invisible to a wildcard probe on macOS.
+ */
 const LOCAL_PROBE_HOSTS = [undefined, ...Object.values(NEXT_LOOPBACK_HOSTS)];
 
 /**
@@ -107,14 +109,14 @@ const spawnDaemon = ({
 
 const pickPort = async (
   port,
-  { isPortAvailable, findAvailablePort, portRange, excludePorts = [], hosts },
+  { isPortUsable, findAvailablePort, portRange, excludePorts = [], hosts },
 ) =>
-  (await isPortAvailable(port, hosts))
+  (await isPortUsable(port, hosts))
     ? port
     : findAvailablePort({ ...portRange, excludePorts, hosts });
 
 const LAUNCH_STEPS = [
-  'isPortAvailable',
+  'isPortUsable',
   'findAvailablePort',
   'stopBackend',
   'freeMiddlewarePort',
@@ -124,11 +126,11 @@ const LAUNCH_STEPS = [
 ];
 
 /**
- * Next's port is picked first because the daemon needs Pearl's origin.
+ * Next's port is picked before the daemon starts, because the daemon needs Pearl's origin.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,
- *   isPortAvailable: (port: number, hosts?: Array<string | undefined>) => Promise<boolean>,
+ *   isPortUsable: (port: number, hosts?: Array<string | undefined>) => Promise<boolean>,
  *   findAvailablePort: (options: object) => Promise<number>,
  *   portRange: { startPort: number, endPort: number },
  *   stopBackend: () => Promise<void>,
@@ -148,7 +150,7 @@ const launchServices = async (steps) => {
   const {
     ports,
     isMiddlewarePortMovable,
-    isPortAvailable,
+    isPortUsable,
     findAvailablePort,
     portRange,
     stopBackend,
@@ -162,7 +164,7 @@ const launchServices = async (steps) => {
   if (!isMiddlewarePortMovable) await freeMiddlewarePort();
 
   const finder = {
-    isPortAvailable,
+    isPortUsable,
     findAvailablePort,
     portRange,
     hosts: LOCAL_PROBE_HOSTS,

@@ -1,3 +1,4 @@
+const { bearerAuthorization } = require('./launchConfig');
 const { parseUrl } = require('./url');
 
 /**
@@ -33,7 +34,10 @@ const installTokenHeader = (
         ),
       );
       callback({
-        requestHeaders: { ...otherHeaders, Authorization: `Bearer ${token}` },
+        requestHeaders: {
+          ...otherHeaders,
+          Authorization: bearerAuthorization(token),
+        },
       });
     },
   );

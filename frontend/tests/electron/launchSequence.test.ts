@@ -332,8 +332,8 @@ describe('launchServices', () => {
     const steps = {
       ports: { operate: 8765, next: 3000 },
       isMiddlewarePortMovable,
-      isPortAvailable: jest.fn(
-        record('isPortAvailable', (port: number) => !busyPorts.includes(port)),
+      isPortUsable: jest.fn(
+        record('isPortUsable', (port: number) => !busyPorts.includes(port)),
       ),
       findAvailablePort: jest.fn(
         record('findAvailablePort', () => freePorts.shift()),
@@ -354,7 +354,7 @@ describe('launchServices', () => {
     expect(calls).toEqual([
       'stopBackend',
       'freeMiddlewarePort',
-      'isPortAvailable',
+      'isPortUsable',
       'startDaemon',
       'startFrontend',
     ]);
@@ -365,7 +365,7 @@ describe('launchServices', () => {
     await launch();
     expect(steps.freeMiddlewarePort).not.toHaveBeenCalled();
     expect(calls.indexOf('stopBackend')).toBeLessThan(
-      calls.indexOf('isPortAvailable'),
+      calls.indexOf('isPortUsable'),
     );
   });
 
@@ -456,7 +456,7 @@ describe('launchServices', () => {
     const { steps, launch } = run({ busyPorts: [3000] });
     await launch();
     const hosts = [undefined, '127.0.0.1', '::1'];
-    expect(steps.isPortAvailable).toHaveBeenCalledWith(3000, hosts);
+    expect(steps.isPortUsable).toHaveBeenCalledWith(3000, hosts);
     expect(steps.findAvailablePort).toHaveBeenCalledWith(
       expect.objectContaining({ hosts, excludePorts: [8765] }),
     );
@@ -469,14 +469,14 @@ describe('launchServices', () => {
     });
     await launch();
     const hosts = [undefined, '127.0.0.1', '::1'];
-    expect(steps.isPortAvailable).toHaveBeenCalledWith(8765, hosts);
+    expect(steps.isPortUsable).toHaveBeenCalledWith(8765, hosts);
     expect(steps.findAvailablePort).toHaveBeenCalledWith(
       expect.objectContaining({ hosts, excludePorts: [] }),
     );
   });
 
   it.each([
-    'isPortAvailable',
+    'isPortUsable',
     'findAvailablePort',
     'stopBackend',
     'freeMiddlewarePort',
