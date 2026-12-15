@@ -124,4 +124,37 @@ describe('SelectPasswordResetOption', () => {
       ),
     ).not.toBeInTheDocument();
   });
+
+  it('sizes both reset buttons middle (rows 120a, 121a)', () => {
+    render(<SelectPasswordResetOption />);
+    for (const name of [
+      'Reset via Recovery Phrase',
+      'Reset via Backup Wallet',
+    ]) {
+      expect(screen.getByRole('button', { name })).not.toHaveClass(
+        'ant-btn-lg',
+      );
+    }
+  });
+
+  it('reserves two lines for each description (row 118d)', () => {
+    render(<SelectPasswordResetOption />);
+    expect(
+      screen.getByText(/Enter the secret recovery phrase/).closest('div'),
+    ).toHaveStyle({ minHeight: '48px' });
+    expect(
+      screen.getByText(/Reset with the backup wallet/).closest('div'),
+    ).toHaveStyle({ minHeight: '48px' });
+  });
+
+  it('keeps the no-backup-wallet line as tall as the button (row 121a)', () => {
+    mockContextValue = {
+      ...mockContextValue,
+      isRecoveryAvailable: false,
+    };
+    render(<SelectPasswordResetOption />);
+    expect(
+      screen.getByText('No backup wallet found. Set up a backup wallet first.'),
+    ).toHaveStyle({ height: '36px' });
+  });
 });
