@@ -27,6 +27,7 @@ export const COLOR = {
   TEXT_NEUTRAL_SECONDARY: '#363F49',
   TEXT_NEUTRAL_TERTIARY: '#617084',
   TEXT_NEUTRAL_DISABLED: '#C3CFDF',
+  TEXT_NEUTRAL_ACTIVE: 'rgba(0, 0, 0, 0.8)',
   SCRIM: 'rgba(15, 22, 36, 0.2)',
   TEXT_COLOR: {
     SUCCESS: {
@@ -49,9 +50,6 @@ export const COLOR = {
     },
     ERROR: {
       DEFAULT: '#FFEBEC',
-    },
-    INFO: {
-      DEFAULT: '#EBEDFF',
     },
   },
   BORDER_COLOR: {

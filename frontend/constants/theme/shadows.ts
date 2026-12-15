@@ -1,4 +1,4 @@
-/** Drop shadows of the Pearl design library, layers listed far to near. */
+/** Elevation shadows of the Pearl design library; multi-layer ones list layers far to near. */
 export const SHADOW = {
   CARD: '0 23px 9px 0 rgba(170, 193, 203, 0.01), 0 13px 8px 0 rgba(170, 193, 203, 0.05), 0 6px 6px 0 rgba(170, 193, 203, 0.09), 0 1px 3px 0 rgba(170, 193, 203, 0.1)',
   CARD_LARGE:

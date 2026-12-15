@@ -22,7 +22,7 @@ export const mainTheme: ThemeConfig = {
     colorSuccessBorder: COLOR.BORDER_COLOR.SUCCESS.DEFAULT,
     colorInfo: COLOR.ICON_COLOR.INFO,
     colorInfoText: COLOR.TEXT_INFO,
-    colorInfoBg: COLOR.BG.INFO.DEFAULT,
+    colorInfoBg: COLOR.PURPLE_LIGHT_2,
     colorInfoBorder: COLOR.BORDER_COLOR.INFO.DEFAULT,
     colorText: COLOR.TEXT_NEUTRAL_PRIMARY,
     colorTextPlaceholder: COLOR.NEUTRAL_4,
@@ -79,12 +79,12 @@ export const mainTheme: ThemeConfig = {
       colorText: '#000000',
       colorBorder: '#dfe6ec',
       colorBgBase: '#ffffff',
-      defaultActiveColor: 'rgba(0, 0, 0, 0.8)',
+      defaultActiveColor: COLOR.TEXT_NEUTRAL_ACTIVE,
 
       // For "text" (ghost) buttons
       textTextColor: COLOR.TEXT_NEUTRAL_TERTIARY,
       textTextHoverColor: COLOR.TEXT_NEUTRAL_PRIMARY,
-      textTextActiveColor: 'rgba(0, 0, 0, 0.8)',
+      textTextActiveColor: COLOR.TEXT_NEUTRAL_ACTIVE,
       textHoverBg: COLOR.GRAY_1,
       colorBgTextActive: COLOR.GRAY_3,
 

@@ -12,8 +12,7 @@ const SupportButtonContainer = styled.div`
   right: 32px;
 `;
 
-// The global neutral-button rules replace the whole box-shadow on hover and
-// press, so the floating shadow is restated per state with higher specificity.
+// Global neutral-button hover/press rules replace box-shadow wholesale, so each state restates the floating shadow.
 const FloatingButton = styled(Button)`
   &&& {
     box-shadow: ${SHADOW.FLOATING_BUTTON}, var(--bevel-neutral-default);

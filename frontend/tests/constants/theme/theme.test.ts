@@ -1,8 +1,4 @@
-/**
- * Pins the antd theme values the Pearl design library sets (PSA-72,
- * design-list rows named in each test). jsdom renders no antd styles, so the
- * theme token is what a unit test can check; the look is checked in the build.
- */
+// jsdom renders no antd styles, so these tests pin the theme tokens instead.
 
 import { mainTheme } from '../../../constants/theme/theme';
 

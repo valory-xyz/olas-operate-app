@@ -200,12 +200,12 @@ textarea.ant-input {
   box-shadow: var(--bevel-neutral-active);
 }
 
-.ant-btn-text:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):hover {
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):hover {
   box-shadow: var(--bevel-neutral-hover);
 }
 
-.ant-btn-text:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):focus-visible,
-.ant-btn-text:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):active {
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active {
   box-shadow: var(--bevel-neutral-active);
 }
 
@@ -233,29 +233,24 @@ textarea.ant-input {
   color: #5E10A2 !important;
 }
 
-.ant-btn-link:not(:disabled):not(.ant-btn-disabled):focus-visible,
-.ant-btn-link:not(:disabled):not(.ant-btn-disabled):active {
+.ant-btn-link:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-link:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active {
   background: #E2CAF6 !important;
   box-shadow:
     inset 0 -1px 0 0 #D3B0F2,
     inset 0 1.25px 0.5px 1px #D3B0F2;
 }
 
-.ant-btn:not(:disabled):not(.ant-btn-disabled):active > * {
+.ant-btn:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active > * {
   transform: translateY(1px);
 }
 
-// A link inside a line of text or under a field reads as plain text: no button
-// box, fill, bevel or press shift in any state.
+// Links inside a line of text or under a field read as plain text, not as buttons.
 .ant-btn.btn-text-link {
   height: auto;
   padding: 0;
   background: none !important;
   box-shadow: none !important;
-
-  &:active > * {
-    transform: none;
-  }
 }
 
 .ant-btn-link:disabled,
@@ -686,7 +681,7 @@ textarea.ant-input {
   font-size: 20px;
 }
 
-// Numbers set as a heading keep Heading/xl (20 / 28) under the 18 px titles.
+// Numbers set as a heading stay at Heading/xl, larger than the level-5 title size.
 .text-number-xl {
   font-size: 20px !important;
   line-height: 28px !important;

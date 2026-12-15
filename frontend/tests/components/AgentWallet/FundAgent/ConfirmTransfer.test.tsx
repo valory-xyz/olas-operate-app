@@ -179,6 +179,21 @@ describe('ConfirmTransfer (Case 3 — Fund Agent)', () => {
     consoleSpy.mockRestore();
   });
 
+  it('sets the failed-transfer title as a level-5 modal title (row 46n)', async () => {
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    mockFundAgent.mockRejectedValue(new Error('Network timeout'));
+
+    renderComponent();
+    await clickConfirm();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 5, name: 'Transfer Failed' }),
+      ).toBeInTheDocument();
+    });
+    consoleSpy.mockRestore();
+  });
+
   it('navigates to FundPearlWallet with the gas-error chain when Fund CTA is clicked', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
     mockFundAgent.mockRejectedValue(

@@ -20,7 +20,7 @@ type AlertProps = {
   type: AlertType;
   fullWidth?: boolean;
   centered?: boolean;
-  /** Alerts with a title line, or a stacked button, keep the roomier 12px padding. */
+  /** Alerts with a title line, or a stacked button, take the roomier padding. */
   wide?: boolean;
   className?: string;
   customIcon?: ReactNode;

@@ -179,6 +179,17 @@ describe('PartialWithdrawScreen', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('sets the page title as a level-3 heading, 24 / 32 like other page titles (row 46q)', () => {
+    render(<PartialWithdrawScreen onBack={onBack} />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Withdraw from Agent Wallet',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('renders one row per available asset in useAvailableAgentAssets order', () => {
     render(<PartialWithdrawScreen onBack={onBack} />);
 
