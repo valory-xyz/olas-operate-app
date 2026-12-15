@@ -90,8 +90,19 @@ describe('TransactionHistory section', () => {
     expect(text).toHaveClass('text-neutral-tertiary');
 
     const tile = text.previousElementSibling as HTMLElement;
-    expect(tile.querySelector('svg')).toBeTruthy();
+    const icon = tile.querySelector('svg') as SVGElement;
+    // lucide inbox's tray outline
+    expect(
+      icon.querySelector(
+        'polyline[points="22 12 16 12 14 15 10 15 8 12 2 12"]',
+      ),
+    ).toBeTruthy();
+    expect(icon).toHaveAttribute('width', '32');
+    expect(icon).toHaveAttribute('color', '#617084');
     expect(getComputedStyle(tile)).toMatchObject({
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      borderColor: '#dfe6ec',
       width: '64px',
       height: '64px',
       borderRadius: '12px',
@@ -133,7 +144,10 @@ describe('TransactionHistory section', () => {
     );
     expect(text).toHaveClass('text-neutral-tertiary');
     const tile = text.previousElementSibling as HTMLElement;
-    expect(tile.querySelector('svg')).toBeTruthy();
+    const icon = tile.querySelector('svg') as SVGElement;
+    // tabler history's clock-hand stroke
+    expect(icon.querySelector('path[d="M12 8l0 4l2 2"]')).toBeTruthy();
+    expect(icon).toHaveAttribute('width', '32');
     expect(getComputedStyle(tile).width).toBe('64px');
   });
 

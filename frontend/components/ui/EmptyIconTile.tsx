@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
 
-/** The library's neutral empty-state tile: a 64 px dotted square holding one icon. */
+/** Neutral (grey) empty-state tile; RestrictedRegion keeps its own lilac brand version. */
 export const EmptyIconTile = styled(Flex).attrs({
   justify: 'center',
   align: 'center',

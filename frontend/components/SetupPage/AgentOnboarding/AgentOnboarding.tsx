@@ -5,9 +5,8 @@ import { TbPlus } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { AgentIntroduction } from '@/components/AgentIntroduction';
-import { Segmented } from '@/components/ui';
+import { LoadingSpinner, Segmented } from '@/components/ui';
 import { BackButton } from '@/components/ui/BackButton';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
   AgentMap,

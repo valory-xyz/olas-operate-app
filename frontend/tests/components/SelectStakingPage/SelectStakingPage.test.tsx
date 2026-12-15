@@ -40,6 +40,8 @@ jest.mock('../../../components/ui/BackButton', () => ({
 
 jest.mock('../../../components/ui', () => ({
   Alert: jest.fn(),
+  LoadingSpinner: jest.requireActual('../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
 }));
 
 jest.mock('../../../hooks', () => ({
@@ -159,7 +161,6 @@ describe('SelectStakingPage', () => {
       // Neither content view is shown while loading
       expect(screen.queryByTestId('configure-view')).not.toBeInTheDocument();
       expect(screen.queryByTestId('list-view')).not.toBeInTheDocument();
-      // The shared LoadingSpinner (row 51), not antd's Spin
       expect(
         screen.getByRole('status', { name: 'Loading' }),
       ).toBeInTheDocument();

@@ -9,9 +9,8 @@ import {
   useStakingProgram,
 } from '@/hooks';
 
-import { Alert } from '../ui';
+import { Alert, LoadingSpinner } from '../ui';
 import { BackButton } from '../ui/BackButton';
-import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { ConfigureActivityRewards } from './components/ConfigureActivityRewards';
 import { SelectActivityRewardsConfiguration } from './components/SelectActivityRewardsConfiguration';
 import { SelectMode } from './types';

@@ -113,12 +113,10 @@ jest.mock('antd', () => {
       R.createElement('span', { 'data-text-type': type }, children),
   };
 
-  const Spin = () =>
-    R.createElement('span', { 'aria-label': 'loading' }, 'Loading...');
   const Card = ({ children }: { children?: React.ReactNode }) =>
     R.createElement('div', null, children);
 
-  return { Button, Input, Form, Flex, Typography, Spin, Card };
+  return { Button, Input, Form, Flex, Typography, Card };
 });
 
 jest.mock('../../../components/ui/FormFlex', () => {
@@ -160,6 +158,8 @@ jest.mock('../../../components/SetupPage/SetupWelcomeCreate', () => ({
 }));
 
 jest.mock('../../../components/ui', () => ({
+  LoadingSpinner: jest.requireActual('../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
   ContentTransition: ({ children }: { children?: React.ReactNode }) =>
     require('react').createElement('div', null, children),
   Alert: ({ message }: { message?: React.ReactNode }) =>

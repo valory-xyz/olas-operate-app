@@ -64,6 +64,8 @@ jest.mock('../../../../components/AgentIntroduction', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
+  LoadingSpinner: jest.requireActual('../../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
   Segmented: ({ value }: { value: string }) => (
     <div data-testid="segmented-value">{value}</div>
   ),

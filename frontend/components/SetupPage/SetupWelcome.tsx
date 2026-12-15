@@ -28,9 +28,8 @@ import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
 
-import { ContentTransition } from '../ui';
+import { ContentTransition, LoadingSpinner } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
-import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { FormLabel } from '../ui/Typography';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';
 import { SetupWelcomeCreate } from './SetupWelcomeCreate';
