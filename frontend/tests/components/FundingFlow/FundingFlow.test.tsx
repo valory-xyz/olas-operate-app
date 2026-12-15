@@ -2040,6 +2040,16 @@ describe('FundingFlow — backup wallet refusals', () => {
     },
   );
 
+  it('logs a refused create with its code', () => {
+    refuseCreate('BACKUP_OWNER_INVALID');
+    renderFlow();
+    pickBaseUsdc();
+
+    expect(mockLogEvent).toHaveBeenCalledWith(
+      'Funding run create refused mode=onboard: code=BACKUP_OWNER_INVALID error=Invalid funding run request.',
+    );
+  });
+
   it('deposit refusal opens settings', () => {
     refuseCreate('BACKUP_OWNER_NOT_LINKED');
     renderFlow({

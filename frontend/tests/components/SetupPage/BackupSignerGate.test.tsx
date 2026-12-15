@@ -267,7 +267,7 @@ describe('BackupSignerGate', () => {
 
       await expect(mockSubmitted).rejects.toBe(failure);
       expect(mockLogEvent).toHaveBeenCalledWith(
-        'Backup wallet link failed during setup: offline',
+        `Backup wallet link failed during setup for ${BACKUP_SIGNER_ADDRESS}: offline`,
       );
       expect(screen.getByTestId('password-modal')).toBeInTheDocument();
       expect(screen.queryByTestId('child')).not.toBeInTheDocument();
