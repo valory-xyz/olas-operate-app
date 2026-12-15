@@ -1,4 +1,3 @@
-/** Loads electron/preload.js with `ipcRenderer.invoke` as given, and returns the `electronAPI` it exposes. */
 export const loadPreload = (invoke: jest.Mock) => {
   const exposed: Record<string, Record<string, unknown>> = {};
   jest.isolateModules(() => {

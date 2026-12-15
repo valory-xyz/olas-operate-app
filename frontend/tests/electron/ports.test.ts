@@ -2,8 +2,13 @@ import type * as Ports from '../../../electron/ports';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
-const { findPortHolderPids, findProcessName, freePort, middlewareBinaryNames } =
-  jest.requireActual<typeof Ports>('../../../electron/ports');
+const {
+  findPortHolderPids,
+  findProcessName,
+  freePort,
+  middlewareBinaryNames,
+  timedExecFile,
+} = jest.requireActual<typeof Ports>('../../../electron/ports');
 
 const logger = { electron: jest.fn() };
 
@@ -107,6 +112,20 @@ describe('freePort', () => {
     expect(logger.electron).toHaveBeenCalledWith(
       expect.stringContaining("not Pearl's middleware"),
     );
+  });
+
+  it('fails start-up when a timed-out lookup is killed', async () => {
+    const deps = setup([false]);
+    deps.findPortHolderPids.mockRejectedValue(
+      Object.assign(new Error('Command failed: lsof'), {
+        killed: true,
+        signal: 'SIGKILL',
+      }),
+    );
+    await expect(freePort(deps)).rejects.toThrow(
+      'Port 8765 is still in use (process unknown)',
+    );
+    expect(deps.killPid).not.toHaveBeenCalled();
   });
 
   it('treats a failed name lookup as not the middleware, and logs it', async () => {
@@ -234,5 +253,27 @@ describe('findProcessName', () => {
     await expect(
       findProcessName(4242, { platform: 'win32', execFile }),
     ).resolves.toBe('pearl_win.exe');
+  });
+});
+
+describe('timedExecFile', () => {
+  it('runs each lookup with the timeout and a SIGKILL, and returns its stdout', async () => {
+    const execFileAsync = jest.fn().mockResolvedValue({ stdout: '4242\n' });
+    const run = timedExecFile(execFileAsync, 10000);
+
+    await expect(run('lsof', ['-t'])).resolves.toBe('4242\n');
+    expect(execFileAsync).toHaveBeenCalledWith('lsof', ['-t'], {
+      timeout: 10000,
+      killSignal: 'SIGKILL',
+    });
+  });
+
+  it('rejects when the lookup is killed for running too long', async () => {
+    const killed = Object.assign(new Error('Command failed'), {
+      killed: true,
+      signal: 'SIGKILL',
+    });
+    const run = timedExecFile(jest.fn().mockRejectedValue(killed), 10000);
+    await expect(run('netstat', ['-ano'])).rejects.toBe(killed);
   });
 });

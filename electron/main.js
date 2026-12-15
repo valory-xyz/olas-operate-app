@@ -72,6 +72,7 @@ const {
   paths,
   isDev,
   PORT_RANGE,
+  PORT_LOOKUP_TIMEOUT_MS,
 } = require('./constants');
 const { killProcesses } = require('./processes');
 const {
@@ -81,6 +82,7 @@ const {
   findProcessName,
   freePort,
   middlewareBinaryNames,
+  timedExecFile,
 } = require('./ports');
 const { setupStoreIpc } = require('./store');
 const { logger } = require('./logger');
@@ -267,16 +269,7 @@ const stopBackend = () =>
     stringify: stringifyJson,
   });
 
-/** A hung lookup (lsof on a stale mount, a stalled netstat) rejects instead of holding start-up. */
-const PORT_LOOKUP_TIMEOUT_MS = 10000;
-
-const runFile = async (file, args) =>
-  (
-    await execFileAsync(file, args, {
-      timeout: PORT_LOOKUP_TIMEOUT_MS,
-      killSignal: 'SIGKILL',
-    })
-  ).stdout;
+const runFile = timedExecFile(execFileAsync, PORT_LOOKUP_TIMEOUT_MS);
 
 /** Kills a leftover middleware that still holds the fixed production port. */
 async function freeMiddlewarePort() {
@@ -630,7 +623,6 @@ function removeQuarantine(filePath) {
   }
 }
 
-/** The bundled middleware binary, ready to run. */
 function bundledMiddleware() {
   const binPath = path.join(
     process.resourcesPath,

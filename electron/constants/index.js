@@ -62,6 +62,9 @@ const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 /** Must exceed Connect's wait for OCB's install, which a launch can include. */
 const CONNECT_SESSION_TIMEOUT_MS = 300000;
 
+/** A hung lookup (lsof on a stale mount, a stalled netstat) rejects instead of holding start-up. */
+const PORT_LOOKUP_TIMEOUT_MS = 10000;
+
 /** In-memory session partitions, one per kind of popup window. */
 const POPUP_PARTITIONS = {
   ONRAMP: 'onramp',
@@ -88,4 +91,5 @@ module.exports = {
   AGENT_SERVER_URL,
   CONNECT_SETTINGS_TIMEOUT_MS,
   CONNECT_SESSION_TIMEOUT_MS,
+  PORT_LOOKUP_TIMEOUT_MS,
 };

@@ -1,4 +1,4 @@
-/** Electron entry for tokenHeader.e2e.test.ts; prints one E2E_RESULT line with no header values. */
+/** Electron entry for tokenHeader.e2e.test.ts; never prints a header value. */
 const http = require('http');
 const https = require('https');
 const os = require('os');

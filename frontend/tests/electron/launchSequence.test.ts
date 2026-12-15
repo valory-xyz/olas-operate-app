@@ -75,9 +75,7 @@ describe('daemonCommand', () => {
       options: undefined,
     });
   });
-});
 
-describe('daemonCommand without a binary', () => {
   it('refuses a bundled runner with no binary path', () => {
     expect(() =>
       daemonCommand({
@@ -249,7 +247,8 @@ describe('launchServices', () => {
       { operate: number; next: number },
     ];
     expect(frontendPorts).toEqual(daemonPorts);
-    expect(allowedOrigin).toBe(pearlOriginFor(frontendPorts.next));
+    expect(frontendPorts.next).toBe(39200);
+    expect(allowedOrigin).toBe('http://localhost:39200');
   });
 
   it('keeps a fixed middleware port even when it is busy', async () => {

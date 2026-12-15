@@ -74,6 +74,11 @@ function isPortAvailable(port) {
   });
 }
 
+/** `execFile` for port lookups: one that runs past `timeoutMs` is killed and rejects. */
+const timedExecFile = (execFileAsync, timeoutMs) => async (file, args) =>
+  (await execFileAsync(file, args, { timeout: timeoutMs, killSignal: 'SIGKILL' }))
+    .stdout;
+
 const toPids = (values) => [
   ...new Set(
     values.map(Number).filter((pid) => Number.isInteger(pid) && pid > 0),
@@ -193,4 +198,5 @@ module.exports = {
   freePort,
   isPortAvailable,
   middlewareBinaryNames,
+  timedExecFile,
 };
