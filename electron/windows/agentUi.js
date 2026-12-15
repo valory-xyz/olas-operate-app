@@ -69,7 +69,6 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
         );
       },
     );
-    // A crashed view is closed, so the next bounds build a fresh one.
     created.webContents.on(
       'render-process-gone',
       (_event, { reason, exitCode }) => {

@@ -140,7 +140,6 @@ const middlewareBinaryNames = (binaryPaths) =>
     Object.values(byArch).map((binPath) => path.basename(binPath)),
   );
 
-/** Kills `pid` with its children; a failure to kill the children is logged, and `pid` is killed anyway. */
 const killTree = async (pid, { killProcesses, kill, logger }) => {
   await killProcesses(pid).catch((error) =>
     logger.electron(`Failed to kill children of ${pid}: ${error}`),

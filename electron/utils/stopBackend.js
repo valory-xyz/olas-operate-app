@@ -1,7 +1,4 @@
-/**
- * `/shutdown`, carrying `token` only when given, then the token-free kill
- * route if the middleware still answers on `/api`.
- */
+/** The kill route runs only if the middleware still answers on `/api`. */
 const stopBackend = async ({
   backendUrl,
   token,

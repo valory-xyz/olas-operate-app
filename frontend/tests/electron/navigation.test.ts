@@ -1,6 +1,5 @@
 import type * as Navigation from '../../../electron/utils/navigation';
 
-// Root-tree dependency the frontend's install (CI's) lacks.
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
 const {

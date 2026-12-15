@@ -188,7 +188,9 @@ const middlewarePort = () => activePorts().operate;
 
 const backendUrl = () => `https://localhost:${middlewarePort()}`;
 
-const launchTokenUses = createLaunchTokenUses();
+const launchTokenUses = createLaunchTokenUses({
+  stop: (token) => stopBackend(token),
+});
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
@@ -254,7 +256,6 @@ function handleAppSettings() {
 let isBeforeQuitting = false;
 let appRealClose = false;
 
-/** `token` is this launch's for the daemon this launch started, and none for a leftover. */
 const stopBackend = (token) =>
   runStopSteps({
     backendUrl: backendUrl(),
@@ -308,7 +309,7 @@ async function beforeQuit(event) {
   logger.electron('[OTA] Windows destroyed');
 
   logger.electron('Stop backend gracefully:');
-  await stopBackend(launchTokenUses.shutdownToken);
+  await launchTokenUses.stopOwn();
 
   if (operateDaemon || operateDaemonPid) {
     // clean-up via pid first
@@ -720,8 +721,7 @@ ipcMain.on('check', async function (event, _argument) {
       isPortAvailable,
       findAvailablePort,
       portRange: PORT_RANGE,
-      // A leftover is not this launch's daemon, so it gets no token.
-      stopBackend: () => stopBackend(),
+      stopBackend: launchTokenUses.stopLeftover,
       freeMiddlewarePort,
       startDaemon: async (chosen, allowedOrigin) => {
         // The windows, the token header and stopBackend read the ports from here.

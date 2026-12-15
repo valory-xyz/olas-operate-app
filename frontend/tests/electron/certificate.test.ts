@@ -71,6 +71,14 @@ describe('createCertificateVerifyProc', () => {
 });
 
 describe('secureFetch', () => {
+  /** cert.pem exists and holds the pinned certificate; the middleware answers. */
+  const givenCertPem = () => {
+    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
+    undici.request.mockResolvedValue({ body: 'body' });
+    return { readFileSync };
+  };
+
   afterEach(() => jest.restoreAllMocks());
 
   beforeEach(() => {
@@ -79,9 +87,7 @@ describe('secureFetch', () => {
   });
 
   it('verifies the middleware against cert.pem only', async () => {
-    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
-    undici.request.mockResolvedValue({ body: 'body' });
+    givenCertPem();
 
     await expect(secureFetch('https://localhost:8765/api')).resolves.toBe(
       'body',
@@ -93,9 +99,7 @@ describe('secureFetch', () => {
   });
 
   it("reads this launch's .operate/ssl/cert.pem", async () => {
-    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
-    const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
-    undici.request.mockResolvedValue({ body: 'body' });
+    const { readFileSync } = givenCertPem();
 
     await secureFetch('https://localhost:8765/api');
 
@@ -114,9 +118,7 @@ describe('secureFetch', () => {
   });
 
   it('keeps its pinned agent when the caller passes a dispatcher', async () => {
-    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
-    undici.request.mockResolvedValue({ body: 'body' });
+    givenCertPem();
     const otherDispatcher = { name: 'other' };
 
     await secureFetch('https://localhost:8765/shutdown', {

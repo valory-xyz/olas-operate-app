@@ -1,40 +1,15 @@
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const {
-  createLaunchToken,
-  createLaunchTokenUses,
-  buildLaunchConfig,
-  sendLaunchConfig,
-} = jest.requireActual<typeof LaunchConfig>(
-  '../../../electron/utils/launchConfig',
-);
-
-describe('createLaunchToken', () => {
-  it('is 32 random bytes as URL-safe base64 (43 chars)', () => {
-    const token = createLaunchToken();
-    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  });
-
-  it('is different on every launch', () => {
-    expect(createLaunchToken()).not.toBe(createLaunchToken());
-  });
-});
-
-describe('buildLaunchConfig', () => {
-  it('carries the token and the given origin', () => {
-    expect(buildLaunchConfig('t', 'http://localhost:3017')).toEqual({
-      token: 't',
-      allowed_origin: 'http://localhost:3017',
-    });
-  });
-});
+const { createLaunchTokenUses, sendLaunchConfig } = jest.requireActual<
+  typeof LaunchConfig
+>('../../../electron/utils/launchConfig');
 
 describe('sendLaunchConfig', () => {
   it('writes one JSON line to stdin and ends it', () => {
     const daemon = makeFakeDaemon();
     const onFailure = jest.fn();
-    const config = buildLaunchConfig('tok', 'http://localhost:3000');
+    const config = { token: 'tok', allowed_origin: 'http://localhost:3000' };
 
     sendLaunchConfig(
       daemon as never,
@@ -58,7 +33,7 @@ describe('sendLaunchConfig', () => {
     const onFailure = jest.fn();
     sendLaunchConfig(
       daemon as never,
-      buildLaunchConfig('tok', 'http://localhost:3000'),
+      { token: 'tok', allowed_origin: 'http://localhost:3000' },
       logger,
       onFailure,
     );
@@ -81,21 +56,34 @@ describe('sendLaunchConfig', () => {
 });
 
 describe('createLaunchTokenUses', () => {
-  it('gives the daemon, the main window and /shutdown the same token', () => {
-    const uses = createLaunchTokenUses();
+  const setUp = () => {
+    const stop = jest.fn().mockResolvedValue(undefined);
+    return { stop, uses: createLaunchTokenUses({ stop }) };
+  };
+
+  it('a new 43-character URL-safe token every launch', () => {
+    const first = setUp().uses.launchConfig('http://localhost:3000').token;
+    const second = setUp().uses.launchConfig('http://localhost:3000').token;
+    expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(second).not.toBe(first);
+  });
+
+  it('gives the daemon, the main window and /shutdown the same token', async () => {
+    const { stop, uses } = setUp();
     const daemonToken = uses.launchConfig('http://localhost:3000').token;
     const headerToken = uses.mainWindow({
       pearlOrigin: 'http://localhost:3000',
       middlewareOrigin: 'https://localhost:8765',
     }).token;
 
-    expect(daemonToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    await uses.stopOwn();
+
     expect(headerToken).toBe(daemonToken);
-    expect(uses.shutdownToken).toBe(daemonToken);
+    expect(stop).toHaveBeenCalledWith(daemonToken);
   });
 
   it('keeps each use on its own origin', () => {
-    const uses = createLaunchTokenUses('tok');
+    const uses = createLaunchTokenUses({ stop: jest.fn(), token: 'tok' });
     expect(uses.launchConfig('http://localhost:3017')).toEqual({
       token: 'tok',
       allowed_origin: 'http://localhost:3017',
@@ -112,9 +100,16 @@ describe('createLaunchTokenUses', () => {
     });
   });
 
-  it('is a new token on every launch', () => {
-    expect(createLaunchTokenUses().shutdownToken).not.toBe(
-      createLaunchTokenUses().shutdownToken,
-    );
+  it('stops a leftover middleware with no token', async () => {
+    const { stop, uses } = setUp();
+    uses.launchConfig('http://localhost:3000');
+    await uses.stopLeftover();
+    expect(stop).toHaveBeenCalledWith();
+  });
+
+  it("stops with no token when no daemon was handed this launch's config", async () => {
+    const { stop, uses } = setUp();
+    await uses.stopOwn();
+    expect(stop).toHaveBeenCalledWith();
   });
 });
