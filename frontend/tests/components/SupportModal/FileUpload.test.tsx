@@ -208,6 +208,24 @@ describe('FileUpload component', () => {
       'image/*,video/*,.zip,application/zip,application/x-zip-compressed';
     expect(capturedDraggerProps.accept).toBe(expectedTypes);
   });
+
+  it('draws the drop zone outline as a 6/4 dashed SVG with 10px corners (row 128a)', () => {
+    render(<FileUploadWithList />);
+    const style = capturedDraggerProps.style as React.CSSProperties;
+    expect(style.borderRadius).toBe(10);
+    expect(style.border).toBe('1px solid transparent');
+    const svg = decodeURIComponent(String(style.backgroundImage));
+    expect(svg).toContain("stroke-dasharray='6 4'");
+    expect(svg).toContain("rx='10'");
+    expect(svg).toContain("stroke='#DFE6EC'");
+  });
+
+  it('keeps 8px between the drop zone and the attachment list (row 128b)', () => {
+    render(<FileUploadWithList />);
+    expect(screen.getByTestId('upload-dragger').parentElement).toHaveStyle({
+      gap: '8px',
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

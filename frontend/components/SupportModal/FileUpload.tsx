@@ -44,10 +44,16 @@ const beforeUpload = (
   return false;
 };
 
+// A CSS dashed border can't set its dash length, so the outline is drawn as an SVG.
+const DASHED_OUTLINE = `<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><rect width='100%' height='100%' fill='none' rx='10' ry='10' stroke='${COLOR.GRAY_3}' stroke-width='2' stroke-dasharray='6 4'/></svg>`;
+
 const DRAGGER_STYLES: React.CSSProperties = {
   backgroundColor: COLOR.BACKGROUND,
+  backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(DASHED_OUTLINE)}")`,
+  backgroundOrigin: 'border-box',
   padding: 8,
-  border: `1px dashed ${COLOR.GRAY_3}`,
+  border: '1px solid transparent',
+  borderRadius: 10,
 };
 
 type FileUploadProps = {
@@ -134,7 +140,7 @@ export const FileUploadWithList = ({
   onRemoveFile,
 }: FileUploadWithListProps) => {
   return (
-    <Flex vertical gap={12}>
+    <Flex vertical gap={8}>
       <FileUpload onChange={onChange} fileList={uploadedFiles} />
       <UploadedFilesList
         uploadedFiles={uploadedFiles}
