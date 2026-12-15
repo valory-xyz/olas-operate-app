@@ -22,7 +22,7 @@ const RESULT_PREFIX = 'E2E_RESULT ';
 
 type Received = Record<
   string,
-  { authorization: string; origin: string | null }
+  { authorization: string; origin?: string | null; error?: string }
 >;
 
 const filesUnder = (dir: string): string[] =>
@@ -78,15 +78,24 @@ describe('Authorization header on a real cross-origin fetch in Electron', () => 
     });
   });
 
-  it.each([
-    ['the agent UI view', 'agent-ui'],
-    ["a frame inside the main window's page", 'subframe'],
-    ['the on-ramp popup', 'popup'],
-  ])('is not sent from %s', (_name, caller) => {
-    expect(received[caller]).toEqual(
+  it("is not sent from a frame inside the main window's page", () => {
+    expect(received.subframe).toEqual(
       expect.objectContaining({ authorization: 'none' }),
     );
   });
+
+  it.each([
+    ['the agent UI view', 'agent-ui'],
+    ['the on-ramp popup', 'popup'],
+  ])(
+    "is not sent from %s, whose session refuses the middleware's certificate",
+    (_name, caller) => {
+      expect(received[caller]).toEqual({
+        authorization: 'not-delivered',
+        error: expect.stringMatching(/^net::ERR_CERT_/),
+      });
+    },
+  );
 
   it("is never logged: not in Electron's output or log files", () => {
     expect(output).not.toContain(token);

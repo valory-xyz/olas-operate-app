@@ -248,7 +248,7 @@ describe('parseAgentUiBounds', () => {
 
 describe('agentUiLinkHandler', () => {
   it.each([
-    `${AGENT_UI}/privy-login`,
+    `${AGENT_UI}/settings`,
     'https://other.example/docs',
     'http://other.example/docs',
   ])('opens %s in the default browser, never in-app', (url) => {

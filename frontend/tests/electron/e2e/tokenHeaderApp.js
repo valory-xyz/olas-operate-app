@@ -7,10 +7,9 @@ const { app, BrowserWindow, session } = require('electron');
 const { pki } = require('node-forge');
 
 const ELECTRON = path.resolve(__dirname, '../../../../electron');
-const {
-  configureSessionCertificates,
-  createCertificateVerifyProc,
-} = require(`${ELECTRON}/utils/certificate`);
+const { configureSessionCertificates } = require(
+  `${ELECTRON}/utils/certificate`,
+);
 const { secureMainWindow } = require(`${ELECTRON}/windows/mainWindow`);
 const { createAgentUiController } = require(`${ELECTRON}/windows/agentUi`);
 const { registerOnRampIpc } = require(`${ELECTRON}/windows/onRamp`);
@@ -21,6 +20,11 @@ const {
 
 const TOKEN = process.env.E2E_LAUNCH_TOKEN;
 const CALLERS = ['main', 'subframe', 'agent-ui', 'popup'];
+/** Callers in their own sessions, which (as in Pearl) do not trust the middleware's certificate. */
+const ISOLATED_CALLERS = {
+  'agent-ui': AGENT_UI_PARTITION,
+  popup: POPUP_PARTITIONS.ONRAMP,
+};
 const TIMEOUT_MS = 30000;
 
 app.setPath('userData', path.join(process.cwd(), 'user-data'));
@@ -115,12 +119,20 @@ app.whenReady().then(async () => {
   });
   const pearlOrigin = `http://localhost:${await listen(pearl, 'localhost')}`;
 
-  // Other sessions trust the stand-in too, so their requests arrive to be inspected.
+  // As in Pearl: only the default session pins the middleware's certificate.
   configureSessionCertificates(cert);
-  [AGENT_UI_PARTITION, POPUP_PARTITIONS.ONRAMP].forEach((partition) =>
+  // Observe-only: a request the stand-in never receives is recorded with its error.
+  Object.entries(ISOLATED_CALLERS).forEach(([caller, partition]) =>
     session
       .fromPartition(partition)
-      .setCertificateVerifyProc(createCertificateVerifyProc(cert)),
+      .webRequest.onErrorOccurred(
+        { urls: [`${middlewareOrigin}/*`] },
+        ({ error }) => {
+          if (received[caller]) return;
+          received[caller] = { authorization: 'not-delivered', error };
+          if (CALLERS.every((name) => received[name])) finish(received, 0);
+        },
+      ),
   );
 
   const mainWindow = new BrowserWindow({
