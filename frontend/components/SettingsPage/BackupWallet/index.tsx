@@ -2,16 +2,12 @@ import { Button, Flex, Typography } from 'antd';
 import { TbWallet } from 'react-icons/tb';
 import { useBoolean } from 'usehooks-ts';
 
-import {
-  AddressLink,
-  Alert,
-  CardSection,
-  IconContainer,
-} from '@/components/ui';
+import { AddressLink, Alert, CardSection } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useBackupOwnerStatus, useBackupWalletUpdatePrompt } from '@/hooks';
 import { Address } from '@/types/Address';
 
+import { SettingsIconContainer } from '../styles';
 import { AddBackupWalletPasswordModal } from './AddBackupWalletFlow';
 import { SyncBackupWalletModal } from './SyncBackupWalletModal';
 import { UpdateBackupWalletPasswordModal } from './UpdateBackupWalletFlow';
@@ -46,9 +42,9 @@ export const BackupWalletSection = () => {
     return (
       <CardSection $padding="24px" $borderBottom vertical gap={12}>
         <Flex gap={16}>
-          <IconContainer>
+          <SettingsIconContainer>
             <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={6}>
             <div className="my-6">
               <Text strong>Backup Wallet</Text>
@@ -72,9 +68,9 @@ export const BackupWalletSection = () => {
       <>
         <CardSection $padding="24px" $borderBottom vertical gap={12}>
           <Flex gap={16}>
-            <IconContainer>
+            <SettingsIconContainer>
               <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </IconContainer>
+            </SettingsIconContainer>
             <Flex vertical gap={6}>
               <div className="my-6">
                 <Text strong>Backup Wallet</Text>
@@ -137,9 +133,9 @@ export const BackupWalletSection = () => {
       <>
         <CardSection $padding="24px" $borderBottom vertical gap={12}>
           <Flex gap={16}>
-            <IconContainer>
+            <SettingsIconContainer>
               <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </IconContainer>
+            </SettingsIconContainer>
             <Flex vertical gap={6}>
               <div className="my-6">
                 <Text strong>Backup Wallet</Text>
@@ -187,9 +183,9 @@ export const BackupWalletSection = () => {
     <>
       <CardSection $padding="24px" $borderBottom vertical gap={12}>
         <Flex gap={16}>
-          <IconContainer>
+          <SettingsIconContainer>
             <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={6}>
             <div className="my-6">
               <Text strong>Backup Wallet</Text>
