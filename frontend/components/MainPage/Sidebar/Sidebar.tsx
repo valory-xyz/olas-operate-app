@@ -5,7 +5,6 @@ import {
   Menu,
   MenuProps,
   Skeleton,
-  Tag,
   Typography,
 } from 'antd';
 import Image from 'next/image';
@@ -19,6 +18,7 @@ import {
 import styled from 'styled-components';
 
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
+import { CompactTag } from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentMap,
@@ -121,9 +121,9 @@ const PearlWalletLabel = () => {
     <Flex>
       <Text className="text-sm">Pearl Wallet</Text>
       {isPearlWalletRefillRequired && (
-        <Tag color="error" className="ml-12" bordered={false}>
+        <CompactTag color="error" className="ml-12" bordered={false}>
           Low
-        </Tag>
+        </CompactTag>
       )}
     </Flex>
   );

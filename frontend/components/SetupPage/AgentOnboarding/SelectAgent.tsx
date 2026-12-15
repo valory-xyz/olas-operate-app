@@ -45,7 +45,7 @@ const UnderConstructionTag = styled(Flex)`
 `;
 
 const InstanceTag = styled(Flex)`
-  padding: 2px 6px;
+  padding: 1px 5px;
   border: 1px solid ${COLOR.GRAY_3};
   border-radius: 6px;
 `;

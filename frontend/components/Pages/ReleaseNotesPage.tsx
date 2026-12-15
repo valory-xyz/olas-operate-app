@@ -1,10 +1,16 @@
-import { Card, Flex, Tag, Tooltip, Typography } from 'antd';
+import { Card, Flex, Tooltip, Typography } from 'antd';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { FiExternalLink } from 'react-icons/fi';
 import styled, { css } from 'styled-components';
 import { useIsMounted } from 'usehooks-ts';
 
+import {
+  BackButton,
+  cardStyles,
+  CompactTag,
+  SINGLE_LINE_TOOLTIP_STYLE,
+} from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentType,
@@ -19,8 +25,6 @@ import {
 } from '@/constants/serviceTemplates';
 import { useElectronApi, usePageState, useServices } from '@/hooks';
 import { matchesAgentConfig } from '@/utils';
-
-import { BackButton, cardStyles, SINGLE_LINE_TOOLTIP_STYLE } from '../ui';
 
 const { Title, Text } = Typography;
 
@@ -79,7 +83,7 @@ const AgentIconWrapper = styled.div`
   flex-shrink: 0;
 `;
 
-const VersionTag = styled(Tag)`
+const VersionTag = styled(CompactTag)`
   && {
     background: ${COLOR.PURPLE_LIGHT_3};
     color: ${COLOR.PRIMARY};

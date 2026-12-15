@@ -22,6 +22,8 @@ jest.mock('next/image', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
   Alert: ({
     message,
     description,
