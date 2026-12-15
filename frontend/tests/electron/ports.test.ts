@@ -9,7 +9,6 @@ const logger = { electron: jest.fn() };
 
 beforeEach(() => logger.electron.mockClear());
 
-/** As `main.js` declares them. */
 const BINARY_PATHS = {
   darwin: {
     arm64: 'bins/middleware/pearl_arm64',

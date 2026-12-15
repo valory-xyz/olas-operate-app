@@ -63,8 +63,11 @@ const callMiddleware = (middlewareOrigin, caller) =>
     body: '{}',
   }).catch(() => {});</script>`;
 
+/** The result line is printed only when every caller was heard; a failed run prints none. */
 const finish = (received, exitCode) => {
-  process.stdout.write(`E2E_RESULT ${JSON.stringify(received)}${os.EOL}`);
+  const line = `${JSON.stringify(received)}${os.EOL}`;
+  if (exitCode === 0) process.stdout.write(`E2E_RESULT ${line}`);
+  else process.stderr.write(`E2E incomplete: ${line}`);
   app.exit(exitCode);
 };
 

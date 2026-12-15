@@ -31,11 +31,13 @@ describe('daemonCommand', () => {
     const env = { PATH: '/usr/bin' };
     expect(
       daemonCommand({
-        isDev: false,
-        binPath: '/app/bins/middleware/pearl_x64',
+        runner: {
+          kind: 'bundled',
+          binPath: '/app/bins/middleware/pearl_x64',
+          env,
+        },
         port: 8765,
         home: '/home/user/.operate',
-        env,
         ...SSL,
       }),
     ).toEqual({
@@ -54,11 +56,9 @@ describe('daemonCommand', () => {
   it('dev runs the daemon through uv with the same arguments', () => {
     expect(
       daemonCommand({
-        isDev: true,
-        binPath: undefined,
+        runner: { kind: 'dev' },
         port: 8000,
         home: '.operate',
-        env: {},
         ...SSL,
       }),
     ).toEqual({
@@ -74,6 +74,19 @@ describe('daemonCommand', () => {
       ],
       options: undefined,
     });
+  });
+});
+
+describe('daemonCommand without a binary', () => {
+  it('refuses a bundled runner with no binary path', () => {
+    expect(() =>
+      daemonCommand({
+        runner: { kind: 'bundled', binPath: '', env: {} },
+        port: 8765,
+        home: '/home/user/.operate',
+        ...SSL,
+      }),
+    ).toThrow('No bundled middleware binary to run');
   });
 });
 
@@ -226,6 +239,17 @@ describe('launchServices', () => {
       ...PORT_RANGE,
       excludePorts: [8765],
     });
+  });
+
+  it('starts the frontend on the same Next port the daemon trusts', async () => {
+    const { steps, launch } = run({ busyPorts: [3000] });
+    await launch();
+    const [daemonPorts, allowedOrigin] = steps.startDaemon.mock.calls[0];
+    const [frontendPorts] = steps.startFrontend.mock.calls[0] as [
+      { operate: number; next: number },
+    ];
+    expect(frontendPorts).toEqual(daemonPorts);
+    expect(allowedOrigin).toBe(pearlOriginFor(frontendPorts.next));
   });
 
   it('keeps a fixed middleware port even when it is busy', async () => {

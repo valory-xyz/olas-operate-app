@@ -61,9 +61,9 @@ describe('Authorization header on a real cross-origin fetch in Electron', () => 
     const resultLine = output
       .split('\n')
       .find((line) => line.startsWith(RESULT_PREFIX));
-    if (!resultLine) {
+    if (launchError || !resultLine) {
       throw new Error(
-        `Electron printed no result (${launchError ?? 'no error'}):\n${output}`,
+        `Electron run failed (${launchError ?? 'no result'}):\n${output}`,
       );
     }
     received = JSON.parse(resultLine.slice(RESULT_PREFIX.length));

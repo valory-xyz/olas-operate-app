@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { useRouter } from 'next/router';
 
+import { logOnce } from '../../utils/logOnce';
+
 jest.mock('next/router', () => ({
   useRouter: jest.fn(),
 }));
@@ -145,9 +147,7 @@ describe('OnRamp page', () => {
 
     const { container } = render(<OnRamp />);
     expect(container.innerHTML).toBe('');
-    expect(
-      jest.requireMock('../../utils/logOnce').logOnce,
-    ).toHaveBeenCalledWith(
+    expect(logOnce).toHaveBeenCalledWith(
       '[onramp] No valid walletAddress in the on-ramp URL',
     );
   });

@@ -3,6 +3,7 @@ import type * as OnRamp from '../../../electron/windows/onRamp';
 import type * as Terms from '../../../electron/windows/termsAndConditions';
 import type * as Web3Auth from '../../../electron/windows/web3auth';
 import type * as SwapOwner from '../../../electron/windows/web3authSwapOwner';
+import { loadPreload } from '../helpers/loadPreload';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 jest.mock(
@@ -153,24 +154,8 @@ describe('on-ramp window', () => {
 
   /** Runs the preload's onRampWindow.show and returns the args it invokes main with. */
   const invokeFromPreload = (...args: unknown[]) => {
-    const exposed: Record<string, Record<string, unknown>> = {};
     const invoke = jest.fn();
-    jest.isolateModules(() => {
-      jest.doMock(
-        'electron/renderer',
-        () => ({
-          contextBridge: {
-            exposeInMainWorld: (key: string, api: Record<string, unknown>) => {
-              exposed[key] = api;
-            },
-          },
-          ipcRenderer: { invoke, send: jest.fn(), on: jest.fn() },
-        }),
-        { virtual: true },
-      );
-      jest.requireActual('../../../electron/preload');
-    });
-    const onRamp = exposed.electronAPI.onRampWindow as Record<
+    const onRamp = loadPreload(invoke).onRampWindow as Record<
       string,
       (...showArgs: unknown[]) => void
     >;

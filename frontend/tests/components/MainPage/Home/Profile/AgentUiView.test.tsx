@@ -144,22 +144,34 @@ describe('AgentUiView', () => {
     expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
   });
 
-  it('keeps the view shown when an overlay is elsewhere, only touches the area, or has no size', async () => {
+  const { x, y, width, height } = PROFILE_AREA;
+  it.each([
+    ['elsewhere', { x: 10, y: 10, width: 100, height: 30 }],
+    [
+      'touching the left edge',
+      { x: x - 100, y: y + 10, width: 100, height: 40 },
+    ],
+    [
+      'touching the right edge',
+      { x: x + width, y: y + 10, width: 100, height: 40 },
+    ],
+    ['touching the top edge', { x: x + 10, y: y - 40, width: 100, height: 40 }],
+    [
+      'touching the bottom edge',
+      { x: x + 10, y: y + height, width: 100, height: 40 },
+    ],
+    [
+      'inside but with no width',
+      { x: x + 10, y: y + 10, width: 0, height: 40 },
+    ],
+    [
+      'inside but with no height',
+      { x: x + 10, y: y + 10, width: 40, height: 0 },
+    ],
+  ])('keeps the view shown for an overlay %s', async (_case, rect) => {
     render(<AgentUiView />);
 
-    await openOverlay('ant-tooltip', { x: 10, y: 10, width: 100, height: 30 });
-    await openOverlay('ant-message', {
-      x: 400,
-      y: PROFILE_AREA.y - 40,
-      width: 500,
-      height: 40,
-    });
-    await openOverlay('ant-modal-wrap', {
-      x: PROFILE_AREA.x + 10,
-      y: PROFILE_AREA.y + 10,
-      width: 0,
-      height: 0,
-    });
+    await openOverlay('ant-tooltip', rect);
 
     expect(setBounds).toHaveBeenCalledTimes(1);
     expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);

@@ -48,7 +48,7 @@ const OVERRIDDEN_STORE_PATHS = new Set([
   'store.clear',
 ]);
 
-// Connect's bridge is optional (a Pearl without it reads Connect as unreachable).
+// Optional bridges: without them Connect reads as unreachable and the agent UI view is not drawn.
 const OPTIONAL_PATHS = new Set([
   'connect.startSession',
   'connect.getSettings',

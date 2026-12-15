@@ -1,6 +1,5 @@
 import { EventEmitter } from 'events';
 
-/** A spawned daemon stand-in: events on the process and its stdio, and a stdin that records writes. */
 export const makeFakeDaemon = () =>
   Object.assign(new EventEmitter(), {
     pid: 4242,

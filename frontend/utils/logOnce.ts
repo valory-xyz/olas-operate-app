@@ -2,7 +2,7 @@ import { logToElectron } from './electronWindow';
 
 const loggedKeys = new Set<string>();
 
-/** True the first time `key` is seen. */
+/** Records `key`; true the first time it is seen. */
 const isFirstTime = (key: string) => {
   if (loggedKeys.has(key)) return false;
   loggedKeys.add(key);

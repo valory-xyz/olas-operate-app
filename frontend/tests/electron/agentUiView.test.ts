@@ -1,4 +1,5 @@
 import type * as AgentUi from '../../../electron/windows/agentUi';
+import { loadPreload } from '../helpers/loadPreload';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 jest.mock(
@@ -85,13 +86,14 @@ describe('agent UI zoom', () => {
   it("places the view in window DIPs at the main page's zoom", () => {
     const { window } = fakeWindow(1.25);
     createAgentUiController(window as never).setBounds({
-      x: 100,
+      x: 100.4,
       y: 80,
       width: 400,
       height: 300,
     });
+    // Rounded after scaling: 100.4 * 1.25 = 125.5 -> 126 (rounding first gives 125).
     expect(lastView().setBounds).toHaveBeenLastCalledWith({
-      x: 125,
+      x: 126,
       y: 100,
       width: 500,
       height: 375,
@@ -204,12 +206,12 @@ describe('agent UI view', () => {
 
 describe('parseAgentUiBounds', () => {
   it('passes null through to hide the view', () => {
-    expect(parseAgentUiBounds(null)).toBeNull();
+    expect(parseAgentUiBounds(null, 1)).toBeNull();
   });
 
   it('accepts an area at the window origin', () => {
     const atOrigin = { x: 0, y: 0, width: 10, height: 10 };
-    expect(parseAgentUiBounds(atOrigin)).toEqual(atOrigin);
+    expect(parseAgentUiBounds(atOrigin, 1)).toEqual(atOrigin);
   });
 });
 
@@ -330,26 +332,10 @@ describe('registerAgentUiIpc', () => {
 
   it("carries the preload's agentUi calls to these handlers", () => {
     const { handlers, window } = setUp();
-    const exposed: Record<string, Record<string, unknown>> = {};
     const invoke = jest.fn((channel: string, ...args: unknown[]) =>
       handlers[channel]({ sender: window.webContents }, ...args),
     );
-    jest.isolateModules(() => {
-      jest.doMock(
-        'electron/renderer',
-        () => ({
-          contextBridge: {
-            exposeInMainWorld: (key: string, api: Record<string, unknown>) => {
-              exposed[key] = api;
-            },
-          },
-          ipcRenderer: { invoke, send: jest.fn(), on: jest.fn() },
-        }),
-        { virtual: true },
-      );
-      jest.requireActual('../../../electron/preload');
-    });
-    const agentUi = exposed.electronAPI.agentUi as {
+    const agentUi = loadPreload(invoke).agentUi as {
       setBounds: (bounds: unknown) => void;
       close: () => void;
     };
@@ -368,6 +354,25 @@ describe('agent UI link logging', () => {
     expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('secret');
     expect(logger.electron).toHaveBeenCalledWith(
       'Blocked opening an external URL: file:///tmp/a.html',
+    );
+  });
+});
+
+describe('agent UI load failures', () => {
+  it('are logged without the query', () => {
+    const { window } = fakeWindow();
+    createAgentUiController(window as never).setBounds(BOUNDS);
+    const events = Object.fromEntries(lastView().webContents.on.mock.calls);
+
+    events['did-fail-load'](
+      {},
+      -105,
+      'ERR_NAME_NOT_RESOLVED',
+      'https://other.example/x?token=secret',
+    );
+
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Agent UI failed to load (-105): ERR_NAME_NOT_RESOLVED at https://other.example/x',
     );
   });
 });
