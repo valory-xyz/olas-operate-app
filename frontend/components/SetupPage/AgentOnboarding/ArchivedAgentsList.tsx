@@ -18,8 +18,7 @@ const AgentSelectionContainer = styled(Flex)<{ active?: boolean }>`
   padding: 12px 24px;
   cursor: pointer;
   background-color: ${({ active }) => (active ? COLOR.GRAY_1 : COLOR.WHITE)};
-  border-bottom: 1px solid ${COLOR.GRAY_4};
-  border-left: 1px solid ${COLOR.WHITE};
+  border-bottom: 1px solid ${COLOR.GRAY_3};
   &:hover {
     background-color: ${COLOR.GRAY_1};
   }
@@ -91,15 +90,15 @@ export const ArchivedAgentsList = ({
           key={item.serviceConfigId}
           active={selectedInstance === item.serviceConfigId}
           onClick={() => onSelectInstance(item.serviceConfigId)}
-          gap={12}
+          gap={16}
           align="center"
         >
           <Image
             src={item.agentIcon}
             alt={`${item.name} icon`}
-            width={36}
-            height={36}
-            style={{ borderRadius: 8, border: `1px solid ${COLOR.GRAY_3}` }}
+            width={32}
+            height={32}
+            style={{ borderRadius: 6 }}
           />
           <Text>{item.name}</Text>
         </AgentSelectionContainer>
