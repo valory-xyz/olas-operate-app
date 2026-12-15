@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 // Import after mocks
-import { SetupWelcomeLogin } from '../../../components/SetupPage/SetupWelcome';
+import {
+  SetupWelcome,
+  SetupWelcomeLogin,
+} from '../../../components/SetupPage/SetupWelcome';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { AccountService } from '../../../service/Account';
 import { WalletService } from '../../../service/Wallet';
@@ -230,6 +233,11 @@ jest.mock('../../../hooks', () => ({
   useStore: (...args: unknown[]) => mockUseStore(...args),
   useLogBackupSignerError: (...args: unknown[]) =>
     mockUseLogBackupSignerError(...args),
+  useElectronApi: () => ({}),
+  useSharedContext: () => ({
+    isAccountRecoveryStatusLoading: true,
+    hasActiveRecoverySwap: false,
+  }),
 }));
 
 jest.mock('../../../context/MessageProvider', () => ({
@@ -771,5 +779,13 @@ describe('SetupWelcomeLogin', () => {
       expect(mockGotoPage).not.toHaveBeenCalled();
       expect(mockGoto).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('SetupWelcome', () => {
+  it('shows the shared loading spinner while the account status loads (row 51)', () => {
+    render(<SetupWelcome />);
+
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 });

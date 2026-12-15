@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
 
-/** Neutral (grey) empty-state tile; RestrictedRegion keeps its own lilac brand version. */
+/** Neutral (grey) empty-state tile; the lilac brand version is `/empty-icon-background.svg`. */
 export const EmptyIconTile = styled(Flex).attrs({
   justify: 'center',
   align: 'center',

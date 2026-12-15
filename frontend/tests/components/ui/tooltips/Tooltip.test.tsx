@@ -85,9 +85,9 @@ describe('Tooltip', () => {
       expect(inner()?.style.borderRadius).toBe('4px');
     });
 
-    it('sets no inline radius otherwise, so the theme radius applies', () => {
-      renderOpen();
-      expect(inner()?.style.borderRadius).toBe('');
+    it('sets 12 px inline otherwise, which antd would cap at 8 on side placements', () => {
+      renderOpen({ placement: 'right' });
+      expect(inner()?.style.borderRadius).toBe('12px');
     });
   });
 });

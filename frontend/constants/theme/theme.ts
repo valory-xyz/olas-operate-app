@@ -63,9 +63,6 @@ export const mainTheme: ThemeConfig = {
       contentFontSize: 14,
       contentFontSizeLG: 16,
       contentFontSizeSM: 14,
-      contentLineHeight: 20 / 14,
-      contentLineHeightLG: 24 / 16,
-      contentLineHeightSM: 20 / 14,
 
       // For "primary" buttons
       colorPrimary: '#7e22ce',

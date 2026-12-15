@@ -1,8 +1,10 @@
 import { Tooltip as AntdTooltip, TooltipProps } from 'antd';
 import { CSSProperties } from 'styled-components';
 
+// Inline, because antd caps the theme radius at 8 on left and right placements.
 const overlayInnerStyle: CSSProperties = {
   padding: '8px 12px',
+  borderRadius: 12,
 };
 
 /** A tooltip whose text fits on one line takes the smaller corner radius. */

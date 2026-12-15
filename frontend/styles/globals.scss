@@ -86,6 +86,11 @@ textarea,
   border-radius: 16px;
 }
 
+.ant-drawer-right > .ant-drawer-content-wrapper {
+  border-radius: 0 16px 16px 0;
+  overflow: hidden;
+}
+
 .ant-alert {
   .anticon {
     margin-top: 3px;
@@ -117,8 +122,18 @@ textarea.ant-input {
 
 
 /* === Start: button redesigns === */
-.ant-btn.ant-btn-primary {
+.ant-btn.ant-btn-primary,
+.ant-btn.ant-btn-text,
+.ant-btn.ant-btn-link {
   border-width: 0;
+}
+
+.ant-btn.ant-btn {
+  line-height: 20px;
+}
+
+.ant-btn.ant-btn-lg {
+  line-height: 24px;
 }
 
 .ant-btn-primary {

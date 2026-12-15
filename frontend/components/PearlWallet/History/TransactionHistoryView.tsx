@@ -1,5 +1,6 @@
 import { Button, Flex, Spin, Typography } from 'antd';
 import { ReactNode, useEffect, useState } from 'react';
+import { IconType } from 'react-icons';
 import { LuInbox } from 'react-icons/lu';
 import { TbHistory } from 'react-icons/tb';
 import styled from 'styled-components';
@@ -22,9 +23,27 @@ const EmptyState = styled(Flex).attrs({
   justify: 'center',
   gap: 24,
 })`
-  padding: 24px 8px;
+  /* Doubled so it beats antd Flex's own padding: 0 at equal specificity. */
+  && {
+    padding: 24px 8px;
+  }
   color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
 `;
+
+const EmptyMessage = ({
+  icon: Icon,
+  children,
+}: {
+  icon: IconType;
+  children: ReactNode;
+}) => (
+  <EmptyState>
+    <EmptyIconTile>
+      <Icon size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
+    </EmptyIconTile>
+    <Text className="text-neutral-tertiary">{children}</Text>
+  </EmptyState>
+);
 
 const CenteredPad = styled(Flex).attrs({
   justify: 'center',
@@ -140,14 +159,9 @@ export const TransactionHistoryView = ({
         ) : null}
 
         {isUnavailable ? (
-          <EmptyState>
-            <EmptyIconTile>
-              <TbHistory size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </EmptyIconTile>
-            <Text className="text-neutral-tertiary">
-              Transaction history is not available on this network yet.
-            </Text>
-          </EmptyState>
+          <EmptyMessage icon={TbHistory}>
+            Transaction history is not available on this network yet.
+          </EmptyMessage>
         ) : null}
 
         {isError ? (
@@ -159,14 +173,9 @@ export const TransactionHistoryView = ({
         ) : null}
 
         {isSuccess && rows.length === 0 ? (
-          <EmptyState>
-            <EmptyIconTile>
-              <LuInbox size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </EmptyIconTile>
-            <Text className="text-neutral-tertiary">
-              There are no transaction records yet.
-            </Text>
-          </EmptyState>
+          <EmptyMessage icon={LuInbox}>
+            There are no transaction records yet.
+          </EmptyMessage>
         ) : null}
 
         {rows.length > 0 ? (

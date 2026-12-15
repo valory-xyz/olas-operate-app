@@ -1,6 +1,7 @@
 import { Button, Card, Flex, Input, message, Typography } from 'antd';
 import { useCallback, useRef, useState } from 'react';
 import { TbCopy } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { Alert, BackButton, cardStyles } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
@@ -18,6 +19,15 @@ import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';
 
 const { Title, Text } = Typography;
 
+// Keeps the suffix button inside a 40 px default input.
+const CopyButton = styled(Button)`
+  &&&& {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+  }
+`;
+
 const AddressBox = ({ address }: { address: string }) => {
   const handleCopy = useCallback(() => {
     copyToClipboard(address).then(() => message.success('Address copied!'));
@@ -28,7 +38,7 @@ const AddressBox = ({ address }: { address: string }) => {
       readOnly
       value={address}
       suffix={
-        <Button
+        <CopyButton
           type="text"
           size="small"
           icon={<TbCopy />}

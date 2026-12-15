@@ -129,16 +129,12 @@ describe('mainTheme component tokens', () => {
     });
   });
 
-  it('row 18c: button label L / M / S is 16 / 14 / 14 on 24 / 20 / 20 lines', () => {
-    const button = components.Button ?? {};
-    expect(button).toMatchObject({
+  it('row 18c: button label L / M / S is 16 / 14 / 14', () => {
+    expect(components.Button).toMatchObject({
       contentFontSizeLG: 16,
       contentFontSize: 14,
       contentFontSizeSM: 14,
     });
-    expect(16 * (button.contentLineHeightLG ?? 0)).toBeCloseTo(24);
-    expect(14 * (button.contentLineHeight ?? 0)).toBeCloseTo(20);
-    expect(14 * (button.contentLineHeightSM ?? 0)).toBeCloseTo(20);
   });
 
   it('row 30e: error tags use the error text and background', () => {
