@@ -72,11 +72,13 @@ jest.mock('../../hooks/useStakingProgram', () => ({
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
 let mockLinkedBackupOwner: string | null = null;
 let mockIsBackupOwnerStatusFetching = false;
+let mockIsBackupOwnerStatusError = false;
 jest.mock('../../hooks/useBackupOwnerStatus', () => ({
   ...jest.requireActual('../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupOwner },
     isFetching: mockIsBackupOwnerStatusFetching,
+    isError: mockIsBackupOwnerStatusError,
   }),
 }));
 jest.mock('../../hooks/useStartService', () => ({
@@ -94,13 +96,8 @@ jest.mock('../../utils/delay', () => ({
   delayInSeconds: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../../utils/safe', () => ({
-  BACKUP_SIGNER_STATUS: {
-    Ready: 'ready',
-    HasSafe: 'has_safe',
-    Loading: 'loading',
-    MissingBackupSigner: 'missing_backup_signer',
-    MultipleBackupSigners: 'multiple_backup_signers',
-  },
+  BACKUP_SIGNER_STATUS:
+    jest.requireActual('../../utils/safe').BACKUP_SIGNER_STATUS,
   getSafeEligibility: jest.fn(),
   getSafeEligibilityMessage: jest.fn().mockReturnValue('Safe error message'),
 }));
@@ -246,6 +243,7 @@ describe('useServiceDeployment', () => {
     jest.clearAllMocks();
     mockLinkedBackupOwner = null;
     mockIsBackupOwnerStatusFetching = false;
+    mockIsBackupOwnerStatusError = false;
     setupDefaults();
   });
 
@@ -822,6 +820,44 @@ describe('useServiceDeployment', () => {
 
         expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
           expect.objectContaining({ linkedBackupOwner: undefined }),
+        );
+      });
+
+      it.each(['loading', 'linked_wallet_unreadable'])(
+        'shows the %s message and throws without opening Settings',
+        async (status) => {
+          mockGetSafeEligibility.mockReturnValue({
+            status,
+            canProceed: false,
+            shouldCreateSafe: false,
+          });
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('Safe eligibility failed');
+
+          expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(status);
+          expect(mockGotoPage).not.toHaveBeenCalled();
+          expect(mockCreateSafe).not.toHaveBeenCalled();
+        },
+      );
+
+      it('passes a failed linked-wallet read on as failed, with no wallet', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockIsBackupOwnerStatusError = true;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+          canProceed: true,
+          shouldCreateSafe: false,
+        });
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            linkedBackupOwner: undefined,
+            linkedBackupOwnerReadFailed: true,
+          }),
         );
       });
 

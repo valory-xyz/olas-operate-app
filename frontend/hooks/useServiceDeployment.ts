@@ -10,7 +10,7 @@ import {
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
 import {
-  getSettledLinkedBackupOwner,
+  getLinkedBackupOwnerRead,
   useBackupOwnerStatus,
 } from '@/hooks/useBackupOwnerStatus';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
@@ -47,6 +47,7 @@ const createSafeIfNeeded = async ({
   masterSafesOwners,
   masterEoa,
   linkedBackupOwner,
+  linkedBackupOwnerReadFailed,
   selectedAgentConfig,
   gotoSettings,
   sendToLinkBackupWallet,
@@ -58,6 +59,7 @@ const createSafeIfNeeded = async ({
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
   linkedBackupOwner?: string | null;
+  linkedBackupOwnerReadFailed?: boolean;
 }) => {
   const eligibility = getSafeEligibility({
     chainId: selectedAgentConfig.evmHomeChainId,
@@ -65,9 +67,19 @@ const createSafeIfNeeded = async ({
     masterSafesOwners,
     masterEoa,
     linkedBackupOwner,
+    linkedBackupOwnerReadFailed,
   });
 
   if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
+
+  // Nothing to change in Settings: the user tries again.
+  if (
+    eligibility.status === BACKUP_SIGNER_STATUS.Loading ||
+    eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
+  ) {
+    message.error(getSafeEligibilityMessage(eligibility.status));
+    throw new Error('Safe eligibility failed');
+  }
 
   if (
     !eligibility.canProceed ||
@@ -126,12 +138,16 @@ export const useServiceDeployment = () => {
   } = useStakingContractContext();
   const { selectedStakingProgramId } = useStakingProgram();
   const { masterSafesOwners } = useMultisigs(masterSafes);
-  const { backupOwnerStatus, isFetching: isBackupOwnerStatusFetching } =
-    useBackupOwnerStatus();
-  const linkedBackupOwner = getSettledLinkedBackupOwner(
+  const {
     backupOwnerStatus,
-    isBackupOwnerStatusFetching,
-  );
+    isFetching: isBackupOwnerStatusFetching,
+    isError: isBackupOwnerStatusError,
+  } = useBackupOwnerStatus();
+  const { linkedBackupOwner, linkedBackupOwnerReadFailed } =
+    getLinkedBackupOwnerRead(backupOwnerStatus, {
+      isFetching: isBackupOwnerStatusFetching,
+      isError: isBackupOwnerStatusError,
+    });
   const { startService } = useStartService();
 
   const isLoading = useMemo(() => {
@@ -223,6 +239,7 @@ export const useServiceDeployment = () => {
             masterSafesOwners,
             masterEoa,
             linkedBackupOwner,
+            linkedBackupOwnerReadFailed,
             selectedAgentConfig,
             gotoSettings: () => gotoPage(PAGES.Settings),
             sendToLinkBackupWallet,
@@ -269,6 +286,7 @@ export const useServiceDeployment = () => {
     masterSafesOwners,
     masterEoa,
     linkedBackupOwner,
+    linkedBackupOwnerReadFailed,
     selectedAgentConfig,
     gotoPage,
     sendToLinkBackupWallet,

@@ -1,4 +1,4 @@
-import { getSettledLinkedBackupOwner } from '../../hooks/useBackupOwnerStatus';
+import { getLinkedBackupOwnerRead } from '../../hooks/useBackupOwnerStatus';
 import { BackupOwnerStatus } from '../../types';
 
 const LINKED = '0x4444444444444444444444444444444444444444';
@@ -10,14 +10,36 @@ jest.mock('../../context/OnlineStatusProvider', () => ({
   OnlineStatusContext: {},
 }));
 
-describe('getSettledLinkedBackupOwner', () => {
+describe('getLinkedBackupOwnerRead', () => {
   it.each([
-    ['a linked wallet', status(LINKED), false, LINKED],
-    ['no linked wallet', status(null), false, null],
-    ['a read in flight over a cached wallet', status(LINKED), true, undefined],
-    ['no read yet', undefined, false, undefined],
-    ['the first read in flight', undefined, true, undefined],
-  ])('gives %s as %p', (_case, read, isFetching, expected) => {
-    expect(getSettledLinkedBackupOwner(read, isFetching)).toBe(expected);
+    ['a linked wallet', status(LINKED), false, false, LINKED],
+    ['no linked wallet', status(null), false, false, null],
+    [
+      'a read in flight over a cached wallet',
+      status(LINKED),
+      true,
+      false,
+      undefined,
+    ],
+    ['no read yet', undefined, false, false, undefined],
+    ['the first read in flight', undefined, true, false, undefined],
+    ['a read in flight after a failure', status(LINKED), true, true, undefined],
+  ])(
+    'gives %s as an unfailed read of %p',
+    (_case, read, isFetching, isError, expected) => {
+      expect(getLinkedBackupOwnerRead(read, { isFetching, isError })).toEqual({
+        linkedBackupOwner: expected,
+        linkedBackupOwnerReadFailed: false,
+      });
+    },
+  );
+
+  it.each([
+    ['a failed first read', undefined],
+    ['a failed refetch over a cached wallet', status(LINKED)],
+  ])('reports %s as failed, with no wallet', (_case, read) => {
+    expect(
+      getLinkedBackupOwnerRead(read, { isFetching: false, isError: true }),
+    ).toEqual({ linkedBackupOwnerReadFailed: true });
   });
 });

@@ -44,13 +44,27 @@ export const getBackupOwnerStatusReadState = (
     : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
-/** The linked wallet once a read has settled (`null` if none), `undefined` while loading, refetching or unread. */
-export const getSettledLinkedBackupOwner = (
+/**
+ * The linked wallet as a new Safe may use it: `linkedBackupOwner` is the address once a
+ * read has settled (`null` if none) and `undefined` while one is in flight or none has
+ * run. A read that failed is never settled, even over a cached address.
+ */
+export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
-  isFetching: boolean,
-): string | null | undefined => {
-  if (backupOwnerStatus === undefined || isFetching) return undefined;
-  return backupOwnerStatus.canonical_backup_owner ?? null;
+  { isFetching, isError }: { isFetching: boolean; isError: boolean },
+): {
+  linkedBackupOwner?: string | null;
+  linkedBackupOwnerReadFailed: boolean;
+} => {
+  if (isFetching) return { linkedBackupOwnerReadFailed: false };
+  if (isError) return { linkedBackupOwnerReadFailed: true };
+  if (backupOwnerStatus === undefined) {
+    return { linkedBackupOwnerReadFailed: false };
+  }
+  return {
+    linkedBackupOwner: backupOwnerStatus.canonical_backup_owner ?? null,
+    linkedBackupOwnerReadFailed: false,
+  };
 };
 
 export const useBackupOwnerStatus = () => {

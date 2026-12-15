@@ -217,6 +217,31 @@ describe('getSafeEligibility', () => {
     expect(result.canProceed).toBe(false);
   });
 
+  it.each([
+    ['owners from other Safes', [DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]],
+    ['no other owner', [DEFAULT_EOA_ADDRESS]],
+  ])('reports an unreadable linked wallet over %s', (_case, owners) => {
+    const result = getSafeEligibility({
+      ...gnosisOwnedBy(owners as Address[]),
+      linkedBackupOwner: undefined,
+      linkedBackupOwnerReadFailed: true,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable);
+    expect(result.canProceed).toBe(false);
+    expect(result.backupOwner).toBeUndefined();
+  });
+
+  it('reports an existing Safe even when the linked wallet is unreadable', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: [makeMasterSafe(chainId)],
+      masterSafesOwners: undefined,
+      masterEoa,
+      linkedBackupOwnerReadFailed: true,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
+  });
+
   it('reports an existing Safe while the linked wallet is still unknown', () => {
     const result = getSafeEligibility({
       chainId,
@@ -248,6 +273,12 @@ describe('getSafeEligibility', () => {
 });
 
 describe('getSafeEligibilityMessage', () => {
+  it('asks to retry when the linked wallet could not be read', () => {
+    expect(
+      getSafeEligibilityMessage(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable),
+    ).toBe("Couldn't check your backup wallet. Please try again.");
+  });
+
   it('returns missing backup signer message', () => {
     const msg = getSafeEligibilityMessage(
       BACKUP_SIGNER_STATUS.MissingBackupSigner,

@@ -1,4 +1,5 @@
 import { EvmChainId, MasterEoa, MasterSafe } from '@/constants';
+import { BACKUP_WALLET_CHECK_FAILED_MESSAGE } from '@/constants/backupWallet';
 import { MultisigOwners } from '@/hooks/useMultisig';
 import { Address } from '@/types';
 
@@ -10,6 +11,8 @@ export const BACKUP_SIGNER_STATUS = {
   Loading: 'loading',
   MissingBackupSigner: 'missing_backup_signer',
   MultipleBackupSigners: 'multiple_backup_signers',
+  /** The linked backup wallet could not be read: retry, nothing to change. */
+  LinkedWalletUnreadable: 'linked_wallet_unreadable',
 } as const;
 
 type BackupSignerStatus =
@@ -30,6 +33,8 @@ type SafeEligibilityInput = {
    * `null` when none is linked, `undefined` while that is not yet known.
    */
   linkedBackupOwner?: string | null;
+  /** The last read of the linked wallet failed. */
+  linkedBackupOwnerReadFailed?: boolean;
 };
 
 /**
@@ -42,6 +47,7 @@ const resolveBackupSignerForChain = ({
   masterSafesOwners,
   masterEoa,
   linkedBackupOwner,
+  linkedBackupOwnerReadFailed,
 }: SafeEligibilityInput): BackupSignerResolution => {
   if (!masterSafes) return { status: BACKUP_SIGNER_STATUS.Loading };
 
@@ -53,6 +59,9 @@ const resolveBackupSignerForChain = ({
     return { status: BACKUP_SIGNER_STATUS.HasSafe };
   }
 
+  if (linkedBackupOwnerReadFailed) {
+    return { status: BACKUP_SIGNER_STATUS.LinkedWalletUnreadable };
+  }
   if (linkedBackupOwner === undefined) {
     return { status: BACKUP_SIGNER_STATUS.Loading };
   }
@@ -146,6 +155,8 @@ export const getSafeEligibilityMessage = (status: BackupSignerStatus) => {
       return 'A backup signer is required to create a new safe on the home chain. Please add a backup signer.';
     case BACKUP_SIGNER_STATUS.MultipleBackupSigners:
       return 'The same backup signer address must be used on all chains. Please remove any extra backup signers.';
+    case BACKUP_SIGNER_STATUS.LinkedWalletUnreadable:
+      return BACKUP_WALLET_CHECK_FAILED_MESSAGE;
     case BACKUP_SIGNER_STATUS.Loading:
     default:
       return 'Safe data is still loading. Please wait a moment and try again.';
