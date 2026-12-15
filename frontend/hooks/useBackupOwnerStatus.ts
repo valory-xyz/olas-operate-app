@@ -4,7 +4,7 @@ import { useContext } from 'react';
 import { FIVE_MINUTE_INTERVAL, REACT_QUERY_KEYS } from '@/constants';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { BackupWalletService } from '@/service/BackupWalletService';
-import { BackupOwnerStatus } from '@/types/BackupWallet';
+import { BackupOwnerStatus } from '@/types';
 
 import { usePageState } from './usePageState';
 
@@ -23,7 +23,6 @@ export const getSafeOwnersReadErrorReason = (error?: Error | null) =>
 
 export const BACKUP_OWNER_STATUS_READ_STATE = {
   Loaded: 'loaded',
-  /** No status has ever been read, and the read failed. */
   Failed: 'failed',
   /** Loading, or the query is disabled. */
   Unknown: 'unknown',

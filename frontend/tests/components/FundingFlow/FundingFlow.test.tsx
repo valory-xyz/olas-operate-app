@@ -136,23 +136,22 @@ let mockBackupOwnerStatusState:
 const mockRefetchBackupOwnerStatus = jest.fn();
 jest.mock('../../../hooks/useBackupOwnerStatus', () => ({
   ...jest.requireActual('../../../hooks/useBackupOwnerStatus'),
-  useBackupOwnerStatus: () => ({
-    backupOwnerStatus:
-      mockBackupOwnerStatusState === 'loaded' ||
-      mockBackupOwnerStatusState === 'refetchError'
-        ? { canonical_backup_owner: mockLinkedBackupWallet }
-        : undefined,
-    isLoading: mockBackupOwnerStatusState === 'loading',
-    isError:
+  useBackupOwnerStatus: () => {
+    const isError =
       mockBackupOwnerStatusState === 'error' ||
-      mockBackupOwnerStatusState === 'refetchError',
-    error:
-      mockBackupOwnerStatusState === 'error' ||
-      mockBackupOwnerStatusState === 'refetchError'
-        ? new Error('HTTP 500')
-        : null,
-    refetch: mockRefetchBackupOwnerStatus,
-  }),
+      mockBackupOwnerStatusState === 'refetchError';
+    return {
+      backupOwnerStatus:
+        mockBackupOwnerStatusState === 'loaded' ||
+        mockBackupOwnerStatusState === 'refetchError'
+          ? { canonical_backup_owner: mockLinkedBackupWallet }
+          : undefined,
+      isLoading: mockBackupOwnerStatusState === 'loading',
+      isError,
+      error: isError ? new Error('HTTP 500') : null,
+      refetch: mockRefetchBackupOwnerStatus,
+    };
+  },
 }));
 
 const mockLogEvent = jest.fn();
