@@ -130,6 +130,14 @@ describe('InstanceList', () => {
     ).toHaveLength(0);
   });
 
+  it('keeps the trailing action flush with the right edge (row 108a)', () => {
+    render(<InstanceList instances={instances} />);
+    // name > instance row > instance column > list
+    const list = screen.getByText('Instance Alpha').parentElement?.parentElement
+      ?.parentElement as HTMLElement;
+    expect(list.style.padding).toBe('4px 0px 4px 8px');
+  });
+
   it('renders empty list when no instances', () => {
     render(<InstanceList instances={[]} />);
     expect(screen.queryByText('Instance Alpha')).not.toBeInTheDocument();

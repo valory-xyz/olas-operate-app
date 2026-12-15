@@ -87,7 +87,7 @@ export const InstanceList = ({
   instances,
   renderTrailing,
 }: InstanceListProps) => (
-  <Flex style={{ padding: '4px 8px' }} gap={10}>
+  <Flex style={{ padding: '4px 0 4px 8px' }} gap={10}>
     <TreeLine />
     <Flex vertical style={{ flex: 1, minWidth: 0 }}>
       {instances.map((instance) => (
