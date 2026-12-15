@@ -56,6 +56,7 @@ const mockGotoSetup = jest.fn();
 const mockUpdateSelectedServiceConfigId = jest.fn();
 const mockGetAgentTypeFromService = jest.fn();
 const mockIsInstanceInitiallyFunded = jest.fn().mockReturnValue(true);
+const mockIsPearlWalletRefillRequired = jest.fn().mockReturnValue(false);
 
 jest.mock('../../../../hooks', () => ({
   useServices: () => mockUseServices(),
@@ -67,7 +68,7 @@ jest.mock('../../../../hooks', () => ({
   }),
   useSetup: () => ({ goto: mockGotoSetup }),
   useBalanceAndRefillRequirementsContext: () => ({
-    isPearlWalletRefillRequired: false,
+    isPearlWalletRefillRequired: mockIsPearlWalletRefillRequired(),
   }),
   useIsInitiallyFunded: () => ({
     isInstanceInitiallyFunded: mockIsInstanceInitiallyFunded,
@@ -372,6 +373,14 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByText('Add Agent'));
     expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Setup);
     expect(mockGotoSetup).toHaveBeenCalledWith(SETUP_SCREEN.AgentOnboarding);
+  });
+
+  it('shows the Low tag in the error colours when the Pearl Wallet needs a refill (row 30e)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValueOnce(true);
+    render(<Sidebar />);
+    expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass(
+      'ant-tag-error',
+    );
   });
 
   it('renders bottom menu items', () => {

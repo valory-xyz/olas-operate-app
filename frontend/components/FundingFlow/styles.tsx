@@ -21,7 +21,7 @@ type BannerTone = 'info' | 'progress' | 'success' | 'error';
 
 const BANNER_COLORS: Record<BannerTone, { background: string; text: string }> =
   {
-    info: { background: COLOR.PURPLE_LIGHT_2, text: COLOR.TEXT_INFO },
+    info: { background: COLOR.BG.INFO.DEFAULT, text: COLOR.TEXT_INFO },
     progress: { background: COLOR.PURPLE_LIGHT_3, text: COLOR.PURPLE },
     success: {
       background: COLOR.BG.SUCCESS.DEFAULT,

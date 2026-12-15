@@ -12,7 +12,7 @@ const getContainerStylesByStatus = (status: AgentStatus) => {
   switch (status) {
     case 'loading':
     case 'activity-not-ready':
-      return `background: ${COLOR.PURPLE_LIGHT_2};`;
+      return `background: ${COLOR.BG.INFO.DEFAULT};`;
     case 'running':
       return `background: linear-gradient(180deg, ${COLOR.PURPLE_LIGHT_3} 80%, ${COLOR.PURPLE_LIGHT_4} 100%);`;
     case 'idle':
