@@ -126,7 +126,6 @@ export const UpdatePasswordScreen = () => {
                   Forgot your password?
                 </Button>
               }
-              labelCol={{ style: { paddingBottom: 4 } }}
               style={{ marginBottom: 0 }}
             >
               <Input.Password size="large" maxLength={64} />

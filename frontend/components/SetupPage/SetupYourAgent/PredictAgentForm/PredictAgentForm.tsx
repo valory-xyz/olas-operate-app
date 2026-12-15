@@ -128,7 +128,6 @@ export const PredictAgentFormContent = ({
       validateMessages={validateMessages}
       disabled={canSubmitForm}
       preserve
-      className="label-no-padding"
       requiredMark={RequiredMark}
     >
       <GeminiApiKeySubHeader name="Prediction" />

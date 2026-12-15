@@ -65,7 +65,6 @@ const AgentsFunUpdateFormContent = ({
       onFinish={handleFinish}
       validateMessages={validateMessages}
       initialValues={{ ...initialFormValues }}
-      className="label-no-padding"
       requiredMark={RequiredMark}
     >
       <XAccountApiTokensSubHeader />

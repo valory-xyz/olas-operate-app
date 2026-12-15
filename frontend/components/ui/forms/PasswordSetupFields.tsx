@@ -179,7 +179,6 @@ export const PasswordSetupFields = ({
         required
         label={<FormLabel>{firstFieldLabel}</FormLabel>}
         help={getNewPasswordCaption(newPassword, isNewPasswordTouched)}
-        labelCol={{ style: { paddingBottom: 4 } }}
         style={{ marginBottom: 0 }}
       >
         <Input.Password
@@ -197,7 +196,6 @@ export const PasswordSetupFields = ({
           passwordsState,
           isConfirmEmptyAfterTouch,
         )}
-        labelCol={{ style: { paddingBottom: 4 } }}
         style={{ marginBottom: 0 }}
       >
         <Input.Password

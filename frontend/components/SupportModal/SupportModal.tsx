@@ -2,8 +2,7 @@ import {
   Button,
   Checkbox,
   Flex,
-  Form as AntdForm,
-  type FormProps,
+  Form,
   Input,
   Typography,
   UploadFile,
@@ -76,9 +75,10 @@ const MODAL_CONTENT_STYLES: React.CSSProperties = {
   padding: 32,
 };
 
-const Form = styled(AntdForm)<FormProps<SupportModalFormValues>>`
-  .ant-form-item-label {
-    padding-bottom: 0;
+// Beats the global textarea padding so the text lines up with the one-line fields.
+const DescriptionTextArea = styled(Input.TextArea)`
+  &&& {
+    padding-inline: 11px !important;
   }
 `;
 
@@ -297,7 +297,7 @@ export const SupportModal = ({
                 </Flex>
               }
             >
-              <Input.TextArea
+              <DescriptionTextArea
                 rows={4}
                 maxLength={SUPPORT_DESCRIPTION_MAX_CHARS}
                 onPaste={descriptionCut.onPaste}

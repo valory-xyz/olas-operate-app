@@ -214,4 +214,20 @@ describe('mainTheme component tokens', () => {
   it('row 60c: solid danger button label is white', () => {
     expect(components.Button?.dangerColor).toBe('#ffffff');
   });
+
+  it('row 61a: large input text is 16 / 24 in a 40 px field', () => {
+    expect(components.Input).toMatchObject({
+      inputFontSizeLG: 16,
+      paddingBlockLG: 7,
+    });
+    expect(16 * (components.Input?.lineHeightLG ?? 0)).toBeCloseTo(24);
+  });
+
+  it('row 61b: 4 px between a form label and its field', () => {
+    expect(components.Form?.verticalLabelPadding).toBe('0 0 4px');
+  });
+
+  it('row 61c: focused input ring', () => {
+    expect(components.Input?.activeShadow).toBe('0 0 0 2px #F5EDFC');
+  });
 });

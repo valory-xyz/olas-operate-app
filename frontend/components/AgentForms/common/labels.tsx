@@ -71,7 +71,7 @@ export const CoinGeckoApiKeyLabel = () => (
 export const GeminiApiKeyLabel = () => (
   <Flex align="center" gap={6}>
     <FormLabel>Gemini API key</FormLabel>
-    <Text className="text-neutral-tertiary text-sm pb-4">– optional</Text>
+    <Text className="text-neutral-tertiary text-sm">– optional</Text>
   </Flex>
 );
 

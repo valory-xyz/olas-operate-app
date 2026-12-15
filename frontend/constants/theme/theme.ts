@@ -102,6 +102,7 @@ export const mainTheme: ThemeConfig = {
     },
     Form: {
       labelRequiredMarkColor: COLOR.TEXT_COLOR.ERROR.DEFAULT,
+      verticalLabelPadding: '0 0 4px',
     },
     Input: {
       fontSize: 16,
@@ -111,9 +112,13 @@ export const mainTheme: ThemeConfig = {
       borderRadiusSM: 8,
       paddingBlock: 7,
       paddingInline: 11,
+      inputFontSizeLG: 16,
+      lineHeightLG: 24 / 16,
+      paddingBlockLG: 7,
       colorBgContainer: COLOR.BACKGROUND,
       colorBorder: COLOR.GRAY_4,
       hoverBorderColor: COLOR.GRAY_3,
+      activeShadow: `0 0 0 2px ${COLOR.PURPLE_LIGHT_3}`,
     },
     Menu: {
       activeBarBorderWidth: 0,

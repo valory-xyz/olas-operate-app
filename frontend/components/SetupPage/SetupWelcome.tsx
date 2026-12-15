@@ -276,7 +276,6 @@ export const SetupWelcomeLogin = () => {
           label={<FormLabel>Enter password</FormLabel>}
           rules={[{ required: true, message: 'Please input your Password.' }]}
           required={false}
-          labelCol={{ style: { paddingBottom: 4 } }}
         >
           <Input.Password size="large" />
         </Form.Item>

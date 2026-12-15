@@ -78,7 +78,6 @@ const ModiusUpdateForm = ({ initialFormValues }: ModiusUpdateFormProps) => {
       onFinish={handleFinish}
       validateMessages={validateMessages}
       initialValues={{ ...initialFormValues }}
-      className="label-no-padding"
       requiredMark={RequiredMark}
     >
       <CoinGeckoApiKeySubHeader />

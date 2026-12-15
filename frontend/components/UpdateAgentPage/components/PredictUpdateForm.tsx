@@ -71,7 +71,6 @@ const PredictUpdateForm = ({ initialFormValues }: PredictUpdateFormProps) => {
       onFinish={handleFinish}
       validateMessages={validateMessages}
       initialValues={{ ...initialFormValues }}
-      className="label-no-padding"
       requiredMark={RequiredMark}
     >
       <GeminiApiKeySubHeader name="Prediction" />
