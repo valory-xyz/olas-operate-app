@@ -326,4 +326,38 @@ describe('mainTheme component tokens', () => {
   it('row 72a: hovered tab has no fill', () => {
     expect(components.Segmented?.itemHoverBg).toBe('transparent');
   });
+
+  it('row 73a: context menu radius is 12', () => {
+    expect(components.Dropdown?.borderRadiusLG).toBe(12);
+  });
+
+  it('row 73b: context menu has the white rim in front of the popover shadow', () => {
+    expect(components.Dropdown?.boxShadowSecondary).toBe(
+      `0 0 0 3px rgba(255, 255, 255, 0.4), ${token.boxShadowSecondary}`,
+    );
+  });
+
+  it('row 74a: context menu items are 14 / 20', () => {
+    expect(components.Dropdown?.fontSize).toBe(14);
+    expect(14 * (components.Dropdown?.lineHeight ?? 0)).toBeCloseTo(20);
+  });
+
+  it('row 74b: context menu items have 8 px padding and are 36 high', () => {
+    const { paddingBlock = 0, controlPaddingHorizontal } =
+      components.Dropdown ?? {};
+    expect(controlPaddingHorizontal).toBe(8);
+    expect(Number(paddingBlock) * 2 + 20).toBe(36);
+  });
+
+  it('row 74c: context menu item radius is 8', () => {
+    expect(components.Dropdown?.borderRadiusSM).toBe(8);
+  });
+
+  it('row 74d: context menu item text at rest', () => {
+    expect(components.Dropdown?.colorText).toBe('#363F49');
+  });
+
+  it('row 74e: hovered context menu item fill', () => {
+    expect(components.Dropdown?.controlItemBgHover).toBe('#EDF2F7');
+  });
 });

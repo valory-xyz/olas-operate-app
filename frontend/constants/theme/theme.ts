@@ -105,6 +105,17 @@ export const mainTheme: ThemeConfig = {
       lineWidth: 1.5,
       colorPrimaryHover: COLOR.PURPLE_HOVER,
     },
+    Dropdown: {
+      borderRadiusLG: 12,
+      boxShadowSecondary: SHADOW.POPOVER_EDGED,
+      fontSize: 14,
+      lineHeight: 20 / 14,
+      paddingBlock: 8,
+      controlPaddingHorizontal: 8,
+      borderRadiusSM: 8,
+      colorText: COLOR.TEXT_NEUTRAL_SECONDARY,
+      controlItemBgHover: COLOR.GRAY_1,
+    },
     Form: {
       labelRequiredMarkColor: COLOR.TEXT_COLOR.ERROR.DEFAULT,
       verticalLabelPadding: '0 0 4px',
