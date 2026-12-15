@@ -175,7 +175,7 @@ Initial state: `{ state: SETUP_SCREEN.Welcome, prevState: null, backupSigner: un
 
 ### Password validation (`useValidatePassword`)
 
-Validates by attempting `AccountService.loginAccount(password)`. `checkPassword` returns `valid`, `invalid` (only a `401`, which `loginAccount` throws as `LoginRejectedError`) or `failed` (any other failure, e.g. an unreachable middleware, logged with `logEvent`); `BackupWalletPasswordModal` shows "Password is not valid" only for `invalid`. `validatePassword` is `checkPassword(...) === 'valid'`. Uses React Query `useMutation` for loading/success/error states.
+Validates by attempting `AccountService.loginAccount(password)`. `checkPassword` returns `valid`, `invalid` (only a `401`, which `loginAccount` throws as `LoginRejectedError`) or `failed` (any other failure, e.g. an unreachable middleware, logged with `logEvent`); `BackupWalletPasswordModal` shows "Password is not valid" only for `invalid`; for `failed` it shows `BACKUP_WALLET_LINK_FAILED_MESSAGE`, the same copy as a failed link, since the user's next step is the same. `validatePassword` is `checkPassword(...) === 'valid'`. Uses React Query `useMutation` for loading/success/error states.
 
 ### Mnemonic existence flag (`useMnemonicExists`)
 

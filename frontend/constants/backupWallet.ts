@@ -24,7 +24,7 @@ export const BACKUP_SIGNER_CHECKING_MESSAGE =
 export const CONFIRM_BACKUP_WALLET_MESSAGE =
   'Please confirm your backup wallet to continue.';
 
-/** Linking the backup wallet failed after a valid password. */
+/** The password modal couldn't link: the password check itself failed, or the link did after a valid password. */
 export const BACKUP_WALLET_LINK_FAILED_MESSAGE =
   "Couldn't link your backup wallet. Please try again.";
 
