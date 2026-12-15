@@ -193,7 +193,7 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
 0. If withdrawalOnly and no service → throw (withdrawal-only needs an existing service)
 
 1. createSafeIfNeeded()
-   ├── getSafeEligibility() → check if safe exists on home chain
+   ├── getSafeEligibility() → check if safe exists on home chain; a new Safe takes the linked backup wallet when one is set
    ├── If HasSafe → return (no-op)
    ├── If !canProceed → show error message, redirect to Settings, throw
    └── If Ready → WalletService.createSafe(chain, backupOwner)
