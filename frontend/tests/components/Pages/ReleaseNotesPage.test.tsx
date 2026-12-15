@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { ReleaseNotesPage } from '@/components/Pages/ReleaseNotesPage';
@@ -100,6 +100,31 @@ describe('ReleaseNotesPage', () => {
     // Only the Pearl release link is present when no services are configured.
     expect(hrefsOf(container)).toEqual([PEARL_RELEASE_URL]);
     expect(screen.queryByText('Agent UI')).not.toBeInTheDocument();
+  });
+
+  it('rounds the one-line release-notes tooltip to 10 px (row 17d)', async () => {
+    render(<ReleaseNotesPage />);
+    fireEvent.mouseEnter(
+      await screen.findByRole('link', { name: `v${APP_VERSION}` }),
+    );
+
+    await waitFor(() =>
+      expect(document.querySelector('.ant-tooltip-inner')).toHaveStyle({
+        borderRadius: '10px',
+      }),
+    );
+    expect(document.querySelector('.ant-tooltip-inner')).toHaveTextContent(
+      'View release notes',
+    );
+  });
+
+  it('does not use the preset purple tag for the version badge (row 30d)', async () => {
+    render(<ReleaseNotesPage />);
+    const versionText = await screen.findByText(`v${APP_VERSION}`);
+
+    const tag = versionText.closest('.ant-tag');
+    expect(tag).not.toBeNull();
+    expect(tag).not.toHaveClass('ant-tag-purple');
   });
 
   it('renders an agent and an agent-UI badge for every configured agent', async () => {

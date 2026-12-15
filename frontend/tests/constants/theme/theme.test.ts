@@ -18,6 +18,10 @@ describe('mainTheme global tokens', () => {
     });
   });
 
+  it('row 21a: small antd components set 14 px text on a 20 px line', () => {
+    expect(14 * (token.lineHeightSM ?? 0)).toBeCloseTo(20);
+  });
+
   it('row 21b: 18 px text has a 28 px line', () => {
     expect(18 * (token.lineHeightLG ?? 0)).toBeCloseTo(28);
   });
@@ -101,7 +105,7 @@ describe('mainTheme component tokens', () => {
     expect(components.Alert?.borderRadiusLG).toBe(10);
   });
 
-  it('row 17d: tooltip radius is 12 unless the text fits on one line', () => {
+  it('row 17d: tooltip radius is 12', () => {
     expect(components.Tooltip?.borderRadius).toBe(12);
   });
 
@@ -137,10 +141,6 @@ describe('mainTheme component tokens', () => {
     expect(14 * (button.contentLineHeightSM ?? 0)).toBeCloseTo(20);
   });
 
-  it('row 21a: small antd components set 14 px text on a 20 px line', () => {
-    expect(14 * (token.lineHeightSM ?? 0)).toBeCloseTo(20);
-  });
-
   it('row 30e: error tags use the error text and background', () => {
     expect(components.Tag).toMatchObject({
       colorError: '#F00014',
@@ -161,12 +161,20 @@ describe('mainTheme component tokens', () => {
     expect(components.Button?.defaultActiveColor).toBe('rgba(0, 0, 0, 0.8)');
   });
 
-  it('rows 27a–27c: ghost button label and fills', () => {
+  it('row 27a: ghost button label', () => {
+    expect(components.Button?.textTextColor).toBe('#617084');
+  });
+
+  it('row 27b: ghost button label and fill on hover', () => {
     expect(components.Button).toMatchObject({
-      textTextColor: '#617084',
       textTextHoverColor: '#000000',
-      textTextActiveColor: 'rgba(0, 0, 0, 0.8)',
       textHoverBg: '#EDF2F7',
+    });
+  });
+
+  it('row 27c: ghost button label and fill when pressed', () => {
+    expect(components.Button).toMatchObject({
+      textTextActiveColor: 'rgba(0, 0, 0, 0.8)',
       colorBgTextActive: '#DFE6EC',
     });
   });

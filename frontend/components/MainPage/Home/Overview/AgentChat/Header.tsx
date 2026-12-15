@@ -157,7 +157,7 @@ export const AgentChatHeader = () => {
                 </IconButton>
               </Tooltip>
             )}
-            <Tooltip title="Agent Wallet">
+            <Tooltip title="Agent Wallet" isSingleLine>
               <IconButton
                 align="center"
                 justify="center"

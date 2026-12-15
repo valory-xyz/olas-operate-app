@@ -192,7 +192,7 @@ export const AgentInfo = () => {
                   {isX402Enabled
                     ? null
                     : selectedAgentConfig.requiresSetup && (
-                        <Tooltip title="Agent settings">
+                        <Tooltip title="Agent settings" isSingleLine>
                           <IconButton
                             align="center"
                             justify="center"

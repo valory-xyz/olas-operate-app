@@ -137,23 +137,6 @@ describe('Withdraw (AgentWallet)', () => {
     expect(screen.getByText('Withdrawal Failed')).toBeInTheDocument();
   });
 
-  it('sets the failed-withdrawal title as a level-5 modal title (row 46o)', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: new Error('Network timeout'),
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    expect(
-      screen.getByRole('heading', { level: 5, name: 'Withdrawal Failed' }),
-    ).toBeInTheDocument();
-  });
-
   it('prefills fund initial values and steps to FUND_AGENT when Fund Agent CTA is clicked', () => {
     mockUseWithdrawFunds.mockReturnValue({
       isLoading: false,
@@ -221,40 +204,51 @@ describe('Withdraw (AgentWallet)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('sets the in-progress title as a level-5 modal title (row 46o)', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: true,
-      isError: false,
-      isSuccess: false,
-      error: null,
-      onWithdrawFunds: jest.fn(),
-    });
+  it.each([
+    {
+      state: 'in progress',
+      status: {
+        isLoading: true,
+        isError: false,
+        isSuccess: false,
+        error: null,
+      },
+      title: 'Agent Decommission in Progress',
+    },
+    {
+      state: 'complete',
+      status: {
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+        error: null,
+      },
+      title: 'Withdrawal Complete!',
+    },
+    {
+      state: 'failed',
+      status: {
+        isLoading: false,
+        isError: true,
+        isSuccess: false,
+        error: new Error('Network timeout'),
+      },
+      title: 'Withdrawal Failed',
+    },
+  ])(
+    'sets the $state title as a level-5 modal title (row 46o)',
+    ({ status, title }) => {
+      mockUseWithdrawFunds.mockReturnValue({
+        ...status,
+        onWithdrawFunds: jest.fn(),
+      });
 
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
+      render(<Withdraw onBack={jest.fn()} />);
+      fireEvent.click(screen.getByTestId('withdraw-button'));
 
-    expect(
-      screen.getByRole('heading', {
-        level: 5,
-        name: 'Agent Decommission in Progress',
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it('sets the complete title as a level-5 modal title (row 46o)', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      isSuccess: true,
-      error: null,
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    expect(
-      screen.getByRole('heading', { level: 5, name: 'Withdrawal Complete!' }),
-    ).toBeInTheDocument();
-  });
+      expect(
+        screen.getByRole('heading', { level: 5, name: title }),
+      ).toBeInTheDocument();
+    },
+  );
 });

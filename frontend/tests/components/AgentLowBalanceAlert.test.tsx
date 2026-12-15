@@ -71,6 +71,11 @@ describe('AgentLowBalanceAlert', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    setup();
+    expect(screen.getByRole('alert').className).toContain('custom-alert--wide');
+  });
+
   it('mentions staking requirements for staking agents', () => {
     setup();
     expect(

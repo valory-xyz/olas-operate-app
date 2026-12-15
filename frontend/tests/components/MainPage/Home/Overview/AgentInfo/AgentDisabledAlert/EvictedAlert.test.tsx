@@ -6,8 +6,10 @@ import { useServices } from '../../../../../../../hooks';
 import { useActiveStakingContractDetails } from '../../../../../../../hooks/useStakingContractDetails';
 
 jest.mock('../../../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
+  Alert: ({ message, wide }: { message: React.ReactNode; wide?: boolean }) => (
+    <div data-testid="alert" data-wide={wide ? 'true' : undefined}>
+      {message}
+    </div>
   ),
 }));
 jest.mock('../../../../../../../hooks', () => ({ useServices: jest.fn() }));
@@ -41,6 +43,11 @@ describe('EvictedAlert', () => {
     expect(setup(undefined)).toBe(
       "Agent is temporarily evicted The agent didn't meet staking requirements for three consecutive epochs, and will be evicted until Nov 18, 10:00 (UTC). You can run it again after the eviction period ends.",
     );
+  });
+
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    setup();
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('tells a Connect agent it is still usable from its coding tool', () => {

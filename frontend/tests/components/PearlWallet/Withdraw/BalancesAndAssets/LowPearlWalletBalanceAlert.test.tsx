@@ -18,8 +18,10 @@ jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../../config/providers', () => ({ providers: [] }));
 
 jest.mock('../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
+  Alert: ({ message, wide }: { message: React.ReactNode; wide?: boolean }) => (
+    <div data-testid="alert" data-wide={wide ? 'true' : undefined}>
+      {message}
+    </div>
   ),
 }));
 
@@ -105,6 +107,11 @@ describe('LowPearlWalletBalanceAlert', () => {
       [DEFAULT_SERVICE_CONFIG_ID],
       expect.any(Function),
     );
+  });
+
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    render(<LowPearlWalletBalanceAlert />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('skips rendering a chain row when no master safe exists for that chain', () => {
