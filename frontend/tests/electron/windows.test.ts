@@ -237,6 +237,19 @@ describe('on-ramp window', () => {
     });
   });
 
+  it('logs the page it opens without the wallet address or payment inputs', async () => {
+    const { logger } = jest.requireMock('../../../electron/logger');
+    logger.electron.mockClear();
+    const handlers = setUp();
+    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
+
+    const logged = logger.electron.mock.calls.flat().join('\n');
+    expect(logged).toContain(`${BASE_URL}/onramp`);
+    for (const input of [WALLET, 'amount', 'Gnosis', 'XDAI']) {
+      expect(logged).not.toContain(input);
+    }
+  });
+
   it("is guarded to Pearl's origin and opens links through the scheme filter", async () => {
     const handlers = setUp();
     await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);

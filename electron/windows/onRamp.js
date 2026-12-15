@@ -3,6 +3,7 @@ const path = require('path');
 
 const { logger } = require('../logger');
 const { broadcast } = require('../utils/broadcast');
+const { urlForLog } = require('../utils/url');
 const { isMac, POPUP_PARTITIONS } = require('../constants');
 const {
   externalLinkHandler,
@@ -71,7 +72,7 @@ const createOnRampWindow = async (baseUrl, size, inputs) => {
 
   const onRampPage = `${baseUrl}/onramp`;
   const onRampUrl = `${onRampPage}?${buildOnRampQuery(inputs).toString()}`;
-  logger.electron(`OnRamp URL: ${onRampUrl}`);
+  logger.electron(`OnRamp URL: ${urlForLog(onRampUrl)}`);
 
   await askForCameraAccess();
 

@@ -15,6 +15,7 @@ const {
   listenOnLoopback,
   pearlOriginFor,
   spawnDaemon,
+  waitForDevServer,
 } = jest.requireActual<typeof LaunchSequence>(
   '../../../electron/utils/launchSequence',
 );
@@ -605,6 +606,17 @@ describe('createLaunchedDaemon', () => {
     return { deps, launched };
   };
 
+  it('offers the daemon as running only until it exits', () => {
+    const { launched } = setUp(true);
+    expect(launched.running).toBeNull();
+    const daemon = { pid: 42, exitCode: null, signalCode: null };
+    launched.track(daemon as never);
+    expect(launched.running).toBe(daemon);
+    daemon.exitCode = 0 as never;
+    expect(launched.running).toBeNull();
+    expect(launched.process).toBe(daemon);
+  });
+
   it('has nothing to stop before a daemon is tracked', async () => {
     const { deps, launched } = setUp(true);
     await launched.stop();
@@ -661,6 +673,52 @@ describe('createLaunchedDaemon', () => {
     await launched.stop();
     await tokenUses.stopOwn();
     expect(stop).toHaveBeenCalledWith();
+  });
+});
+
+describe('waitForDevServer', () => {
+  const setUp = () => {
+    const devServer = makeFakeDaemon();
+    const logger = { next: jest.fn() };
+    const ready = waitForDevServer(devServer as never, logger);
+    const settled = jest.fn();
+    ready.then(settled, settled);
+    return { devServer, logger, ready, settled };
+  };
+  const say = (devServer: ReturnType<typeof makeFakeDaemon>, text: string) =>
+    devServer.stdout.emit('data', Buffer.from(text));
+
+  it('is not ready on the banner yarn prints before Next listens', async () => {
+    const { devServer, settled, logger } = setUp();
+    say(devServer, '$ next dev --port 3000\n   ▲ Next.js 15.5.28\n');
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
+    expect(logger.next).toHaveBeenCalledWith(
+      expect.stringContaining('next dev'),
+    );
+  });
+
+  it('fails when the server exits after its banner, before it is ready', async () => {
+    const { devServer, ready } = setUp();
+    say(devServer, '$ next dev --port 3000\n');
+    devServer.emit('exit', 1);
+    await expect(ready).rejects.toThrow('Next dev server exited with code 1');
+  });
+
+  it('fails when the server cannot be spawned', async () => {
+    const { devServer, ready } = setUp();
+    devServer.emit(
+      'error',
+      Object.assign(new Error('ENOENT'), { code: 'ENOENT' }),
+    );
+    await expect(ready).rejects.toThrow('ENOENT');
+  });
+
+  it('is ready once Next reports it, even across output chunks', async () => {
+    const { devServer, ready } = setUp();
+    say(devServer, '   - Local: http://localhost:3000\n ✓ Rea');
+    say(devServer, 'dy in 1.2s\n');
+    await expect(ready).resolves.toBeUndefined();
   });
 });
 

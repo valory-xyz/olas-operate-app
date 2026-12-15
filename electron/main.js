@@ -38,6 +38,7 @@ const {
   listenOnLoopback,
   pearlOriginFor,
   spawnDaemon,
+  waitForDevServer,
 } = require('./utils/launchSequence');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
@@ -320,7 +321,7 @@ async function beforeQuit(event) {
   logger.electron('Stop backend gracefully:');
   await launchTokenUses.stopOwn();
 
-  const operateDaemon = launchedDaemon.process;
+  const operateDaemon = launchedDaemon.running;
   if (operateDaemon) {
     // clean-up via pid first
     // may have dangling subprocesses
@@ -663,30 +664,17 @@ async function launchNextApp(port) {
 }
 
 async function launchNextAppDev(ports) {
-  await new Promise(function (resolve, reject) {
-    process.env.NEXT_PUBLIC_BACKEND_PORT = ports.operate; // must set next env var to connect to backend
-    devNextApp = spawn(
-      'yarn',
-      ['dev:frontend', '--port', ports.next],
-      {
-        shell: true,
-        env: {
-          ...process.env,
-          NEXT_PUBLIC_BACKEND_PORT: ports.operate,
-          NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
-        },
-      },
-    );
-    devNextAppPid = devNextApp.pid;
-    devNextApp.on('error', reject);
-    devNextApp.on('exit', (code) =>
-      reject(new Error(`Next dev server exited with code ${code}`)),
-    );
-    devNextApp.stdout.on('data', (data) => {
-      logger.next(data.toString().trim());
-      resolve();
-    });
+  process.env.NEXT_PUBLIC_BACKEND_PORT = ports.operate; // must set next env var to connect to backend
+  devNextApp = spawn('yarn', ['dev:frontend', '--port', ports.next], {
+    shell: true,
+    env: {
+      ...process.env,
+      NEXT_PUBLIC_BACKEND_PORT: ports.operate,
+      NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
+    },
   });
+  devNextAppPid = devNextApp.pid;
+  await waitForDevServer(devNextApp, logger);
 }
 
 ipcMain.on('check', async function (event, _argument) {
@@ -816,7 +804,7 @@ registerAutoUpdaterHandlers({
   setAppRealClose: (value) => {
     appRealClose = value;
   },
-  getOperateDaemonPid: () => launchedDaemon.process?.pid,
+  getOperateDaemonPid: () => launchedDaemon.running?.pid,
   killProcesses,
   getStore: () => store,
 });

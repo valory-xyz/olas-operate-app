@@ -181,6 +181,30 @@ const launchServices = async (steps) => {
   return chosen;
 };
 
+/** What `next dev` prints once it is listening. */
+const NEXT_DEV_READY = /\bReady in\b/;
+
+/**
+ * Resolves once `next dev` reports it is listening; rejects if it fails or exits first.
+ * @param {import('child_process').ChildProcess} devServer
+ * @param {{ next: (message: string) => void }} logger
+ */
+const waitForDevServer = (devServer, logger) =>
+  new Promise((resolve, reject) => {
+    let recent = '';
+    devServer.on('error', reject);
+    devServer.on('exit', (code) =>
+      reject(new Error(`Next dev server exited with code ${code}`)),
+    );
+    devServer.stdout.on('data', (data) => {
+      const text = data.toString();
+      logger.next(text.trim());
+      // The ready line can arrive split across chunks.
+      recent = (recent + text).slice(-200);
+      if (NEXT_DEV_READY.test(recent)) resolve();
+    });
+  });
+
 const listen = (server, port, host) =>
   new Promise((resolve, reject) => {
     const onError = (error) => {
@@ -226,6 +250,8 @@ const listenOnLoopback = async (createServer, port, logger) => {
 const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
   /** @type {import('child_process').ChildProcess | null} */
   let child = null;
+  const hasExited = () =>
+    typeof child.exitCode === 'number' || typeof child.signalCode === 'string';
   return {
     /** @param {import('child_process').ChildProcess} daemon */
     track: (daemon) => {
@@ -234,11 +260,13 @@ const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
     get process() {
       return child;
     },
+    /** The daemon while it still runs; its pid is safe to signal only then. */
+    get running() {
+      return child && !hasExited() ? child : null;
+    },
     stop: async () => {
       if (!child) return;
-      const exited =
-        typeof child.exitCode === 'number' || typeof child.signalCode === 'string';
-      if (!exited) {
+      if (!hasExited()) {
         logger.electron('Stopping the middleware after a failed launch');
         if (!(await stopTree(child.pid))) return;
       }
@@ -256,4 +284,5 @@ module.exports = {
   listenOnLoopback,
   pearlOriginFor,
   spawnDaemon,
+  waitForDevServer,
 };
