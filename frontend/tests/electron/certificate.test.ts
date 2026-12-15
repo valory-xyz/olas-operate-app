@@ -71,7 +71,6 @@ describe('createCertificateVerifyProc', () => {
 });
 
 describe('secureFetch', () => {
-  /** cert.pem exists and holds the pinned certificate; the middleware answers. */
   const givenCertPem = () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);

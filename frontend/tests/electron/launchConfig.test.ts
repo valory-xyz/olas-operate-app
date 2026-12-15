@@ -76,6 +76,7 @@ describe('createLaunchTokenUses', () => {
       middlewareOrigin: 'https://localhost:8765',
     }).token;
 
+    uses.markOwnDaemonServing();
     await uses.stopOwn();
 
     expect(headerToken).toBe(daemonToken);
@@ -103,12 +104,20 @@ describe('createLaunchTokenUses', () => {
   it('stops a leftover middleware with no token', async () => {
     const { stop, uses } = setUp();
     uses.launchConfig('http://localhost:3000');
+    uses.markOwnDaemonServing();
     await uses.stopLeftover();
     expect(stop).toHaveBeenCalledWith();
   });
 
-  it("stops with no token when no daemon was handed this launch's config", async () => {
+  it('stops with no token when no daemon of this launch is serving', async () => {
     const { stop, uses } = setUp();
+    await uses.stopOwn();
+    expect(stop).toHaveBeenCalledWith();
+  });
+
+  it('stops with no token when the daemon was handed its config but never served', async () => {
+    const { stop, uses } = setUp();
+    uses.launchConfig('http://localhost:3000');
     await uses.stopOwn();
     expect(stop).toHaveBeenCalledWith();
   });

@@ -654,7 +654,8 @@ async function launchDaemon(ports, allowedOrigin) {
   });
   operateDaemon = daemon;
   operateDaemonPid = daemon.pid;
-  return ready;
+  await ready;
+  launchTokenUses.markOwnDaemonServing();
 }
 
 async function launchNextApp(port) {
