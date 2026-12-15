@@ -1,7 +1,10 @@
 import { renderHook } from '@testing-library/react';
 
 import { useCspViolationLogger } from '../../hooks/useCspViolationLogger';
-import { EARLY_CSP_VIOLATIONS_KEY } from '../../utils/contentSecurityPolicy';
+import {
+  EARLY_CSP_VIOLATION_COLLECTOR,
+  EARLY_CSP_VIOLATIONS_KEY,
+} from '../../utils/contentSecurityPolicy';
 import { resetLoggedKeys } from '../../utils/logOnce';
 
 const violation = (blockedURI: string) =>
@@ -26,27 +29,20 @@ describe('useCspViolationLogger', () => {
   });
 
   it('logs violations raised before it mounted, then stops the early collector', () => {
-    // What _document's first script holds for a violation before the app mounts.
-    Object.assign(window, {
-      [EARLY_CSP_VIOLATIONS_KEY]: [
-        {
-          effectiveDirective: 'img-src',
-          blockedURI: 'https://other.example/early.js',
-          documentURI: 'http://localhost:3000/',
-        },
-      ],
-    });
+    // _document's first script, run as the page would run it.
+    new Function(EARLY_CSP_VIOLATION_COLLECTOR)();
+    document.dispatchEvent(violation('https://other.example/early.js'));
 
     renderHook(() => useCspViolationLogger());
 
     expect(logEvent).toHaveBeenCalledWith(
       '[CSP report-only] img-src would block https://other.example/early.js on http://localhost:3000/',
     );
+
+    document.dispatchEvent(violation('https://other.example/late.png'));
     expect(
       (window as unknown as Record<string, unknown>)[EARLY_CSP_VIOLATIONS_KEY],
     ).toBeUndefined();
-
-    document.dispatchEvent(violation('https://other.example/late.png'));
     expect(logEvent).toHaveBeenCalledTimes(2);
   });
 

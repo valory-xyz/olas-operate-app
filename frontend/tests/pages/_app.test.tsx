@@ -28,6 +28,7 @@ jest.mock('usehooks-ts', () => ({
 // Mock constants
 jest.mock('../../constants', () => ({
   mainTheme: {},
+  isPopupRoute: jest.requireActual('../../constants/pages').isPopupRoute,
 }));
 
 // Mock ErrorBoundary

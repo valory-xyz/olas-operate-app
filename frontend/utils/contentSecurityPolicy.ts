@@ -16,13 +16,23 @@ export const CSP_REPORT_ONLY_HEADER = 'Content-Security-Policy-Report-Only';
 /** Where violations raised before the app mounts wait to be logged. */
 export const EARLY_CSP_VIOLATIONS_KEY = '__pearlCspViolations';
 
+const CSP_VIOLATION_FIELDS = [
+  'effectiveDirective',
+  'blockedURI',
+  'documentURI',
+] as const;
+
 export type CspViolation = Pick<
   SecurityPolicyViolationEvent,
-  'effectiveDirective' | 'blockedURI' | 'documentURI'
+  (typeof CSP_VIOLATION_FIELDS)[number]
 >;
 
+const copyViolationFields = CSP_VIOLATION_FIELDS.map(
+  (field) => `${field}:e.${field}`,
+).join(',');
+
 /** `_document`'s first script: buffers violations until `useCspViolationLogger` takes them. */
-export const EARLY_CSP_VIOLATION_COLLECTOR = `window.${EARLY_CSP_VIOLATIONS_KEY}=[];document.addEventListener('securitypolicyviolation',function(e){var b=window.${EARLY_CSP_VIOLATIONS_KEY};if(b)b.push({effectiveDirective:e.effectiveDirective,blockedURI:e.blockedURI,documentURI:e.documentURI});});`;
+export const EARLY_CSP_VIOLATION_COLLECTOR = `window.${EARLY_CSP_VIOLATIONS_KEY}=[];document.addEventListener('securitypolicyviolation',function(e){var b=window.${EARLY_CSP_VIOLATIONS_KEY};if(b)b.push({${copyViolationFields}});});`;
 
 export const createCspNonce = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));

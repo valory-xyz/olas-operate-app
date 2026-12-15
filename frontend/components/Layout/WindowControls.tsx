@@ -2,7 +2,7 @@ import { useRouter } from 'next/router';
 import { useCallback } from 'react';
 import styled from 'styled-components';
 
-import { isPopupRoute, POPUP_ROUTES } from '@/constants/pages';
+import { isPopupRoute, POPUP_ROUTES } from '@/constants';
 import { useElectronApi } from '@/hooks/useElectronApi';
 
 const TrafficLightIcon = styled.div`
