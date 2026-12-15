@@ -18,8 +18,9 @@ import { ServiceTemplate } from '../../types/Service';
 jest.mock(
   'ethers-multicall',
   () =>
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    require('../mocks/ethersMulticall').ethersMulticallMock,
+    jest.requireActual<typeof import('../mocks/ethersMulticall')>(
+      '../mocks/ethersMulticall',
+    ).ethersMulticallMock,
 );
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -74,6 +75,23 @@ describe('buildServiceAllowlist', () => {
       value_by_chain: Object.fromEntries(
         chains.map((chain) => [chain, connectFundRequirementsFor(chain)]),
       ),
+    });
+  });
+
+  it('lists per chain a value narrowed on a single-chain template', () => {
+    const singleChain: ServiceTemplate = {
+      ...CONNECT_SERVICE_TEMPLATE,
+      configurations: {
+        gnosis: CONNECT_SERVICE_TEMPLATE.configurations.gnosis,
+      },
+    };
+
+    expect(
+      entryFor([singleChain], singleChain.hash)?.env_variables
+        .FUND_REQUIREMENTS,
+    ).toEqual({
+      provision_type: 'fixed',
+      value_by_chain: { gnosis: connectFundRequirementsFor('gnosis') },
     });
   });
 
@@ -148,13 +166,18 @@ describe('serializeServiceAllowlist', () => {
     );
   });
 
-  it('orders entries by hash', () => {
-    const [first, second] = buildServiceAllowlist([
-      CONNECT_SERVICE_TEMPLATE,
+  it('orders entries by hash, whatever the template order', () => {
+    const hashes = [
+      PREDICT_SERVICE_TEMPLATE.hash,
+      CONNECT_SERVICE_TEMPLATE.hash,
+    ];
+    const services = buildServiceAllowlist([
       PREDICT_SERVICE_TEMPLATE,
+      CONNECT_SERVICE_TEMPLATE,
     ]).services;
 
-    expect(first.hash < second.hash).toBe(true);
+    expect(services.map((e) => e.hash)).toEqual([...hashes].sort());
+    expect(hashes).not.toEqual([...hashes].sort());
   });
 });
 
@@ -188,6 +211,29 @@ describe('diffServiceAllowlists', () => {
     expect(
       diffServiceAllowlists(allowlist, { version: 1, services: [] }),
     ).toEqual([`${entry.hash}: missing from the middleware`]);
+  });
+
+  it('names a release that differs under the same hash, and the version', () => {
+    const changed = {
+      version: 2 as unknown as 1,
+      services: [
+        {
+          ...entry,
+          agent_release: {
+            ...entry.agent_release,
+            repository: {
+              ...entry.agent_release.repository,
+              version: 'v0.0.1',
+            },
+          },
+        },
+      ],
+    };
+
+    expect(diffServiceAllowlists(allowlist, changed)).toEqual([
+      'version: 1 != 2',
+      `${entry.hash}: agent_release differs`,
+    ]);
   });
 });
 

@@ -14,6 +14,9 @@ import { TOKEN_CONFIG, TokenConfig, TokenSymbolMap } from './tokens';
 
 type HttpUrl = `http${'s' | ''}://${string}`;
 
+/** The middleware's default Mode RPC; Mode has no route on Pearl's gateway. */
+const MODE_DEFAULT_RPC = 'https://mainnet.mode.network';
+
 /** Falls back to Pearl's route on the shared RPC gateway, so its usage is attributed to Pearl. */
 const pearlRpc = (envRpc: string | undefined, route: string) =>
   (envRpc || `https://proxy.autonolas.tech/pearl/${route}`) as HttpUrl;
@@ -63,7 +66,7 @@ const MODE_CHAIN_CONFIG: ChainConfig = {
     TokenSymbolMap.ETH
   ] as TokenConfig,
   middlewareChain: MiddlewareChainMap.MODE,
-  rpc: (process.env.MODE_RPC || 'https://mainnet.mode.network') as HttpUrl,
+  rpc: (process.env.MODE_RPC || MODE_DEFAULT_RPC) as HttpUrl,
   safeCreationThreshold: BigInt(parseEther(0.0005)),
 } as const;
 

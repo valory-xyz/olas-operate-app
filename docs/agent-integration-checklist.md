@@ -330,7 +330,7 @@ Work through these steps in order:
 ### 5.4 Validate Before Opening PR
 
 - [ ] `scripts/js/check_service_templates.ts` passes with no errors
-- [ ] `scripts/js/check_service_allowlist.ts` passes: the pinned middleware lists this branch's templates (see [Agent Releases](#agent-releases))
+- [ ] `scripts/js/check_service_allowlist.ts` passes (see [Agent Releases](#agent-releases))
 - [ ] `yarn quality-check:frontend` passes (lint + typecheck)
 
 ### 5.5 PR Description

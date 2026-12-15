@@ -1,27 +1,15 @@
-/**
- * Fails when the pinned middleware's service allowlist is not the one Pearl's
- * templates generate, or when a default RPC differs between the two.
- *
- * Usage (from `frontend/`):
- * - `npx tsx ../scripts/js/check_service_allowlist.ts` compares with the middleware pinned in `uv.lock`
- * - `npx tsx ../scripts/js/check_service_allowlist.ts --write <path>` writes the list for a middleware PR
- */
+/** Writes (`--write <path>`) or checks Pearl's service allowlist and default RPCs against the pinned middleware; see docs/agent-integration-checklist.md#agent-releases. */
 import { execFileSync } from 'child_process';
 import { writeFileSync } from 'fs';
 import path from 'path';
+
+import { withoutRpcVariables } from '../../electron/utils/daemonEnv';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const PRINT_SCRIPT = path.join(
   REPO_ROOT,
   'scripts/print_middleware_service_allowlist.py',
 );
-const RPC_OVERRIDE = /_RPC$/i;
-
-/** Defaults only: neither side may read a `*_RPC` override. */
-const withoutRpcOverrides = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
-  Object.fromEntries(
-    Object.entries(env).filter(([name]) => !RPC_OVERRIDE.test(name)),
-  );
 
 const readMiddleware = (): {
   allowlist: string;
@@ -31,13 +19,14 @@ const readMiddleware = (): {
     execFileSync('uv', ['run', '--locked', 'python', PRINT_SCRIPT], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
-      env: withoutRpcOverrides(process.env),
+      env: withoutRpcVariables(process.env),
       stdio: ['ignore', 'pipe', 'inherit'],
     }),
   );
 
 const main = async () => {
-  process.env = withoutRpcOverrides(process.env);
+  // Defaults only: neither side may read a `*_RPC` override.
+  process.env = withoutRpcVariables(process.env);
   const { SERVICE_TEMPLATES } = await import(
     '../../frontend/constants/serviceTemplates'
   );

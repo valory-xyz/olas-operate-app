@@ -18,7 +18,7 @@
 #
 # ------------------------------------------------------------------------------
 
-"""Fail when `pyproject.toml` or `uv.lock` takes olas-operate-middleware from git rather than a release."""
+"""Fail unless `pyproject.toml` and `uv.lock` take olas-operate-middleware from a released (registry) version."""
 
 import sys
 import tomllib
@@ -29,28 +29,31 @@ PACKAGE = "olas-operate-middleware"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def git_pins(pyproject: Dict[str, Any], lock: Dict[str, Any]) -> List[str]:
-    """Where the middleware comes from git: one line per pin found."""
-    pins = []
+def non_release_sources(pyproject: Dict[str, Any], lock: Dict[str, Any]) -> List[str]:
+    """Where the middleware does not come from a release: one line per source found."""
+    found = []
     source = pyproject.get("tool", {}).get("uv", {}).get("sources", {}).get(PACKAGE)
-    if isinstance(source, dict) and "git" in source:
-        pins.append(f"pyproject.toml [tool.uv.sources] {PACKAGE}: {source['git']}")
-    for package in lock.get("package", []):
-        if package.get("name") == PACKAGE and "git" in package.get("source", {}):
-            pins.append(f"uv.lock {PACKAGE}: {package['source']['git']}")
-    return pins
+    if source is not None:
+        found.append(f"pyproject.toml [tool.uv.sources] {PACKAGE}: {source}")
+    locked = [p for p in lock.get("package", []) if p.get("name") == PACKAGE]
+    if not locked:
+        found.append(f"uv.lock has no {PACKAGE} package")
+    for package in locked:
+        if "registry" not in package.get("source", {}):
+            found.append(f"uv.lock {PACKAGE}: {package.get('source')}")
+    return found
 
 
 def main() -> None:
-    """Exit 1, naming each pin, when the middleware is pinned to a git revision."""
-    pins = git_pins(
+    """Exit 1, naming each source, unless the middleware is a released version."""
+    found = non_release_sources(
         tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")),
         tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8")),
     )
-    if pins:
+    if found:
         print(
-            "A production release needs a released olas-operate-middleware, not a git pin:",
-            *pins,
+            f"A production release needs a released {PACKAGE}:",
+            *found,
             sep="\n",
             file=sys.stderr,
         )

@@ -1,6 +1,9 @@
 import { CHAIN_CONFIG } from '../../frontend/config/chains';
 import { MiddlewareChain } from '../../frontend/constants/chains';
-import { EnvProvisionMap } from '../../frontend/constants/envVariables';
+import {
+  EnvProvision,
+  EnvProvisionMap,
+} from '../../frontend/constants/envVariables';
 import { ServiceTemplate } from '../../frontend/types/Service';
 import { templateForHomeChain } from '../../frontend/utils/service';
 
@@ -21,10 +24,12 @@ const isEqual = (a: unknown, b: unknown) =>
   JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
 
 /** An env variable as the middleware's service allowlist lists it. */
+type Fixed = typeof EnvProvisionMap.FIXED;
+
 export type AllowlistEnv =
-  | { provision_type: 'fixed'; value: string }
-  | { provision_type: 'fixed'; value_by_chain: Record<string, string> }
-  | { provision_type: 'user' | 'computed' };
+  | { provision_type: Fixed; value: string }
+  | { provision_type: Fixed; value_by_chain: Record<string, string> }
+  | { provision_type: Exclude<EnvProvision, Fixed> };
 
 export type AllowlistEntry = {
   hash: string;
@@ -38,7 +43,7 @@ export type ServiceAllowlist = {
   services: AllowlistEntry[];
 };
 
-/** A FIXED value is listed per chain when Pearl sends a different one for each home chain. */
+/** A FIXED value is listed per chain unless every home chain gets the template's own value. */
 const fixedEnv = (template: ServiceTemplate, name: string): AllowlistEnv => {
   const chains = Object.keys(template.configurations) as MiddlewareChain[];
   const byChain = Object.fromEntries(

@@ -796,7 +796,7 @@ async function launchNextAppDev() {
       {
         shell: true,
         env: {
-          ...process.env,
+          ...Env,
           NEXT_PUBLIC_BACKEND_PORT: appConfig.ports.dev.operate,
           NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
         },

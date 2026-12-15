@@ -3,14 +3,14 @@ const RPC_VARIABLE = /_RPC$/i;
 const pick = (env, keep) =>
   Object.fromEntries(Object.entries(env).filter(([name]) => keep(name)));
 
-/**
- * The middleware daemon's environment: `env` without any `*_RPC` variable,
- * plus the `*_RPC` values the build ships in `buildEnv`, so an RPC override
- * can only come from the build.
- */
+/** `env` without any `*_RPC` variable. */
+const withoutRpcVariables = (env) =>
+  pick(env, (name) => !RPC_VARIABLE.test(name));
+
+/** RPC overrides reach Pearl's processes only from the build's env file. */
 const buildDaemonEnv = (env, buildEnv) => ({
-  ...pick(env, (name) => !RPC_VARIABLE.test(name)),
+  ...withoutRpcVariables(env),
   ...pick(buildEnv, (name) => RPC_VARIABLE.test(name)),
 });
 
-module.exports = { buildDaemonEnv };
+module.exports = { buildDaemonEnv, withoutRpcVariables };
