@@ -77,13 +77,22 @@ jest.mock('../../../../components/ui', () => ({
   Tooltip: ({
     title,
     children,
+    isSingleLine,
   }: {
     title?: ReactNode;
     children?: ReactNode;
+    isSingleLine?: boolean;
   }) => (
     <>
       {children}
-      {title ? <div data-testid="tooltip-title">{title}</div> : null}
+      {title ? (
+        <div
+          data-testid="tooltip-title"
+          data-single-line={isSingleLine ? 'true' : undefined}
+        >
+          {title}
+        </div>
+      ) : null}
     </>
   ),
 }));
@@ -352,6 +361,25 @@ describe('AutoRunControl', () => {
 
       fireEvent.click(dangerButtons[1]);
       expect(mockExcludeInstance).toHaveBeenCalledWith('sc-modius-1');
+    });
+
+    it('gives the one-line exclude tooltip the smaller radius (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [
+          { serviceConfigId: 'sc-trader-1', order: 0 },
+          { serviceConfigId: 'sc-modius-1', order: 1 },
+        ],
+        excludedInstances: [],
+      });
+      render(<AutoRunControl />);
+
+      const excludeTitles = screen
+        .getAllByTestId('tooltip-title')
+        .filter((el) => el.textContent === 'Exclude from auto-run');
+      expect(excludeTitles.length).toBeGreaterThan(0);
+      excludeTitles.forEach((el) =>
+        expect(el).toHaveAttribute('data-single-line', 'true'),
+      );
     });
   });
 

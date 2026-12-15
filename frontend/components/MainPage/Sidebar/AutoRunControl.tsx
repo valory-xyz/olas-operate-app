@@ -164,7 +164,11 @@ export const AutoRunControl = () => {
                         return 'Exclude from auto-run';
                       })();
                       return (
-                        <Tooltip title={tooltip} placement="right">
+                        <Tooltip
+                          title={tooltip}
+                          placement="right"
+                          isSingleLine={!isRunning && !isLastIncluded}
+                        >
                           <Button
                             size="small"
                             type="text"
@@ -204,6 +208,7 @@ export const AutoRunControl = () => {
                         return (
                           <Tooltip
                             title={isBlocked ? null : 'Include in auto-run'}
+                            isSingleLine
                             placement="right"
                           >
                             <Button

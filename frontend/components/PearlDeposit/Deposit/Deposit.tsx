@@ -164,7 +164,10 @@ export const Deposit = ({
           </Flex>
         </Flex>
 
-        <Tooltip title={getContinueTooltip(masterSafeAddress, liveRun)}>
+        <Tooltip
+          title={getContinueTooltip(masterSafeAddress, liveRun)}
+          isSingleLine={!masterSafeAddress}
+        >
           <Button
             disabled={!hasEnteredAmounts || !masterSafeAddress || !!liveRun}
             onClick={onContinue}

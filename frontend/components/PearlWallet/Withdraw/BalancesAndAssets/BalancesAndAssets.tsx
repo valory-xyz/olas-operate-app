@@ -126,7 +126,7 @@ const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
 );
 
 const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
-  <Tooltip title={chain.chainName}>
+  <Tooltip title={chain.chainName} isSingleLine>
     <div>
       <ChainLogo
         chainId={chain.chainId}
@@ -210,6 +210,7 @@ export const BalancesAndAssets = ({
                 title={
                   masterSafeAddress ? null : 'Complete agent setup to enable'
                 }
+                isSingleLine
               >
                 <Button
                   onClick={onDeposit}

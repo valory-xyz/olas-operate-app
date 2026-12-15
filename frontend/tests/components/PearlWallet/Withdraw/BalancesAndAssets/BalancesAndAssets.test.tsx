@@ -253,6 +253,22 @@ describe('BalancesAndAssets chain tabs', () => {
     );
   });
 
+  it('rounds the one-line chain-name tooltip to 10 px (row 17d)', async () => {
+    layout.namedWidth = 900;
+    const { container } = renderWith(ALL_CHAINS, EvmChainIdMap.Celo);
+
+    fireEvent.mouseEnter(
+      within(visibleTabs(container)[1]).getByAltText('Celo'),
+    );
+    await screen.findByRole('tooltip');
+    await waitFor(() =>
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip-inner')?.style
+          .borderRadius,
+      ).toBe('10px'),
+    );
+  });
+
   it('lets the whole icon tab, padding included, trigger the tooltip', () => {
     layout.namedWidth = 900;
     const { container } = renderWith(ALL_CHAINS.slice(0, 2));

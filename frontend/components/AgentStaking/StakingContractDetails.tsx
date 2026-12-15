@@ -53,7 +53,7 @@ const ContractDetailsSection = ({
   title,
   value,
 }: ContractDetailsSectionProps) => (
-  <Tooltip title={title} trigger="hover">
+  <Tooltip title={title} trigger="hover" isSingleLine>
     <ContractDetailWrapper justify="center" align="center" vertical flex={1}>
       <IconWrapper justify="center" align="center">
         {icon}

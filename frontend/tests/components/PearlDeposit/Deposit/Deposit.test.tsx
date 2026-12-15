@@ -66,15 +66,26 @@ jest.mock('../../../../components/ui', () => ({
   Tooltip: ({
     children,
     title,
+    isSingleLine,
   }: {
     children: React.ReactNode;
     title: React.ReactNode;
+    isSingleLine?: boolean;
   }) =>
     createElement(
       'div',
       null,
       children,
-      title ? createElement('span', { 'data-testid': 'tooltip' }, title) : null,
+      title
+        ? createElement(
+            'span',
+            {
+              'data-testid': 'tooltip',
+              'data-single-line': isSingleLine ? 'true' : undefined,
+            },
+            title,
+          )
+        : null,
     ),
   WalletTransferDirection: () =>
     createElement('div', { 'data-testid': 'wallet-direction' }),
@@ -300,6 +311,25 @@ describe('Deposit', () => {
     );
 
     expect(screen.getByText('Continue')).toBeDisabled();
+  });
+
+  it('gives the one-line setup tooltip the smaller radius (row 17d)', () => {
+    setupWalletMock({ masterSafeAddress: null });
+
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(screen.getByTestId('tooltip')).toHaveTextContent(
+      'Complete agent setup to enable',
+    );
+    expect(screen.getByTestId('tooltip')).toHaveAttribute(
+      'data-single-line',
+      'true',
+    );
   });
 
   it('asks for the amounts to deposit', () => {

@@ -18,11 +18,7 @@ jest.mock('../../../../../hooks', () => ({
 }));
 
 jest.mock('../../../../../components/ui', () => ({
-  Alert: ({ message, wide }: { message: React.ReactNode; wide?: boolean }) => (
-    <div data-testid="alert" data-wide={wide ? 'true' : undefined}>
-      {message}
-    </div>
-  ),
+  Alert: jest.requireActual('../../../../helpers/alertMock').alertMock,
   CardFlex: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
