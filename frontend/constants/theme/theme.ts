@@ -72,7 +72,7 @@ export const mainTheme: ThemeConfig = {
       colorTextLightSolid: '#ffffff',
       colorTextDisabled: '#ffffff',
 
-      dangerColor: COLOR.TEXT_COLOR.ERROR.DEFAULT,
+      dangerColor: COLOR.WHITE,
 
       // For "default" buttons
       colorText: '#000000',

@@ -325,7 +325,7 @@ export const ApproveWithBackupWallet = () => {
             <Button
               loading={isButtonLoading}
               onClick={handleRetry}
-              type="default"
+              type="primary"
               size="large"
               danger
               icon={<ReloadOutlined />}

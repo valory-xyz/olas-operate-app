@@ -210,4 +210,8 @@ describe('mainTheme component tokens', () => {
   it('row 45: plain card radius is 16', () => {
     expect(components.Card?.borderRadiusLG).toBe(16);
   });
+
+  it('row 60c: solid danger button label is white', () => {
+    expect(components.Button?.dangerColor).toBe('#ffffff');
+  });
 });
