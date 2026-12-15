@@ -155,6 +155,11 @@ export const mainTheme: ThemeConfig = {
     },
     Modal: {
       boxShadow: SHADOW.MODAL_RING,
+      // Close button only: antd sizes it from controlHeight and fontSizeLG.
+      controlHeight: 28,
+      fontSizeLG: 16,
+      colorIcon: COLOR.TEXT_NEUTRAL_PRIMARY,
+      borderRadiusSM: 8,
     },
     Layout: {
       bodyBg: COLOR.BACKGROUND,

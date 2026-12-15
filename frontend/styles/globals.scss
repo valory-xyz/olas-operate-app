@@ -86,6 +86,16 @@ textarea,
   border-radius: 16px;
 }
 
+.ant-modal-mask {
+  backdrop-filter: blur(2px);
+}
+
+// antd derives the close button's offset from the header height; doubled class beats its rule.
+.ant-modal .ant-modal-close.ant-modal-close {
+  top: 24px;
+  inset-inline-end: 24px;
+}
+
 .ant-drawer-right > .ant-drawer-content-wrapper {
   border-radius: 0 16px 16px 0;
   overflow: hidden;

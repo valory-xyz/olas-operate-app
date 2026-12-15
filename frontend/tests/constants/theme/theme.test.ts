@@ -360,4 +360,20 @@ describe('mainTheme component tokens', () => {
   it('row 74e: hovered context menu item fill', () => {
     expect(components.Dropdown?.controlItemBgHover).toBe('#EDF2F7');
   });
+
+  it('row 75b: modal close button is 28 x 28', () => {
+    expect(components.Modal?.controlHeight).toBe(28);
+  });
+
+  it('row 75d: modal close icon is 16 px', () => {
+    expect(components.Modal?.fontSizeLG).toBe(16);
+  });
+
+  it('row 75e: modal close icon is black', () => {
+    expect(components.Modal?.colorIcon).toBe('#000000');
+  });
+
+  it('row 75f: modal close button radius is 8', () => {
+    expect(components.Modal?.borderRadiusSM).toBe(8);
+  });
 });
