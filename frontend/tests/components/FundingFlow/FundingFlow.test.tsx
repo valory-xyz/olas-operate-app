@@ -957,6 +957,31 @@ describe('FundingFlow — "To receive"', () => {
       expect(toReceiveHeader()).toBe('To receive onGnosis');
     },
   );
+
+  it('puts the chain line and the tokens on one wrapping row, 12px apart (rows 123b, 123c)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+
+    const row = screen.getByText('To receive on').parentElement
+      ?.parentElement as HTMLElement;
+    expect(row).not.toHaveClass('ant-flex-vertical');
+    expect(row).toHaveClass('ant-flex-wrap-wrap');
+    expect(row).toHaveStyle({ gap: '12px' });
+    expect(row).toContainElement(screen.getByText('6.00 POL'));
+  });
+
+  it('separates the tokens with a 3px dot (row 123d)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+
+    expect(screen.queryByText('•')).toBeNull();
+    const separator = screen.getByText('6.00 POL').parentElement
+      ?.previousElementSibling as HTMLElement;
+    const style = getComputedStyle(separator);
+    expect(style.width).toBe('3px');
+    expect(style.height).toBe('3px');
+    expect(style.borderRadius).toBe('50%');
+  });
 });
 
 describe('FundingFlow — quote and deposit address', () => {
