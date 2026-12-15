@@ -3,7 +3,8 @@ const path = require('path');
 require('dotenv').config();
 
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
-/** What binding `::1` fails with on a host that has no IPv6 loopback. */
+const IPV6_LOOPBACK = '::1';
+/** What binding `IPV6_LOOPBACK` fails with on a host that has none. */
 const IPV6_UNAVAILABLE_CODES = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 
 // OS specific constants
@@ -79,6 +80,7 @@ const AGENT_UI_PARTITION = 'persist:agent-ui';
 
 module.exports = {
   PORT_RANGE,
+  IPV6_LOOPBACK,
   IPV6_UNAVAILABLE_CODES,
   isWindows,
   isMac,

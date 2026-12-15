@@ -1,6 +1,7 @@
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
+import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
@@ -16,6 +17,10 @@ const {
   '../../../electron/utils/launchSequence',
 );
 
+const { createLaunchTokenUses } = jest.requireActual<typeof LaunchConfig>(
+  '../../../electron/utils/launchConfig',
+);
+
 const TOKEN = 'launch-token-value';
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
 
@@ -29,16 +34,25 @@ const startDaemon = () => {
     config: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
     markServing: jest.fn(),
   };
+  const launchedDaemon = { track: jest.fn() };
   const started = spawnDaemon({
     spawn: spawn as never,
     command: 'pearl_x64',
     args: ['daemon', '--port=8765'],
     options: { env: { PATH: '/usr/bin' } },
     daemonLaunch,
+    launchedDaemon,
     logger,
     startTimeoutMs: START_TIMEOUT_MS,
   });
-  return { ...started, fake: daemon, spawn, logger, daemonLaunch };
+  return {
+    ...started,
+    fake: daemon,
+    spawn,
+    logger,
+    daemonLaunch,
+    launchedDaemon,
+  };
 };
 
 const SSL = { keyPath: '/ssl/key.pem', certPath: '/ssl/cert.pem' };
@@ -122,6 +136,11 @@ describe('spawnDaemon', () => {
       env: { PATH: '/usr/bin' },
     });
     expect(JSON.stringify(spawn.mock.calls)).not.toContain(TOKEN);
+  });
+
+  it("tracks the spawned daemon as this launch's", () => {
+    const { fake, launchedDaemon } = startDaemon();
+    expect(launchedDaemon.track).toHaveBeenCalledWith(fake);
   });
 
   it('returns the spawned daemon', () => {
@@ -243,6 +262,7 @@ describe('spawnDaemon', () => {
           config: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
           markServing: jest.fn(),
         },
+        launchedDaemon: { track: jest.fn() },
         logger: { electron: jest.fn(), cli: jest.fn() },
       });
       const settled = jest.fn();
@@ -360,7 +380,7 @@ describe('launchServices', () => {
     expect(steps.findAvailablePort).toHaveBeenCalledWith({
       ...PORT_RANGE,
       excludePorts: [8765],
-      hosts: ['127.0.0.1', '::1'],
+      hosts: [undefined, '127.0.0.1', '::1'],
     });
   });
 
@@ -409,7 +429,7 @@ describe('launchServices', () => {
     expect(steps.findAvailablePort).toHaveBeenLastCalledWith({
       ...PORT_RANGE,
       excludePorts: [39200],
-      hosts: ['127.0.0.1', '::1'],
+      hosts: [undefined, '127.0.0.1', '::1'],
     });
   });
 
@@ -429,13 +449,13 @@ describe('launchServices', () => {
     expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
   });
 
-  it("probes Next's port on the loopback addresses Next binds", async () => {
+  it("probes Next's port on the addresses production and dev bind", async () => {
     const { steps, launch } = run({ busyPorts: [3000] });
     await launch();
-    const loopback = ['127.0.0.1', '::1'];
-    expect(steps.isPortAvailable).toHaveBeenCalledWith(3000, loopback);
+    const hosts = [undefined, '127.0.0.1', '::1'];
+    expect(steps.isPortAvailable).toHaveBeenCalledWith(3000, hosts);
     expect(steps.findAvailablePort).toHaveBeenCalledWith(
-      expect.objectContaining({ hosts: loopback, excludePorts: [8765] }),
+      expect.objectContaining({ hosts, excludePorts: [8765] }),
     );
   });
 
@@ -565,7 +585,7 @@ describe('createLaunchedDaemon', () => {
   const setUp = (stopped: boolean) => {
     const deps = {
       stopTree: jest.fn().mockResolvedValue(stopped),
-      onStopped: jest.fn(),
+      tokenUses: { forgetOwnDaemon: jest.fn() },
       logger: { electron: jest.fn() },
     };
     const launched = createLaunchedDaemon(deps);
@@ -576,7 +596,7 @@ describe('createLaunchedDaemon', () => {
     const { deps, launched } = setUp(true);
     await launched.stop();
     expect(deps.stopTree).not.toHaveBeenCalled();
-    expect(deps.onStopped).not.toHaveBeenCalled();
+    expect(deps.tokenUses.forgetOwnDaemon).not.toHaveBeenCalled();
   });
 
   it('forgets the daemon, and reports it stopped, once its tree is stopped', async () => {
@@ -585,7 +605,7 @@ describe('createLaunchedDaemon', () => {
     await launched.stop();
     expect(deps.stopTree).toHaveBeenCalledWith(42);
     expect(launched.process).toBeNull();
-    expect(deps.onStopped).toHaveBeenCalledTimes(1);
+    expect(deps.tokenUses.forgetOwnDaemon).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the daemon, so quitting tries again, when the stop fails', async () => {
@@ -594,7 +614,23 @@ describe('createLaunchedDaemon', () => {
     launched.track(daemon as never);
     await launched.stop();
     expect(launched.process).toBe(daemon);
-    expect(deps.onStopped).not.toHaveBeenCalled();
+    expect(deps.tokenUses.forgetOwnDaemon).not.toHaveBeenCalled();
+  });
+
+  it('stops sending the token at quit once the daemon that served is stopped', async () => {
+    const stop = jest.fn().mockResolvedValue(undefined);
+    const tokenUses = createLaunchTokenUses({ stop, token: TOKEN });
+    const launched = createLaunchedDaemon({
+      stopTree: jest.fn().mockResolvedValue(true),
+      tokenUses,
+      logger: { electron: jest.fn() },
+    });
+    launched.track({ pid: 42 } as never);
+    tokenUses.daemonLaunch('http://localhost:3000').markServing();
+
+    await launched.stop();
+    await tokenUses.stopOwn();
+    expect(stop).toHaveBeenCalledWith();
   });
 });
 

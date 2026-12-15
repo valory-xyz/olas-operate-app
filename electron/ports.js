@@ -1,14 +1,20 @@
 const net = require('net');
 const path = require('path');
-const { IPV6_UNAVAILABLE_CODES } = require('./constants');
+const { IPV6_LOOPBACK, IPV6_UNAVAILABLE_CODES } = require('./constants');
 
-/** A host with no IPv6 loopback has nothing on `::1` to collide with. */
+/** A host with no IPv6 loopback has nothing on it to collide with; other errors propagate. */
 const canListen = (port, host) =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     const server = net.createServer();
-    server.once('error', (error) =>
-      resolve(host === '::1' && IPV6_UNAVAILABLE_CODES.includes(error.code)),
-    );
+    server.once('error', (error) => {
+      if (error.code === 'EADDRINUSE') resolve(false);
+      else if (
+        host === IPV6_LOOPBACK &&
+        IPV6_UNAVAILABLE_CODES.includes(error.code)
+      )
+        resolve(true);
+      else reject(error);
+    });
     server.listen(port, host, () => server.close(() => resolve(true)));
   });
 
@@ -25,7 +31,6 @@ const isPortAvailable = async (port, hosts = [undefined]) => {
 };
 
 /**
- * The first port in the range, outside `excludePorts`, that is free on every one of `hosts`.
  * @param {{ startPort: number, endPort: number, excludePorts?: number[], hosts?: Array<string | undefined> }} options
  */
 const findAvailablePort = async ({

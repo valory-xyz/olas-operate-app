@@ -368,24 +368,88 @@ describe('port probes on given hosts', () => {
     expect(found).toBeGreaterThan(heldPort);
   });
 
+  /** Records each probe's host and binds a free port instead, unless `failures` names a code for it. */
+  const stubProbes = (failures: Record<string, string> = {}) => {
+    const hosts: Array<string | undefined> = [];
+    const createServer = net.createServer;
+    jest.spyOn(net, 'createServer').mockImplementation(() => {
+      const server = createServer();
+      const listen = server.listen.bind(server);
+      server.listen = ((port: number, host: string, callback: () => void) => {
+        hosts.push(host);
+        const code = host === undefined ? undefined : failures[host];
+        if (!code) return listen(0, '127.0.0.1', callback);
+        process.nextTick(() =>
+          server.emit('error', Object.assign(new Error(code), { code })),
+        );
+        return server;
+      }) as never;
+      return server;
+    });
+    return hosts;
+  };
+
+  it('binds each given host in turn, and the wildcard address by default', async () => {
+    const hosts = stubProbes();
+    await isPortAvailable(0, [undefined, ...LOOPBACK]);
+    expect(hosts).toEqual([undefined, '127.0.0.1', '::1']);
+    hosts.length = 0;
+    await isPortAvailable(0);
+    expect(hosts).toEqual([undefined]);
+  });
+
+  it('reports a port taken on ::1 as taken', async () => {
+    stubProbes({ '::1': 'EADDRINUSE' });
+    await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(false);
+  });
+
+  it('fails with the bind error when it is not about the port being taken', async () => {
+    stubProbes({ '127.0.0.1': 'EPERM' });
+    await expect(isPortAvailable(0, LOOPBACK)).rejects.toThrow('EPERM');
+    await expect(
+      findAvailablePort({ startPort: 1, endPort: 2, hosts: LOOPBACK }),
+    ).rejects.toThrow('EPERM');
+  });
+
   it.each(['EADDRNOTAVAIL', 'EAFNOSUPPORT'])(
     'counts a host with no IPv6 loopback (%s) as free on ::1',
     async (code) => {
-      const createServer = net.createServer;
-      jest.spyOn(net, 'createServer').mockImplementation(() => {
-        const server = createServer();
-        const listen = server.listen.bind(server);
-        server.listen = ((port: number, host: string, callback: () => void) => {
-          if (host !== '::1') return listen(port, host, callback);
-          process.nextTick(() =>
-            server.emit('error', Object.assign(new Error(code), { code })),
-          );
-          return server;
-        }) as never;
-        return server;
-      });
-      // Port 0 always binds on IPv4, so only the ::1 answer decides.
+      stubProbes({ '::1': code });
       await expect(isPortAvailable(0, LOOPBACK)).resolves.toBe(true);
     },
   );
+});
+
+describe('findAvailablePort', () => {
+  let held: Server;
+  let heldPort: number;
+  beforeEach(async () => {
+    held = net.createServer();
+    await new Promise<void>((resolve) =>
+      held.listen(0, '127.0.0.1', () => resolve()),
+    );
+    heldPort = (held.address() as AddressInfo).port;
+    await new Promise((resolve) => held.close(resolve));
+  });
+
+  it('returns the last port of the range when it is the only one left', async () => {
+    await expect(
+      findAvailablePort({
+        startPort: heldPort,
+        endPort: heldPort,
+        hosts: ['127.0.0.1'],
+      }),
+    ).resolves.toBe(heldPort);
+  });
+
+  it('never returns an excluded port', async () => {
+    await expect(
+      findAvailablePort({
+        startPort: heldPort,
+        endPort: heldPort,
+        excludePorts: [heldPort],
+        hosts: ['127.0.0.1'],
+      }),
+    ).rejects.toThrow('Unable to find an available port');
+  });
 });

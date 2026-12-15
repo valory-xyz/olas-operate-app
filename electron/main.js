@@ -282,7 +282,7 @@ const stopTree = (pid) =>
 // Used in production and development
 const launchedDaemon = createLaunchedDaemon({
   stopTree,
-  onStopped: launchTokenUses.forgetOwnDaemon,
+  tokenUses: launchTokenUses,
   logger,
 });
 
@@ -626,7 +626,7 @@ function bundledMiddleware() {
 async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
 
-  const { daemon, ready } = spawnDaemon({
+  const { ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
       runner: isDev ? { kind: 'dev' } : bundledMiddleware(),
@@ -636,9 +636,9 @@ async function launchDaemon(ports, allowedOrigin) {
       certPath,
     }),
     daemonLaunch: launchTokenUses.daemonLaunch(allowedOrigin),
+    launchedDaemon,
     logger,
   });
-  launchedDaemon.track(daemon);
   return ready;
 }
 

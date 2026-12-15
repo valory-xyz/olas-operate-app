@@ -108,10 +108,7 @@ const secureFetch = async (url, { ca, ...options } = {}) => {
   return body;
 };
 
-/**
- * The cert.pem this launch wrote. Once pinned, the default session and `fetch` trust only it;
- * before that, `fetch` trusts cert.pem on disk.
- */
+/** Until `pin`, `fetch` trusts cert.pem on disk; after, it and the default session trust only the pin. */
 const createCertificatePin = () => {
   let pinnedPem = null;
   return {

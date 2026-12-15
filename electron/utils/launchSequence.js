@@ -1,4 +1,4 @@
-const { IPV6_UNAVAILABLE_CODES } = require('../constants');
+const { IPV6_LOOPBACK, IPV6_UNAVAILABLE_CODES } = require('../constants');
 const { sendLaunchConfig } = require('./launchConfig');
 
 const DAEMON_RUNNING = 'Uvicorn running on';
@@ -9,7 +9,9 @@ const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
 /** `localhost` resolves to both; Next holds each so no other process answers for Pearl's origin. */
-const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: '::1' };
+const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: IPV6_LOOPBACK };
+/** Production binds the loopbacks; `next dev` binds the wildcard address. */
+const NEXT_PROBE_HOSTS = [undefined, ...Object.values(NEXT_LOOPBACK_HOSTS)];
 
 /**
  * Carries no secret: the launch config, token included, goes over stdin.
@@ -43,6 +45,7 @@ const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
  * any start-up failure or after `startTimeoutMs`.
  * @param {{
  *   daemonLaunch: { config: { token: string, allowed_origin: string }, markServing: () => void },
+ *   launchedDaemon: { track: (daemon: import('child_process').ChildProcess) => void },
  *   startTimeoutMs?: number,
  * } & Record<string, any>} options
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
@@ -53,10 +56,12 @@ const spawnDaemon = ({
   args,
   options,
   daemonLaunch,
+  launchedDaemon,
   logger,
   startTimeoutMs = DAEMON_START_TIMEOUT_MS,
 }) => {
   const daemon = spawn(command, args, options);
+  launchedDaemon.track(daemon);
   const ready = new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       logger.electron(`Middleware did not start within ${startTimeoutMs} ms`);
@@ -118,8 +123,7 @@ const LAUNCH_STEPS = [
 ];
 
 /**
- * Next's port is picked first because the daemon needs Pearl's origin. Refuses to start
- * when a step is missing, rather than failing on it mid-launch.
+ * Next's port is picked first because the daemon needs Pearl's origin.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,
@@ -163,7 +167,7 @@ const launchServices = async (steps) => {
   const next = await pickPort(ports.next, {
     ...finder,
     excludePorts: [operate],
-    hosts: Object.values(NEXT_LOOPBACK_HOSTS),
+    hosts: NEXT_PROBE_HOSTS,
   });
   const chosen = { operate, next };
 
@@ -215,11 +219,10 @@ const listenOnLoopback = async (createServer, port, logger) => {
 };
 
 /**
- * This launch's daemon. `stop()` forgets it, and calls `onStopped`, only once its process
- * tree is stopped; otherwise it keeps the handle so quitting tries again.
- * @param {{ stopTree: (pid: number) => Promise<boolean>, onStopped: () => void, logger: { electron: (message: string) => void } }} deps
+ * Keeps the handle when `stop()` fails, so quitting tries again.
+ * @param {{ stopTree: (pid: number) => Promise<boolean>, tokenUses: { forgetOwnDaemon: () => void }, logger: { electron: (message: string) => void } }} deps
  */
-const createLaunchedDaemon = ({ stopTree, onStopped, logger }) => {
+const createLaunchedDaemon = ({ stopTree, tokenUses, logger }) => {
   /** @type {import('child_process').ChildProcess | null} */
   let child = null;
   return {
@@ -235,7 +238,7 @@ const createLaunchedDaemon = ({ stopTree, onStopped, logger }) => {
       logger.electron('Stopping the middleware after a failed launch');
       if (await stopTree(child.pid)) {
         child = null;
-        onStopped();
+        tokenUses.forgetOwnDaemon();
       }
     },
   };

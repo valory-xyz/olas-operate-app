@@ -18,7 +18,6 @@ const resolvingShell = () => ({
 
 beforeEach(() => logger.electron.mockClear());
 
-/** The window-open handler `isolatePopups` installs for `partition`. */
 const popupHandlerFor = (shell: unknown, partition: unknown) => {
   const webContents = { setWindowOpenHandler: jest.fn(), on: jest.fn() };
   isolatePopups(
