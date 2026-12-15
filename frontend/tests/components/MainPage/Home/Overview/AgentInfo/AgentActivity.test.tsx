@@ -30,11 +30,17 @@ jest.mock('../../../../../../components/ui', () => ({
   InfoTooltip: ({
     children,
     iconColor,
+    size,
   }: {
     children?: React.ReactNode;
     iconColor?: string;
+    size?: string;
   }) => (
-    <span data-testid="info-tooltip" data-icon-color={iconColor}>
+    <span
+      data-testid="info-tooltip"
+      data-icon-color={iconColor}
+      data-size={size}
+    >
       {children}
     </span>
   ),
@@ -224,6 +230,16 @@ describe('AgentActivity', () => {
         color: COLOR.PURPLE,
       });
       expect(screen.queryByText('Current action:')).not.toBeInTheDocument();
+    });
+
+    it('opens the daily goal tooltip at the medium width (row 130a)', () => {
+      mockUseEpochWorkStatus.mockReturnValue({ workStatus: 'goal-pending' });
+      setup(runningWithRounds);
+
+      expect(screen.getByTestId('info-tooltip')).toHaveAttribute(
+        'data-size',
+        'medium',
+      );
     });
 
     it('keeps the goal-pending strip clickable to open the activity modal', () => {

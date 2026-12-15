@@ -34,7 +34,7 @@ const CurrentActionText = styled.span`
 const GoalPendingContent = () => (
   <Flex align="center" justify="center" gap={4}>
     Agent has earned activity rewards and keeps working toward its daily goal{' '}
-    <InfoTooltip iconColor={COLOR.PURPLE}>
+    <InfoTooltip iconColor={COLOR.PURPLE} size="medium">
       <Paragraph className="text-sm m-0">
         The agent keeps working until it reaches its daily goal for this epoch.
         To see or change the goal, use the agent chat in Profile.
