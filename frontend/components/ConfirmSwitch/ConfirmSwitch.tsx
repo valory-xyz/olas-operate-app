@@ -1,5 +1,5 @@
-import { ArrowRightOutlined } from '@ant-design/icons';
 import { Flex, Typography } from 'antd';
+import { TbArrowRight } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { MainContentContainer } from '@/components/ui';
@@ -45,7 +45,7 @@ export const ConfirmSwitch = () => {
           isCurrentStakingProgram={true}
         />
         <CircularIconContainer align="center" justify="center">
-          <ArrowRightOutlined />
+          <TbArrowRight size={16} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
         </CircularIconContainer>
         <ContractCard
           stakingProgramId={stakingProgramIdToMigrateTo}
