@@ -44,11 +44,20 @@ export const getBackupOwnerStatusReadState = (
     : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
+/** The linked wallet once a read has settled (`null` if none), `undefined` while loading, refetching or unread. */
+export const getSettledLinkedBackupOwner = (
+  backupOwnerStatus: BackupOwnerStatus | undefined,
+  isFetching: boolean,
+): string | null | undefined => {
+  if (backupOwnerStatus === undefined || isFetching) return undefined;
+  return backupOwnerStatus.canonical_backup_owner ?? null;
+};
+
 export const useBackupOwnerStatus = () => {
   const { isOnline } = useContext(OnlineStatusContext);
   const { isUserLoggedIn } = usePageState();
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.BACKUP_OWNER_STATUS_KEY,
     queryFn: BackupWalletService.getBackupOwnerStatus,
     enabled: isOnline && isUserLoggedIn,
@@ -56,5 +65,12 @@ export const useBackupOwnerStatus = () => {
     refetchInterval: FIVE_MINUTE_INTERVAL,
   });
 
-  return { backupOwnerStatus: data, isLoading, isError, error, refetch };
+  return {
+    backupOwnerStatus: data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  };
 };

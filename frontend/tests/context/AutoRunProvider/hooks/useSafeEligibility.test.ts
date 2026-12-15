@@ -31,9 +31,12 @@ jest.mock('../../../../hooks/useMultisig', () => ({
   useMultisigs: jest.fn(),
 }));
 let mockLinkedBackupOwner: string | null = null;
+let mockIsBackupOwnerStatusFetching = false;
 jest.mock('../../../../hooks/useBackupOwnerStatus', () => ({
+  ...jest.requireActual('../../../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupOwner },
+    isFetching: mockIsBackupOwnerStatusFetching,
   }),
 }));
 jest.mock('../../../../utils/safe', () => ({
@@ -61,6 +64,7 @@ describe('useSafeEligibility', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockLinkedBackupOwner = null;
+    mockIsBackupOwnerStatusFetching = false;
     mockUseMasterWalletContext.mockReturnValue({
       masterSafes: [gnosisSafe],
       masterEoa: defaultMasterEoa,
@@ -210,6 +214,21 @@ describe('useSafeEligibility', () => {
         ([input]) => input.linkedBackupOwner,
       );
       expect(inputs).toEqual([BACKUP_SIGNER_ADDRESS, BACKUP_SIGNER_ADDRESS]);
+    });
+
+    it('passes no linked wallet while its status is refetching', () => {
+      mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+      mockIsBackupOwnerStatusFetching = true;
+      mockGetSafeEligibility.mockReturnValue({
+        status: BACKUP_SIGNER_STATUS.Loading,
+        canProceed: false,
+        shouldCreateSafe: false,
+      });
+      const { result } = renderHook(() => useSafeEligibility());
+      result.current.canCreateSafeForChain(EvmChainIdMap.Gnosis);
+      expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+        expect.objectContaining({ linkedBackupOwner: undefined }),
+      );
     });
 
     it('throws when canProceed is false', async () => {

@@ -71,9 +71,12 @@ jest.mock('../../hooks/useStakingProgram', () => ({
 }));
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
 let mockLinkedBackupOwner: string | null = null;
+let mockIsBackupOwnerStatusFetching = false;
 jest.mock('../../hooks/useBackupOwnerStatus', () => ({
+  ...jest.requireActual('../../hooks/useBackupOwnerStatus'),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: { canonical_backup_owner: mockLinkedBackupOwner },
+    isFetching: mockIsBackupOwnerStatusFetching,
   }),
 }));
 jest.mock('../../hooks/useStartService', () => ({
@@ -782,6 +785,25 @@ describe('useServiceDeployment', () => {
           expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
         );
         mockLinkedBackupOwner = null;
+      });
+
+      it('passes no linked wallet while its status is refetching', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockIsBackupOwnerStatusFetching = true;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+          canProceed: true,
+          shouldCreateSafe: false,
+        });
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({ linkedBackupOwner: undefined }),
+        );
+        mockLinkedBackupOwner = null;
+        mockIsBackupOwnerStatusFetching = false;
       });
 
       it('shows error, redirects to Settings, and throws when canProceed is false', async () => {

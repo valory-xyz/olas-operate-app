@@ -25,7 +25,10 @@ type SafeEligibilityInput = {
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
   masterEoa?: MasterEoa;
-  /** The linked backup wallet, which new Safes take before any on-chain owner. */
+  /**
+   * The linked backup wallet, which a new Safe takes before any on-chain owner:
+   * `null` when none is linked, `undefined` while that is not yet known.
+   */
   linkedBackupOwner?: string | null;
 };
 
@@ -40,9 +43,7 @@ const resolveBackupSignerForChain = ({
   masterEoa,
   linkedBackupOwner,
 }: SafeEligibilityInput): BackupSignerResolution => {
-  if (!masterSafes || !masterSafesOwners) {
-    return { status: BACKUP_SIGNER_STATUS.Loading };
-  }
+  if (!masterSafes) return { status: BACKUP_SIGNER_STATUS.Loading };
 
   // 1. If there's already a safe for the selected chain, we're good to go.
   const selectedChainHasMasterSafe = masterSafes.some(
@@ -52,6 +53,9 @@ const resolveBackupSignerForChain = ({
     return { status: BACKUP_SIGNER_STATUS.HasSafe };
   }
 
+  if (linkedBackupOwner === undefined) {
+    return { status: BACKUP_SIGNER_STATUS.Loading };
+  }
   if (linkedBackupOwner) {
     return {
       status: BACKUP_SIGNER_STATUS.Ready,
@@ -59,9 +63,13 @@ const resolveBackupSignerForChain = ({
     };
   }
 
+  // With no Safes there are no owners to read.
+  const safesOwners = masterSafes.length ? masterSafesOwners : [];
+  if (!safesOwners) return { status: BACKUP_SIGNER_STATUS.Loading };
+
   // Otherwise, we need to find a backup signer that can be used to create a safe.
   const otherChainOwners = new Set(
-    masterSafesOwners
+    safesOwners
       .filter(({ evmChainId }) => evmChainId !== chainId)
       .map((safe) => safe.owners)
       .flat(),

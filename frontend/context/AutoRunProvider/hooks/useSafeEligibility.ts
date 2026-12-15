@@ -2,7 +2,10 @@ import { useCallback } from 'react';
 
 import { EvmChainId } from '@/constants/chains';
 import { useMasterWalletContext } from '@/hooks';
-import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
+import {
+  getSettledLinkedBackupOwner,
+  useBackupOwnerStatus,
+} from '@/hooks/useBackupOwnerStatus';
 import { useMultisigs } from '@/hooks/useMultisig';
 import { WalletService } from '@/service/Wallet';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
@@ -21,8 +24,12 @@ import { AgentMeta } from '../types';
 export const useSafeEligibility = () => {
   const { masterSafes, masterEoa } = useMasterWalletContext();
   const { masterSafesOwners } = useMultisigs(masterSafes);
-  const { backupOwnerStatus } = useBackupOwnerStatus();
-  const linkedBackupOwner = backupOwnerStatus?.canonical_backup_owner;
+  const { backupOwnerStatus, isFetching: isBackupOwnerStatusFetching } =
+    useBackupOwnerStatus();
+  const linkedBackupOwner = getSettledLinkedBackupOwner(
+    backupOwnerStatus,
+    isBackupOwnerStatusFetching,
+  );
 
   const canCreateSafeForChain = useCallback(
     (chainId: EvmChainId) => {

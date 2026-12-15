@@ -9,7 +9,10 @@ import {
 } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
-import { useBackupOwnerStatus } from '@/hooks/useBackupOwnerStatus';
+import {
+  getSettledLinkedBackupOwner,
+  useBackupOwnerStatus,
+} from '@/hooks/useBackupOwnerStatus';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
 import { useDeployability } from '@/hooks/useDeployability';
 import { useElectronApi } from '@/hooks/useElectronApi';
@@ -123,8 +126,12 @@ export const useServiceDeployment = () => {
   } = useStakingContractContext();
   const { selectedStakingProgramId } = useStakingProgram();
   const { masterSafesOwners } = useMultisigs(masterSafes);
-  const { backupOwnerStatus } = useBackupOwnerStatus();
-  const linkedBackupOwner = backupOwnerStatus?.canonical_backup_owner;
+  const { backupOwnerStatus, isFetching: isBackupOwnerStatusFetching } =
+    useBackupOwnerStatus();
+  const linkedBackupOwner = getSettledLinkedBackupOwner(
+    backupOwnerStatus,
+    isBackupOwnerStatusFetching,
+  );
   const { startService } = useStartService();
 
   const isLoading = useMemo(() => {

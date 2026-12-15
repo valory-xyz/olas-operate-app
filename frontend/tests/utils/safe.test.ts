@@ -24,6 +24,7 @@ describe('getSafeEligibility', () => {
 
   it('returns loading status when masterSafes is undefined', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: undefined,
       masterSafesOwners: [],
@@ -36,8 +37,9 @@ describe('getSafeEligibility', () => {
 
   it('returns loading status when masterSafesOwners is undefined', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
-      masterSafes: [],
+      masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
       masterSafesOwners: undefined,
       masterEoa,
     });
@@ -47,6 +49,7 @@ describe('getSafeEligibility', () => {
 
   it('returns HasSafe when safe already exists on selected chain', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [makeMasterSafe(chainId)],
       masterSafesOwners: [],
@@ -59,6 +62,7 @@ describe('getSafeEligibility', () => {
 
   it('returns Ready with backupOwner when exactly one backup signer exists on another chain', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
       masterSafesOwners: [
@@ -77,6 +81,7 @@ describe('getSafeEligibility', () => {
 
   it('returns MissingBackupSigner when no backup signers exist', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
       masterSafesOwners: [
@@ -91,6 +96,7 @@ describe('getSafeEligibility', () => {
 
   it('returns MultipleBackupSigners when more than one backup signer exists', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
       masterSafesOwners: [
@@ -109,6 +115,7 @@ describe('getSafeEligibility', () => {
 
   it('returns MissingBackupSigner when no safes exist on other chains', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [],
       masterSafesOwners: [],
@@ -124,6 +131,7 @@ describe('getSafeEligibility', () => {
     masterSafes: [makeMasterSafe(EvmChainIdMap.Gnosis)],
     masterSafesOwners: [makeMultisigOwners(EvmChainIdMap.Gnosis, owners)],
     masterEoa,
+    linkedBackupOwner: null,
   });
 
   it.each([
@@ -143,7 +151,7 @@ describe('getSafeEligibility', () => {
     expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
   });
 
-  it.each([null, undefined, ''])(
+  it.each([null, ''])(
     'falls back to the on-chain owner with no linked wallet (%p)',
     (linkedBackupOwner) => {
       const result = getSafeEligibility({
@@ -177,8 +185,51 @@ describe('getSafeEligibility', () => {
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
   });
 
+  it('creates the first Safe with the linked wallet when there are no Safes', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: [],
+      masterSafesOwners: undefined,
+      masterEoa,
+      linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
+    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
+  });
+
+  it('asks for a backup wallet when there are no Safes and none is linked', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: [],
+      masterSafesOwners: undefined,
+      masterEoa,
+      linkedBackupOwner: null,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.MissingBackupSigner);
+  });
+
+  it('waits for the linked wallet before choosing an on-chain owner', () => {
+    const result = getSafeEligibility({
+      ...gnosisOwnedBy([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]),
+      linkedBackupOwner: undefined,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.Loading);
+    expect(result.canProceed).toBe(false);
+  });
+
+  it('reports an existing Safe while the linked wallet is still unknown', () => {
+    const result = getSafeEligibility({
+      chainId,
+      masterSafes: [makeMasterSafe(chainId)],
+      masterSafesOwners: undefined,
+      masterEoa,
+    });
+    expect(result.status).toBe(BACKUP_SIGNER_STATUS.HasSafe);
+  });
+
   it('ignores owners from the selected chain when finding backup signers', () => {
     const result = getSafeEligibility({
+      linkedBackupOwner: null,
       chainId,
       masterSafes: [makeMasterSafe(chainId)],
       masterSafesOwners: [
