@@ -42,7 +42,7 @@ export const Streak = ({ isCompact }: StreakProps) => {
         </>
       ) : (
         <>
-          <FireV1 isActive={isFlameActive} />
+          <FireV1 isActive={isFlameActive} isBare={isCompact} />
           {optimisticStreak}
         </>
       )}

@@ -6,7 +6,11 @@ import { useRewardContext } from '../../../../../../hooks';
 import { useStakingDetails } from '../../../../../../hooks/useStakingDetails';
 
 jest.mock('../../../../../../components/custom-icons', () => ({
-  FireV1: () => <span>flame</span>,
+  FireV1: ({ isBare }: { isBare?: boolean }) => (
+    <span data-testid="flame" data-bare={String(!!isBare)}>
+      flame
+    </span>
+  ),
 }));
 jest.mock('../../../../../../components/ui', () => ({
   useContentTransitionValue: <T,>(value: T) => value,
@@ -68,9 +72,16 @@ describe('Streak with no streak', () => {
     expect(screen.queryByText(/No streak/)).toBeNull();
   });
 
+  it('shows the bare flame in the compact header (row 87a)', () => {
+    render(<Streak isCompact />);
+
+    expect(screen.getByTestId('flame')).toHaveAttribute('data-bare', 'true');
+  });
+
   it('keeps "No streak" by default', () => {
     render(<Streak />);
 
     expect(screen.getByText(/No streak/)).toBeInTheDocument();
+    expect(screen.getByTestId('flame')).toHaveAttribute('data-bare', 'false');
   });
 });
