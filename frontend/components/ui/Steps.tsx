@@ -33,5 +33,9 @@ export const Steps = styled(AntdSteps)`
   .ant-steps-item-tail {
     inset-inline-start: 16px !important;
     top: 4px !important;
+
+    &::after {
+      background-color: ${COLOR.GRAY_3} !important;
+    }
   }
 `;
