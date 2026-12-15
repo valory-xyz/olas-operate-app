@@ -37,19 +37,6 @@ jest.mock('next/image', () => ({
   },
 }));
 
-// Mock the UI barrel to avoid pulling in ESM-only antd submodules.
-// Only Table is needed by TokenRequirementsTable.
-jest.mock('../../../components/ui', () => {
-  const { Table: AntdTable } = require('antd');
-  return {
-    Table: (props: Record<string, unknown>) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { $noBorder, ...rest } = props;
-      return <AntdTable {...rest} />;
-    },
-  };
-});
-
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { TokenRequirementsTable } =
   require('../../../components/ui/TokenRequirementsTable') as typeof import('../../../components/ui/TokenRequirementsTable');

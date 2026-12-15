@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { TbClock } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { Table } from '@/components/ui';
 import {
   CHAIN_IMAGE_MAP,
   COLOR,
@@ -15,6 +14,7 @@ import {
 import { asEvmChainDetails, asEvmChainId, formatNumber } from '@/utils';
 
 import { LoadingSpinner } from './LoadingSpinner';
+import { Table } from './Table';
 
 const { Text } = Typography;
 
