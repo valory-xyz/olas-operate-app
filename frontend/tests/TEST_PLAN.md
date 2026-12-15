@@ -404,7 +404,7 @@ StakedAgentService (abstract base)
 
 - ✅ `hooks/useDeployability.ts` — 36 tests: all 14 branches, loading reason accumulation, branch priority
 - ✅ `hooks/useStartService.ts` — 12 tests: existing service path, creation path, mech type, error cases
-- ✅ `hooks/useServiceDeployment.ts` — 24 tests: isLoading, isDeployable, handleStart flow, error recovery, polling control, createSafeIfNeeded callback (HasSafe, Ready, blocking status)
+- ✅ `hooks/useServiceDeployment.ts` — 48 tests: isLoading, isDeployable, handleStart flow, error recovery, polling control, createSafeIfNeeded callback (HasSafe, Ready, blocking status, linked backup wallet read, backup wallet error codes)
 - ✅ `service/Settings.ts` — 5 tests: fetch, AbortSignal, error paths
 - ✅ `service/Achievement.ts` — 10 tests: 3 API functions (get, acknowledge, generateImage)
 - ✅ `service/Support.ts` — 12 tests: uploadFile, createTicket, discriminated union returns, error handling
