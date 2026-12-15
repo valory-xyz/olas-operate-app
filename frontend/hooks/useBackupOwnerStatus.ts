@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 
-import { FIVE_MINUTE_INTERVAL, REACT_QUERY_KEYS } from '@/constants';
+import {
+  FIVE_MINUTE_INTERVAL,
+  FIVE_SECONDS_INTERVAL,
+  REACT_QUERY_KEYS,
+} from '@/constants';
 import { OnlineStatusContext } from '@/context/OnlineStatusProvider';
 import { BackupWalletService } from '@/service/BackupWalletService';
 import { BackupOwnerStatus } from '@/types';
@@ -44,11 +48,7 @@ export const getBackupOwnerStatusReadState = (
     : BACKUP_OWNER_STATUS_READ_STATE.Unknown;
 };
 
-/**
- * The linked wallet as a new Safe may use it: `linkedBackupOwner` is the address once a
- * read has settled (`null` if none) and `undefined` while one is in flight or none has
- * run. A read that failed is never settled, even over a cached address.
- */
+/** A failed read is never settled, so a new Safe never takes a stale linked wallet. */
 export const getLinkedBackupOwnerRead = (
   backupOwnerStatus: BackupOwnerStatus | undefined,
   { isFetching, isError }: { isFetching: boolean; isError: boolean },
@@ -56,8 +56,8 @@ export const getLinkedBackupOwnerRead = (
   linkedBackupOwner?: string | null;
   linkedBackupOwnerReadFailed: boolean;
 } => {
-  if (isFetching) return { linkedBackupOwnerReadFailed: false };
-  if (isError) return { linkedBackupOwnerReadFailed: true };
+  if (isError) return { linkedBackupOwnerReadFailed: !isFetching };
+  // A background refetch keeps the settled value; a link replaces it in the cache.
   if (backupOwnerStatus === undefined) {
     return { linkedBackupOwnerReadFailed: false };
   }
@@ -76,7 +76,11 @@ export const useBackupOwnerStatus = () => {
     queryFn: BackupWalletService.getBackupOwnerStatus,
     enabled: isOnline && isUserLoggedIn,
     staleTime: STALE_TIME,
-    refetchInterval: FIVE_MINUTE_INTERVAL,
+    // A failed read blocks new Safes, so retry it quickly.
+    refetchInterval: (query) =>
+      query.state.status === 'error'
+        ? FIVE_SECONDS_INTERVAL
+        : FIVE_MINUTE_INTERVAL,
     // Start and Auto-Run wait on a failed read, so it must recover with Pearl in the tray.
     refetchIntervalInBackground: true,
   });

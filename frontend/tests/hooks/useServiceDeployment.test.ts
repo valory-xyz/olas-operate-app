@@ -838,20 +838,29 @@ describe('useServiceDeployment', () => {
         );
       });
 
-      it('passes no linked wallet while its status is refetching', async () => {
+      it('decides with the cached linked wallet during a background refetch', async () => {
         mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
         mockIsBackupOwnerStatusFetching = true;
         mockGetSafeEligibility.mockReturnValue({
-          status: 'has_safe',
+          status: 'ready',
           canProceed: true,
-          shouldCreateSafe: false,
+          shouldCreateSafe: true,
+          backupOwner: BACKUP_SIGNER_ADDRESS,
         });
+        mockCreateSafe.mockResolvedValue(undefined);
 
         const createSafe = await extractCreateSafeCallback();
         await createSafe();
 
         expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
-          expect.objectContaining({ linkedBackupOwner: undefined }),
+          expect.objectContaining({
+            linkedBackupOwner: BACKUP_SIGNER_ADDRESS,
+            linkedBackupOwnerReadFailed: false,
+          }),
+        );
+        expect(mockCreateSafe).toHaveBeenCalledWith(
+          'gnosis',
+          BACKUP_SIGNER_ADDRESS,
         );
       });
 

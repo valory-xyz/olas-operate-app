@@ -264,18 +264,18 @@ describe('useSafeEligibility', () => {
       );
     });
 
-    it('passes no linked wallet while its status is refetching', () => {
+    it('keeps the cached linked wallet during a background refetch', () => {
       mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
       mockIsBackupOwnerStatusFetching = true;
       mockGetSafeEligibility.mockReturnValue({
-        status: BACKUP_SIGNER_STATUS.Loading,
-        canProceed: false,
-        shouldCreateSafe: false,
+        status: BACKUP_SIGNER_STATUS.Ready,
+        canProceed: true,
+        shouldCreateSafe: true,
       });
       const { result } = renderHook(() => useSafeEligibility());
       result.current.canCreateSafeForChain(EvmChainIdMap.Gnosis);
       expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
-        expect.objectContaining({ linkedBackupOwner: undefined }),
+        expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
       );
     });
 

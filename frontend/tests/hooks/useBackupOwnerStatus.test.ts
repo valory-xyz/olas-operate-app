@@ -18,10 +18,11 @@ jest.mock('../../context/OnlineStatusProvider', () => ({
 }));
 
 let capturedQueryConfig: Record<string, unknown> | undefined;
+let mockQueryResult: Record<string, unknown> = {};
 jest.mock('@tanstack/react-query', () => ({
   useQuery: (config: Record<string, unknown>) => {
     capturedQueryConfig = config;
-    return {};
+    return mockQueryResult;
   },
 }));
 
@@ -34,11 +35,11 @@ describe('getLinkedBackupOwnerRead', () => {
     ['a linked wallet', status(LINKED), false, false, LINKED],
     ['no linked wallet', status(null), false, false, null],
     [
-      'a read in flight over a cached wallet',
+      'a background refetch over a cached wallet',
       status(LINKED),
       true,
       false,
-      undefined,
+      LINKED,
     ],
     ['no read yet', undefined, false, false, undefined],
     ['the first read in flight', undefined, true, false, undefined],
@@ -68,5 +69,40 @@ describe('useBackupOwnerStatus', () => {
     renderHook(() => useBackupOwnerStatus());
 
     expect(capturedQueryConfig?.refetchIntervalInBackground).toBe(true);
+  });
+});
+
+describe('useBackupOwnerStatus query', () => {
+  type RefetchInterval = (query: { state: { status: string } }) => number;
+
+  it.each([
+    ['failing', 'error', 5_000],
+    ['settled', 'success', 300_000],
+  ])('polls a %s read every %s', (_case, queryStatus, interval) => {
+    renderHook(() => useBackupOwnerStatus());
+
+    const refetchInterval =
+      capturedQueryConfig?.refetchInterval as RefetchInterval;
+    expect(refetchInterval({ state: { status: queryStatus } })).toBe(interval);
+  });
+
+  it('passes the read state the linked-wallet rule needs', () => {
+    const error = new Error('HTTP 500');
+    mockQueryResult = {
+      data: status(LINKED),
+      isFetching: true,
+      isError: true,
+      error,
+    };
+
+    const { result } = renderHook(() => useBackupOwnerStatus());
+
+    expect(result.current).toMatchObject({
+      backupOwnerStatus: status(LINKED),
+      isFetching: true,
+      isError: true,
+      error,
+    });
+    mockQueryResult = {};
   });
 });
