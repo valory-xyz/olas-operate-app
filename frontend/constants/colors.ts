@@ -12,10 +12,8 @@ export const COLOR = {
   ORANGE: '#FAAD14',
   WHITE: '#ffffff',
   BLACK: '#000000',
-  BORDER_GRAY: '#DFE6EC',
   BORDER_LIGHT: '#f0f0f0',
   BROWN: '#873800',
-  TEXT_LIGHT: '#617084',
   TEXT_INFO: '#0016B2',
   NEUTRAL_4: '#A3AEBB',
   GRAY_1: '#EDF2F7',
@@ -50,6 +48,9 @@ export const COLOR = {
     },
     ERROR: {
       DEFAULT: '#FFEBEC',
+    },
+    INFO: {
+      DEFAULT: '#EBEDFF',
     },
   },
   BORDER_COLOR: {

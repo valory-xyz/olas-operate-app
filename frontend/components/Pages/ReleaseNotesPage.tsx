@@ -40,7 +40,7 @@ const cellBase = css<{ $hasBorder?: boolean; $justifyContent?: string }>`
   min-height: 60px;
   padding: 12px 14px;
   ${({ $hasBorder }) =>
-    $hasBorder ? `border-bottom: 1px solid ${COLOR.BORDER_GRAY};` : ''}
+    $hasBorder ? `border-bottom: 1px solid ${COLOR.GRAY_3};` : ''}
 `;
 
 const NameCell = styled.div<{ $hasBorder?: boolean }>`

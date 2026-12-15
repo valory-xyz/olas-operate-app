@@ -220,4 +220,41 @@ describe('Withdraw (AgentWallet)', () => {
       screen.queryByTestId('insufficient-gas-modal'),
     ).not.toBeInTheDocument();
   });
+
+  it('sets the in-progress title as a level-5 modal title (row 46o)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: true,
+      isError: false,
+      isSuccess: false,
+      error: null,
+      onWithdrawFunds: jest.fn(),
+    });
+
+    render(<Withdraw onBack={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('withdraw-button'));
+
+    expect(
+      screen.getByRole('heading', {
+        level: 5,
+        name: 'Agent Decommission in Progress',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the complete title as a level-5 modal title (row 46o)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      error: null,
+      onWithdrawFunds: jest.fn(),
+    });
+
+    render(<Withdraw onBack={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('withdraw-button'));
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Withdrawal Complete!' }),
+    ).toBeInTheDocument();
+  });
 });

@@ -158,4 +158,15 @@ describe('UpdateBackupWalletManualScreen', () => {
     expect(screen.getByTestId('alert')).toHaveAttribute('data-type', 'error');
     expect(screen.getByText('Wallet Already Linked')).toBeInTheDocument();
   });
+
+  it('sets the screen title as a level-3 heading (row 46k)', () => {
+    render(<UpdateBackupWalletManualScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Provide Existing Backup Wallet',
+      }),
+    ).toBeInTheDocument();
+  });
 });

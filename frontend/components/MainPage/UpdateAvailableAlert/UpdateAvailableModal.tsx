@@ -267,10 +267,7 @@ export const UpdateAvailableModal = ({
         </CloseButton>
         <Flex vertical gap={24}>
           <Flex vertical gap={12}>
-            <Text
-              strong
-              style={{ fontSize: 20, color: COLOR.TEXT_NEUTRAL_PRIMARY }}
-            >
+            <Text strong style={{ fontSize: 20 }}>
               Downloading Update
             </Text>
             <Text
@@ -338,10 +335,7 @@ export const UpdateAvailableModal = ({
             gap={12}
             style={{ textAlign: 'center' }}
           >
-            <Text
-              strong
-              style={{ fontSize: 20, color: COLOR.TEXT_NEUTRAL_PRIMARY }}
-            >
+            <Text strong style={{ fontSize: 20 }}>
               Download Failed
             </Text>
             <Text

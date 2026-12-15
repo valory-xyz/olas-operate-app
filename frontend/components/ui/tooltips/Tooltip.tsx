@@ -10,9 +10,11 @@ export const SINGLE_LINE_TOOLTIP_STYLE: CSSProperties = { borderRadius: 10 };
 
 type PearlTooltipProps = TooltipProps & { isSingleLine?: boolean };
 
-export const Tooltip = ({ isSingleLine, ...props }: PearlTooltipProps) => {
-  const { overlayInnerStyle: overlayInnerStyleProps, ...rest } = props;
-
+export const Tooltip = ({
+  isSingleLine,
+  overlayInnerStyle: overlayInnerStyleProps,
+  ...rest
+}: PearlTooltipProps) => {
   return (
     <AntdTooltip
       arrow={false}

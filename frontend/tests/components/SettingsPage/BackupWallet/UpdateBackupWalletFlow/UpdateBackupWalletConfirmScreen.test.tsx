@@ -231,4 +231,15 @@ describe('UpdateBackupWalletConfirmScreen — retry branching', () => {
     await waitFor(() => expect(mockSyncBackupOwner).toHaveBeenCalledTimes(2));
     expect(mockApplyBackupOwner).toHaveBeenCalledTimes(1);
   });
+
+  it('sets the screen title as a level-3 heading (row 46l)', () => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Confirm Backup Wallet Update',
+      }),
+    ).toBeInTheDocument();
+  });
 });

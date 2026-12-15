@@ -29,7 +29,7 @@ const Dot = styled.span`
 const EventFields = styled(Flex)`
   margin-left: 8px;
   padding-left: 24px;
-  border-left: 1px solid ${COLOR.BORDER_GRAY};
+  border-left: 1px solid ${COLOR.GRAY_3};
 `;
 
 const UserBubble = styled.div`

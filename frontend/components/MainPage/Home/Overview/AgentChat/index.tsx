@@ -35,7 +35,7 @@ const ChatCard = styled(CardFlex)`
 `;
 
 const SuggestionButton = styled(Button)`
-  border-color: ${COLOR.BORDER_GRAY};
+  border-color: ${COLOR.GRAY_3};
 `;
 
 type EmptyStateProps = {

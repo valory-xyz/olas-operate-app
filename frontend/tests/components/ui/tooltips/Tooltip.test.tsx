@@ -59,4 +59,35 @@ describe('Tooltip', () => {
     );
     expect(container).toBeTruthy();
   });
+
+  describe('corner radius (row 17d)', () => {
+    const renderOpen = (props: Partial<Parameters<typeof Tooltip>[0]> = {}) =>
+      render(
+        <Tooltip open title="Tip" {...props}>
+          <span>Trigger</span>
+        </Tooltip>,
+      );
+    const inner = () =>
+      document.querySelector<HTMLElement>(
+        '.ant-tooltip-inner, .ant-tooltip-container',
+      );
+
+    it('takes the one-line radius when isSingleLine is set', () => {
+      renderOpen({ isSingleLine: true });
+      expect(inner()?.style.borderRadius).toBe('10px');
+    });
+
+    it("lets the caller's overlayInnerStyle override the one-line radius", () => {
+      renderOpen({
+        isSingleLine: true,
+        overlayInnerStyle: { borderRadius: 4 },
+      });
+      expect(inner()?.style.borderRadius).toBe('4px');
+    });
+
+    it('sets no inline radius otherwise, so the theme radius applies', () => {
+      renderOpen();
+      expect(inner()?.style.borderRadius).toBe('');
+    });
+  });
 });

@@ -14,7 +14,7 @@ const InputBox = styled(Flex)<{ $isDisabled: boolean }>`
   margin: 0 4px 4px;
   padding: 12px 8px 8px 16px;
   border-radius: 12px;
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
   background: ${COLOR.BACKGROUND};
   opacity: ${({ $isDisabled }) => ($isDisabled ? 0.6 : 1)};
 

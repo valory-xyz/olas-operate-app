@@ -22,7 +22,7 @@ const EmptyState = styled(Flex).attrs({
   gap: 8,
 })`
   padding: 48px 24px;
-  color: ${COLOR.TEXT_LIGHT};
+  color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
 `;
 
 const CenteredPad = styled(Flex).attrs({

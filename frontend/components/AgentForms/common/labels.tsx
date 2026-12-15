@@ -174,7 +174,7 @@ export const XAccountApiTokensSubHeader = ({
         wide
         type="info"
         showIcon
-        className="rounded-12 mt-12"
+        className="mt-12"
         message={
           <Flex justify="space-between" gap={4} vertical>
             <Text className="text-sm font-weight-500">

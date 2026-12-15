@@ -66,7 +66,7 @@ const getTextStylesByStatus = (status: AgentStatus) => {
       `;
     default:
       return `
-        color: ${COLOR.TEXT_LIGHT};
+        color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
         margin: auto;
       `;
   }

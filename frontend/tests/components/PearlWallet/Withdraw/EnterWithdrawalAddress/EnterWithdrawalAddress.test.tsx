@@ -201,4 +201,61 @@ describe('EnterWithdrawalAddress', () => {
     ).not.toBeInTheDocument();
     expect(mockGoto).not.toHaveBeenCalled();
   });
+
+  it('sets the in-progress title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: true,
+      isError: false,
+      isSuccess: false,
+      error: null,
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', {
+        level: 5,
+        name: 'Withdrawal in Progress',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the complete title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      error: null,
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Withdrawal Complete!' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the failed title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error('Bad password'),
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Withdrawal Failed' }),
+    ).toBeInTheDocument();
+  });
 });

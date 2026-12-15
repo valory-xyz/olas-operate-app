@@ -34,7 +34,7 @@ export const IconButton = styled(Flex)`
   cursor: pointer;
   border-radius: 10px;
   background: ${COLOR.WHITE};
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
 
   &:hover {
     background: ${COLOR.GRAY_1};

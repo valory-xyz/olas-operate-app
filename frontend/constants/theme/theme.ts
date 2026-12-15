@@ -22,7 +22,7 @@ export const mainTheme: ThemeConfig = {
     colorSuccessBorder: COLOR.BORDER_COLOR.SUCCESS.DEFAULT,
     colorInfo: COLOR.ICON_COLOR.INFO,
     colorInfoText: COLOR.TEXT_INFO,
-    colorInfoBg: COLOR.PURPLE_LIGHT_2,
+    colorInfoBg: COLOR.BG.INFO.DEFAULT,
     colorInfoBorder: COLOR.BORDER_COLOR.INFO.DEFAULT,
     colorText: COLOR.TEXT_NEUTRAL_PRIMARY,
     colorTextPlaceholder: COLOR.NEUTRAL_4,
@@ -33,6 +33,7 @@ export const mainTheme: ThemeConfig = {
     fontSize: 16,
     fontFamily: 'Inter',
     colorBgContainer: '#FFFFFF',
+    lineHeightSM: 20 / 14,
     lineHeightLG: 28 / 18,
     fontSizeHeading2: 32,
     lineHeightHeading2: 40 / 32,
@@ -124,7 +125,7 @@ export const mainTheme: ThemeConfig = {
       itemMarginInline: 0,
     },
     List: {
-      colorBorder: COLOR.BORDER_GRAY,
+      colorBorder: COLOR.GRAY_3,
     },
     Message: {
       boxShadow: SHADOW.TOAST,
@@ -167,12 +168,14 @@ export const mainTheme: ThemeConfig = {
       padding: 12,
       headerColor: '#1F2229',
       headerBg: '#F2F4F9',
-      borderColor: COLOR.BORDER_GRAY,
+      borderColor: COLOR.GRAY_3,
     },
     Tag: {
       defaultBg: COLOR.GRAY_1,
       colorSuccess: COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
       colorSuccessBg: COLOR.BG.SUCCESS.DEFAULT,
+      colorError: COLOR.TEXT_COLOR.ERROR.DEFAULT,
+      colorErrorBg: COLOR.BG.ERROR.DEFAULT,
       borderRadiusSM: 6,
     },
     Tooltip: {

@@ -22,7 +22,9 @@ export const EarlyAccessOnly = () => {
       $noBorder
       styles={{ body: { padding: '24px 48px', alignItems: 'center' } }}
     >
-      <IdcardOutlined style={{ fontSize: '48px', color: COLOR.TEXT_LIGHT }} />
+      <IdcardOutlined
+        style={{ fontSize: '48px', color: COLOR.TEXT_NEUTRAL_TERTIARY }}
+      />
       <Title level={3} className="m-0">
         Early access only
       </Title>

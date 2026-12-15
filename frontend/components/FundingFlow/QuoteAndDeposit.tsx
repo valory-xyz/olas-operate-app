@@ -29,7 +29,7 @@ import {
 const { Text, Title } = Typography;
 
 const AddressBox = styled(Flex)`
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
   border-radius: 8px;
   overflow: hidden;
 
@@ -42,8 +42,8 @@ const AddressText = styled(Text)`
   flex: 1;
   min-width: 0;
   background: ${COLOR.GRAY_1};
-  border-left: 1px solid ${COLOR.BORDER_GRAY};
-  border-right: 1px solid ${COLOR.BORDER_GRAY};
+  border-left: 1px solid ${COLOR.GRAY_3};
+  border-right: 1px solid ${COLOR.GRAY_3};
 `;
 
 const QrBox = styled(Flex)`

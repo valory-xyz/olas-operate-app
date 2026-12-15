@@ -113,13 +113,6 @@ const MyAgentsHeader = () => (
   </Flex>
 );
 
-const LowTag = styled(Tag)`
-  && {
-    background: ${COLOR.BG.ERROR.DEFAULT};
-    color: ${COLOR.TEXT_COLOR.ERROR.DEFAULT};
-  }
-`;
-
 const PearlWalletLabel = () => {
   const { isPearlWalletRefillRequired } =
     useBalanceAndRefillRequirementsContext();
@@ -128,9 +121,9 @@ const PearlWalletLabel = () => {
     <Flex>
       <Text>Pearl Wallet</Text>
       {isPearlWalletRefillRequired && (
-        <LowTag className="ml-8" bordered={false}>
+        <Tag color="error" className="ml-8" bordered={false}>
           Low
-        </LowTag>
+        </Tag>
       )}
     </Flex>
   );

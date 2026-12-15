@@ -173,4 +173,15 @@ describe('AddBackupWalletManualScreen', () => {
       ),
     );
   });
+
+  it('sets the screen title as a level-3 heading (row 46i)', () => {
+    render(<AddBackupWalletManualScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Provide Existing Backup Wallet',
+      }),
+    ).toBeInTheDocument();
+  });
 });

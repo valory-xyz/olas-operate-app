@@ -249,6 +249,20 @@ describe('AgentOnboarding', () => {
     expect(screen.getByRole('button', { name: 'Select Agent' })).toBeEnabled();
   });
 
+  it('sets the region-check error title as a level-5 title (row 46v)', () => {
+    mockUseIsAgentGeoRestricted.mockReturnValue({
+      isAgentGeoRestricted: false,
+      isGeoLoading: false,
+      isGeoError: true,
+    });
+
+    render(<AgentOnboarding />);
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Something went wrong' }),
+    ).toBeInTheDocument();
+  });
+
   describe('Connect — connectAllChainsOccupied', () => {
     const connectService = (homeChain: string) => ({
       service_config_id: `sc-connect-${homeChain}`,

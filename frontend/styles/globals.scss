@@ -253,6 +253,11 @@ textarea.ant-input {
   box-shadow: none !important;
 }
 
+.ant-btn-text.btn-text-link:hover,
+.ant-btn-text.btn-text-link:active {
+  color: #617084 !important;
+}
+
 .ant-btn-link:disabled,
 .ant-btn-text:disabled {
   opacity: 0.4;

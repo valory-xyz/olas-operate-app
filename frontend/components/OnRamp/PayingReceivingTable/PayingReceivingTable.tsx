@@ -7,6 +7,7 @@ import { TbCreditCardFilled } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { ChainLogo } from '@/components/ui/ChainLogo';
+import { ERROR_ICON_STYLE } from '@/components/ui/styles/iconStyles';
 import { Table } from '@/components/ui/Table';
 import {
   getNativeTokenSymbol,
@@ -14,7 +15,6 @@ import {
   TokenSymbolConfigMap,
 } from '@/config/tokens';
 import { EvmChainId, EvmChainName } from '@/constants/chains';
-import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
 import { useTotalFiatFromNativeToken } from '@/hooks/useTotalFiatFromNativeToken';
@@ -94,7 +94,7 @@ const TokenLoader = ({ size = 'small' }: { size?: 'small' | 'large' }) => (
 
 const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
   <Flex vertical gap={8} align="flex-start">
-    <CloseCircleOutlined style={{ color: COLOR.ICON_COLOR.DANGER }} />
+    <CloseCircleOutlined style={ERROR_ICON_STYLE} />
     <Text>Quote request failed</Text>
     <Button onClick={onRetry} icon={<ReloadOutlined />} size="small">
       Try again

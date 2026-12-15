@@ -137,6 +137,17 @@ describe('mainTheme component tokens', () => {
     expect(14 * (button.contentLineHeightSM ?? 0)).toBeCloseTo(20);
   });
 
+  it('row 21a: small antd components set 14 px text on a 20 px line', () => {
+    expect(14 * (token.lineHeightSM ?? 0)).toBeCloseTo(20);
+  });
+
+  it('row 30e: error tags use the error text and background', () => {
+    expect(components.Tag).toMatchObject({
+      colorError: '#F00014',
+      colorErrorBg: '#FFEBEC',
+    });
+  });
+
   it('row 21a: 14 px tooltip and popover text has a 20 px line', () => {
     expect(14 * (components.Tooltip?.lineHeight ?? 0)).toBeCloseTo(20);
     expect(14 * (components.Popover?.lineHeight ?? 0)).toBeCloseTo(20);

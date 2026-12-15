@@ -39,7 +39,6 @@ const UnderConstructionAlert = () => (
     type="warning"
     fullWidth={false}
     showIcon
-    className="rounded-12"
     message={
       <Flex justify="space-between" gap={4} vertical>
         <Text className="text-sm font-weight-500">Agent Under Development</Text>
@@ -68,7 +67,6 @@ const MaintenanceAlert = ({
     type="warning"
     fullWidth={false}
     showIcon
-    className="rounded-12"
     message={
       <Flex gap={url ? 8 : 4} vertical>
         <Text className="text-sm font-weight-500">

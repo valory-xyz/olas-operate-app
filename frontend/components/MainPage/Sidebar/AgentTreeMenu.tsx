@@ -183,9 +183,15 @@ export const AgentTreeMenu = ({
               onClick={() => toggleGroup(group.agentType)}
             >
               {isExpanded ? (
-                <RiArrowDownSLine size={16} color={COLOR.TEXT_LIGHT} />
+                <RiArrowDownSLine
+                  size={16}
+                  color={COLOR.TEXT_NEUTRAL_TERTIARY}
+                />
               ) : (
-                <RiArrowRightSLine size={16} color={COLOR.TEXT_LIGHT} />
+                <RiArrowRightSLine
+                  size={16}
+                  color={COLOR.TEXT_NEUTRAL_TERTIARY}
+                />
               )}
               <AgentGroupHeader agentType={group.agentType}>
                 {!isExpanded && hasRunningInstance && <PulseDot />}

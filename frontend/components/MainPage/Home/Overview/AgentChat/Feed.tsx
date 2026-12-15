@@ -35,7 +35,7 @@ const DayTag = styled.div`
   align-self: center;
   padding: 2px 8px;
   border-radius: 6px;
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
   background: ${COLOR.BACKGROUND};
   font-size: 12px;
   color: ${COLOR.TEXT_NEUTRAL_TERTIARY};

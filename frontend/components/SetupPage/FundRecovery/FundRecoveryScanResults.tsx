@@ -157,7 +157,7 @@ const ChainBalanceRow = ({ chain }: ChainBalanceRowProps) => (
           key={token.symbol}
           style={{
             backgroundColor: COLOR.WHITE,
-            border: `1px solid ${COLOR.BORDER_GRAY}`,
+            border: `1px solid ${COLOR.GRAY_3}`,
           }}
         >
           {token.icon && (

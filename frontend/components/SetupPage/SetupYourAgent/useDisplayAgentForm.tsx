@@ -88,7 +88,7 @@ export const useDisplayAgentForm = () => {
 
           <Flex vertical gap={24} className="setup-right-content">
             <InfoCircleOutlined
-              style={{ fontSize: 22, color: COLOR.TEXT_LIGHT }}
+              style={{ fontSize: 22, color: COLOR.TEXT_NEUTRAL_TERTIARY }}
             />
             {desc}
           </Flex>

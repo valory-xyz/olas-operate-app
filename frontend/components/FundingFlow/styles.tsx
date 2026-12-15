@@ -10,7 +10,7 @@ const { Text } = Typography;
 /** A full-width section of the flow card, separated from the next by a rule. */
 export const CardRow = styled(Flex)`
   padding: 16px 24px;
-  border-bottom: 1px solid ${COLOR.BORDER_GRAY};
+  border-bottom: 1px solid ${COLOR.GRAY_3};
 
   &:last-child {
     border-bottom: none;
