@@ -24,23 +24,26 @@ import {
   MiddlewareChain,
 } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
-import { useBackupWalletLinkAction, useSendToLinkBackupWallet } from '@/hooks';
-import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
-import { useElectronApi } from '@/hooks/useElectronApi';
-import { useFundingRun } from '@/hooks/useFundingRun';
-import { useMasterWalletContext } from '@/hooks/useWallet';
-import { Address } from '@/types/Address';
 import {
+  useBackupWalletLinkAction,
+  useBalanceAndRefillRequirementsContext,
+  useElectronApi,
+  useFundingRun,
+  useMasterWalletContext,
+  useSendToLinkBackupWallet,
+} from '@/hooks';
+import {
+  Address,
   CreateFundingRunRequest,
   FundingRun,
   FundingRunMode,
-} from '@/types/FundingRun';
+} from '@/types';
 import {
+  areAddressesEqual,
   getErrorMessage,
   isBackupWalletRefusal,
   isBackupWalletRefusalCode,
 } from '@/utils';
-import { areAddressesEqual } from '@/utils/address';
 
 import {
   ACTIVE_RUN_ERROR,
@@ -261,10 +264,9 @@ export const FundingFlow = (props: FundingFlowProps) => {
   } = useBackupWalletLinkAction(runBackupWallet);
   // The run the password prompt was opened for; another run never inherits it.
   const [linkingRunId, setLinkingRunId] = useState<string | null>(null);
-  const shownRunId = run?.id;
   useEffect(() => {
-    if (linkingRunId && shownRunId !== linkingRunId) setLinkingRunId(null);
-  }, [linkingRunId, shownRunId]);
+    if (linkingRunId && displayedRunId !== linkingRunId) setLinkingRunId(null);
+  }, [linkingRunId, displayedRunId]);
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
   const handleRetry = (failedRun: FundingRun) => {

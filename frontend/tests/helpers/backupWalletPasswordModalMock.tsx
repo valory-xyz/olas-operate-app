@@ -2,13 +2,13 @@ import React from 'react';
 
 import type { BackupWalletPasswordModal } from '../../components/ui/BackupWalletPasswordModal';
 
-/** Records each render's props; while `open`, renders `valid password` and `Cancel` buttons. */
 type BackupWalletPasswordModalProps = React.ComponentProps<
   typeof BackupWalletPasswordModal
 >;
 
 export const backupWalletPasswordModalProps = jest.fn();
 
+/** Records each render's props; while `open`, renders `valid password` and `Cancel` buttons. */
 export const backupWalletPasswordModalMock = (
   props: BackupWalletPasswordModalProps,
 ) => {

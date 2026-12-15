@@ -149,12 +149,11 @@ jest.mock('../../../hooks/useLinkBackupWallet', () => ({
   },
 }));
 
-const mockValidatePassword = jest.fn();
+const mockCheckPassword = jest.fn();
 jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
     isLoading: false,
-    checkPassword: async (password: string) =>
-      (await mockValidatePassword(password)) ? 'valid' : 'invalid',
+    checkPassword: (password: string) => mockCheckPassword(password),
   }),
 }));
 
@@ -2268,7 +2267,7 @@ describe('FundingFlow — backup wallet refusals', () => {
     const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
     mockHookState = { activeRun: run };
     mockRunLinkAction = { action: 'needsPassword' };
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     mockLinkRunWallet.mockResolvedValue(undefined);
     renderFlow();
 
@@ -2285,7 +2284,7 @@ describe('FundingFlow — backup wallet refusals', () => {
     const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
     mockHookState = { activeRun: run };
     mockRunLinkAction = { action: 'needsPassword' };
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     mockLinkRunWallet.mockRejectedValueOnce(new Error('offline'));
     renderFlow();
 
@@ -2334,6 +2333,25 @@ describe('FundingFlow — backup wallet refusals', () => {
       screen.getByRole('button', { name: 'Contact Support' }),
     ).toBeInTheDocument();
     expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('does not reopen the password prompt when the same run comes back', () => {
+    const run = refusedRun('BACKUP_OWNER_NOT_LINKED');
+    mockHookState = { activeRun: run };
+    mockRunLinkAction = { action: 'needsPassword' };
+    const { rerender } = renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      screen.getByText('Authorize Backup Wallet Setup'),
+    ).toBeInTheDocument();
+
+    mockHookState = { activeRun: null };
+    rerender(<FundingFlow {...ONBOARD_PROPS} />);
+    mockHookState = { activeRun: run };
+    rerender(<FundingFlow {...ONBOARD_PROPS} />);
+
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+    expect(mockLinkRunWallet).not.toHaveBeenCalled();
   });
 
   it('does not reopen the password prompt on a later run', () => {

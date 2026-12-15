@@ -253,9 +253,9 @@ describe('AccountService', () => {
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse(errorBody, false, 404));
 
-      await expect(AccountService.loginAccount('password')).rejects.toThrow(
-        'Account not found',
-      );
+      const refusal = AccountService.loginAccount('password');
+      await expect(refusal).rejects.toThrow('Account not found');
+      await expect(refusal).rejects.not.toBeInstanceOf(LoginRejectedError);
     });
 
     it('throws fallback message when body has no error field', async () => {

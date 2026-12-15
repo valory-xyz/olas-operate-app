@@ -151,16 +151,13 @@ describe('getSafeEligibility', () => {
     expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
   });
 
-  it.each([null])(
-    'falls back to the on-chain owner with no linked wallet (%p)',
-    (linkedBackupOwner) => {
-      const result = getSafeEligibility({
-        ...gnosisOwnedBy([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]),
-        linkedBackupOwner,
-      });
-      expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS);
-    },
-  );
+  it('falls back to the on-chain owner with no linked wallet', () => {
+    const result = getSafeEligibility({
+      ...gnosisOwnedBy([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]),
+      linkedBackupOwner: null,
+    });
+    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS);
+  });
 
   it('creates no Safe on a chain that has one, even with a linked wallet', () => {
     const result = getSafeEligibility({

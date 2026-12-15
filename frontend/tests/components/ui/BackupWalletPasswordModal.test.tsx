@@ -13,7 +13,6 @@ const mockCheckPassword = jest.fn();
 
 jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
-    isLoading: false,
     checkPassword: mockCheckPassword,
   }),
 }));
@@ -220,6 +219,27 @@ describe('BackupWalletPasswordModal', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('cannot be dismissed while the password is being checked', async () => {
+    let finishCheck: (check: string) => void = () => undefined;
+    mockCheckPassword.mockReturnValue(
+      new Promise<string>((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    renderModal();
+
+    submit('correct');
+    await waitFor(() => expect(mockCheckPassword).toHaveBeenCalled());
+
+    expect(screen.getByLabelText('Enter password')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => finishCheck('valid'));
+    expect(onValidPassword).toHaveBeenCalledTimes(1);
   });
 
   it('Cancel closes the modal and clears the password', () => {
