@@ -137,6 +137,10 @@ export const mainTheme: ThemeConfig = {
     },
     Message: {
       boxShadow: SHADOW.TOAST,
+      fontSize: 14,
+      lineHeight: 20 / 14,
+      fontSizeLG: 16,
+      contentPadding: '9px 12px',
     },
     Modal: {
       boxShadow: SHADOW.MODAL_RING,

@@ -190,6 +190,19 @@ describe('mainTheme component tokens', () => {
     );
   });
 
+  it('row 69a: message text is 14 / 20', () => {
+    expect(components.Message?.fontSize).toBe(14);
+    expect(14 * (components.Message?.lineHeight ?? 0)).toBeCloseTo(20);
+  });
+
+  it('row 69b: message box padding', () => {
+    expect(components.Message?.contentPadding).toBe('9px 12px');
+  });
+
+  it('row 69c: message status icon is 16', () => {
+    expect(components.Message?.fontSizeLG).toBe(16);
+  });
+
   it('row 37: modals have a white ring instead of a drop shadow', () => {
     expect(components.Modal?.boxShadow).toBe(
       '0 0 0 3px rgba(255, 255, 255, 0.25)',

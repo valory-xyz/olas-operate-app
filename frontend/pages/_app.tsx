@@ -35,6 +35,13 @@ import { useGlobalErrorHandlers } from '@/hooks/useGlobalErrorHandlers';
 
 const queryClient = new QueryClient();
 
+// Static `message` calls render outside the app tree, so they need the theme handed to them.
+ConfigProvider.config({
+  holderRender: (children) => (
+    <ConfigProvider theme={mainTheme}>{children}</ConfigProvider>
+  ),
+});
+
 function App({ Component, pageProps }: AppProps) {
   const [isMounted, setIsMounted] = useState(false);
 
