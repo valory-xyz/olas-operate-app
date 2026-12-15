@@ -176,4 +176,81 @@ describe('ReleaseNotesPage', () => {
       ].sort(),
     );
   });
+
+  it('pads rows 8 px top and bottom and 24 px from the card edges, 48 high (row 96a)', async () => {
+    render(<ReleaseNotesPage />);
+    const nameCell = (await screen.findByText('Pearl'))
+      .parentElement as HTMLElement;
+    const versionCell = nameCell.parentElement?.lastElementChild as HTMLElement;
+
+    expect(getComputedStyle(nameCell)).toMatchObject({
+      minHeight: '48px',
+      boxSizing: 'border-box',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+      paddingLeft: '24px',
+    });
+    expect(getComputedStyle(versionCell).paddingRight).toBe('24px');
+  });
+
+  it('puts 40 px between the columns through cell padding, not a grid gap (row 96b)', async () => {
+    mockServices = [EXPECTED_AGENTS[0].service];
+    render(<ReleaseNotesPage />);
+    const hashCell = (await screen.findByText('Agent hash')).closest('a')
+      ?.parentElement as HTMLElement;
+    const nameCell = hashCell.previousElementSibling as HTMLElement;
+    const versionCell = hashCell.nextElementSibling as HTMLElement;
+
+    expect(getComputedStyle(nameCell).paddingRight).toBe('20px');
+    expect(getComputedStyle(hashCell)).toMatchObject({
+      paddingLeft: '20px',
+      paddingRight: '20px',
+    });
+    expect(getComputedStyle(versionCell).paddingLeft).toBe('20px');
+    expect(getComputedStyle(hashCell.parentElement!.parentElement!).gap).toBe(
+      '',
+    );
+  });
+
+  it('rounds the icon to 6 px and spaces it 16 px from the name (rows 96c, 96d)', async () => {
+    render(<ReleaseNotesPage />);
+    const nameCell = (await screen.findByText('Pearl'))
+      .parentElement as HTMLElement;
+
+    expect(getComputedStyle(nameCell).gap).toBe('16px');
+    expect(
+      getComputedStyle(nameCell.firstElementChild as HTMLElement).borderRadius,
+    ).toBe('6px');
+  });
+
+  it('shows Pearl and agent names in regular weight (row 96e)', async () => {
+    mockServices = [EXPECTED_AGENTS[0].service];
+    render(<ReleaseNotesPage />);
+
+    expect((await screen.findByText('Pearl')).closest('strong')).toBeNull();
+    expect(
+      screen.getByText(EXPECTED_AGENTS[0].displayName).closest('strong'),
+    ).toBeNull();
+  });
+
+  it('sets the Agent hash link to 14 / 20 text, a 16 px icon and a 6 px gap (row 96f)', async () => {
+    mockServices = [EXPECTED_AGENTS[0].service];
+    render(<ReleaseNotesPage />);
+    const label = await screen.findByText('Agent hash');
+    const anchor = label.closest('a') as HTMLElement;
+
+    expect(label).toHaveClass('text-sm');
+    expect(anchor.querySelector('svg')).toHaveAttribute('width', '16');
+    expect(getComputedStyle(anchor).gap).toBe('6px');
+  });
+
+  it('gives the version tag a 16 px icon 6 px from the version (row 96g)', async () => {
+    render(<ReleaseNotesPage />);
+    const tag = (await screen.findByText(`v${APP_VERSION}`)).closest(
+      '.ant-tag',
+    ) as HTMLElement;
+
+    expect(tag.querySelector('svg')).toHaveAttribute('width', '16');
+    expect(getComputedStyle(tag).gap).toBe('6px');
+  });
 });
