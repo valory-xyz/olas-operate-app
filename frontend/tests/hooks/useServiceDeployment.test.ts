@@ -1,5 +1,4 @@
 import { renderHook } from '@testing-library/react';
-import { message } from 'antd';
 import { act } from 'react';
 
 import { AGENT_CONFIG } from '../../config/agents';
@@ -45,6 +44,11 @@ jest.mock('antd', () => ({
     success: jest.fn(),
     info: jest.fn(),
   },
+}));
+const mockMessageError = jest.fn();
+const mockMessageApi = { error: mockMessageError };
+jest.mock('../../context/MessageProvider', () => ({
+  useMessageApi: () => mockMessageApi,
 }));
 jest.mock('../../hooks/useElectronApi', () => ({
   useElectronApi: jest.fn(),
@@ -586,7 +590,7 @@ describe('useServiceDeployment', () => {
             }),
           ).rejects.toThrow('Safe eligibility failed');
 
-          expect(message.error).toHaveBeenCalledTimes(1);
+          expect(mockMessageError).toHaveBeenCalledTimes(1);
           expect(mockShowNotification).not.toHaveBeenCalled();
         },
       );
@@ -940,7 +944,7 @@ describe('useServiceDeployment', () => {
 
             expect(mockSendToLinkBackupWallet).toHaveBeenCalledWith(false);
             expect(mockGotoPage).not.toHaveBeenCalled();
-            expect(message.error).not.toHaveBeenCalled();
+            expect(mockMessageError).not.toHaveBeenCalled();
           },
         );
 
@@ -953,7 +957,7 @@ describe('useServiceDeployment', () => {
           const createSafe = await extractCreateSafeCallback();
           await expect(createSafe()).rejects.toThrow('Failed to create safe');
 
-          expect(message.error).not.toHaveBeenCalled();
+          expect(mockMessageError).not.toHaveBeenCalled();
           expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
           expect(mockGotoPage).not.toHaveBeenCalled();
         });
@@ -967,7 +971,7 @@ describe('useServiceDeployment', () => {
           const createSafe = await extractCreateSafeCallback();
           await expect(createSafe()).rejects.toThrow('rpc');
 
-          expect(message.error).toHaveBeenCalledWith(
+          expect(mockMessageError).toHaveBeenCalledWith(
             "Couldn't check your backup wallet. Please try again.",
           );
           expect(mockGotoPage).not.toHaveBeenCalled();

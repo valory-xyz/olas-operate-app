@@ -1,4 +1,3 @@
-import { message } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
@@ -9,6 +8,7 @@ import {
 } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
+import { useMessageApi } from '@/context/MessageProvider';
 import {
   getLinkedBackupOwnerRead,
   useBackupOwnerStatus,
@@ -52,10 +52,12 @@ const createSafeIfNeeded = async ({
   selectedAgentConfig,
   gotoSettings,
   sendToLinkBackupWallet,
+  showError,
 }: {
   selectedAgentConfig: AgentConfig;
   gotoSettings: () => void;
   sendToLinkBackupWallet: (isOnboarding: boolean) => void;
+  showError: (text: string) => void;
   masterEoa?: MasterEoa;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
@@ -78,7 +80,7 @@ const createSafeIfNeeded = async ({
     eligibility.status === BACKUP_SIGNER_STATUS.Loading ||
     eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
   ) {
-    message.error(getSafeEligibilityMessage(eligibility.status));
+    showError(getSafeEligibilityMessage(eligibility.status));
     throw new SafeEligibilityError(eligibility.status);
   }
 
@@ -87,7 +89,7 @@ const createSafeIfNeeded = async ({
     !eligibility.shouldCreateSafe ||
     !eligibility.backupOwner
   ) {
-    message.error(getSafeEligibilityMessage(eligibility.status));
+    showError(getSafeEligibilityMessage(eligibility.status));
     gotoSettings();
     throw new SafeEligibilityError(eligibility.status);
   }
@@ -101,7 +103,7 @@ const createSafeIfNeeded = async ({
     if (isBackupWalletRefusal(error)) {
       sendToLinkBackupWallet(false);
     } else if (isBackupWalletCheckFailure(error)) {
-      message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+      showError(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
     }
     throw error;
   }
@@ -115,6 +117,7 @@ export const useServiceDeployment = () => {
 
   const { goto: gotoPage } = usePageState();
   const sendToLinkBackupWallet = useSendToLinkBackupWallet();
+  const message = useMessageApi();
   const { masterWallets, masterSafes, masterEoa } = useMasterWalletContext();
   const {
     selectedService,
@@ -244,6 +247,7 @@ export const useServiceDeployment = () => {
             selectedAgentConfig,
             gotoSettings: () => gotoPage(PAGES.Settings),
             sendToLinkBackupWallet,
+            showError: message.error,
           }),
       });
     } catch (error) {
@@ -292,6 +296,7 @@ export const useServiceDeployment = () => {
     selectedAgentConfig,
     gotoPage,
     sendToLinkBackupWallet,
+    message,
     showNotification,
     updateStatesSequentially,
     selectedAgentType,
