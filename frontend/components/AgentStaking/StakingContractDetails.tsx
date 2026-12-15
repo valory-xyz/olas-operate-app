@@ -19,6 +19,7 @@ const { Title, Text } = Typography;
 const { Timer } = Statistic;
 
 const IconWrapper = styled(Flex)`
+  box-sizing: border-box;
   width: 48px;
   height: 48px;
   border-radius: 12px;
@@ -54,11 +55,17 @@ const ContractDetailsSection = ({
   value,
 }: ContractDetailsSectionProps) => (
   <Tooltip title={title} trigger="hover" isSingleLine>
-    <ContractDetailWrapper justify="center" align="center" vertical flex={1}>
+    <ContractDetailWrapper
+      justify="center"
+      align="center"
+      vertical
+      flex={1}
+      gap={20}
+    >
       <IconWrapper justify="center" align="center">
         {icon}
       </IconWrapper>
-      <Title level={5} className="mt-16 mb-0 text-number-xl">
+      <Title level={5} className="m-0 text-number-xl">
         {value}
       </Title>
     </ContractDetailWrapper>
