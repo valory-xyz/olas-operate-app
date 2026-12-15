@@ -75,6 +75,13 @@ describe('OnboardingSurvey', () => {
     ).toBeInTheDocument();
   });
 
+  it('puts 8 px between each checkbox and its label (row 63b)', () => {
+    renderSurvey();
+
+    const card = screen.getByText('Other').closest('label') as HTMLElement;
+    expect(getComputedStyle(card).gap).toBe('8px');
+  });
+
   it('keeps Continue disabled until something is picked', () => {
     renderSurvey();
 

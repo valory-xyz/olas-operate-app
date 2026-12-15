@@ -318,7 +318,7 @@ const ConnectRiskAcknowledgement = ({
       <RiskAcknowledgementCheckbox
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="text-sm text-neutral-tertiary"
+        className="text-sm text-neutral-secondary"
       >
         I have read and understood the risks specific to Pearl Connect
         (including prompt injection and loss of funds) described in{' '}

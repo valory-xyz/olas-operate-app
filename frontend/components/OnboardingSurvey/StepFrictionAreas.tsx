@@ -13,7 +13,7 @@ const OptionCard = styled.label<{ $selected: boolean; $disabled?: boolean }>`
   ${selectableCardStyles}
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   text-align: left;
 `;

@@ -216,6 +216,16 @@ describe('SupportModal', () => {
       expect(screen.getByTestId('file-upload')).toBeInTheDocument();
     });
 
+    it('leaves only the checkbox spacing between the box and the logs label (row 63b)', () => {
+      renderModal();
+
+      const label = screen
+        .getByText(/Share Pearl app logs/)
+        .closest('.ant-checkbox-wrapper > span + span > div');
+      expect(label).toBeInTheDocument();
+      expect(label).not.toHaveClass('ml-4');
+    });
+
     it('does not render anything when open is false', () => {
       renderModal({ open: false });
 

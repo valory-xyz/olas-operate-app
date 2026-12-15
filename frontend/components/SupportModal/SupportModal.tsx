@@ -83,7 +83,7 @@ const DescriptionTextArea = styled(Input.TextArea)`
 `;
 
 const CheckboxLabel = () => (
-  <Flex vertical gap={4} className="ml-4">
+  <Flex vertical gap={4}>
     <Text type="secondary" className="text-sm">
       Share Pearl app logs to help the support team solve this faster.
     </Text>

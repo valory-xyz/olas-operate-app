@@ -100,6 +100,11 @@ export const mainTheme: ThemeConfig = {
       colorBorderSecondary: '#E4E4E4',
       borderRadiusLG: 16,
     },
+    Checkbox: {
+      colorBorder: COLOR.TEXT_NEUTRAL_DISABLED,
+      lineWidth: 1.5,
+      colorPrimaryHover: COLOR.PURPLE_HOVER,
+    },
     Form: {
       labelRequiredMarkColor: COLOR.TEXT_COLOR.ERROR.DEFAULT,
       verticalLabelPadding: '0 0 4px',

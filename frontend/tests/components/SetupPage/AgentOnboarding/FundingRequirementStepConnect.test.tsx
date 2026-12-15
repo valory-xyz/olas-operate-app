@@ -224,6 +224,19 @@ describe('FundingRequirementStep — Connect risk acknowledgement', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 
+  it('sets the acknowledgement label in the secondary text colour (row 63c)', () => {
+    render(
+      <FundingRequirementStep
+        agentType={AgentMap.Connect}
+        onAcceptRisksChange={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/risks specific to Pearl Connect/i).closest('label'),
+    ).toHaveClass('text-neutral-secondary');
+  });
+
   it('reflects the hasAcceptedRisks prop', () => {
     render(
       <FundingRequirementStep

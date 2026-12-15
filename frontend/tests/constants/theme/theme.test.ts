@@ -275,4 +275,15 @@ describe('mainTheme component tokens', () => {
   it('row 62j: select hover border', () => {
     expect(components.Select?.hoverBorderColor).toBe('#974BDA');
   });
+
+  it('row 63a: unchecked checkbox border is 1.5 px', () => {
+    expect(components.Checkbox).toMatchObject({
+      colorBorder: '#C3CFDF',
+      lineWidth: 1.5,
+    });
+  });
+
+  it('row 63d: checked checkbox hover fill', () => {
+    expect(components.Checkbox?.colorPrimaryHover).toBe('#974BDA');
+  });
 });

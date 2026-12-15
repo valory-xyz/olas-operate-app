@@ -75,7 +75,7 @@ export const SetupWelcomeCreate = () => {
 
       <CustomCheckbox
         onChange={(e) => setIsFormValid(e.target.checked)}
-        className="text-xs text-neutral-tertiary"
+        className="text-xs text-neutral-secondary"
       >
         By downloading, installing, or using the Pearl Application, you
         acknowledge and agree to be bound by the{' '}
