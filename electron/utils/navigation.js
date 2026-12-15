@@ -79,11 +79,7 @@ const isolatedPopupHandler = (shell, logger, partition) => {
   };
 };
 
-/**
- * Gives `webContents` the isolated popup handler, and each popup it opens the same handler and
- * a guard that keeps its main frame on https. Sign-in popups move between providers' origins
- * (e.g. an identity provider and back), so the guard is by scheme rather than origin.
- */
+/** Guards popups by scheme, not origin: sign-in flows cross providers' origins. */
 const isolatePopups = (webContents, shell, logger, partition) => {
   webContents.setWindowOpenHandler(
     isolatedPopupHandler(shell, logger, partition),

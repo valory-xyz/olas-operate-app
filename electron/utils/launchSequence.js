@@ -7,6 +7,9 @@ const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
+/** `localhost` resolves to both; Next holds each so no other process answers for Pearl's origin. */
+const NEXT_LOOPBACK_HOSTS = { ipv4: '127.0.0.1', ipv6: '::1' };
+const IPV6_UNAVAILABLE = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 
 /**
  * Carries no secret: the launch config, token included, goes over stdin.
@@ -148,7 +151,6 @@ const launchServices = async ({
     await startDaemon(chosen, pearlOriginFor(next));
     await startFrontend(chosen);
   } catch (error) {
-    // A failed launch leaves no middleware running; stopDaemon never throws.
     await stopDaemon();
     throw error;
   }
@@ -171,10 +173,51 @@ const listen = (server, port, host) =>
     server.listen(port, host);
   });
 
+/**
+ * Serves on both loopback addresses of `port`, or on IPv4 alone where the host has no IPv6
+ * loopback. Rejects, leaving nothing listening, if either address is taken.
+ * @param {() => import('http').Server} createServer
+ * @returns {Promise<import('http').Server[]>}
+ */
+const listenOnLoopback = async (createServer, port, logger) => {
+  const ipv4 = createServer();
+  await listen(ipv4, port, NEXT_LOOPBACK_HOSTS.ipv4);
+  const ipv6 = createServer();
+  try {
+    await listen(ipv6, port, NEXT_LOOPBACK_HOSTS.ipv6);
+    return [ipv4, ipv6];
+  } catch (error) {
+    if (IPV6_UNAVAILABLE.includes(error.code)) {
+      logger.electron(`No IPv6 loopback (${error.code}); serving on IPv4 only`);
+      return [ipv4];
+    }
+    ipv4.close();
+    throw error;
+  }
+};
+
+/**
+ * Stops the process tree at `pid`; resolves to whether it is stopped, and never rejects.
+ * @param {{ pid?: number, killTree: (pid: number) => Promise<void>, logger: { electron: (message: string) => void } }} options
+ */
+const stopProcessTree = async ({ pid, killTree, logger }) => {
+  if (!pid) return true;
+  try {
+    await killTree(pid);
+    return true;
+  } catch (error) {
+    if (error?.code === 'ESRCH') return true;
+    logger.electron(`Could not stop process ${pid}: ${error}`);
+    return false;
+  }
+};
+
 module.exports = {
   daemonCommand,
   launchServices,
   listen,
+  listenOnLoopback,
+  stopProcessTree,
   pearlOriginFor,
   spawnDaemon,
 };

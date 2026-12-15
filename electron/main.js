@@ -2,8 +2,8 @@ require('dotenv').config();
 
 const {
   configureSessionCertificates,
+  createPinnedFetch,
   stringifyJson,
-  secureFetch,
 } = require('./utils/certificate');
 const {
   getConnectSettings,
@@ -35,9 +35,10 @@ const {
 const {
   daemonCommand,
   launchServices,
-  listen,
+  listenOnLoopback,
   pearlOriginFor,
   spawnDaemon,
+  stopProcessTree,
 } = require('./utils/launchSequence');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
@@ -71,7 +72,6 @@ const appIcon = nativeImage.createFromPath(iconPath);
 const {
   paths,
   isDev,
-  NEXT_HOST,
   PORT_RANGE,
   PORT_LOOKUP_TIMEOUT_MS,
 } = require('./constants');
@@ -214,7 +214,7 @@ let wakeLockId = null;
 let operateDaemon;
 let operateDaemonPid;
 
-/** The cert.pem written at this launch; requests that carry the token trust only it. */
+/** Set when this launch writes cert.pem; stopBackend trusts only it from then on. */
 let pinnedCertificatePem = null;
 
 // Child processes for running next app are only used in development
@@ -265,8 +265,7 @@ const stopBackend = (token) =>
   runStopSteps({
     backendUrl: backendUrl(),
     token,
-    fetch: (url, options) =>
-      secureFetch(url, { ...options, ca: pinnedCertificatePem ?? undefined }),
+    fetch: createPinnedFetch(() => pinnedCertificatePem),
     readKillSecret: () =>
       fs
         .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
@@ -278,6 +277,13 @@ const stopBackend = (token) =>
 
 const runFile = timedExecFile(execFileAsync, PORT_LOOKUP_TIMEOUT_MS);
 
+const killProcessTree = (pid) =>
+  killTree(pid, {
+    killProcesses,
+    kill: (target, signal) => process.kill(target, signal),
+    logger,
+  });
+
 async function freeMiddlewarePort() {
   await freePort({
     port: middlewarePort(),
@@ -287,12 +293,7 @@ async function freeMiddlewarePort() {
     findProcessName: (pid) =>
       findProcessName(pid, { platform, execFile: runFile }),
     middlewareNames: middlewareBinaryNames(binaryPaths),
-    killPid: (pid) =>
-      killTree(pid, {
-        killProcesses,
-        kill: (target, signal) => process.kill(target, signal),
-        logger,
-      }),
+    killPid: killProcessTree,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     logger,
   });
@@ -674,31 +675,29 @@ async function launchNextApp(port) {
   const handle = nextApp.getRequestHandler();
 
   logger.electron('Creating Next App Server');
-  const server = http.createServer((req, res) => {
-    handle(req, res); // Handle requests using the Next.js request handler
-  });
+  const createServer = () =>
+    http.createServer((req, res) => {
+      handle(req, res); // Handle requests using the Next.js request handler
+    });
 
   logger.electron('Listening on Next App Server');
-  await listen(server, port, NEXT_HOST);
+  await listenOnLoopback(createServer, port, logger);
   logger.next(`> Next server running on ${pearlOriginFor(port)}`);
 }
 
-/** Never throws: it runs while a failed launch is being reported. */
+/** Keeps the handles when the stop fails, so quitting tries again. */
 async function stopLaunchedDaemon() {
-  const pid = operateDaemonPid;
-  if (!pid) return;
+  if (!operateDaemonPid) return;
   logger.electron('Stopping the middleware after a failed launch');
-  try {
-    await killTree(pid, {
-      killProcesses,
-      kill: (target, signal) => process.kill(target, signal),
-      logger,
-    });
-  } catch (e) {
-    logger.electron(`Could not stop the middleware: ${stringifyJson(e)}`);
+  const stopped = await stopProcessTree({
+    pid: operateDaemonPid,
+    killTree: killProcessTree,
+    logger,
+  });
+  if (stopped) {
+    operateDaemon = null;
+    operateDaemonPid = null;
   }
-  operateDaemon = null;
-  operateDaemonPid = null;
 }
 
 async function launchNextAppDev(ports) {

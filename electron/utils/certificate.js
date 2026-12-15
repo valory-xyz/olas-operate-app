@@ -109,7 +109,12 @@ const secureFetch = async (url, { ca, ...options } = {}) => {
   return body;
 };
 
+/** A `secureFetch` that trusts only `getPinnedPem()` once it returns one. */
+const createPinnedFetch = (getPinnedPem) => (url, options) =>
+  secureFetch(url, { ...options, ca: getPinnedPem() ?? undefined });
+
 module.exports = {
+  createPinnedFetch,
   checkUrl,
   configureSessionCertificates,
   createCertificateVerifyProc,

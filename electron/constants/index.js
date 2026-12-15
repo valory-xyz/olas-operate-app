@@ -53,9 +53,6 @@ const publishOptions = {
   private: false,
 };
 
-/** Pearl's own Next server listens on loopback only. */
-const NEXT_HOST = '127.0.0.1';
-
 // Local server hosted by a running agent (mirrors AGENT_SERVER_URL in the frontend)
 const AGENT_SERVER_URL = 'http://127.0.0.1:8716';
 
@@ -92,7 +89,6 @@ module.exports = {
   POPUP_PARTITIONS,
   AGENT_UI_PARTITION,
   AGENT_SERVER_URL,
-  NEXT_HOST,
   CONNECT_SETTINGS_TIMEOUT_MS,
   CONNECT_SESSION_TIMEOUT_MS,
   PORT_LOOKUP_TIMEOUT_MS,

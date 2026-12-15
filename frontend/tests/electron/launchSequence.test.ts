@@ -4,10 +4,17 @@ import { AddressInfo } from 'net';
 import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const { daemonCommand, launchServices, listen, pearlOriginFor, spawnDaemon } =
-  jest.requireActual<typeof LaunchSequence>(
-    '../../../electron/utils/launchSequence',
-  );
+const {
+  daemonCommand,
+  launchServices,
+  listen,
+  listenOnLoopback,
+  pearlOriginFor,
+  spawnDaemon,
+  stopProcessTree,
+} = jest.requireActual<typeof LaunchSequence>(
+  '../../../electron/utils/launchSequence',
+);
 
 const TOKEN = 'launch-token-value';
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
@@ -215,7 +222,12 @@ describe('spawnDaemon', () => {
 
     it('fails the launch when the daemon never serves', async () => {
       const { ready, daemonLaunch, logger } = startDaemon();
-      jest.advanceTimersByTime(START_TIMEOUT_MS);
+      const settled = jest.fn();
+      ready.then(settled, settled);
+      jest.advanceTimersByTime(START_TIMEOUT_MS - 1);
+      await Promise.resolve();
+      expect(settled).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
       await expect(ready).rejects.toThrow('Middleware did not start in time');
       expect(daemonLaunch.markServing).not.toHaveBeenCalled();
       expect(logger.electron).toHaveBeenCalledWith(
@@ -431,6 +443,115 @@ describe('listen', () => {
     const { port } = first.address() as AddressInfo;
     await expect(listen(serve(), port, '127.0.0.1')).rejects.toThrow(
       'EADDRINUSE',
+    );
+  });
+});
+
+describe('listenOnLoopback', () => {
+  type Fake = {
+    host?: string;
+    once: jest.Mock;
+    off: jest.Mock;
+    close: jest.Mock;
+    listen: jest.Mock;
+  };
+  /** Each server listens on its host unless `failures` names an error code for it. */
+  const fakeServers = (failures: Record<string, string> = {}) => {
+    const created: Fake[] = [];
+    const createServer = () => {
+      const handlers: Record<string, (error?: unknown) => void> = {};
+      const server: Fake = {
+        once: jest.fn((name, fn) => {
+          handlers[name] = fn;
+        }),
+        off: jest.fn(),
+        close: jest.fn(),
+        listen: jest.fn((_port: number, host: string) => {
+          server.host = host;
+          const code = failures[host];
+          if (code) handlers.error(Object.assign(new Error(code), { code }));
+          else handlers.listening();
+        }),
+      };
+      created.push(server);
+      return server;
+    };
+    return { created, createServer: createServer as never };
+  };
+  const logger = { electron: jest.fn() };
+
+  it('serves on both loopback addresses', async () => {
+    const { created, createServer } = fakeServers();
+    const servers = await listenOnLoopback(createServer, 3000, logger);
+    expect(servers).toHaveLength(2);
+    expect(created.map((server) => server.host)).toEqual(['127.0.0.1', '::1']);
+  });
+
+  it.each(['EADDRNOTAVAIL', 'EAFNOSUPPORT'])(
+    'serves on IPv4 alone when the host has no IPv6 loopback (%s)',
+    async (code) => {
+      const { created, createServer } = fakeServers({ '::1': code });
+      const servers = await listenOnLoopback(createServer, 3000, logger);
+      expect(servers).toEqual([created[0]]);
+      expect(created[0].close).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fails, closing the IPv4 server, when the IPv6 loopback port is taken', async () => {
+    const { created, createServer } = fakeServers({ '::1': 'EADDRINUSE' });
+    await expect(listenOnLoopback(createServer, 3000, logger)).rejects.toThrow(
+      'EADDRINUSE',
+    );
+    expect(created[0].close).toHaveBeenCalled();
+  });
+
+  it('fails when the IPv4 loopback port is taken', async () => {
+    const { created, createServer } = fakeServers({
+      '127.0.0.1': 'EADDRINUSE',
+    });
+    await expect(listenOnLoopback(createServer, 3000, logger)).rejects.toThrow(
+      'EADDRINUSE',
+    );
+    expect(created).toHaveLength(1);
+  });
+});
+
+describe('stopProcessTree', () => {
+  const logger = { electron: jest.fn() };
+  beforeEach(() => logger.electron.mockClear());
+
+  it('does nothing without a pid', async () => {
+    const killTree = jest.fn();
+    await expect(stopProcessTree({ killTree, logger })).resolves.toBe(true);
+    expect(killTree).not.toHaveBeenCalled();
+  });
+
+  it('stops the tree', async () => {
+    const killTree = jest.fn().mockResolvedValue(undefined);
+    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
+      true,
+    );
+    expect(killTree).toHaveBeenCalledWith(42);
+  });
+
+  it('counts a process that is already gone as stopped', async () => {
+    const killTree = jest
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('ESRCH'), { code: 'ESRCH' }));
+    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
+      true,
+    );
+  });
+
+  it('reports a failed stop without throwing', async () => {
+    const killTree = jest
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('EPERM'), { code: 'EPERM' }));
+    await expect(stopProcessTree({ pid: 42, killTree, logger })).resolves.toBe(
+      false,
+    );
+    expect(logger.electron).toHaveBeenCalledWith(
+      expect.stringContaining('Could not stop process 42'),
     );
   });
 });

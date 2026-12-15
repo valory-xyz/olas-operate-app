@@ -22,6 +22,7 @@ jest.mock('../../../electron/logger', () => ({
 const {
   configureSessionCertificates,
   createCertificateVerifyProc,
+  createPinnedFetch,
   secureFetch,
 } = jest.requireActual<typeof Certificate>(
   '../../../electron/utils/certificate',
@@ -122,6 +123,23 @@ describe('secureFetch', () => {
     });
     expect(readFileSync).not.toHaveBeenCalled();
     expect(undici.request.mock.calls[0][1]).not.toHaveProperty('ca');
+  });
+
+  it('a pinned fetch passes the pinned certificate once there is one', async () => {
+    const { readFileSync } = givenCertPem();
+    let pinned: string | null = null;
+    const pinnedFetch = createPinnedFetch(() => pinned);
+
+    await pinnedFetch('https://localhost:8765/shutdown', {});
+    expect(readFileSync).toHaveBeenCalled();
+
+    readFileSync.mockClear();
+    pinned = '-----BEGIN CERTIFICATE-----\nLAUNCH\n';
+    await pinnedFetch('https://localhost:8765/shutdown', {});
+    expect(undici.Agent).toHaveBeenLastCalledWith({
+      connect: { ca: pinned, rejectUnauthorized: true },
+    });
+    expect(readFileSync).not.toHaveBeenCalled();
   });
 
   it('refuses to fetch without a cert.pem', async () => {
