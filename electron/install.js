@@ -9,21 +9,19 @@ const path = require('path');
 const { app } = require('electron');
 
 const dotenv = require('dotenv');
-const { buildDaemonEnv } = require('./utils/daemonEnv');
+const {
+  buildChildProcessEnv,
+  buildEnvFilePath,
+} = require('./utils/childProcessEnv');
 
-const buildEnvPath = app.isPackaged
-  ? path.join(process.resourcesPath, '.env')
-  : path.resolve(process.cwd(), '../.env');
-
-// load env vars
-dotenv.config({ path: buildEnvPath });
-
-const buildEnv = fs.existsSync(buildEnvPath)
-  ? dotenv.parse(fs.readFileSync(buildEnvPath))
-  : {};
+// load env vars; `parsed` is the build's own file, `{}` when it is missing
+const buildEnv =
+  dotenv.config({
+    path: buildEnvFilePath(app.isPackaged, process.resourcesPath),
+  }).parsed ?? {};
 
 const Env = {
-  ...buildDaemonEnv(process.env, buildEnv),
+  ...buildChildProcessEnv(process.env, buildEnv),
   PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`,
   HOMEBREW_NO_AUTO_UPDATE: '1',
   PYTHONUTF8: '1',

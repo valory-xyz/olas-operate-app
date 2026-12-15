@@ -3,7 +3,7 @@ import { execFileSync } from 'child_process';
 import { writeFileSync } from 'fs';
 import path from 'path';
 
-import { withoutRpcVariables } from '../../electron/utils/daemonEnv';
+import { withoutRpcVariables } from '../../electron/utils/childProcessEnv';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const PRINT_SCRIPT = path.join(
@@ -11,18 +11,13 @@ const PRINT_SCRIPT = path.join(
   'scripts/print_middleware_service_allowlist.py',
 );
 
-const readMiddleware = (): {
-  allowlist: string;
-  default_rpcs: Record<string, string>;
-} =>
-  JSON.parse(
-    execFileSync('uv', ['run', '--locked', 'python', PRINT_SCRIPT], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      env: withoutRpcVariables(process.env),
-      stdio: ['ignore', 'pipe', 'inherit'],
-    }),
-  );
+const readMiddlewareOutput = (): string =>
+  execFileSync('uv', ['run', '--locked', 'python', PRINT_SCRIPT], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: withoutRpcVariables(process.env),
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
 
 const main = async () => {
   // Defaults only: neither side may read a `*_RPC` override.
@@ -35,6 +30,7 @@ const main = async () => {
     buildServiceAllowlist,
     compareRpcDefaults,
     diffServiceAllowlists,
+    parseMiddlewareAllowlistOutput,
     serializeServiceAllowlist,
   } = await import('./service_allowlist');
 
@@ -50,13 +46,10 @@ const main = async () => {
     return;
   }
 
-  const middleware = readMiddleware();
+  const middleware = parseMiddlewareAllowlistOutput(readMiddlewareOutput());
   const problems: string[] = [];
   if (middleware.allowlist !== serialized) {
-    const differences = diffServiceAllowlists(
-      allowlist,
-      JSON.parse(middleware.allowlist),
-    );
+    const differences = diffServiceAllowlists(allowlist, middleware.services);
     problems.push(
       'The pinned middleware service allowlist differs from these templates:',
       ...(differences.length > 0
