@@ -22,7 +22,9 @@ jest.mock('../../../../../config/providers', () => ({ providers: [] }));
 
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+  default: ({ alt, width }: { alt: string; width?: number }) => (
+    <img alt={alt} width={width} />
+  ),
 }));
 
 jest.mock('../../../../../components/ui', () => {
@@ -188,6 +190,23 @@ describe('BalancesAndAssets chain tabs', () => {
     expect(getComputedStyle(tabs[1]).width).toBe('');
     expect(within(tabs[1]).getByText('Celo')).toBeInTheDocument();
     expect(within(tabs[1]).getByAltText('Celo')).toBeInTheDocument();
+  });
+
+  it('takes the tab label colour for the chain name (row 72d)', () => {
+    const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+    const name = within(visibleTabs(container)[1]).getByText('Celo');
+    expect(name).not.toHaveClass('ant-typography');
+  });
+
+  it.each([
+    ['named', 100],
+    ['icon-only', 900],
+  ])('shows a 20 px chain logo in %s tabs (row 72c)', (_, namedWidth) => {
+    layout.namedWidth = namedWidth;
+    const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+    expect(
+      within(visibleTabs(container)[1]).getByAltText('Celo'),
+    ).toHaveAttribute('width', '20');
   });
 
   it('shows every tab as an icon when the named tabs are wider than the row', () => {

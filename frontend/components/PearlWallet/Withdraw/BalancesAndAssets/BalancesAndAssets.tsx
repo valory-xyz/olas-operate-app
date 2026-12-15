@@ -107,28 +107,34 @@ const HiddenNamedTabs = styled.div`
   width: max-content;
 `;
 
-const CHAIN_LOGO_SIZE = 24;
+const CHAIN_LOGO_SIZE = 20;
+
+// The label's 24px line keeps icon-only tabs as tall as the named ones.
+const IconChainLogoBox = styled.div`
+  height: 24px;
+  align-items: center;
+`;
 
 const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
-  <Flex gap={8}>
+  <Flex gap={8} align="center">
     <ChainLogo
       chainId={chain.chainId}
       alt={chain.chainName}
       size={CHAIN_LOGO_SIZE}
     />
-    <Text>{chain.chainName}</Text>
+    <span>{chain.chainName}</span>
   </Flex>
 );
 
 const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
   <Tooltip title={chain.chainName} isSingleLine>
-    <div>
+    <IconChainLogoBox>
       <ChainLogo
         chainId={chain.chainId}
         alt={chain.chainName}
         size={CHAIN_LOGO_SIZE}
       />
-    </div>
+    </IconChainLogoBox>
   </Tooltip>
 );
 

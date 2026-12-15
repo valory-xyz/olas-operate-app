@@ -187,7 +187,7 @@ export const mainTheme: ThemeConfig = {
     Segmented: {
       trackPadding: 0,
       trackBg: COLOR.GRAY_1,
-      itemHoverBg: COLOR.GRAY_3,
+      itemHoverBg: 'transparent',
       itemActiveBg: COLOR.GRAY_3,
       borderRadiusLG: 10,
       controlPaddingHorizontal: 16,

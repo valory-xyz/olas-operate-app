@@ -45,9 +45,18 @@ const SegmentedWrapper = styled.div<{
     }
   }
 
+  && .ant-segmented-item,
+  && .ant-segmented-thumb {
+    border-radius: 10px;
+  }
+
   .ant-segmented-item {
     background-color: transparent;
-    border-radius: 12px;
+
+    &:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled)
+      .ant-segmented-item-label {
+      color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
+    }
 
     .ant-segmented-item-label {
       display: flex;
