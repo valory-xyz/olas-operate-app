@@ -6,6 +6,7 @@ const {
   findPortHolderPids,
   findProcessName,
   freePort,
+  killTree,
   middlewareBinaryNames,
   timedExecFile,
 } = jest.requireActual<typeof Ports>('../../../electron/ports');
@@ -261,5 +262,36 @@ describe('timedExecFile', () => {
     });
     const run = timedExecFile(jest.fn().mockRejectedValue(killed), 10000);
     await expect(run('netstat', ['-ano'])).rejects.toBe(killed);
+  });
+});
+
+describe('killTree', () => {
+  it('kills the children, then SIGKILLs the process', async () => {
+    const calls: string[] = [];
+    const killProcesses = jest.fn(async () => {
+      calls.push('children');
+    });
+    const kill = jest.fn(() => {
+      calls.push('kill');
+    });
+
+    await killTree(4242, { killProcesses, kill, logger });
+
+    expect(killProcesses).toHaveBeenCalledWith(4242);
+    expect(kill).toHaveBeenCalledWith(4242, 'SIGKILL');
+    expect(calls).toEqual(['children', 'kill']);
+  });
+
+  it('still kills the process, and logs it, when killing the children fails', async () => {
+    const kill = jest.fn();
+    await killTree(4242, {
+      killProcesses: jest.fn().mockRejectedValue(new Error('ps-tree failed')),
+      kill,
+      logger,
+    });
+    expect(kill).toHaveBeenCalledWith(4242, 'SIGKILL');
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Failed to kill children of 4242: Error: ps-tree failed',
+    );
   });
 });

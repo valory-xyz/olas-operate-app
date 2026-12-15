@@ -23,13 +23,18 @@ const parseAgentUiBounds = (value, zoomFactor) => {
   const { x, y, width, height } = value;
   if (![x, y, width, height].every(isNonNegativeNumber)) return undefined;
   const toDip = (cssPixels) => Math.round(cssPixels * zoomFactor);
-  return { x: toDip(x), y: toDip(y), width: toDip(width), height: toDip(height) };
+  return {
+    x: toDip(x),
+    y: toDip(y),
+    width: toDip(width),
+    height: toDip(height),
+  };
 };
 
 /** No agent UI needs a browser permission (camera, microphone, ...), so none is granted. */
 const denyAllPermissions = (agentUiSession) => {
-  agentUiSession.setPermissionRequestHandler((_webContents, _permission, callback) =>
-    callback(false),
+  agentUiSession.setPermissionRequestHandler(
+    (_webContents, _permission, callback) => callback(false),
   );
   agentUiSession.setPermissionCheckHandler(() => false);
 };
@@ -37,7 +42,7 @@ const denyAllPermissions = (agentUiSession) => {
 /**
  * Closed when the Profile area unmounts, so each visit loads the agent UI afresh.
  * @param {Electron.BrowserWindow} parent
- * @param {{ url?: string }} [options] the agent UI's URL; the running agent's by default
+ * @param {{ url?: string }} [options]
  */
 const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
   /** @type {Electron.WebContentsView | null} */
@@ -64,6 +69,16 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
         );
       },
     );
+    // A crashed view is closed, so the next bounds build a fresh one.
+    created.webContents.on(
+      'render-process-gone',
+      (_event, { reason, exitCode }) => {
+        logger.electron(
+          `Agent UI renderer gone (${reason}, exit code ${exitCode})`,
+        );
+        close();
+      },
+    );
     parent.contentView.addChildView(created);
     // A failed load is logged by did-fail-load above.
     created.webContents.loadURL(url).catch(() => {});
@@ -80,7 +95,10 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
   /** @param {unknown} value */
   const setBounds = (value) => {
     if (parent.isDestroyed()) return;
-    const bounds = parseAgentUiBounds(value, parent.webContents.getZoomFactor());
+    const bounds = parseAgentUiBounds(
+      value,
+      parent.webContents.getZoomFactor(),
+    );
     if (bounds === undefined) {
       logger.electron('Ignoring invalid agent UI bounds');
       return;

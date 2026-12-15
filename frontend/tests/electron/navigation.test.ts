@@ -1,5 +1,8 @@
 import type * as Navigation from '../../../electron/utils/navigation';
 
+// Root-tree dependency the frontend's install (CI's) lacks.
+jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
+
 const {
   isAllowedExternalUrl,
   openExternalSafely,
@@ -142,9 +145,12 @@ describe('isolatedPopupHandler', () => {
     expect(shell.openExternal).not.toHaveBeenCalled();
   });
 
-  it.each(['mailto:a@b.example', 'file:///etc/passwd'])(
+  it.each([
+    ['mailto:a@b.example', 1],
+    ['file:///etc/passwd', 0],
+  ])(
     'denies %s in-app and sends it through the scheme filter',
-    (url) => {
+    (url, timesOpened) => {
       const shell = resolvingShell();
       const result = isolatedPopupHandler(
         shell as never,
@@ -152,9 +158,7 @@ describe('isolatedPopupHandler', () => {
         'web3auth',
       )({ url });
       expect(result).toEqual({ action: 'deny' });
-      expect(shell.openExternal).toHaveBeenCalledTimes(
-        url.startsWith('mailto:') ? 1 : 0,
-      );
+      expect(shell.openExternal).toHaveBeenCalledTimes(timesOpened);
     },
   );
 });
@@ -223,4 +227,19 @@ describe('isolatedPopupHandler schemes', () => {
     expect(result.action).toBe('allow');
     expect(shell.openExternal).not.toHaveBeenCalled();
   });
+});
+
+describe('isolatedPopupHandler partitions', () => {
+  it.each(['agent-popup', '', undefined])(
+    'refuses %p, which is not a popup partition',
+    (partition) => {
+      expect(() =>
+        isolatedPopupHandler(
+          resolvingShell() as never,
+          logger,
+          partition as never,
+        ),
+      ).toThrow('Not a popup partition');
+    },
+  );
 });

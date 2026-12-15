@@ -45,9 +45,8 @@ const WINDOWS = '../../../electron/windows';
 const partitionOfLastWindow = () =>
   BrowserWindow.mock.calls.at(-1)[0].webPreferences.partition;
 
-/** Runs the last window's will-navigate and will-redirect guards on `url`; one blocked flag per event. */
-const lastWindowBlocks = (url: string) => {
-  const { webContents } = BrowserWindow.mock.results.at(-1).value;
+/** Runs `webContents`' will-navigate and will-redirect guards on `url`; one blocked flag per event. */
+const navigationBlocks = (webContents: { on: jest.Mock }, url: string) => {
   const handlers = Object.fromEntries(webContents.on.mock.calls);
   return ['will-navigate', 'will-redirect'].map((eventName) => {
     const event = { preventDefault: jest.fn() };
@@ -56,7 +55,17 @@ const lastWindowBlocks = (url: string) => {
   });
 };
 
-/** Calls the last window's window-open handler with `url`. */
+const lastWindowBlocks = (url: string) =>
+  navigationBlocks(BrowserWindow.mock.results.at(-1).value.webContents, url);
+
+const SWAP_OWNER_PARAMS = {
+  safeAddress: '0x1',
+  oldOwnerAddress: '0x2',
+  newOwnerAddress: '0x3',
+  backupOwnerAddress: '0x4',
+  chainId: 100,
+};
+
 const openFromLastWindow = (url: string) => {
   const { webContents } = BrowserWindow.mock.results.at(-1).value;
   return webContents.setWindowOpenHandler.mock.calls[0][0]({ url });
@@ -91,13 +100,10 @@ describe('popup partitions', () => {
     const { handleWeb3AuthSwapOwnerWindowShow } = jest.requireActual<
       typeof SwapOwner
     >(`${WINDOWS}/web3authSwapOwner`);
-    handleWeb3AuthSwapOwnerWindowShow('http://localhost:3000', {
-      safeAddress: '0x1',
-      oldOwnerAddress: '0x2',
-      newOwnerAddress: '0x3',
-      backupOwnerAddress: '0x4',
-      chainId: 100,
-    });
+    handleWeb3AuthSwapOwnerWindowShow(
+      'http://localhost:3000',
+      SWAP_OWNER_PARAMS,
+    );
     expect(partitionOfLastWindow()).toBe('web3auth-swap-owner');
     expect(
       openFromLastWindow('https://accounts.example/oauth')
@@ -221,72 +227,50 @@ describe('on-ramp window', () => {
     expect(BrowserWindow).toHaveBeenCalledTimes(1);
     expect(existing.show).toHaveBeenCalledTimes(2);
   });
-});
 
-describe('on-ramp IPC broadcasts', () => {
-  const setUp = () => {
-    const handlers: Record<string, (...args: unknown[]) => unknown> = {};
-    const { registerOnRampIpc } = jest.requireActual<typeof OnRamp>(
-      `${WINDOWS}/onRamp`,
-    );
-    registerOnRampIpc(
-      {
-        handle: (channel: string, handler: () => unknown) => {
-          handlers[channel] = handler;
-        },
-      } as never,
-      {
-        getBaseUrl: () => 'http://localhost:3017',
-        getSize: () => ({ width: 1280, height: 700 }),
+  describe('IPC broadcasts', () => {
+    const setUpWindows = () => {
+      const windows = [1, 2].map((id) => ({
+        id,
+        webContents: { send: jest.fn() },
+      }));
+      BrowserWindow.getAllWindows.mockReturnValue(windows);
+      const sent = () =>
+        windows.map((win) => win.webContents.send.mock.calls.flat());
+      return { handlers: setUp(), sent };
+    };
+
+    afterEach(() => BrowserWindow.getAllWindows.mockReturnValue([]));
+
+    it('closing destroys the on-ramp window and tells every window', async () => {
+      const { handlers, sent } = setUpWindows();
+      await handlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '0x1');
+      const onRamp = BrowserWindow.mock.results.at(-1).value;
+
+      await handlers['onramp-window-close']();
+
+      expect(onRamp.isDestroyed()).toBe(true);
+      expect(sent()).toEqual([
+        ['onramp-window-did-close'],
+        ['onramp-window-did-close'],
+      ]);
+    });
+
+    it('closing with no on-ramp window tells nobody', async () => {
+      const { handlers, sent } = setUpWindows();
+      await handlers['onramp-window-close']();
+      expect(sent()).toEqual([[], []]);
+    });
+
+    it.each(['onramp-transaction-success', 'onramp-transaction-failure'])(
+      '%s goes to every window on its own channel',
+      async (channel) => {
+        const { handlers, sent } = setUpWindows();
+        await handlers[channel]();
+        expect(sent()).toEqual([[channel], [channel]]);
       },
     );
-    const windows = [1, 2].map((id) => ({
-      id,
-      webContents: { send: jest.fn() },
-    }));
-    BrowserWindow.getAllWindows.mockReturnValue(windows);
-    const sent = () =>
-      windows.map((win) => win.webContents.send.mock.calls.flat());
-    return { handlers, sent };
-  };
-
-  beforeEach(() => {
-    BrowserWindow.mock.results.forEach(
-      ({ value }: { value: { destroy: () => void } }) => value.destroy(),
-    );
-    BrowserWindow.mockClear();
   });
-
-  afterEach(() => BrowserWindow.getAllWindows.mockReturnValue([]));
-
-  it('closing destroys the on-ramp window and tells every window', async () => {
-    const { handlers, sent } = setUp();
-    await handlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '0x1');
-    const onRamp = BrowserWindow.mock.results.at(-1).value;
-
-    await handlers['onramp-window-close']();
-
-    expect(onRamp.isDestroyed()).toBe(true);
-    expect(sent()).toEqual([
-      ['onramp-window-did-close'],
-      ['onramp-window-did-close'],
-    ]);
-  });
-
-  it('closing with no on-ramp window tells nobody', async () => {
-    const { handlers, sent } = setUp();
-    await handlers['onramp-window-close']();
-    expect(sent()).toEqual([[], []]);
-  });
-
-  it.each(['onramp-transaction-success', 'onramp-transaction-failure'])(
-    '%s goes to every window on its own channel',
-    async (channel) => {
-      const { handlers, sent } = setUp();
-      await handlers[channel]();
-      expect(sent()).toEqual([[channel], [channel]]);
-    },
-  );
 });
 
 describe('web3auth swap-owner close', () => {
@@ -301,13 +285,10 @@ describe('web3auth swap-owner close', () => {
     handleWeb3AuthWindowSwapOwnerClose();
     const win = { id: 1, webContents: { send: jest.fn() } };
     BrowserWindow.getAllWindows.mockReturnValue([win]);
-    handleWeb3AuthSwapOwnerWindowShow('http://localhost:3000', {
-      safeAddress: '0x1',
-      oldOwnerAddress: '0x2',
-      newOwnerAddress: '0x3',
-      backupOwnerAddress: '0x4',
-      chainId: 100,
-    });
+    handleWeb3AuthSwapOwnerWindowShow(
+      'http://localhost:3000',
+      SWAP_OWNER_PARAMS,
+    );
 
     const swapOwnerWindow = BrowserWindow.mock.results.at(-1).value;
 
@@ -327,7 +308,8 @@ describe('main window', () => {
   const setUp = () => {
     const onBeforeSendHeaders = jest.fn();
     const mainWindow = {
-      isDestroyed: () => false,
+      destroyed: false,
+      isDestroyed: () => mainWindow.destroyed,
       webContents: {
         id: 7,
         on: jest.fn(),
@@ -343,16 +325,11 @@ describe('main window', () => {
       middlewareOrigin: MIDDLEWARE,
       token: 'tok',
     });
-    const navigation = Object.fromEntries(mainWindow.webContents.on.mock.calls);
     const blocks = (url: string) =>
-      ['will-navigate', 'will-redirect'].map((eventName) => {
-        const event = { preventDefault: jest.fn() };
-        navigation[eventName](event, url);
-        return event.preventDefault.mock.calls.length > 0;
-      });
+      navigationBlocks(mainWindow.webContents, url);
     const open = (url: string) =>
       mainWindow.webContents.setWindowOpenHandler.mock.calls[0][0]({ url });
-    return { onBeforeSendHeaders, blocks, open };
+    return { onBeforeSendHeaders, blocks, open, mainWindow };
   };
 
   beforeEach(() => shell.openExternal.mockClear());
@@ -378,6 +355,24 @@ describe('main window', () => {
     expect(callback).toHaveBeenCalledWith({
       requestHeaders: { Authorization: 'Bearer tok' },
     });
+  });
+
+  it('adds no token once the main window is destroyed', () => {
+    const { onBeforeSendHeaders, mainWindow } = setUp();
+    mainWindow.destroyed = true;
+    const callback = jest.fn();
+
+    onBeforeSendHeaders.mock.calls[0][1](
+      {
+        url: `${MIDDLEWARE}/api`,
+        webContentsId: 7,
+        frame: { url: `${PEARL}/`, parent: null },
+        requestHeaders: {},
+      },
+      callback,
+    );
+
+    expect(callback).toHaveBeenCalledWith({ requestHeaders: {} });
   });
 
   it("is guarded to Pearl's origin", () => {

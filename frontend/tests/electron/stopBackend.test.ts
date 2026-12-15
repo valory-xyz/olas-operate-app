@@ -10,7 +10,10 @@ const logger = { electron: jest.fn() };
 beforeEach(() => logger.electron.mockClear());
 
 describe('stopBackend', () => {
-  const run = (fetch: jest.Mock) =>
+  const run = (
+    fetch: jest.Mock,
+    overrides: Record<string, unknown> = {},
+  ) =>
     stopBackend({
       backendUrl: BACKEND,
       token: 'launch-token',
@@ -18,6 +21,7 @@ describe('stopBackend', () => {
       readKillSecret: () => 'killsecret',
       logger,
       stringify: JSON.stringify,
+      ...overrides,
     });
 
   it('sends /shutdown with the token, then the kill route', async () => {
@@ -58,19 +62,21 @@ describe('stopBackend', () => {
 
   it('logs a kill-route failure as such', async () => {
     const fetch = jest.fn().mockResolvedValue({ json: async () => ({}) });
-    await stopBackend({
-      backendUrl: BACKEND,
-      token: 'launch-token',
-      fetch,
+    await run(fetch, {
       readKillSecret: () => {
         throw new Error('ENOENT operate.kill');
       },
-      logger,
       stringify: (e: unknown) => String(e),
     });
     expect(logger.electron).toHaveBeenCalledWith(
       expect.stringContaining('Failed to kill backend: Error: ENOENT'),
     );
+  });
+
+  it('sends /shutdown with no Authorization header when given no token', async () => {
+    const fetch = jest.fn().mockResolvedValue({ json: async () => ({}) });
+    await run(fetch, { token: undefined });
+    expect(fetch.mock.calls[0]).toEqual([`${BACKEND}/shutdown`, undefined]);
   });
 
   it('never logs the token', async () => {

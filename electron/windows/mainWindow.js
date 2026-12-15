@@ -8,7 +8,6 @@ const {
 const { installTokenHeader } = require('../utils/tokenHeader');
 
 /**
- * The only page whose middleware requests carry the token.
  * @param {Electron.BrowserWindow} mainWindow
  * @param {{ pearlOrigin: string, middlewareOrigin: string, token: string }} options
  */

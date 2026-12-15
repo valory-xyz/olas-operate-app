@@ -13,7 +13,6 @@ const {
 let onRampWindow = null;
 const isOnRampWindowOpen = () => !!onRampWindow && !onRampWindow.isDestroyed();
 
-/** The on-ramp page's query, from the inputs given. */
 const buildOnRampQuery = ({
   amountToPay,
   networkName,
@@ -93,7 +92,6 @@ const createOnRampWindow = async (baseUrl, size, inputs) => {
 };
 
 /**
- * On-ramp window IPC.
  * @param {Electron.IpcMain} ipcMain
  * @param {{ getBaseUrl: () => string, getSize: () => { width: number, height: number } }} options
  */

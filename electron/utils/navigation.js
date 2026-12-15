@@ -1,3 +1,4 @@
+const { POPUP_PARTITIONS } = require('../constants');
 const { parseUrl, urlForLog } = require('./url');
 
 const WEB_URL_SCHEMES = ['https:', 'http:'];
@@ -6,15 +7,18 @@ const EXTERNAL_URL_SCHEMES = [...WEB_URL_SCHEMES, 'mailto:'];
 const isAllowedExternalUrl = (url, schemes = EXTERNAL_URL_SCHEMES) =>
   schemes.includes(parseUrl(url)?.protocol);
 
-const openExternalSafely = (shell, logger, url, schemes = EXTERNAL_URL_SCHEMES) => {
+const openExternalSafely = (
+  shell,
+  logger,
+  url,
+  schemes = EXTERNAL_URL_SCHEMES,
+) => {
   if (!isAllowedExternalUrl(url, schemes)) {
     logger.electron(`Blocked opening an external URL: ${urlForLog(url)}`);
     return;
   }
   shell.openExternal(url).catch((error) => {
-    logger.electron(
-      `Failed to open external URL ${urlForLog(url)}: ${error}`,
-    );
+    logger.electron(`Failed to open external URL ${urlForLog(url)}: ${error}`);
   });
 };
 
@@ -49,9 +53,11 @@ const guardNavigation = (webContents, logger, allowedOrigin) => {
 };
 
 /** Popups from third-party frames: in-app but isolated, never with the preload. */
-const isolatedPopupHandler =
-  (shell, logger, partition) =>
-  ({ url }) => {
+const isolatedPopupHandler = (shell, logger, partition) => {
+  if (!Object.values(POPUP_PARTITIONS).includes(partition)) {
+    throw new Error(`Not a popup partition: ${partition}`);
+  }
+  return ({ url }) => {
     if (!isAllowedExternalUrl(url, WEB_URL_SCHEMES)) {
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
@@ -68,6 +74,7 @@ const isolatedPopupHandler =
       },
     };
   };
+};
 
 module.exports = {
   WEB_URL_SCHEMES,

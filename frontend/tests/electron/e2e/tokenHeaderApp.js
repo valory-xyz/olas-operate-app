@@ -90,13 +90,11 @@ app.whenReady().then(async () => {
       'caller',
     );
     const { authorization } = request.headers;
+    let carried = 'other';
+    if (authorization === undefined) carried = 'none';
+    else if (authorization === `Bearer ${TOKEN}`) carried = 'launch-token';
     received[caller] = {
-      authorization:
-        authorization === undefined
-          ? 'none'
-          : authorization === `Bearer ${TOKEN}`
-            ? 'launch-token'
-            : 'other',
+      authorization: carried,
       origin: request.headers.origin ?? null,
     };
     response.writeHead(200, { ...cors, 'Content-Type': 'application/json' });

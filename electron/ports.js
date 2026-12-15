@@ -75,8 +75,12 @@ function isPortAvailable(port) {
 }
 
 const timedExecFile = (execFileAsync, timeoutMs) => async (file, args) =>
-  (await execFileAsync(file, args, { timeout: timeoutMs, killSignal: 'SIGKILL' }))
-    .stdout;
+  (
+    await execFileAsync(file, args, {
+      timeout: timeoutMs,
+      killSignal: 'SIGKILL',
+    })
+  ).stdout;
 
 const toPids = (values) => [
   ...new Set(
@@ -84,11 +88,9 @@ const toPids = (values) => [
   ),
 ];
 
-// netstat prints the state in the system language, so a listener is told
-// apart by its unconnected foreign address instead.
+// netstat's state column is localized; the unconnected foreign address is not.
 const NETSTAT_UNCONNECTED_ADDRESSES = ['0.0.0.0:0', '[::]:0'];
 
-/** PIDs listening on `port`: `lsof` on macOS and Linux, `netstat` on Windows. */
 const findPortHolderPids = async (port, { platform, execFile }) => {
   if (platform === 'win32') {
     const output = await execFile('netstat', ['-ano']);
@@ -118,7 +120,6 @@ const findPortHolderPids = async (port, { platform, execFile }) => {
   return toPids(output.split(/\s+/).filter(Boolean));
 };
 
-/** The executable name of `pid`, from `tasklist` on Windows and `ps` elsewhere. */
 const findProcessName = async (pid, { platform, execFile }) => {
   if (platform === 'win32') {
     const output = await execFile('tasklist', [
@@ -128,7 +129,7 @@ const findProcessName = async (pid, { platform, execFile }) => {
       'CSV',
       '/NH',
     ]);
-    return output.trim().split(',')[0]?.replace(/"/g, '') ?? '';
+    return output.trim().split(',')[0].replace(/"/g, '');
   }
   const output = await execFile('ps', ['-p', String(pid), '-o', 'comm=']);
   return path.basename(output.trim());
@@ -138,6 +139,14 @@ const middlewareBinaryNames = (binaryPaths) =>
   Object.values(binaryPaths).flatMap((byArch) =>
     Object.values(byArch).map((binPath) => path.basename(binPath)),
   );
+
+/** Kills `pid` with its children; a failure to kill the children is logged, and `pid` is killed anyway. */
+const killTree = async (pid, { killProcesses, kill, logger }) => {
+  await killProcesses(pid).catch((error) =>
+    logger.electron(`Failed to kill children of ${pid}: ${error}`),
+  );
+  kill(pid, 'SIGKILL');
+};
 
 /** So a middleware left over from an earlier launch never blocks start-up. */
 const freePort = async ({
@@ -168,7 +177,9 @@ const freePort = async ({
   });
   for (const pid of pids) {
     const name = await findName(pid).catch((error) => {
-      logger.electron(`Could not name process ${pid} on port ${port}: ${error}`);
+      logger.electron(
+        `Could not name process ${pid} on port ${port}: ${error}`,
+      );
       return null;
     });
     if (!middlewareNames.includes(name)) {
@@ -196,6 +207,7 @@ module.exports = {
   findProcessName,
   freePort,
   isPortAvailable,
+  killTree,
   middlewareBinaryNames,
   timedExecFile,
 };

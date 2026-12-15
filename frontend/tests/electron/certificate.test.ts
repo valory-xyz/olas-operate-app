@@ -92,6 +92,27 @@ describe('secureFetch', () => {
     });
   });
 
+  it("reads this launch's .operate/ssl/cert.pem", async () => {
+    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const readFileSync = jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);
+    undici.request.mockResolvedValue({ body: 'body' });
+
+    await secureFetch('https://localhost:8765/api');
+
+    expect(readFileSync).toHaveBeenCalledWith(
+      expect.stringMatching(/\.operate[\\/]ssl[\\/]cert\.pem$/),
+      'utf-8',
+    );
+  });
+
+  it('refuses to fetch without a cert.pem', async () => {
+    jest.spyOn(fs, 'existsSync').mockReturnValue(false);
+    await expect(secureFetch('https://localhost:8765/api')).rejects.toThrow(
+      'SSL certificate not found',
+    );
+    expect(undici.request).not.toHaveBeenCalled();
+  });
+
   it('keeps its pinned agent when the caller passes a dispatcher', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs, 'readFileSync').mockReturnValue(PINNED);

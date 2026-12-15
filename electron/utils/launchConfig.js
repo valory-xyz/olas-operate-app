@@ -2,7 +2,6 @@ const crypto = require('crypto');
 
 const TOKEN_BYTES = 32;
 
-/** A new URL-safe token for this launch. */
 const createLaunchToken = () =>
   crypto.randomBytes(TOKEN_BYTES).toString('base64url');
 
@@ -10,6 +9,20 @@ const createLaunchToken = () =>
 const buildLaunchConfig = (token, allowedOrigin) => ({
   token,
   allowed_origin: allowedOrigin,
+});
+
+/**
+ * This launch's token and the only places it goes: the daemon's launch
+ * config, the main window's header rule and `/shutdown` of this launch's daemon.
+ */
+const createLaunchTokenUses = (token = createLaunchToken()) => ({
+  launchConfig: (allowedOrigin) => buildLaunchConfig(token, allowedOrigin),
+  mainWindow: ({ pearlOrigin, middlewareOrigin }) => ({
+    pearlOrigin,
+    middlewareOrigin,
+    token,
+  }),
+  shutdownToken: token,
 });
 
 /** A daemon that closed stdin before reading its launch config fails through `onFailure`. */
@@ -25,6 +38,7 @@ const sendLaunchConfig = (daemon, launchConfig, logger, onFailure) => {
 
 module.exports = {
   createLaunchToken,
+  createLaunchTokenUses,
   buildLaunchConfig,
   sendLaunchConfig,
 };

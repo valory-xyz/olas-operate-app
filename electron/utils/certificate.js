@@ -103,7 +103,6 @@ const secureFetch = async (url, options = {}) => {
 };
 
 module.exports = {
-  certificateFingerprint,
   checkUrl,
   configureSessionCertificates,
   createCertificateVerifyProc,

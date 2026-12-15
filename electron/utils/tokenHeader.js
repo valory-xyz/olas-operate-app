@@ -1,8 +1,7 @@
 const { parseUrl } = require('./url');
 
 /**
- * Only Pearl's own page gets the token: the main window's top frame on Pearl's
- * origin. Subframes such as the agent UI share that webContents, so the frame is checked too.
+ * Only the main window's top frame on Pearl's origin gets the token; a frame inside Pearl's page does not.
  * @param {Electron.Session} targetSession
  * @param {{ middlewareOrigin: string, pearlOrigin: string, token: string, getMainWebContentsId: () => number | undefined }} options
  */

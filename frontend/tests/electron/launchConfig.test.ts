@@ -1,10 +1,14 @@
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
 
-const { createLaunchToken, buildLaunchConfig, sendLaunchConfig } =
-  jest.requireActual<typeof LaunchConfig>(
-    '../../../electron/utils/launchConfig',
-  );
+const {
+  createLaunchToken,
+  createLaunchTokenUses,
+  buildLaunchConfig,
+  sendLaunchConfig,
+} = jest.requireActual<typeof LaunchConfig>(
+  '../../../electron/utils/launchConfig',
+);
 
 describe('createLaunchToken', () => {
   it('is 32 random bytes as URL-safe base64 (43 chars)', () => {
@@ -73,5 +77,44 @@ describe('sendLaunchConfig', () => {
       'Could not send the launch config (EPIPE)',
     );
     expect(JSON.stringify(logger.electron.mock.calls)).not.toContain('tok');
+  });
+});
+
+describe('createLaunchTokenUses', () => {
+  it('gives the daemon, the main window and /shutdown the same token', () => {
+    const uses = createLaunchTokenUses();
+    const daemonToken = uses.launchConfig('http://localhost:3000').token;
+    const headerToken = uses.mainWindow({
+      pearlOrigin: 'http://localhost:3000',
+      middlewareOrigin: 'https://localhost:8765',
+    }).token;
+
+    expect(daemonToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(headerToken).toBe(daemonToken);
+    expect(uses.shutdownToken).toBe(daemonToken);
+  });
+
+  it('keeps each use on its own origin', () => {
+    const uses = createLaunchTokenUses('tok');
+    expect(uses.launchConfig('http://localhost:3017')).toEqual({
+      token: 'tok',
+      allowed_origin: 'http://localhost:3017',
+    });
+    expect(
+      uses.mainWindow({
+        pearlOrigin: 'http://localhost:3017',
+        middlewareOrigin: 'https://localhost:8765',
+      }),
+    ).toEqual({
+      pearlOrigin: 'http://localhost:3017',
+      middlewareOrigin: 'https://localhost:8765',
+      token: 'tok',
+    });
+  });
+
+  it('is a new token on every launch', () => {
+    expect(createLaunchTokenUses().shutdownToken).not.toBe(
+      createLaunchTokenUses().shutdownToken,
+    );
   });
 });

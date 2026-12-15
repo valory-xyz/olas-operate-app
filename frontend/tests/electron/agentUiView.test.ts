@@ -172,11 +172,42 @@ describe('agent UI view', () => {
     const { window } = fakeWindow();
     const agentUi = createAgentUiController(window as never);
 
-    [undefined, 'x', { x: 1, y: 2 }, { ...BOUNDS, width: -1 }].forEach(
-      (bounds) => agentUi.setBounds(bounds),
-    );
+    [
+      undefined,
+      'x',
+      { x: 1, y: 2 },
+      { ...BOUNDS, width: -1 },
+      { ...BOUNDS, width: Infinity },
+      { ...BOUNDS, x: NaN },
+      { ...BOUNDS, x: '10' },
+    ].forEach((bounds) => agentUi.setBounds(bounds));
 
     expect(WebContentsView).not.toHaveBeenCalled();
+  });
+
+  it('hides nothing and creates nothing on null before any bounds', () => {
+    const { window } = fakeWindow();
+    expect(() =>
+      createAgentUiController(window as never).setBounds(null),
+    ).not.toThrow();
+    expect(WebContentsView).not.toHaveBeenCalled();
+  });
+
+  it('logs a crashed renderer and closes the view, so the next bounds build a fresh one', () => {
+    const { window } = fakeWindow();
+    const agentUi = createAgentUiController(window as never);
+    agentUi.setBounds(BOUNDS);
+    const crashed = lastView();
+    const events = Object.fromEntries(crashed.webContents.on.mock.calls);
+
+    events['render-process-gone']({}, { reason: 'oom', exitCode: 9 });
+
+    expect(logger.electron).toHaveBeenCalledWith(
+      'Agent UI renderer gone (oom, exit code 9)',
+    );
+    expect(crashed.webContents.close).toHaveBeenCalled();
+    agentUi.setBounds(BOUNDS);
+    expect(WebContentsView).toHaveBeenCalledTimes(2);
   });
 
   it('is not created for a destroyed window, and never touches it', () => {

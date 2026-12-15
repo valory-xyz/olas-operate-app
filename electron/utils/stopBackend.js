@@ -1,4 +1,7 @@
-/** Asks the middleware to stop: `/shutdown` with this launch's token, then the token-free kill route. */
+/**
+ * `/shutdown`, carrying `token` only when given, then the token-free kill
+ * route if the middleware still answers on `/api`.
+ */
 const stopBackend = async ({
   backendUrl,
   token,
@@ -9,9 +12,10 @@ const stopBackend = async ({
 }) => {
   try {
     logger.electron('Killing backend server by shutdown endpoint!');
-    const result = await fetch(`${backendUrl}/shutdown`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const result = await fetch(
+      `${backendUrl}/shutdown`,
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+    );
     logger.electron(
       `Backend stopped with result: ${stringify(await result.json())}`,
     );

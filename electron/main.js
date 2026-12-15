@@ -30,8 +30,7 @@ const { registerOnRampIpc } = require('./windows/onRamp');
 
 const { nextLogger } = require('./logger');
 const {
-  createLaunchToken,
-  buildLaunchConfig,
+  createLaunchTokenUses,
 } = require('./utils/launchConfig');
 const {
   daemonCommand,
@@ -39,7 +38,7 @@ const {
   pearlOriginFor,
   spawnDaemon,
 } = require('./utils/launchSequence');
-const { stopBackend: stopBackendGracefully } = require('./utils/stopBackend');
+const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
 const { registerAgentUiIpc } = require('./windows/agentUi');
 
@@ -81,6 +80,7 @@ const {
   findPortHolderPids,
   findProcessName,
   freePort,
+  killTree,
   middlewareBinaryNames,
   timedExecFile,
 } = require('./ports');
@@ -180,16 +180,15 @@ let appConfig = {
   },
 };
 
-const nextUrl = () =>
-  pearlOriginFor(isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next);
+const activePorts = () => (isDev ? appConfig.ports.dev : appConfig.ports.prod);
 
-const middlewarePort = () =>
-  isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate;
+const nextUrl = () => pearlOriginFor(activePorts().next);
+
+const middlewarePort = () => activePorts().operate;
 
 const backendUrl = () => `https://localhost:${middlewarePort()}`;
 
-// Never sent to preload, env, argv or logs.
-const launchToken = createLaunchToken();
+const launchTokenUses = createLaunchTokenUses();
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
@@ -255,10 +254,11 @@ function handleAppSettings() {
 let isBeforeQuitting = false;
 let appRealClose = false;
 
-const stopBackend = () =>
-  stopBackendGracefully({
+/** `token` is this launch's for the daemon this launch started, and none for a leftover. */
+const stopBackend = (token) =>
+  runStopSteps({
     backendUrl: backendUrl(),
-    token: launchToken,
+    token,
     fetch: secureFetch,
     readKillSecret: () =>
       fs
@@ -271,7 +271,6 @@ const stopBackend = () =>
 
 const runFile = timedExecFile(execFileAsync, PORT_LOOKUP_TIMEOUT_MS);
 
-/** Kills a leftover middleware that still holds the fixed production port. */
 async function freeMiddlewarePort() {
   await freePort({
     port: middlewarePort(),
@@ -281,12 +280,12 @@ async function freeMiddlewarePort() {
     findProcessName: (pid) =>
       findProcessName(pid, { platform, execFile: runFile }),
     middlewareNames: middlewareBinaryNames(binaryPaths),
-    killPid: async (pid) => {
-      await killProcesses(pid).catch((error) =>
-        logger.electron(`Failed to kill children of ${pid}: ${error}`),
-      );
-      process.kill(pid, 'SIGKILL');
-    },
+    killPid: (pid) =>
+      killTree(pid, {
+        killProcesses,
+        kill: (target, signal) => process.kill(target, signal),
+        logger,
+      }),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     logger,
   });
@@ -309,7 +308,7 @@ async function beforeQuit(event) {
   logger.electron('[OTA] Windows destroyed');
 
   logger.electron('Stop backend gracefully:');
-  await stopBackend();
+  await stopBackend(launchTokenUses.shutdownToken);
 
   if (operateDaemon || operateDaemonPid) {
     // clean-up via pid first
@@ -453,11 +452,13 @@ const createMainWindow = async () => {
 
   mainWindow.setMenuBarVisibility(true);
 
-  secureMainWindow(mainWindow, {
-    pearlOrigin: nextUrl(),
-    middlewareOrigin: backendUrl(),
-    token: launchToken,
-  });
+  secureMainWindow(
+    mainWindow,
+    launchTokenUses.mainWindow({
+      pearlOrigin: nextUrl(),
+      middlewareOrigin: backendUrl(),
+    }),
+  );
   registerAgentUiIpc(ipcMain, mainWindow);
 
   ipcMain.on('close-app', () => {
@@ -647,7 +648,7 @@ async function launchDaemon(ports, allowedOrigin) {
       keyPath,
       certPath,
     }),
-    launchConfig: buildLaunchConfig(launchToken, allowedOrigin),
+    launchConfig: launchTokenUses.launchConfig(allowedOrigin),
     logger,
   });
   operateDaemon = daemon;
@@ -712,14 +713,15 @@ ipcMain.on('check', async function (event, _argument) {
       await setupUbuntu(event.sender);
     }
 
-    const ports = isDev ? appConfig.ports.dev : appConfig.ports.prod;
+    const ports = activePorts();
     await launchServices({
       ports,
       isMiddlewarePortMovable: isDev,
       isPortAvailable,
       findAvailablePort,
       portRange: PORT_RANGE,
-      stopBackend,
+      // A leftover is not this launch's daemon, so it gets no token.
+      stopBackend: () => stopBackend(),
       freeMiddlewarePort,
       startDaemon: async (chosen, allowedOrigin) => {
         // The windows, the token header and stopBackend read the ports from here.

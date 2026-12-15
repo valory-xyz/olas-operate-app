@@ -129,6 +129,17 @@ describe('spawnDaemon', () => {
     await expect(ready).rejects.toThrow('Middleware port already in use');
   });
 
+  it('fails the launch when the daemon closes stdin before reading its config', async () => {
+    const { ready, fake } = startDaemon();
+    fake.stdin.emit(
+      'error',
+      Object.assign(new Error('EPIPE'), { code: 'EPIPE' }),
+    );
+    await expect(ready).rejects.toThrow(
+      'Could not send the launch config (EPIPE)',
+    );
+  });
+
   it('fails the launch when the daemon cannot be spawned', async () => {
     const { ready, fake, logger } = startDaemon();
     fake.emit(
