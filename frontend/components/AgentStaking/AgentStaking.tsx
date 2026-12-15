@@ -47,7 +47,7 @@ const StakingStats = () => {
           {isTotalRewardsLoading ? (
             <StatsSkeleton />
           ) : (
-            <Title level={5} className="mt-0 mb-0">
+            <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>
                 <Image
                   src={`/tokens/olas-icon.png`}
@@ -73,7 +73,7 @@ const StakingStats = () => {
           {isStreakLoading ? (
             <StatsSkeleton />
           ) : (
-            <Title level={5} className="mt-0 mb-0">
+            <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>
                 <FireV1 isActive={isFlameActive} />
                 {optimisticStreak}

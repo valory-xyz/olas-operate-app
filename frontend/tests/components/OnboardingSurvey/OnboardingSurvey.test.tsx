@@ -67,6 +67,14 @@ describe('OnboardingSurvey', () => {
     ].forEach((label) => expect(screen.getByText(label)).toBeInTheDocument());
   });
 
+  it('sets step titles as level-5 headings, 18 / 28 like other modal titles (row 46f)', () => {
+    renderSurvey();
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'How did setup go?' }),
+    ).toBeInTheDocument();
+  });
+
   it('keeps Continue disabled until something is picked', () => {
     renderSurvey();
 

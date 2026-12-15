@@ -29,7 +29,7 @@ export const RestrictedRegion = () => {
       <IconWrapper justify="center" align="center">
         <LuGlobeLock size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
       </IconWrapper>
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         Agent Unavailable
       </Title>
       <Text className="text-neutral-tertiary">

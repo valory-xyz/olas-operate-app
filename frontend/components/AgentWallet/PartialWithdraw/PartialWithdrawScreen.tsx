@@ -40,7 +40,7 @@ const DECIMAL_PLACES = 6;
 
 const PartialWithdrawTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Withdraw from Agent Wallet
     </Title>
     <Text className="text-neutral-tertiary">

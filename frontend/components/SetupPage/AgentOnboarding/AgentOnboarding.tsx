@@ -125,7 +125,7 @@ const GeoLocationRestrictionCouldNotLoad = () => (
     gap={16}
     className="p-24 text-center"
   >
-    <Title level={4} className="m-0">
+    <Title level={5} className="m-0">
       Something went wrong
     </Title>
     <Text className="text-neutral-tertiary">

@@ -62,7 +62,7 @@ const ConfirmStakeSection = () => {
                 width={20}
                 height={20}
               />
-              <Title level={5} className="my-0">
+              <Title level={5} className="my-0 text-number-xl">
                 {totalOlas.toFixed(2)} OLAS
               </Title>
               {shouldAllowSwitch && (

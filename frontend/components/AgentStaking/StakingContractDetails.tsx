@@ -58,7 +58,7 @@ const ContractDetailsSection = ({
       <IconWrapper justify="center" align="center">
         {icon}
       </IconWrapper>
-      <Title level={5} className="mt-16 mb-0">
+      <Title level={5} className="mt-16 mb-0 text-number-xl">
         {value}
       </Title>
     </ContractDetailWrapper>

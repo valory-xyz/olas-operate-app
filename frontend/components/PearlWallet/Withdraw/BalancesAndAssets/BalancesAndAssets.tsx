@@ -67,7 +67,7 @@ const PearlWalletTitle = () => (
 const AvailableAssets = ({ chainName }: { chainName?: string }) => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         {chainName ? `Available Assets on ${chainName}` : 'Available Assets'}
       </Title>
       <AvailableAssetsTooltip />
@@ -81,7 +81,7 @@ const AvailableAssets = ({ chainName }: { chainName?: string }) => (
 const StakedAssets = () => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         Staked Assets
       </Title>
       <StakedAssetsTooltip />

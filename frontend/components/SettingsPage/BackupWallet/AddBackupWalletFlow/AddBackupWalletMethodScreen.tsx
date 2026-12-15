@@ -54,7 +54,7 @@ export const AddBackupWalletMethodScreen = () => {
       <Card styles={{ body: { padding: 24 } }}>
         <Flex vertical gap={16}>
           <BackButton onPrev={handleBack} />
-          <Title level={4} className="m-0">
+          <Title level={3} className="m-0">
             Set Up Backup Wallet
           </Title>
           <Text type="secondary">

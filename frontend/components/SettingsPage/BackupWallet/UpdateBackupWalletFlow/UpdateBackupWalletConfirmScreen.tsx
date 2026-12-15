@@ -122,7 +122,7 @@ export const UpdateBackupWalletConfirmScreen = () => {
         <Card styles={{ body: { padding: 24 } }}>
           <Flex vertical gap={16}>
             <BackButton onPrev={handleCancelOrBack} />
-            <Title level={4} className="m-0">
+            <Title level={3} className="m-0">
               Confirm Backup Wallet Update
             </Title>
             <Flex vertical gap={16}>

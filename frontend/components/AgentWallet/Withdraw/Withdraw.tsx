@@ -32,7 +32,7 @@ export const WithdrawalInProgress = ({
       <LoadingOutlined />
     </Flex>
     <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         {title}
       </Title>
       <Text className="text-neutral-tertiary">{subtitle}</Text>
@@ -49,7 +49,7 @@ export const WithdrawalComplete = () => {
       </Flex>
 
       <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
+        <Title level={5} className="m-0">
           Withdrawal Complete!
         </Title>
         <Text className="text-neutral-tertiary">
@@ -84,7 +84,7 @@ export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
       </Flex>
 
       <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
+        <Title level={5} className="m-0">
           Withdrawal Failed
         </Title>
         <Text className="text-neutral-tertiary">

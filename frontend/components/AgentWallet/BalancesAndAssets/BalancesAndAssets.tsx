@@ -33,7 +33,7 @@ const AvailableAssetsTooltip = () => {
 const AvailableAssets = () => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         Available Assets
       </Title>
       <AvailableAssetsTooltip />
