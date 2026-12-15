@@ -198,6 +198,10 @@ export const useAutoRunStartOperations = ({
               error instanceof SafeCreationError
                 ? ` code=${error.code} error=${error.message}`
                 : '';
+            const eligibilityLogField =
+              error instanceof SafeEligibilityError
+                ? ` eligibility=${error.status}`
+                : '';
             if (isBackupWalletRefusal(error)) {
               logMessage(
                 `op=${opId} phase=create_safe status=backup_wallet_refused service=${meta.serviceConfigId} agent=${meta.agentType}${safeCreationLogFields}`,
@@ -221,7 +225,7 @@ export const useAutoRunStartOperations = ({
               // Retried on the next rotation rather than in this one's backoff.
               recordMetric(AUTO_RUN_HEALTH_METRIC.START_ERRORS);
               logMessage(
-                `op=${opId} phase=create_safe status=backup_wallet_check_failed service=${meta.serviceConfigId} agent=${meta.agentType}${safeCreationLogFields}${error instanceof SafeEligibilityError ? ` eligibility=${error.status}` : ''}`,
+                `op=${opId} phase=create_safe status=backup_wallet_check_failed service=${meta.serviceConfigId} agent=${meta.agentType}${safeCreationLogFields}${eligibilityLogField}`,
               );
               return {
                 status: AUTO_RUN_START_STATUS.INFRA_FAILED,

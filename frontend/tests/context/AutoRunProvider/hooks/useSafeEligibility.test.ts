@@ -11,6 +11,7 @@ import { useSafeEligibility } from '../../../../context/AutoRunProvider/hooks/us
 import { useMasterWalletContext } from '../../../../hooks';
 import { useMultisigs } from '../../../../hooks/useMultisig';
 import { WalletService } from '../../../../service/Wallet';
+import { SafeEligibilityError } from '../../../../utils/error';
 import {
   BACKUP_SIGNER_STATUS,
   getSafeEligibility,
@@ -295,6 +296,22 @@ describe('useSafeEligibility', () => {
       ).rejects.toThrow(
         `Safe eligibility failed: ${BACKUP_SIGNER_STATUS.MissingBackupSigner}`,
       );
+    });
+
+    it('throws the typed error Auto-Run skips a turn on for an unreadable linked wallet', async () => {
+      mockGetSafeEligibility.mockReturnValue({
+        status: BACKUP_SIGNER_STATUS.LinkedWalletUnreadable,
+        canProceed: false,
+        shouldCreateSafe: false,
+      });
+      const { result } = renderHook(() => useSafeEligibility());
+      const attempt = result.current.createSafeIfNeeded(meta);
+
+      await expect(attempt).rejects.toBeInstanceOf(SafeEligibilityError);
+      await expect(attempt).rejects.toMatchObject({
+        status: BACKUP_SIGNER_STATUS.LinkedWalletUnreadable,
+      });
+      expect(mockCreateSafe).not.toHaveBeenCalled();
     });
   });
 });

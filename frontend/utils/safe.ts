@@ -19,7 +19,7 @@ export const BACKUP_SIGNER_STATUS = {
   LinkedWalletUnreadable: 'linked_wallet_unreadable',
 } as const;
 
-type BackupSignerStatus =
+export type BackupSignerStatus =
   (typeof BACKUP_SIGNER_STATUS)[keyof typeof BACKUP_SIGNER_STATUS];
 
 type BackupSignerResolution = {

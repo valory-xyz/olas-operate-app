@@ -1,5 +1,6 @@
 import { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
 import { BackupOwnerErrorCode } from '@/types/BackupWallet';
+import type { BackupSignerStatus } from '@/utils/safe';
 
 export type ApiErrorResponse = {
   error?: string;
@@ -75,10 +76,10 @@ export const isBackupWalletCheckFailure = (error: unknown) =>
   error instanceof SafeCreationError &&
   error.code === BACKUP_OWNER_ERROR_CODE.CHECK_FAILED;
 
-/** Start stopped at the Safe step; `status` is the backup signer status that stopped it. */
+/** Start stopped at the Safe step and the user has been shown why, so no generic toast. */
 export class SafeEligibilityError extends Error {
-  constructor(readonly status?: string) {
-    super(`Safe eligibility failed${status ? `: ${status}` : ''}`);
+  constructor(readonly status: BackupSignerStatus) {
+    super(`Safe eligibility failed: ${status}`);
     this.name = 'SafeEligibilityError';
   }
 }
