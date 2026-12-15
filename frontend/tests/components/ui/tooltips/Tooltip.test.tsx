@@ -85,7 +85,7 @@ describe('Tooltip', () => {
       expect(inner()?.style.borderRadius).toBe('4px');
     });
 
-    it('sets 12 px inline otherwise, which antd would cap at 8 on side placements', () => {
+    it('sets 12 px inline otherwise, which antd would cap on side placements', () => {
       renderOpen({ placement: 'right' });
       expect(inner()?.style.borderRadius).toBe('12px');
     });

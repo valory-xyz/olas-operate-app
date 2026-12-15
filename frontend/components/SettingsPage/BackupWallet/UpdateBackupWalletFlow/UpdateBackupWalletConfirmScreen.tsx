@@ -19,7 +19,7 @@ import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';
 
 const { Title, Text } = Typography;
 
-// Keeps the suffix button inside a 40 px default input.
+// Keeps the suffix button inside a default-height input.
 const CopyButton = styled(Button)`
   &&&& {
     width: 24px;

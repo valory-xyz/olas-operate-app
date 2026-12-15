@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
 
-/** Neutral (grey) empty-state tile; the lilac brand version is `/empty-icon-background.svg`. */
+/** Neutral (grey) empty-state tile; brand screens use the lilac background instead. */
 export const EmptyIconTile = styled(Flex).attrs({
   justify: 'center',
   align: 'center',
