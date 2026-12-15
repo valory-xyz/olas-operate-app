@@ -24,7 +24,7 @@ export const BackupWalletPasswordModal = ({
   onClose,
   title = 'Authorize Backup Wallet Setup',
 }: BackupWalletPasswordModalProps) => {
-  const { isLoading: isValidating, validatePassword } = useValidatePassword();
+  const { checkPassword } = useValidatePassword();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form] = Form.useForm();
@@ -41,8 +41,13 @@ export const BackupWalletPasswordModal = ({
     setError(null);
     setIsSubmitting(true);
     try {
-      if (!(await validatePassword(values.password))) {
-        setError(INVALID_PASSWORD);
+      const check = await checkPassword(values.password);
+      if (check !== 'valid') {
+        setError(
+          check === 'invalid'
+            ? INVALID_PASSWORD
+            : BACKUP_WALLET_LINK_FAILED_MESSAGE,
+        );
         return;
       }
       await onValidPassword(values.password);
@@ -57,7 +62,8 @@ export const BackupWalletPasswordModal = ({
 
   if (!open) return null;
 
-  const isBusy = isValidating || isSubmitting;
+  // The password check runs inside the submit, so this covers it too.
+  const isBusy = isSubmitting;
   return (
     <Modal
       open={open}

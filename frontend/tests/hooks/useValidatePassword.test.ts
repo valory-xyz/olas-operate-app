@@ -4,6 +4,7 @@ import { act, createElement, PropsWithChildren } from 'react';
 
 import { useValidatePassword } from '../../hooks/useValidatePassword';
 import { AccountService } from '../../service/Account';
+import { LoginRejectedError } from '../../utils/error';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -101,5 +102,33 @@ describe('useValidatePassword', () => {
     });
 
     expect(mockLoginAccount).toHaveBeenCalledWith('p@$$w0rd!Special');
+  });
+
+  describe('checkPassword', () => {
+    it.each([
+      ['a valid password', () => Promise.resolve({}), 'valid'],
+      [
+        'a refused password',
+        () => Promise.reject(new LoginRejectedError('Password is not valid')),
+        'invalid',
+      ],
+      [
+        'a failed request',
+        () => Promise.reject(new Error('Failed to fetch')),
+        'failed',
+      ],
+    ])('reports %s as %s', async (_case, login, expected) => {
+      mockLoginAccount.mockImplementation(login);
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: createWrapper(),
+      });
+
+      let check: string | undefined;
+      await act(async () => {
+        check = await result.current.checkPassword('pass');
+      });
+
+      expect(check).toBe(expected);
+    });
   });
 });

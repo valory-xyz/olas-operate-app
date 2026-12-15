@@ -9,12 +9,12 @@ import {
 import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
 
-const mockValidatePassword = jest.fn();
+const mockCheckPassword = jest.fn();
 
 jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
     isLoading: false,
-    validatePassword: mockValidatePassword,
+    checkPassword: mockCheckPassword,
   }),
 }));
 
@@ -83,7 +83,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   it('shows the invalid password error and does not continue', async () => {
-    mockValidatePassword.mockResolvedValue(false);
+    mockCheckPassword.mockResolvedValue('invalid');
     renderModal();
 
     submit('wrong');
@@ -96,10 +96,24 @@ describe('BackupWalletPasswordModal', () => {
     expect(onValidPassword).not.toHaveBeenCalled();
   });
 
+  it('shows a failed password check as a link failure, not a wrong password', async () => {
+    mockCheckPassword.mockResolvedValue('failed');
+    renderModal();
+
+    submit('correct');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('error-alert')).toHaveTextContent(
+        BACKUP_WALLET_LINK_FAILED_MESSAGE,
+      ),
+    );
+    expect(onValidPassword).not.toHaveBeenCalled();
+  });
+
   it('clears the invalid password error once the right password is entered', async () => {
-    mockValidatePassword
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true);
+    mockCheckPassword
+      .mockResolvedValueOnce('invalid')
+      .mockResolvedValueOnce('valid');
     renderModal();
 
     submit('wrong');
@@ -117,7 +131,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   it('passes a valid password on', async () => {
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     renderModal();
 
     submit('correct');
@@ -132,7 +146,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   it('keeps the modal open with the link-failure message when the action throws', async () => {
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     onValidPassword.mockRejectedValue(new Error('offline'));
     renderModal();
 
@@ -160,7 +174,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   it('clears a link failure when dismissed, so a retry starts clean', async () => {
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     onValidPassword.mockRejectedValueOnce(new Error('offline'));
     renderModal();
 
@@ -178,7 +192,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   it('cannot be dismissed while the link is in flight', async () => {
-    mockValidatePassword.mockResolvedValue(true);
+    mockCheckPassword.mockResolvedValue('valid');
     let finishLink: () => void = () => undefined;
     onValidPassword.mockReturnValue(
       new Promise<void>((resolve) => {
@@ -192,6 +206,8 @@ describe('BackupWalletPasswordModal', () => {
 
     expect(screen.getByLabelText('Enter password')).toBeDisabled();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(onValidPassword).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onClose).not.toHaveBeenCalled();

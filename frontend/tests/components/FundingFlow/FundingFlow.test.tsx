@@ -153,7 +153,8 @@ const mockValidatePassword = jest.fn();
 jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
     isLoading: false,
-    validatePassword: mockValidatePassword,
+    checkPassword: async (password: string) =>
+      (await mockValidatePassword(password)) ? 'valid' : 'invalid',
   }),
 }));
 
@@ -2323,6 +2324,26 @@ describe('FundingFlow — backup wallet refusals', () => {
       screen.getByRole('button', { name: 'Contact Support' }),
     ).toBeInTheDocument();
     expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('does not reopen the password prompt on a later run', () => {
+    mockHookState = { activeRun: refusedRun('BACKUP_OWNER_NOT_LINKED') };
+    mockRunLinkAction = { action: 'needsPassword' };
+    const { rerender } = renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      screen.getByText('Authorize Backup Wallet Setup'),
+    ).toBeInTheDocument();
+
+    mockHookState = { activeRun: null };
+    rerender(<FundingFlow {...ONBOARD_PROPS} />);
+    mockHookState = {
+      activeRun: { ...refusedRun('BACKUP_OWNER_NOT_LINKED'), id: 'run-next' },
+    };
+    rerender(<FundingFlow {...ONBOARD_PROPS} />);
+
+    expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
+    expect(mockLinkRunWallet).not.toHaveBeenCalled();
   });
 
   it('does not link when a safe would change, and opens Settings', () => {

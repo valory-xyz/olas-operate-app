@@ -253,7 +253,12 @@ export const FundingFlow = (props: FundingFlowProps) => {
     link: linkRunBackupWallet,
     refetchStatus: refetchBackupOwnerStatus,
   } = useBackupWalletLinkAction(runBackupWallet);
-  const [isLinkingRunWallet, setIsLinkingRunWallet] = useState(false);
+  // The run the password prompt was opened for; another run never inherits it.
+  const [linkingRunId, setLinkingRunId] = useState<string | null>(null);
+  const shownRunId = run?.id;
+  useEffect(() => {
+    if (linkingRunId && shownRunId !== linkingRunId) setLinkingRunId(null);
+  }, [linkingRunId, shownRunId]);
   const retryRun = (runId: string) =>
     retryMutation.mutate(runId, { onError: showMutationError });
   const handleRetry = (failedRun: FundingRun) => {
@@ -272,7 +277,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
         retryRun(failedRun.id);
         return;
       case 'needsPassword':
-        setIsLinkingRunWallet(true);
+        setLinkingRunId(failedRun.id);
         return;
       case 'changesSafe':
         sendToLinkBackupWallet(false);
@@ -298,7 +303,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
       );
       throw e;
     }
-    setIsLinkingRunWallet(false);
+    setLinkingRunId(null);
     if (run) retryRun(run.id);
   };
 
@@ -596,9 +601,9 @@ export const FundingFlow = (props: FundingFlowProps) => {
         </Button>
       )}
       <BackupWalletPasswordModal
-        open={isLinkingRunWallet && !!run}
+        open={!!run && linkingRunId === run.id}
         onValidPassword={handleRunWalletPassword}
-        onClose={() => setIsLinkingRunWallet(false)}
+        onClose={() => setLinkingRunId(null)}
       />
       {run?.status === 'COMPLETED' &&
         (run.mode === 'onboard' ? (
