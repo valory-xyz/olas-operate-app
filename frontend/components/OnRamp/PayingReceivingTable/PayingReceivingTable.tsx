@@ -15,6 +15,7 @@ import {
   TokenSymbolConfigMap,
 } from '@/config/tokens';
 import { EvmChainId, EvmChainName } from '@/constants/chains';
+import { COLOR } from '@/constants/colors';
 import { NA } from '@/constants/symbols';
 import { useOnRampContext } from '@/hooks/useOnRampContext';
 import { useTotalFiatFromNativeToken } from '@/hooks/useTotalFiatFromNativeToken';
@@ -43,8 +44,24 @@ const TableWrapper = styled.div`
     }
   }
 
+  && .ant-table-thead > tr > .ant-table-cell {
+    border-bottom-color: ${COLOR.GRAY_4};
+  }
+
   .ant-table-cell:first-child {
     border-inline-end: none !important;
+  }
+
+  // Two equal halves: the 16px inset sits only at the table's outer edges.
+  .ant-table-thead,
+  .ant-table-tbody {
+    .ant-table-cell:first-child {
+      padding-right: 0 !important;
+    }
+
+    .ant-table-cell:last-child {
+      padding-left: 0 !important;
+    }
   }
 `;
 
