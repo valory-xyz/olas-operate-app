@@ -2,9 +2,13 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { CHAT_COPY } from '../../../../../../components/MainPage/Home/Overview/AgentChat/constants';
-import { FeedItemView } from '../../../../../../components/MainPage/Home/Overview/AgentChat/FeedItemView';
+import {
+  FeedItemNext,
+  FeedItemView,
+} from '../../../../../../components/MainPage/Home/Overview/AgentChat/FeedItemView';
 import { useServices } from '../../../../../../hooks';
 import { FeedItem, formatFeedTime } from '../../../../../../utils/agentChat';
+import { beforeRule } from '../../../../../helpers/beforeRule';
 import {
   makeFeedAgentMessage,
   makeFeedEvent,
@@ -15,9 +19,14 @@ jest.mock('../../../../../../hooks', () => ({
   useServices: jest.fn(),
 }));
 
-const renderItem = (item: FeedItem) =>
+const renderItem = (item: FeedItem, next?: FeedItemNext) =>
   render(
-    <FeedItemView item={item} onRetry={jest.fn()} onDismiss={jest.fn()} />,
+    <FeedItemView
+      item={item}
+      next={next}
+      onRetry={jest.fn()}
+      onDismiss={jest.fn()}
+    />,
   );
 
 const renderAgentReply = (text: string) =>
@@ -203,5 +212,221 @@ describe('FeedItemView text selection', () => {
     expect(
       screen.getByText(formatFeedTime(ts)).closest('.can-select-text'),
     ).toBeNull();
+  });
+});
+
+const timeOf = (ts: number) => screen.getByText(formatFeedTime(ts));
+
+describe('FeedItemView layout', () => {
+  beforeEach(() => {
+    (useServices as jest.Mock).mockReturnValue({
+      selectedAgentType: 'trader',
+    });
+  });
+
+  describe('agent reply', () => {
+    const renderReply = (next?: FeedItemNext) =>
+      renderItem({ key: 'entry-1', entry: makeFeedAgentMessage(1) }, next);
+    const rowOf = () => screen.getByAltText('trader').parentElement as Element;
+
+    it('sets the reply at 14/20 (row 134a)', () => {
+      renderReply();
+
+      expect(screen.getByText('reply 1').parentElement).toHaveClass('text-sm');
+    });
+
+    it('keeps 40 px between the reply and its time, 2 px lower (rows 134b, 134c)', () => {
+      renderReply();
+
+      const time = timeOf(1_760_000_001);
+      expect(time.parentElement).toHaveStyle({ gap: '40px' });
+      expect(getComputedStyle(time).paddingTop).toBe('2px');
+    });
+
+    it('keeps 16 px between the avatar and the reply (row 136a)', () => {
+      renderReply();
+
+      expect(rowOf()).toHaveStyle({ gap: '16px' });
+    });
+
+    it('draws the connector under the avatar when an item follows (row 136b)', () => {
+      renderReply('message');
+
+      const rule = beforeRule(rowOf());
+      expect(rule).toContain('top:26px');
+      expect(rule).toContain('bottom:0px');
+      expect(rule).toContain('left:9.5px');
+      expect(rule).toContain('background:#C3CFDF');
+    });
+
+    it('draws no connector on the last item of a day (row 136b)', () => {
+      renderReply();
+
+      expect(beforeRule(rowOf())).toBeUndefined();
+    });
+
+    it('leaves 16 px under the reply, then the 24 px gap (row 136c)', () => {
+      renderReply('event');
+
+      const style = getComputedStyle(rowOf());
+      expect(style.paddingBottom).toBe('16px');
+      expect(style.marginBottom).toBe('24px');
+    });
+  });
+
+  describe('user message', () => {
+    const renderMessage = (failure?: 'failed') =>
+      renderItem({
+        key: 'entry-1',
+        entry: makeFeedUserMessage(1),
+        ...(failure && { failure }),
+      });
+    const bubbleOf = () =>
+      screen.getByText('message 1').parentElement?.parentElement as Element;
+
+    it('pads the bubble 12/16/10 (row 135a)', () => {
+      renderMessage();
+
+      expect(getComputedStyle(bubbleOf()).padding).toBe('12px 16px 10px');
+    });
+
+    it('sets the message at 14/20 (row 135b)', () => {
+      renderMessage();
+
+      expect(screen.getByText('message 1')).toHaveClass('text-sm');
+    });
+
+    it('sets the time at 12/16 (row 135c)', () => {
+      renderMessage();
+
+      const style = getComputedStyle(timeOf(1_760_000_001));
+      expect(style.fontSize).toBe('12px');
+      expect(style.lineHeight).toBe('16px');
+    });
+
+    it('wraps a long message to a 516 px bubble with the time 2 px under it, at the right (row 135d)', () => {
+      renderMessage();
+
+      expect(getComputedStyle(bubbleOf()).maxWidth).toBe('516px');
+      const line = getComputedStyle(
+        screen.getByText('message 1').parentElement as Element,
+      );
+      expect(line.flexWrap).toBe('wrap');
+      expect(line.columnGap).toBe('12px');
+      expect(getComputedStyle(screen.getByText('message 1')).marginBottom).toBe(
+        '2px',
+      );
+      expect(getComputedStyle(timeOf(1_760_000_001)).marginLeft).toBe('auto');
+    });
+
+    it('keeps 8 px between a failed bubble and its note (row 135e)', () => {
+      renderMessage('failed');
+
+      expect(bubbleOf().parentElement).toHaveStyle({ gap: '8px' });
+    });
+
+    it('sets the failure note and its links at 12/16 (rows 135f, 135g)', () => {
+      renderMessage('failed');
+
+      expect(screen.getByText(CHAT_COPY.failed)).toHaveClass('text-xs');
+      [CHAT_COPY.tryAgain, CHAT_COPY.dismiss].forEach((name) =>
+        expect(screen.getByRole('button', { name })).toHaveClass(
+          'btn-text-link',
+          'text-xs',
+        ),
+      );
+    });
+  });
+
+  describe('event', () => {
+    const renderEvent = (next?: FeedItemNext) =>
+      renderItem(
+        {
+          key: 'entry-1',
+          entry: makeFeedEvent(1, {
+            fields: [{ label: 'Amount', value: '5 pUSD' }],
+          }),
+        },
+        next,
+      );
+    const titleRowOf = () =>
+      screen.getByText('Placed a trade').parentElement as Element;
+    const rowOf = () => titleRowOf().parentElement?.parentElement as Element;
+    const fieldsOf = () =>
+      screen.getByText('Amount:').parentElement?.parentElement as Element;
+
+    it('centres the dot in a 20 px column, 16 px from the title (row 137a)', () => {
+      renderEvent();
+
+      expect(rowOf()).toHaveStyle({ gap: '16px' });
+      expect(getComputedStyle(rowOf().firstElementChild as Element).width).toBe(
+        '20px',
+      );
+    });
+
+    it('sets the title at 14/20 (row 137b)', () => {
+      renderEvent();
+
+      expect(screen.getByText('Placed a trade')).toHaveClass('text-sm');
+    });
+
+    it('sets the title and time on one baseline, 16 px apart, without the dot (row 137c)', () => {
+      renderEvent();
+
+      expect(titleRowOf()).toHaveClass('ant-flex-align-baseline');
+      expect(titleRowOf()).toHaveStyle({ gap: '16px' });
+      expect(titleRowOf()).toContainElement(timeOf(1_760_000_001));
+      expect(titleRowOf().children).toHaveLength(2);
+    });
+
+    it('runs the connector from the dot through the gap to the next message (row 137d)', () => {
+      renderEvent('message');
+
+      const rule = beforeRule(rowOf());
+      expect(rule).toContain('top:12px');
+      expect(rule).toContain('bottom:-24px');
+      expect(rule).toContain('background:#C3CFDF');
+    });
+
+    it('draws no connector on the last item of a day (row 137d)', () => {
+      renderEvent();
+
+      expect(beforeRule(rowOf())).toBeUndefined();
+    });
+
+    it('insets the details 24 px from the title, without the side line (row 137e)', () => {
+      renderEvent();
+
+      const style = getComputedStyle(fieldsOf());
+      expect(style.paddingLeft).toBe('24px');
+      expect(style.marginLeft).toBe('0px');
+      expect(style.borderLeftStyle).toBe('');
+    });
+
+    it('sets the field label and value at 14/20, the value at 500 (rows 137f, 137g)', () => {
+      renderEvent();
+
+      expect(screen.getByText('Amount:')).toHaveClass('text-sm');
+      expect(screen.getByText('5 pUSD')).toHaveClass(
+        'text-sm',
+        'font-weight-500',
+      );
+    });
+
+    it('leaves 20 px to the next event, with no feed gap (row 137h)', () => {
+      renderEvent('event');
+
+      const style = getComputedStyle(rowOf());
+      expect(style.paddingBottom).toBe('20px');
+      expect(style.marginBottom).toBe('0px');
+    });
+
+    it('adds the 24 px feed gap after the last event before a message (row 137h)', () => {
+      renderEvent('message');
+
+      const style = getComputedStyle(rowOf());
+      expect(style.paddingBottom).toBe('8px');
+      expect(style.marginBottom).toBe('24px');
+    });
   });
 });

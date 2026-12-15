@@ -5,6 +5,7 @@ import { Feed } from '../../../../../../components/MainPage/Home/Overview/AgentC
 import { useServices } from '../../../../../../hooks';
 import { FeedItem } from '../../../../../../utils/agentChat';
 import { ONE_DAY_IN_S } from '../../../../../../utils/time';
+import { beforeRule } from '../../../../../helpers/beforeRule';
 import { makeFeedEvent } from '../../../../../helpers/factories';
 
 jest.mock('../../../../../../hooks', () => ({
@@ -114,6 +115,16 @@ describe('Feed', () => {
     } finally {
       consoleError.mockRestore();
     }
+  });
+
+  it('joins the events of a day and ends the day without a connector (rows 137d, 137h)', () => {
+    renderFeed({ items: [makeItem(1), makeItem(2)] });
+
+    const rowOf = (id: number) =>
+      screen.getByText(`Skipped market ${id}`).parentElement?.parentElement
+        ?.parentElement as Element;
+    expect(beforeRule(rowOf(1))).toContain('bottom:0px');
+    expect(beforeRule(rowOf(2))).toBeUndefined();
   });
 
   it('shows the 20 px spinner while the feed loads (row 78b)', () => {

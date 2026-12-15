@@ -8,7 +8,7 @@ import { COLOR } from '@/constants';
 import { FeedItem, formatFeedDay } from '@/utils/agentChat';
 
 import { CHAT_COPY } from './constants';
-import { FeedItemView } from './FeedItemView';
+import { FeedItemNext, FeedItemView } from './FeedItemView';
 
 const { Text } = Typography;
 
@@ -50,6 +50,9 @@ const JumpToLatestButton = styled(Button)`
 `;
 
 type DayGroup = { key: string; day: string; items: FeedItem[] };
+
+const kindOf = (item?: FeedItem): FeedItemNext | undefined =>
+  item && (item.entry.kind === 'event' ? 'event' : 'message');
 
 /** Runs of same-day items: each day's sticky tag is bounded by its own group. */
 const groupByDay = (items: FeedItem[]): DayGroup[] => {
@@ -230,14 +233,18 @@ export const Feed = ({
           {groupByDay(items).map((group) => (
             <Flex key={group.key} vertical gap={24}>
               <DayTag>{group.day}</DayTag>
-              {group.items.map((item) => (
-                <FeedItemView
-                  key={item.key}
-                  item={item}
-                  onRetry={onRetry}
-                  onDismiss={onDismiss}
-                />
-              ))}
+              {/* Items space themselves, so the connectors can run through the gaps. */}
+              <Flex vertical>
+                {group.items.map((item, index) => (
+                  <FeedItemView
+                    key={item.key}
+                    item={item}
+                    next={kindOf(group.items[index + 1])}
+                    onRetry={onRetry}
+                    onDismiss={onDismiss}
+                  />
+                ))}
+              </Flex>
             </Flex>
           ))}
           {pollError}
