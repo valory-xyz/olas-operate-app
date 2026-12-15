@@ -7,6 +7,7 @@ const {
   openExternalSafely,
   externalLinkHandler,
   guardNavigation,
+  guardNavigationToUrl,
   isolatedPopupHandler,
   isolatePopups,
 } = jest.requireActual<typeof Navigation>('../../../electron/utils/navigation');
@@ -117,6 +118,55 @@ describe('navigation', () => {
       expect(event.preventDefault).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('guardNavigationToUrl', () => {
+  const PAGE = 'file:///Applications/Pearl.app/resources/app-loading.html';
+  type Handler = (event: object, ...legacyArgs: unknown[]) => void;
+
+  const setup = () => {
+    const handlers: Record<string, Handler> = {};
+    const webContents = {
+      on: jest.fn((name: string, fn: Handler) => {
+        handlers[name] = fn;
+      }),
+    };
+    guardNavigationToUrl(webContents as never, logger, PAGE);
+    return handlers;
+  };
+
+  it.each(['will-navigate', 'will-redirect'])(
+    '%s to the page itself is allowed',
+    (eventName) => {
+      const event = { preventDefault: jest.fn() };
+      setup()[eventName](event, PAGE);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['will-navigate', 'file:///Applications/Pearl.app/resources/other.html'],
+    ['will-navigate', 'file:///etc/passwd'],
+    ['will-redirect', 'https://other.example/'],
+  ])('%s to %s is blocked and logged', (eventName, url) => {
+    const event = { preventDefault: jest.fn() };
+    setup()[eventName](event, url);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(logger.electron).toHaveBeenCalledWith(expect.stringContaining(url));
+  });
+
+  it('blocks everything when the page URL does not parse', () => {
+    const handlers: Record<string, Handler> = {};
+    const webContents = {
+      on: jest.fn((name: string, fn: Handler) => {
+        handlers[name] = fn;
+      }),
+    };
+    guardNavigationToUrl(webContents as never, logger, 'not a url');
+    const event = { preventDefault: jest.fn() };
+    handlers['will-navigate'](event, PAGE);
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
 });
 
 describe('isolatedPopupHandler', () => {

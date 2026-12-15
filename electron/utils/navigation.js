@@ -55,6 +55,17 @@ const guardNavigation = (webContents, logger, allowedOrigin) =>
     `Blocked navigation away from ${allowedOrigin}`,
   );
 
+/** A file: page has an opaque origin, so its window is held to that one URL. */
+const guardNavigationToUrl = (webContents, logger, allowedUrl) => {
+  const allowedHref = parseUrl(allowedUrl)?.href;
+  guardMainFrame(
+    webContents,
+    logger,
+    (url) => url.href === allowedHref,
+    "Blocked navigation away from the window's page",
+  );
+};
+
 /** Popups from third-party sign-in frames: in-app over https, isolated, never with the preload. */
 const isolatedPopupHandler = (shell, logger, partition) => {
   if (!Object.values(POPUP_PARTITIONS).includes(partition)) {
@@ -101,6 +112,7 @@ module.exports = {
   openExternalSafely,
   externalLinkHandler,
   guardNavigation,
+  guardNavigationToUrl,
   isolatedPopupHandler,
   isolatePopups,
 };

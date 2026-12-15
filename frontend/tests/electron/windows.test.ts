@@ -1,5 +1,6 @@
 import type * as MainWindow from '../../../electron/windows/mainWindow';
 import type * as OnRamp from '../../../electron/windows/onRamp';
+import type * as Splash from '../../../electron/windows/splashWindow';
 import type * as Terms from '../../../electron/windows/termsAndConditions';
 import type * as Web3Auth from '../../../electron/windows/web3auth';
 import type * as SwapOwner from '../../../electron/windows/web3authSwapOwner';
@@ -341,6 +342,27 @@ describe('web3auth swap-owner close', () => {
     expect(win.webContents.send).toHaveBeenCalledWith(
       'web3auth-swap-owner-window-closed',
     );
+  });
+});
+
+describe('splash window', () => {
+  const { SPLASH_PAGE_URL, createSplashWindow } = jest.requireActual<
+    typeof Splash
+  >(`${WINDOWS}/splashWindow`);
+
+  it('loads its own file page and may navigate nowhere else', () => {
+    const splash = createSplashWindow({
+      width: 800,
+      height: 600,
+      icon: {} as never,
+    });
+    expect(SPLASH_PAGE_URL).toMatch(
+      /^file:\/\/.*\/resources\/app-loading\.html$/,
+    );
+    expect(splash.loadURL).toHaveBeenCalledWith(SPLASH_PAGE_URL);
+    expect(lastWindowBlocks(SPLASH_PAGE_URL)).toEqual([false, false]);
+    expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
+    expect(lastWindowBlocks('file:///etc/passwd')).toEqual([true, true]);
   });
 });
 

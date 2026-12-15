@@ -42,6 +42,7 @@ const {
 } = require('./utils/launchSequence');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
+const { createSplashWindow } = require('./windows/splashWindow');
 const { registerAgentUiIpc } = require('./windows/agentUi');
 
 const {
@@ -407,30 +408,6 @@ const getWindowDimensions = (
     width: Math.min(desiredWidth, screenWidth - SCREEN_EDGE_MARGIN * 2),
     height: Math.min(desiredHeight, screenHeight - SCREEN_EDGE_MARGIN * 2),
   };
-};
-
-/**
- * Creates the splash window
- */
-const createSplashWindow = () => {
-  const { width, height } = getWindowDimensions();
-  /** @type {Electron.BrowserWindow} */
-  splashWindow = new BrowserWindow({
-    width,
-    icon: appIcon,
-    height,
-    resizable: false,
-    show: true,
-    title: 'Pearl',
-    frame: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      preload: path.join(__dirname, 'preload-splash.js'),
-    },
-  });
-  splashWindow.loadURL('file://' + __dirname + '/resources/app-loading.html');
 };
 
 /**
@@ -820,7 +797,10 @@ app.once('ready', async () => {
     );
   }
 
-  createSplashWindow();
+  splashWindow = createSplashWindow({
+    ...getWindowDimensions(),
+    icon: appIcon,
+  });
 });
 
 // PROCESS SPECIFIC EVENTS (HANDLES NON-GRACEFUL TERMINATION)
