@@ -380,4 +380,20 @@ describe('mainTheme component tokens', () => {
   it('row 77a: skeleton bar colour', () => {
     expect(components.Skeleton?.gradientFromColor).toBe('#DFE6EC');
   });
+
+  it('row 94a: sidebar menu items are 36 high', () => {
+    expect(components.Menu?.itemHeight).toBe(36);
+  });
+
+  it('row 94b: sidebar menu labels are 14 px', () => {
+    expect(components.Menu?.fontSize).toBe(14);
+  });
+
+  it('row 94c: sidebar menu icon-to-label gap is 12', () => {
+    expect(components.Menu?.iconMarginInlineEnd).toBe(12);
+  });
+
+  it('row 94d: sidebar menu items are stacked with no margin', () => {
+    expect(components.Menu?.itemMarginBlock).toBe(0);
+  });
 });

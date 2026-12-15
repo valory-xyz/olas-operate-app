@@ -142,6 +142,10 @@ export const mainTheme: ThemeConfig = {
       itemHoverBg: COLOR.GRAY_1,
       itemSelectedColor: COLOR.TEXT_NEUTRAL_PRIMARY,
       itemMarginInline: 0,
+      itemMarginBlock: 0,
+      itemHeight: 36,
+      fontSize: 14,
+      iconMarginInlineEnd: 12,
     },
     List: {
       colorBorder: COLOR.GRAY_3,

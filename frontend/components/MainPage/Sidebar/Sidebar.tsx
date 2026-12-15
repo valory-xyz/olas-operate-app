@@ -119,9 +119,9 @@ const PearlWalletLabel = () => {
 
   return (
     <Flex>
-      <Text>Pearl Wallet</Text>
+      <Text className="text-sm">Pearl Wallet</Text>
       {isPearlWalletRefillRequired && (
-        <Tag color="error" className="ml-8" bordered={false}>
+        <Tag color="error" className="ml-12" bordered={false}>
           Low
         </Tag>
       )}

@@ -384,6 +384,13 @@ describe('Sidebar', () => {
     );
   });
 
+  it('shows the Pearl Wallet label at 14 / 20 with the Low tag 12 px after it (rows 94b, 94e)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
+    render(<Sidebar />);
+    expect(screen.getByText('Pearl Wallet')).toHaveClass('text-sm');
+    expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass('ml-12');
+  });
+
   it('renders bottom menu items', () => {
     render(<Sidebar />);
     expect(screen.getByText('Help Center')).toBeInTheDocument();
