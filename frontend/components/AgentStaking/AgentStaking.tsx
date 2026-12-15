@@ -2,6 +2,7 @@ import { Flex, Skeleton, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { TbFileText, TbHistory } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { FireV1 } from '@/components/custom-icons';
 import {
@@ -24,7 +25,15 @@ import { StakingContractDetails } from './StakingContractDetails';
 
 const { Title, Text } = Typography;
 
-const StatsSkeleton = () => <Skeleton.Input active size="small" />;
+// antd floors a small input skeleton at 120px; tripled class outranks that rule.
+const StatsInputSkeleton = styled(Skeleton.Input)`
+  &&& .ant-skeleton-input {
+    width: 80px;
+    min-width: 80px;
+  }
+`;
+
+const StatsSkeleton = () => <StatsInputSkeleton active size="small" />;
 
 const StakingStats = () => {
   const { optimisticStreak, isStreakLoading } = useStakingDetails();

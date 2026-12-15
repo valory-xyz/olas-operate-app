@@ -90,6 +90,14 @@ textarea,
   backdrop-filter: blur(2px);
 }
 
+// The skeleton's h3 and ul keep browser margins; antd's own title-to-rows gap outranks this.
+.ant-skeleton .ant-skeleton-content {
+  .ant-skeleton-title,
+  .ant-skeleton-paragraph {
+    margin: 0;
+  }
+}
+
 // antd derives the close button's offset from the header height; doubled class beats its rule.
 .ant-modal .ant-modal-close.ant-modal-close {
   top: 24px;

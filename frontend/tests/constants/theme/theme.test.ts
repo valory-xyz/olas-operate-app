@@ -376,4 +376,8 @@ describe('mainTheme component tokens', () => {
   it('row 75f: modal close button radius is 8', () => {
     expect(components.Modal?.borderRadiusSM).toBe(8);
   });
+
+  it('row 77a: skeleton bar colour', () => {
+    expect(components.Skeleton?.gradientFromColor).toBe('#DFE6EC');
+  });
 });

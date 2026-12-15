@@ -174,6 +174,9 @@ export const mainTheme: ThemeConfig = {
     Result: {
       iconFontSize: 48,
     },
+    Skeleton: {
+      gradientFromColor: COLOR.GRAY_3,
+    },
     Select: {
       colorBgContainer: COLOR.BACKGROUND,
       colorBorder: COLOR.GRAY_4,
