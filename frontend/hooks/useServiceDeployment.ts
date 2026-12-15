@@ -82,11 +82,7 @@ const createSafeIfNeeded = async ({
     throw new SafeEligibilityError(eligibility.status);
   }
 
-  if (
-    !eligibility.canProceed ||
-    !eligibility.shouldCreateSafe ||
-    !eligibility.backupOwner
-  ) {
+  if (eligibility.status !== BACKUP_SIGNER_STATUS.Ready) {
     showError(getSafeEligibilityMessage(eligibility.status));
     gotoSettings();
     throw new SafeEligibilityError(eligibility.status);

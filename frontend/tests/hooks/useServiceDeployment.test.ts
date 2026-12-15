@@ -980,18 +980,6 @@ describe('useServiceDeployment', () => {
           expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
         });
       });
-
-      it('throws when backupOwner is missing even if canProceed and shouldCreateSafe', async () => {
-        mockGetSafeEligibility.mockReturnValue({
-          status: 'ready',
-          canProceed: true,
-          shouldCreateSafe: true,
-          backupOwner: undefined,
-        });
-
-        const createSafe = await extractCreateSafeCallback();
-        await expect(createSafe()).rejects.toThrow('Safe eligibility failed');
-      });
     });
   });
 });

@@ -76,7 +76,7 @@ describe('getSafeEligibility', () => {
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
     expect(result.canProceed).toBe(true);
     expect(result.shouldCreateSafe).toBe(true);
-    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS);
+    expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS });
   });
 
   it('returns MissingBackupSigner when no backup signers exist', () => {
@@ -148,7 +148,7 @@ describe('getSafeEligibility', () => {
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
     expect(result.shouldCreateSafe).toBe(true);
-    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
+    expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS_2 });
   });
 
   it('falls back to the on-chain owner with no linked wallet', () => {
@@ -156,7 +156,7 @@ describe('getSafeEligibility', () => {
       ...gnosisOwnedBy([DEFAULT_EOA_ADDRESS, BACKUP_SIGNER_ADDRESS]),
       linkedBackupOwner: null,
     });
-    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS);
+    expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS });
   });
 
   it('creates no Safe on a chain that has one, even with a linked wallet', () => {
@@ -191,7 +191,7 @@ describe('getSafeEligibility', () => {
       linkedBackupOwner: BACKUP_SIGNER_ADDRESS_2,
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.Ready);
-    expect(result.backupOwner).toBe(BACKUP_SIGNER_ADDRESS_2);
+    expect(result).toMatchObject({ backupOwner: BACKUP_SIGNER_ADDRESS_2 });
   });
 
   it('asks for a backup wallet when there are no Safes and none is linked', () => {
@@ -225,7 +225,7 @@ describe('getSafeEligibility', () => {
     });
     expect(result.status).toBe(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable);
     expect(result.canProceed).toBe(false);
-    expect(result.backupOwner).toBeUndefined();
+    expect(result).not.toHaveProperty('backupOwner');
   });
 
   it('reports an existing Safe even when the linked wallet is unreadable', () => {

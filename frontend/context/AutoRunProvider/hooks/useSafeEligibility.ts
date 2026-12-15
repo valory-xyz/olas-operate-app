@@ -92,11 +92,7 @@ export const useSafeEligibility = () => {
 
       if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
 
-      if (
-        !eligibility.canProceed ||
-        !eligibility.shouldCreateSafe ||
-        !eligibility.backupOwner
-      ) {
+      if (eligibility.status !== BACKUP_SIGNER_STATUS.Ready) {
         throw new SafeEligibilityError(eligibility.status);
       }
 

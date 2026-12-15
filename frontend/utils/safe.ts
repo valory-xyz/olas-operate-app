@@ -22,10 +22,17 @@ export const BACKUP_SIGNER_STATUS = {
 export type BackupSignerStatus =
   (typeof BACKUP_SIGNER_STATUS)[keyof typeof BACKUP_SIGNER_STATUS];
 
-type BackupSignerResolution = {
-  status: BackupSignerStatus;
-  backupOwner?: Address;
-};
+/** The statuses that stop a new Safe being created. */
+export type BlockingBackupSignerStatus = Exclude<
+  BackupSignerStatus,
+  typeof BACKUP_SIGNER_STATUS.Ready | typeof BACKUP_SIGNER_STATUS.HasSafe
+>;
+
+type BackupSignerResolution =
+  | { status: typeof BACKUP_SIGNER_STATUS.Ready; backupOwner: Address }
+  | {
+      status: Exclude<BackupSignerStatus, typeof BACKUP_SIGNER_STATUS.Ready>;
+    };
 
 type SafeEligibilityInput = {
   chainId: EvmChainId;
@@ -105,12 +112,23 @@ const resolveBackupSignerForChain = ({
   };
 };
 
-type SafeEligibility = {
-  canProceed: boolean;
-  shouldCreateSafe: boolean;
-  backupOwner?: Address;
-  status: BackupSignerStatus;
-};
+type SafeEligibility =
+  | {
+      status: typeof BACKUP_SIGNER_STATUS.HasSafe;
+      canProceed: true;
+      shouldCreateSafe: false;
+    }
+  | {
+      status: typeof BACKUP_SIGNER_STATUS.Ready;
+      canProceed: true;
+      shouldCreateSafe: true;
+      backupOwner: Address;
+    }
+  | {
+      status: BlockingBackupSignerStatus;
+      canProceed: false;
+      shouldCreateSafe: false;
+    };
 
 /**
  * Determines whether the user can proceed with the safe creation flow

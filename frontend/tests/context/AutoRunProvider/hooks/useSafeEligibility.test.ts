@@ -82,7 +82,11 @@ describe('useSafeEligibility', () => {
   });
 
   describe('canCreateSafeForChain', () => {
-    it.each([
+    it.each<{
+      name: string;
+      eligibility: ReturnType<typeof getSafeEligibility>;
+      expected: object;
+    }>([
       {
         name: 'returns ok=true when HasSafe',
         eligibility: {
@@ -274,6 +278,7 @@ describe('useSafeEligibility', () => {
         status: BACKUP_SIGNER_STATUS.Ready,
         canProceed: true,
         shouldCreateSafe: true,
+        backupOwner: BACKUP_SIGNER_ADDRESS,
       });
       const { result } = renderHook(() => useSafeEligibility());
       result.current.canCreateSafeForChain(EvmChainIdMap.Gnosis);
