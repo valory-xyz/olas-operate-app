@@ -110,6 +110,7 @@ export const ConnectSettingsButton = ({
       onOpenChange={handleOpenChange}
       trigger="click"
       placement="topRight"
+      arrow={false}
       content={content}
     >
       <ToolButton

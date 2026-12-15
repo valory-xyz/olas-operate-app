@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { ChatInput } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ChatInput';
+import { SHADOW } from '../../../../../../constants';
 
 type ChatInputProps = React.ComponentProps<typeof ChatInput>;
 
@@ -131,5 +132,64 @@ describe('ChatInput Send button', () => {
     jest.useRealTimers();
 
     expect(onBusyNoticeClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ChatInput look', () => {
+  const boxOf = () => textarea().closest('.ant-flex-vertical') as HTMLElement;
+
+  it('pads the box 8 px, 8 px above the bar (rows 138a, 138d)', () => {
+    renderInput();
+
+    expect(getComputedStyle(boxOf()).padding).toBe('8px');
+    expect(boxOf()).toHaveStyle({ gap: '8px' });
+  });
+
+  it('insets the text 4/12/0/8 at 14/20 (rows 138b, 138c)', () => {
+    renderInput();
+
+    const style = getComputedStyle(textarea());
+    expect(style.padding).toBe('4px 12px 0px 8px');
+    expect(style.fontSize).toBe('14px');
+    expect(style.lineHeight).toBe('20px');
+  });
+
+  it('insets the Messages only bar 4 px (row 138e)', () => {
+    renderInput();
+
+    expect(
+      getComputedStyle(
+        screen.getByRole('button', { name: /Messages only/ })
+          .parentElement as Element,
+      ).paddingLeft,
+    ).toBe('4px');
+  });
+
+  it('darkens the border once text is typed (row 138f)', () => {
+    renderInput();
+
+    expect(getComputedStyle(boxOf()).border).toContain('#c3cfdf');
+  });
+
+  it('keeps the empty box border light (row 138f)', () => {
+    renderInput({ text: '' });
+
+    expect(getComputedStyle(boxOf()).border).toContain('#dfe6ec');
+  });
+
+  it('keeps the disabled box fully opaque (row 138g)', () => {
+    renderInput({ availability: 'starting' });
+
+    expect(getComputedStyle(boxOf()).opacity).not.toBe('0.6');
+  });
+
+  it('shows the busy notice without an arrow, at radius 12 with the white rim (rows 138h, 138j, 138k)', () => {
+    renderInput({ isBusyNoticeOpen: true });
+
+    expect(document.querySelector('.ant-popover-arrow')).toBeNull();
+    expect(document.querySelector('.ant-popover-inner')).toHaveStyle({
+      borderRadius: '12px',
+      boxShadow: SHADOW.POPOVER_EDGED,
+    });
   });
 });

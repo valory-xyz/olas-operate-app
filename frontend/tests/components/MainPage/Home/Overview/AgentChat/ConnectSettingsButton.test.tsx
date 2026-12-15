@@ -62,6 +62,15 @@ describe('ConnectSettingsButton', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it('opens the popover without an arrow (row 138i)', () => {
+    renderButton({ data: SETTINGS });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.getByText('Minutes per run')).toBeInTheDocument();
+    expect(document.querySelector('.ant-popover-arrow')).toBeNull();
+  });
+
   it('re-reads on opening only, not on closing', () => {
     renderButton({ data: SETTINGS });
     const trigger = screen.getByRole('button', { name: 'Agent settings' });
