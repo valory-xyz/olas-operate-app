@@ -27,12 +27,12 @@ export type CspViolation = Pick<
   (typeof CSP_VIOLATION_FIELDS)[number]
 >;
 
-const copyViolationFields = CSP_VIOLATION_FIELDS.map(
+const violationFieldEntries = CSP_VIOLATION_FIELDS.map(
   (field) => `${field}:e.${field}`,
 ).join(',');
 
 /** `_document`'s first script: buffers violations until `useCspViolationLogger` takes them. */
-export const EARLY_CSP_VIOLATION_COLLECTOR = `window.${EARLY_CSP_VIOLATIONS_KEY}=[];document.addEventListener('securitypolicyviolation',function(e){var b=window.${EARLY_CSP_VIOLATIONS_KEY};if(b)b.push({${copyViolationFields}});});`;
+export const EARLY_CSP_VIOLATION_COLLECTOR = `window.${EARLY_CSP_VIOLATIONS_KEY}=[];document.addEventListener('securitypolicyviolation',function(e){var b=window.${EARLY_CSP_VIOLATIONS_KEY};if(b)b.push({${violationFieldEntries}});});`;
 
 export const createCspNonce = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));

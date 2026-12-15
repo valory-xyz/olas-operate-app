@@ -29,21 +29,38 @@ describe('useCspViolationLogger', () => {
   });
 
   it('logs violations raised before it mounted, then stops the early collector', () => {
-    // _document's first script, run as the page would run it.
+    // _document's first script, run as the page would run it; its listener is
+    // captured so it can be removed afterwards.
+    const addListener = jest.spyOn(document, 'addEventListener');
     new Function(EARLY_CSP_VIOLATION_COLLECTOR)();
-    document.dispatchEvent(violation('https://other.example/early.js'));
+    const [, collectorListener] = addListener.mock.calls[0];
+    addListener.mockRestore();
+    const onError = jest.fn();
+    window.addEventListener('error', onError);
 
-    renderHook(() => useCspViolationLogger());
+    try {
+      document.dispatchEvent(violation('https://other.example/early.js'));
+      renderHook(() => useCspViolationLogger());
 
-    expect(logEvent).toHaveBeenCalledWith(
-      '[CSP report-only] img-src would block https://other.example/early.js on http://localhost:3000/',
-    );
+      expect(logEvent).toHaveBeenCalledWith(
+        '[CSP report-only] img-src would block https://other.example/early.js on http://localhost:3000/',
+      );
 
-    document.dispatchEvent(violation('https://other.example/late.png'));
-    expect(
-      (window as unknown as Record<string, unknown>)[EARLY_CSP_VIOLATIONS_KEY],
-    ).toBeUndefined();
-    expect(logEvent).toHaveBeenCalledTimes(2);
+      document.dispatchEvent(violation('https://other.example/late.png'));
+      expect(onError).not.toHaveBeenCalled();
+      expect(
+        (window as unknown as Record<string, unknown>)[
+          EARLY_CSP_VIOLATIONS_KEY
+        ],
+      ).toBeUndefined();
+      expect(logEvent).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener('error', onError);
+      document.removeEventListener(
+        'securitypolicyviolation',
+        collectorListener as EventListener,
+      );
+    }
   });
 
   it('logs violations to electron.log', () => {
