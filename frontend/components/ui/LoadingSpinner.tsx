@@ -23,7 +23,7 @@ export const LoadingSpinner = ({
   size = 20,
   color = COLOR.TEXT_NEUTRAL_TERTIARY,
 }: LoadingSpinnerProps) => (
-  <Spinner>
+  <Spinner role="status" aria-label="Loading">
     <TbLoader2 size={size} color={color} />
   </Spinner>
 );

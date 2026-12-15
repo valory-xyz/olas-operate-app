@@ -600,6 +600,23 @@ describe('SupportModal', () => {
         screen.getByText(/Visit Olas community on Telegram/),
       ).toBeInTheDocument();
     });
+
+    it('marks the Telegram link with the tabler arrow-up-right icon (row 52)', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: false,
+        error: 'Server error',
+      });
+
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!(MOCK_FORM_VALUES);
+      });
+
+      const link = screen.getByText(/Visit Olas community on Telegram/);
+      // The diagonal stroke of tabler's arrow-up-right; Feather's external-link has none.
+      expect(link.querySelector('svg path[d="M17 7l-10 10"]')).toBeTruthy();
+    });
   });
 
   // -------------------------------------------------------------------------

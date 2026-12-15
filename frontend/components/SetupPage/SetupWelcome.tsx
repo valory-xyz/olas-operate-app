@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Form, Input, Spin, Typography } from 'antd';
+import { Button, Card, Flex, Form, Input, Typography } from 'antd';
 import Image from 'next/image';
 import {
   MutableRefObject,
@@ -30,6 +30,7 @@ import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
 
 import { ContentTransition } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
+import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { FormLabel } from '../ui/Typography';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';
 import { SetupWelcomeCreate } from './SetupWelcomeCreate';
@@ -199,7 +200,7 @@ const SetupLoader = () => (
     align="center"
     style={{ height: 140, marginBottom: 32 }}
   >
-    <Spin />
+    <LoadingSpinner />
   </Flex>
 );
 

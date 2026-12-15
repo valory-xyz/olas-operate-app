@@ -12,8 +12,7 @@ import type { Rule } from 'antd/es/form';
 import { UploadChangeParam } from 'antd/es/upload';
 import { delay } from 'lodash';
 import { useCallback, useState } from 'react';
-import { FiExternalLink } from 'react-icons/fi';
-import { TbX } from 'react-icons/tb';
+import { TbArrowUpRight, TbX } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { FormLabel, Modal, RequiredMark } from '@/components/ui';
@@ -216,7 +215,7 @@ export const SupportModal = ({
             className="flex align-center mt-32"
           >
             Visit Olas community on Telegram{' '}
-            <FiExternalLink
+            <TbArrowUpRight
               color={COLOR.PURPLE}
               fontSize={20}
               className="ml-4"

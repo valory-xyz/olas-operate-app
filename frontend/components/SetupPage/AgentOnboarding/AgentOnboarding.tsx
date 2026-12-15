@@ -1,4 +1,4 @@
-import { Button, Flex, message, Spin, Typography } from 'antd';
+import { Button, Flex, message, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuArchive } from 'react-icons/lu';
 import { TbPlus } from 'react-icons/tb';
@@ -7,6 +7,7 @@ import styled from 'styled-components';
 import { AgentIntroduction } from '@/components/AgentIntroduction';
 import { Segmented } from '@/components/ui';
 import { BackButton } from '@/components/ui/BackButton';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
   AgentMap,
@@ -113,7 +114,7 @@ const GeoLocationRestrictionLoading = () => (
     justify="center"
     style={{ width: '100%', height: '100%' }}
   >
-    <Spin />
+    <LoadingSpinner />
   </Flex>
 );
 
