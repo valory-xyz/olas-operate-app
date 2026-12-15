@@ -3,18 +3,24 @@ import { CSSProperties } from 'styled-components';
 
 const overlayInnerStyle: CSSProperties = {
   padding: '8px 12px',
-  borderRadius: 16,
-  boxShadow:
-    '0px 2px 5px 0px rgba(115, 132, 156, 0.1), 0px 9px 9px 0px rgba(115, 132, 156, 0.09)',
 };
 
-export const Tooltip = (props: TooltipProps) => {
+/** A tooltip whose text fits on one line takes the smaller corner radius. */
+export const SINGLE_LINE_TOOLTIP_STYLE: CSSProperties = { borderRadius: 10 };
+
+type PearlTooltipProps = TooltipProps & { isSingleLine?: boolean };
+
+export const Tooltip = ({ isSingleLine, ...props }: PearlTooltipProps) => {
   const { overlayInnerStyle: overlayInnerStyleProps, ...rest } = props;
 
   return (
     <AntdTooltip
       arrow={false}
-      overlayInnerStyle={{ ...overlayInnerStyle, ...overlayInnerStyleProps }}
+      overlayInnerStyle={{
+        ...overlayInnerStyle,
+        ...(isSingleLine && SINGLE_LINE_TOOLTIP_STYLE),
+        ...overlayInnerStyleProps,
+      }}
       {...rest}
     />
   );

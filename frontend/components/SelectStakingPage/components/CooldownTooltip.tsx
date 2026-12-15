@@ -23,7 +23,6 @@ const overlayStyle: CSSProperties = {
 
 const overlayInnerStyle: CSSProperties = {
   padding: 16,
-  borderRadius: 16,
   backgroundColor: COLOR.WHITE,
 } as const;
 

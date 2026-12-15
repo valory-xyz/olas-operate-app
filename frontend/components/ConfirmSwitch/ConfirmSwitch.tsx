@@ -3,7 +3,7 @@ import { Flex, Typography } from 'antd';
 import styled from 'styled-components';
 
 import { MainContentContainer } from '@/components/ui';
-import { COLOR, PAGES } from '@/constants';
+import { COLOR, PAGES, SHADOW } from '@/constants';
 import { usePageState, useStakingContracts, useStakingProgram } from '@/hooks';
 
 import { BackButton } from '../ui/BackButton';
@@ -18,6 +18,7 @@ const CircularIconContainer = styled(Flex)`
   border-radius: 50%;
   display: flex;
   background-color: ${COLOR.WHITE};
+  box-shadow: ${SHADOW.CARD};
 `;
 
 export const ConfirmSwitch = () => {

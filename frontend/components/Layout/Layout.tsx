@@ -37,25 +37,13 @@ const Container = styled.div<{ $blur: boolean }>`
   width: 100vw;
   max-width: ${APP_WIDTH}px;
   background-color: ${COLOR.GRAY_1};
-  border-radius: 8px;
+  border-radius: 16px;
+  overflow: hidden;
 
   ${(props) =>
     props.$blur &&
     css`
       filter: blur(2px);
-      position: relative;
-      overflow: hidden;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(27, 38, 50, 0.1);
-        z-index: 1;
-      }
     `}
 `;
 

@@ -147,7 +147,7 @@ export const AgentChatHeader = () => {
           <Flex gap={8} align="center">
             <AboutAgent />
             {hasSettings && (
-              <Tooltip title="Agent settings">
+              <Tooltip title="Agent settings" isSingleLine>
                 <IconButton
                   align="center"
                   justify="center"

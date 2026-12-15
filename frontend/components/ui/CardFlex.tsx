@@ -1,6 +1,8 @@
 import { Card } from 'antd';
 import styled from 'styled-components';
 
+import { SHADOW } from '@/constants';
+
 type CardFlexProps = {
   $gap?: number;
   $noBodyPadding?: boolean;
@@ -16,12 +18,7 @@ export const CardFlex = styled(Card)<CardFlexProps>`
   ${(props) => !!props.$onboarding && 'width: 624px;'}
   
   border-radius: 16px;
-  box-shadow:
-    0 35px 10px 0 rgba(170, 193, 203, 0),
-    0 23px 9px 0 rgba(170, 193, 203, 0.01),
-    0 13px 8px 0 rgba(170, 193, 203, 0.05),
-    0 6px 6px 0 rgba(170, 193, 203, 0.09),
-    0 1px 3px 0 rgba(170, 193, 203, 0.1);
+  box-shadow: ${SHADOW.CARD_LARGE};
 
   .ant-card-body {
     ${(props) => {

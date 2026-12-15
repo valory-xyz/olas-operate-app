@@ -20,7 +20,7 @@ import {
 import { useElectronApi, usePageState, useServices } from '@/hooks';
 import { matchesAgentConfig } from '@/utils';
 
-import { BackButton, cardStyles } from '../ui';
+import { BackButton, cardStyles, SINGLE_LINE_TOOLTIP_STYLE } from '../ui';
 
 const { Title, Text } = Typography;
 
@@ -72,6 +72,10 @@ const AgentIconWrapper = styled.div`
 `;
 
 const VersionTag = styled(Tag)`
+  && {
+    background: ${COLOR.PURPLE_LIGHT_3};
+    color: ${COLOR.PRIMARY};
+  }
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -92,9 +96,12 @@ const AgentHashAnchor = styled.a`
 `;
 
 const VersionBadge = ({ href, version }: { href: string; version: string }) => (
-  <Tooltip title="View release notes">
+  <Tooltip
+    title="View release notes"
+    overlayInnerStyle={SINGLE_LINE_TOOLTIP_STYLE}
+  >
     <a href={href} target="_blank" rel="noopener noreferrer">
-      <VersionTag color="purple" bordered={false}>
+      <VersionTag bordered={false}>
         {version}
         <FiExternalLink size={12} />
       </VersionTag>

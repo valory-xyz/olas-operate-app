@@ -1,3 +1,3 @@
 export { InfoTooltip } from './InfoTooltip';
-export { Tooltip } from './Tooltip';
+export { SINGLE_LINE_TOOLTIP_STYLE, Tooltip } from './Tooltip';
 export { WalletsTooltip } from './WalletsTooltip';
