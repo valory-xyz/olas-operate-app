@@ -43,7 +43,7 @@ describe('toLinkedBackupOwner', () => {
     ['a linked address', status(LINKED), LINKED],
     ['none linked', status(null), null],
     ['a stored value that is no address', status('0x1234'), null],
-    ['an address with a bad checksum', status(BAD_CHECKSUM), BAD_CHECKSUM],
+    ['an address with a bad checksum', status(BAD_CHECKSUM), null],
     ['no read yet', undefined, undefined],
   ])('gives %s as %p', (_case, read, expected) => {
     expect(toLinkedBackupOwner(read)).toBe(expected);

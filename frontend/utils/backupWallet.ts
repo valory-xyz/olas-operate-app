@@ -9,6 +9,5 @@ export const toLinkedBackupOwner = (
 ): Address | null | undefined => {
   if (backupOwnerStatus === undefined) return undefined;
   const linked = backupOwnerStatus.canonical_backup_owner;
-  // Lowercased so a bad checksum still counts as an address.
-  return linked && isAddress(linked.toLowerCase()) ? (linked as Address) : null;
+  return linked && isAddress(linked) ? (linked as Address) : null;
 };

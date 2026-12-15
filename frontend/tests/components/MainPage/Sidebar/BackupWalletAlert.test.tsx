@@ -97,6 +97,15 @@ describe('BackupWalletAlert', () => {
       expect(screen.getByText('Add backup wallet')).toBeInTheDocument();
     });
 
+    it('treats a stored value that is not an address as none linked', () => {
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: '0x1234',
+        all_chains_synced: false,
+      });
+      render(<BackupWalletAlert />);
+      expect(screen.getByText('Add backup wallet')).toBeInTheDocument();
+    });
+
     it('navigates to Settings on click', () => {
       mockBackupOwnerStatus = makeStatus({
         canonical_backup_owner: null,
