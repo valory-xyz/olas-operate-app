@@ -178,16 +178,31 @@ const freePort = async ({
   timeoutMs = 15000,
   intervalMs = 500,
 }) => {
-  const waitForPort = async (budgetMs) => {
+  // A refusal can come from the OS reserving the port, or from a leftover middleware
+  // holding it exclusively: only the holder lookup below tells them apart.
+  let refusal = null;
+  const isFree = async () => {
+    refusal = null;
+    try {
+      return await isPortAvailable(port, hosts);
+    } catch (error) {
+      if (!PORT_REFUSED_CODES.includes(error.code)) throw error;
+      refusal = error;
+      return false;
+    }
+  };
+  const waitForPort = async (budgetMs, { untilRefused = false } = {}) => {
     for (let waited = 0; waited < budgetMs; waited += intervalMs) {
-      if (await isPortAvailable(port, hosts)) return true;
+      if (await isFree()) return true;
+      if (untilRefused && refusal) return false;
       await sleep(intervalMs);
     }
-    return isPortAvailable(port, hosts);
+    return isFree();
   };
 
-  if (await waitForPort(timeoutMs)) return;
+  if (await waitForPort(timeoutMs, { untilRefused: true })) return;
 
+  let stoppedMiddleware = false;
   const pids = await findPids(port).catch((error) => {
     logger.electron(`Could not list processes on port ${port}: ${error}`);
     return [];
@@ -207,9 +222,12 @@ const freePort = async ({
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
     await stopTree(pid);
+    stoppedMiddleware = true;
   }
+  if (refusal && !stoppedMiddleware) throw refusal;
 
   if (!(await waitForPort(timeoutMs))) {
+    if (refusal) throw refusal;
     throw new Error(
       `Port ${port} is still in use (process ${pids.join(', ') || 'unknown'})`,
     );

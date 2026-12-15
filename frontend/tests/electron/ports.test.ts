@@ -103,15 +103,43 @@ describe('freePort', () => {
     ]);
   });
 
-  it('fails at once with the bind error when the OS refuses the port', async () => {
+  const refused = () =>
+    Object.assign(new Error('listen EACCES'), { code: 'EACCES' });
+
+  it('fails at once with the bind error when the OS refuses the port and no middleware holds it', async () => {
+    const deps = setup([true], [4242], { 4242: 'node' });
+    deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+    await expect(freePort(deps)).rejects.toThrow('EACCES');
+    expect(deps.sleep).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
+  });
+
+  it('stops a leftover middleware that holds the port exclusively, then carries on', async () => {
+    const deps = setup([true]);
+    deps.isPortAvailable
+      .mockReset()
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValue(true);
+    await expect(freePort(deps)).resolves.toBeUndefined();
+    expect(deps.sleep).not.toHaveBeenCalled();
+    expect(deps.stopTree).toHaveBeenCalledWith(4242);
+  });
+
+  it('fails with the bind error when the port stays refused after the middleware is stopped', async () => {
+    const deps = setup([true]);
+    deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+    await expect(freePort(deps)).rejects.toThrow('EACCES');
+    expect(deps.stopTree).toHaveBeenCalledWith(4242);
+  });
+
+  it('fails with any other bind error at once', async () => {
     const deps = setup([true]);
     deps.isPortAvailable
       .mockReset()
       .mockRejectedValue(
-        Object.assign(new Error('listen EACCES'), { code: 'EACCES' }),
+        Object.assign(new Error('EINVAL'), { code: 'EINVAL' }),
       );
-    await expect(freePort(deps)).rejects.toThrow('EACCES');
-    expect(deps.sleep).not.toHaveBeenCalled();
+    await expect(freePort(deps)).rejects.toThrow('EINVAL');
     expect(deps.findPortHolderPids).not.toHaveBeenCalled();
   });
 
