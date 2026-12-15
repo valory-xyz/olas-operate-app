@@ -118,20 +118,8 @@ describe('OnRamp page', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('returns null when walletAddress is missing', () => {
-    mockUseRouter.mockReturnValue({
-      query: {
-        amount: '50.5',
-        networkName: 'ethereum',
-        cryptoCurrencyCode: 'USDC',
-      },
-    } as unknown as ReturnType<typeof useRouter>);
-
-    const { container } = render(<OnRamp />);
-    expect(container.innerHTML).toBe('');
-  });
-
   it.each([
+    ['missing', undefined],
     ['an array', [WALLET, WALLET]],
     ['an empty string', ''],
     ['not an address', '0xnot-an-address'],

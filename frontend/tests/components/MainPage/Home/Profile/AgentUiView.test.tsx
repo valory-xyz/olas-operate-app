@@ -214,6 +214,29 @@ describe('AgentUiView', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it('reports nothing once the Profile tab is left', async () => {
+    const { container, unmount } = render(<AgentUiView />);
+    const area = container.firstElementChild!;
+    const observer = (global.ResizeObserver as unknown as jest.Mock).mock
+      .results[0].value;
+    unmount();
+    setBounds.mockClear();
+    placeAt(area, { x: 1, y: 1, width: 10, height: 10 });
+
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    await openOverlay('ant-modal-wrap', {
+      x: 0,
+      y: 0,
+      width: 1320,
+      height: 796,
+    });
+
+    expect(setBounds).not.toHaveBeenCalled();
+    expect(observer.disconnect).toHaveBeenCalled();
+  });
+
   it('does nothing outside Electron', () => {
     mockUseElectronApi.mockReturnValue({});
     expect(() => render(<AgentUiView />).unmount()).not.toThrow();

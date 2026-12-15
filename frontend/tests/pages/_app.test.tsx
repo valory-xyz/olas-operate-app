@@ -414,7 +414,7 @@ describe('AppRoot (_app)', () => {
         );
       });
 
-      it('mounts no middleware-backed provider or background writer', async () => {
+      it('mounts no daemon-backed provider or background writer', async () => {
         await act(async () => {
           render(<AppRoot {...popupProps} />);
         });

@@ -13,6 +13,17 @@ export const CSP_NONCE_HEADER = 'x-nonce';
 
 export const CSP_REPORT_ONLY_HEADER = 'Content-Security-Policy-Report-Only';
 
+/** Where violations raised before the app mounts wait to be logged. */
+export const EARLY_CSP_VIOLATIONS_KEY = '__pearlCspViolations';
+
+export type CspViolation = Pick<
+  SecurityPolicyViolationEvent,
+  'effectiveDirective' | 'blockedURI' | 'documentURI'
+>;
+
+/** `_document`'s first script: buffers violations until `useCspViolationLogger` takes them. */
+export const EARLY_CSP_VIOLATION_COLLECTOR = `window.${EARLY_CSP_VIOLATIONS_KEY}=[];document.addEventListener('securitypolicyviolation',function(e){var b=window.${EARLY_CSP_VIOLATIONS_KEY};if(b)b.push({effectiveDirective:e.effectiveDirective,blockedURI:e.blockedURI,documentURI:e.documentURI});});`;
+
 export const createCspNonce = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 
@@ -73,8 +84,5 @@ export const describeCspViolation = ({
   effectiveDirective,
   blockedURI,
   documentURI,
-}: Pick<
-  SecurityPolicyViolationEvent,
-  'effectiveDirective' | 'blockedURI' | 'documentURI'
->) =>
+}: CspViolation) =>
   `[CSP report-only] ${effectiveDirective} would block ${urlForLog(blockedURI || 'inline')} on ${urlForLog(documentURI)}`;

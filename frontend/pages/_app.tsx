@@ -12,6 +12,7 @@ import { CompleteSetupFromFundingRuns } from '@/components/FundingFlow/CompleteS
 import { Layout } from '@/components/Layout';
 import { OnboardingSurveyTimingClassifier } from '@/components/OnboardingSurvey/TimingClassifier';
 import { mainTheme } from '@/constants';
+import { isPopupRoute } from '@/constants/pages';
 import { AutoRunProvider } from '@/context/AutoRunProvider/AutoRunProvider';
 import { BalanceProvider } from '@/context/BalanceProvider/BalanceProvider';
 import { BalancesAndRefillRequirementsProvider } from '@/context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider';
@@ -44,11 +45,9 @@ const queryClient = new QueryClient();
 const cspNonce = readCspNonce();
 if (cspNonce) __webpack_nonce__ = cspNonce;
 
-/** Child-window routes: they never call the middleware, so they mount none of its providers. */
-const POPUP_ROUTES = new Set(['/onramp', '/web3auth', '/web3auth-swap-owner']);
-
 type ProviderStack = (page: ReactNode) => ReactNode;
 
+/** Child windows never call the daemon, so they mount none of its providers. */
 const popupProviders: ProviderStack = (page) => (
   <OnlineStatusProvider>
     <PageStateProvider>
@@ -133,7 +132,7 @@ export default function AppRoot(props: AppProps) {
           <App
             {...props}
             withProviders={
-              POPUP_ROUTES.has(props.router.pathname)
+              isPopupRoute(props.router.pathname)
                 ? popupProviders
                 : mainProviders
             }

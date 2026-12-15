@@ -10,6 +10,7 @@ import Document, {
 import {
   CSP_NONCE_HEADER,
   CSP_NONCE_META,
+  EARLY_CSP_VIOLATION_COLLECTOR,
 } from '@/utils/contentSecurityPolicy';
 
 type PearlDocumentProps = DocumentInitialProps & { nonce?: string };
@@ -33,6 +34,14 @@ export default class PearlDocument extends Document<PearlDocumentProps> {
       <Html lang="en">
         <Head nonce={nonce}>
           {nonce && <meta property={CSP_NONCE_META} content={nonce} />}
+          {nonce && (
+            <script
+              nonce={nonce}
+              dangerouslySetInnerHTML={{
+                __html: EARLY_CSP_VIOLATION_COLLECTOR,
+              }}
+            />
+          )}
         </Head>
         <body>
           <Main />

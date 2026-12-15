@@ -31,8 +31,7 @@ const isCoveredByOverlay = (area: DOMRect) =>
     overlaps(overlay.getBoundingClientRect(), area),
   );
 
-/** The area's bounds, or `null` while it has no size or an overlay covers it. */
-export const getAgentUiBounds = (element: HTMLElement): AgentUiBounds => {
+const getAgentUiBounds = (element: HTMLElement): AgentUiBounds => {
   const area = element.getBoundingClientRect();
   if (area.width === 0 || area.height === 0) return null;
   if (isCoveredByOverlay(area)) return null;

@@ -61,3 +61,26 @@ describe('CSP middleware', () => {
     ]);
   });
 });
+
+describe('CSP middleware policy by environment', () => {
+  const policyOf = (response: ReturnType<typeof middleware>) =>
+    response.headers.get('Content-Security-Policy-Report-Only')!;
+
+  it('production allows neither eval nor the HMR websocket', () => {
+    const policy = policyOf(run());
+    expect(policy).not.toContain("'unsafe-eval'");
+    expect(policy).not.toContain('ws://localhost:*');
+  });
+
+  it('dev allows eval and the HMR websocket', async () => {
+    let devMiddleware: typeof middleware = middleware;
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock('../constants/env', () => ({ isDev: true }));
+      devMiddleware = (await import('../middleware')).middleware;
+    });
+    const policy = policyOf(devMiddleware(new NextRequest(`${PEARL}/`)));
+    expect(policy).toContain("script-src 'self' 'nonce-");
+    expect(policy).toContain("'unsafe-eval'");
+    expect(policy).toContain('ws://localhost:*');
+  });
+});

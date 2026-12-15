@@ -86,6 +86,23 @@ describe('ElectronApiProvider', () => {
     }
   });
 
+  it('keeps agentUi the same object across re-renders, so the agent UI view is not reloaded', () => {
+    (window as unknown as Record<string, unknown>).electronAPI =
+      buildMockElectronApi();
+    const { result, rerender } = renderHook(
+      () => useContext(ElectronApiContext),
+      {
+        wrapper: ({ children }: PropsWithChildren) =>
+          createElement(ElectronApiProvider, null, children),
+      },
+    );
+    const first = result.current.agentUi;
+
+    rerender();
+
+    expect(result.current.agentUi).toBe(first);
+  });
+
   it('exposes all electronAPI functions via context when window.electronAPI is present', () => {
     const mockApi = buildMockElectronApi();
     (window as unknown as Record<string, unknown>).electronAPI = mockApi;

@@ -119,7 +119,6 @@ type ElectronApiContextProps = {
     show?: (hash?: string) => void;
     close?: () => void;
   };
-  /** The agent UI view over the Profile area. */
   agentUi?: {
     setBounds?: (bounds: AgentUiBounds) => Promise<void>;
     close?: () => Promise<void>;

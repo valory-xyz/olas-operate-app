@@ -2,6 +2,7 @@ import Document, { DocumentContext, Head, NextScript } from 'next/document';
 import { isValidElement, ReactElement, ReactNode } from 'react';
 
 import PearlDocument from '../../pages/_document';
+import { EARLY_CSP_VIOLATION_COLLECTOR } from '../../utils/contentSecurityPolicy';
 
 type AnyElement = ReactElement<{
   children?: ReactNode;
@@ -62,7 +63,17 @@ describe('_document', () => {
     expect(propsOf(elements, NextScript)?.nonce).toBe('request-nonce');
   });
 
-  it('renders no nonce meta without a nonce', () => {
-    expect(propsOf(renderDocument(), 'meta')).toBeUndefined();
+  it('starts collecting CSP violations first, in a nonced script', () => {
+    const script = propsOf(renderDocument('request-nonce'), 'script');
+    expect(script).toEqual({
+      nonce: 'request-nonce',
+      dangerouslySetInnerHTML: { __html: EARLY_CSP_VIOLATION_COLLECTOR },
+    });
+  });
+
+  it('renders no nonce meta or collector without a nonce', () => {
+    const elements = renderDocument();
+    expect(propsOf(elements, 'meta')).toBeUndefined();
+    expect(propsOf(elements, 'script')).toBeUndefined();
   });
 });
