@@ -7,6 +7,7 @@ const {
   externalLinkHandler,
   guardNavigation,
 } = require('../utils/navigation');
+const { urlForLog } = require('../utils/url');
 
 /** Matches the Profile area's rounded corners. */
 const AGENT_UI_BORDER_RADIUS = 8;
@@ -15,11 +16,8 @@ const agentUiLinkHandler = externalLinkHandler(shell, logger, WEB_URL_SCHEMES);
 
 const isNonNegativeNumber = (value) => Number.isFinite(value) && value >= 0;
 
-/**
- * The renderer's `AgentUiBounds` (CSS pixels) as window DIPs at `zoomFactor`,
- * rounded: a rectangle, or `null` to hide the view. Anything else is `undefined`.
- */
-const parseAgentUiBounds = (value, zoomFactor = 1) => {
+/** CSS-px `AgentUiBounds` as window DIPs, `null` to hide, or `undefined` when invalid. */
+const parseAgentUiBounds = (value, zoomFactor) => {
   if (value === null) return null;
   if (typeof value !== 'object') return undefined;
   const { x, y, width, height } = value;
@@ -62,7 +60,7 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
       'did-fail-load',
       (_event, errorCode, errorDescription, validatedURL) => {
         logger.electron(
-          `Agent UI failed to load (${errorCode}): ${errorDescription} at ${validatedURL}`,
+          `Agent UI failed to load (${errorCode}): ${errorDescription} at ${urlForLog(validatedURL)}`,
         );
       },
     );
@@ -106,22 +104,17 @@ const createAgentUiController = (parent, { url = AGENT_SERVER_URL } = {}) => {
  */
 const registerAgentUiIpc = (ipcMain, mainWindow) => {
   const agentUi = createAgentUiController(mainWindow);
-  const isFromMainWindow = (event, channel) => {
-    if (!mainWindow.isDestroyed() && event.sender === mainWindow.webContents) {
-      return true;
-    }
-    logger.electron(`Ignoring ${channel} from a page other than Pearl's`);
-    return false;
-  };
+  const handleFromMainWindow = (channel, handler) =>
+    ipcMain.handle(channel, (event, ...args) => {
+      if (mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+        logger.electron(`Ignoring ${channel} from a page other than Pearl's`);
+        return;
+      }
+      handler(...args);
+    });
 
-  ipcMain.handle('agent-ui-set-bounds', (event, bounds) => {
-    if (isFromMainWindow(event, 'agent-ui-set-bounds')) {
-      agentUi.setBounds(bounds);
-    }
-  });
-  ipcMain.handle('agent-ui-close', (event) => {
-    if (isFromMainWindow(event, 'agent-ui-close')) agentUi.close();
-  });
+  handleFromMainWindow('agent-ui-set-bounds', agentUi.setBounds);
+  handleFromMainWindow('agent-ui-close', agentUi.close);
   mainWindow.on('closed', agentUi.close);
   // A reload or crash of the main page skips its unmount, so close here too.
   mainWindow.webContents.on(

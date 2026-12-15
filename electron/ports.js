@@ -130,7 +130,6 @@ const findProcessName = async (pid, { platform, execFile }) => {
   return path.basename(output.trim());
 };
 
-/** The executable names of the bundled middleware, from main.js's `binaryPaths`. */
 const middlewareBinaryNames = (binaryPaths) =>
   Object.values(binaryPaths).flatMap((byArch) =>
     Object.values(byArch).map((binPath) => path.basename(binPath)),

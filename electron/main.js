@@ -267,8 +267,16 @@ const stopBackend = () =>
     stringify: stringifyJson,
   });
 
+/** A hung lookup (lsof on a stale mount, a stalled netstat) rejects instead of holding start-up. */
+const PORT_LOOKUP_TIMEOUT_MS = 10000;
+
 const runFile = async (file, args) =>
-  (await execFileAsync(file, args)).stdout;
+  (
+    await execFileAsync(file, args, {
+      timeout: PORT_LOOKUP_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    })
+  ).stdout;
 
 /** Kills a leftover middleware that still holds the fixed production port. */
 async function freeMiddlewarePort() {
@@ -622,32 +630,30 @@ function removeQuarantine(filePath) {
   }
 }
 
-/** Spawns the daemon on `ports.operate` and hands it `allowedOrigin` with this launch's token. */
+/** The bundled middleware binary, ready to run. */
+function bundledMiddleware() {
+  const binPath = path.join(
+    process.resourcesPath,
+    binaryPaths[platform][process.arch.toString()],
+  );
+  if (platform === 'darwin') {
+    removeQuarantine(binPath);
+  }
+  logger.electron(`middleware bin path: ${binPath}`);
+  return { kind: 'bundled', binPath, env: Env };
+}
+
 async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
-
-  let binPath;
-  if (!isDev) {
-    binPath = path.join(
-      process.resourcesPath,
-      binaryPaths[platform][process.arch.toString()],
-    );
-    if (platform === 'darwin') {
-      removeQuarantine(binPath);
-    }
-    logger.electron(`middleware bin path: ${binPath}`);
-  }
 
   const { daemon, ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
-      isDev,
-      binPath,
+      runner: isDev ? { kind: 'dev' } : bundledMiddleware(),
       port: ports.operate,
       home: isDev ? '.operate' : paths.dotOperateDirectory,
       keyPath,
       certPath,
-      env: Env,
     }),
     launchConfig: buildLaunchConfig(launchToken, allowedOrigin),
     logger,
@@ -657,7 +663,7 @@ async function launchDaemon(ports, allowedOrigin) {
   return ready;
 }
 
-async function launchNextApp() {
+async function launchNextApp(port) {
   logger.electron('Launching Next App');
 
   logger.electron('Preparing Next App');
@@ -672,22 +678,22 @@ async function launchNextApp() {
   });
 
   logger.electron('Listening on Next App Server');
-  server.listen(appConfig.ports.prod.next, () => {
-    logger.next(`> Next server running on ${nextUrl()}`);
+  server.listen(port, () => {
+    logger.next(`> Next server running on ${pearlOriginFor(port)}`);
   });
 }
 
-async function launchNextAppDev() {
+async function launchNextAppDev(ports) {
   await new Promise(function (resolve, _reject) {
-    process.env.NEXT_PUBLIC_BACKEND_PORT = appConfig.ports.dev.operate; // must set next env var to connect to backend
+    process.env.NEXT_PUBLIC_BACKEND_PORT = ports.operate; // must set next env var to connect to backend
     devNextApp = spawn(
       'yarn',
-      ['dev:frontend', '--port', appConfig.ports.dev.next],
+      ['dev:frontend', '--port', ports.next],
       {
         shell: true,
         env: {
           ...process.env,
-          NEXT_PUBLIC_BACKEND_PORT: appConfig.ports.dev.operate,
+          NEXT_PUBLIC_BACKEND_PORT: ports.operate,
           NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
         },
       },
@@ -724,6 +730,7 @@ ipcMain.on('check', async function (event, _argument) {
       stopBackend,
       freeMiddlewarePort,
       startDaemon: async (chosen, allowedOrigin) => {
+        // The windows, the token header and stopBackend read the ports from here.
         Object.assign(ports, chosen);
         event.sender.send(
           'response',
@@ -733,14 +740,14 @@ ipcMain.on('check', async function (event, _argument) {
         );
         await launchDaemon(chosen, allowedOrigin);
       },
-      startFrontend: async () => {
+      startFrontend: async (chosen) => {
         event.sender.send(
           'response',
           isDev
             ? 'Starting Frontend Server In Development Mode'
             : 'Starting Frontend Server',
         );
-        await (isDev ? launchNextAppDev() : launchNextApp());
+        await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
       },
     });
 

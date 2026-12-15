@@ -6,8 +6,11 @@ const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
 
-/** Carries no secret: the launch config, token included, goes over stdin. */
-const daemonCommand = ({ isDev, binPath, port, home, keyPath, certPath, env }) => {
+/**
+ * Carries no secret: the launch config, token included, goes over stdin.
+ * @param {{ runner: { kind: 'dev' } | { kind: 'bundled', binPath: string, env: object }, port: number, home: string, keyPath: string, certPath: string }} options
+ */
+const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
   const daemonArgs = [
     'daemon',
     `--port=${port}`,
@@ -15,14 +18,15 @@ const daemonCommand = ({ isDev, binPath, port, home, keyPath, certPath, env }) =
     `--ssl-keyfile=${keyPath}`,
     `--ssl-certfile=${certPath}`,
   ];
-  return isDev
-    ? { command: 'uv', args: ['run', 'operate', ...daemonArgs], options: undefined }
-    : { command: binPath, args: daemonArgs, options: { env } };
+  if (runner.kind === 'dev') {
+    return { command: 'uv', args: ['run', 'operate', ...daemonArgs], options: undefined };
+  }
+  if (!runner.binPath) throw new Error('No bundled middleware binary to run');
+  return { command: runner.binPath, args: daemonArgs, options: { env: runner.env } };
 };
 
 /**
- * `ready` resolves once the daemon serves, and rejects if it cannot be
- * spawned, cannot bind its port, or exits first.
+ * `ready` resolves once the daemon serves, and rejects on any start-up failure.
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
  */
 const spawnDaemon = ({ spawn, command, args, options, launchConfig, logger }) => {
@@ -62,9 +66,7 @@ const pickPort = async (
     : findAvailablePort({ ...portRange, excludePorts });
 
 /**
- * The Next port is picked before the daemon starts, which needs Pearl's
- * origin. Only a movable middleware port (dev) falls back to another port;
- * a fixed one (prod) is freed instead.
+ * Next's port is picked first because the daemon needs Pearl's origin.
  * @param {{
  *   ports: { operate: number, next: number },
  *   isMiddlewarePortMovable: boolean,

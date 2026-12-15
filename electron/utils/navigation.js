@@ -52,7 +52,7 @@ const guardNavigation = (webContents, logger, allowedOrigin) => {
 const isolatedPopupHandler =
   (shell, logger, partition) =>
   ({ url }) => {
-    if (!WEB_URL_SCHEMES.includes(parseUrl(url)?.protocol)) {
+    if (!isAllowedExternalUrl(url, WEB_URL_SCHEMES)) {
       openExternalSafely(shell, logger, url);
       return { action: 'deny' };
     }
