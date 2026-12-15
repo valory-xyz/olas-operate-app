@@ -298,7 +298,7 @@ export const SetupWelcomeLogin = () => {
             <Button
               type="link"
               size="small"
-              style={{ padding: 0 }}
+              className="btn-text-link"
               onClick={() => goto(SETUP_SCREEN.AccountRecovery)}
             >
               View recovery options

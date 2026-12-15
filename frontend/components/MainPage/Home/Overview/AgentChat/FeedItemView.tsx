@@ -138,11 +138,21 @@ const FailureRow = ({ failure, onRetry, onDismiss }: FailureRowProps) => (
       {FAILURE_COPY[failure]}
     </Text>
     {failure === 'failed' && onRetry && (
-      <Button type="link" size="small" className="p-0" onClick={onRetry}>
+      <Button
+        type="link"
+        size="small"
+        className="btn-text-link"
+        onClick={onRetry}
+      >
         {CHAT_COPY.tryAgain}
       </Button>
     )}
-    <Button type="text" size="small" className="p-0" onClick={onDismiss}>
+    <Button
+      type="text"
+      size="small"
+      className="btn-text-link"
+      onClick={onDismiss}
+    >
       {CHAT_COPY.dismiss}
     </Button>
   </Flex>

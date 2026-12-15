@@ -117,8 +117,7 @@ export const UpdatePasswordScreen = () => {
               extra={
                 <Button
                   type="link"
-                  className="text-sm w-fit p-0"
-                  style={{ height: 'auto' }}
+                  className="btn-text-link text-sm w-fit"
                   onClick={() => {
                     gotoSetup(SETUP_SCREEN.AccountRecovery);
                     gotoPage(PAGES.Setup);

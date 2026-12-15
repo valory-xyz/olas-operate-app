@@ -35,6 +35,7 @@ const { Text, Title, Link } = Typography;
 
 const UnderConstructionAlert = () => (
   <Alert
+    wide
     type="warning"
     fullWidth={false}
     showIcon
@@ -63,6 +64,7 @@ const MaintenanceAlert = ({
   isPhasedOut?: boolean;
 }) => (
   <Alert
+    wide
     type="warning"
     fullWidth={false}
     showIcon
@@ -87,7 +89,7 @@ const MaintenanceAlert = ({
             className="text-primary text-sm"
           >
             See more here
-            <span className="text-xxs ml-4">
+            <span className="text-xs ml-4">
               {UNICODE_SYMBOLS.EXTERNAL_LINK}
             </span>
           </Link>
@@ -107,7 +109,7 @@ const AgentsFunXCreditDesc = () => (
       className="flex align-center"
     >
       charged by X
-      <span className="text-xxs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
+      <span className="text-xs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
     </Link>
   </Flex>
 );
@@ -328,7 +330,7 @@ const ConnectRiskAcknowledgement = ({
           className="text-sm"
         >
           Section 6.1.2
-          <span className="text-xxs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
+          <span className="text-xs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
         </Link>
         .
       </RiskAcknowledgementCheckbox>

@@ -92,7 +92,7 @@ export const ConnectSettingsButton = ({
         <Button
           type="link"
           size="small"
-          className="p-0"
+          className="btn-text-link"
           onClick={() => {
             setIsOpen(false);
             openProfile();
