@@ -26,6 +26,8 @@ jest.mock('../../components/OnRampIframe/OnRampIframe', () => ({
   ),
 }));
 
+jest.mock('../../utils/logOnce', () => ({ logOnce: jest.fn() }));
+
 const mockUseRouter = useRouter as jest.MockedFunction<typeof useRouter>;
 
 const WALLET = '0x1111111111111111111111111111111111111111';
@@ -143,6 +145,26 @@ describe('OnRamp page', () => {
 
     const { container } = render(<OnRamp />);
     expect(container.innerHTML).toBe('');
+    expect(
+      jest.requireMock('../../utils/logOnce').logOnce,
+    ).toHaveBeenCalledWith(
+      '[onramp] No valid walletAddress in the on-ramp URL',
+    );
+  });
+
+  it('passes a checksummed address when the query has one without 0x', () => {
+    const checksummed = '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4';
+    mockUseRouter.mockReturnValue({
+      query: {
+        amount: '50.5',
+        networkName: 'ethereum',
+        cryptoCurrencyCode: 'USDC',
+        walletAddress: checksummed.slice(2).toLowerCase(),
+      },
+    } as unknown as ReturnType<typeof useRouter>);
+
+    render(<OnRamp />);
+    expect(screen.getByTestId('wallet')).toHaveTextContent(checksummed);
   });
 
   it('renders OnRampIframe with correct props when all params present', () => {

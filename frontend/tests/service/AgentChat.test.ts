@@ -2,7 +2,7 @@ import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL_V2 } from '../../constants/urls';
 import { AgentChatError, AgentChatService } from '../../service/AgentChat';
 import { FeedPage } from '../../types/AgentChat';
-import { resetLoggedErrors } from '../../utils/logOnce';
+import { resetLoggedKeys } from '../../utils/logOnce';
 import {
   makeChatReply,
   makeChatReplyWithLaunch,
@@ -66,7 +66,7 @@ describe('AgentChatService', () => {
   const mockFetch = jest.fn();
 
   beforeEach(() => {
-    resetLoggedErrors();
+    resetLoggedKeys();
     mockFetch.mockReset();
     global.fetch = mockFetch;
     jest.spyOn(console, 'error').mockImplementation(() => {});

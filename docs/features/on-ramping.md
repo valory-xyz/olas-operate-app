@@ -262,7 +262,8 @@ This hook creates the single deposit-mode `BridgeRequest` used by the on-ramp qu
 - **useSwapFundsStep** — waits for `isOnRampingStepCompleted` before fetching the bridge quote. Returns empty/wait state until on-ramping finishes.
 - **useBridgeRequirementsQuery** — disabled when `enabled` is false. Stops polling when `stopPollingCondition` is true. Mount fetch fires only once (`isBridgeRefillRequirementsApiLoading` flag).
 - **useBridgeRequirementsUtils** — `getReceivingTokens` returns empty array when `bridgeParams` or `selectedChainId` is null. Throws if token config lookup fails (via `getTokenDetails`).
-- **OnRampIframe** — returns `<Spin>` when URL can't be constructed (missing `walletAddress` from the popup URL query, networkName, or cryptoCurrencyCode). The Transak frame is sandboxed (`allow-scripts allow-same-origin allow-forms allow-popups`). Listens to `message` events from iframe — only processes events from its own iframe's `contentWindow`.
+- **`/onramp` page** — renders nothing (an empty window) unless the popup URL query has `amount`, `networkName`, `cryptoCurrencyCode` and a valid `walletAddress`; a missing or invalid address is logged once to `electron.log`, and a valid one is passed on checksummed.
+- **OnRampIframe** — returns `<Spin>` when `networkName` or `cryptoCurrencyCode` is missing (`walletAddress` is a required prop). The Transak frame is sandboxed (`allow-scripts allow-same-origin allow-forms allow-popups`). Listens to `message` events from iframe — only processes events from its own iframe's `contentWindow`.
 - **Transak order failure** — `TRANSAK_ORDER_FAILED` triggers `onRampWindow.transactionFailure()` after a 3-second delay in the iframe. This fires the `onramp-transaction-failure` IPC event, which the provider handles by resetting loading state and closing the window after an additional 0.5-second delay — total of ~3.5s from failure to window close.
 
 ## Test-relevant notes

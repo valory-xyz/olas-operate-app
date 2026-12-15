@@ -125,33 +125,62 @@ describe('AgentUiView', () => {
   });
 
   it.each([
-    ['a modal', 'ant-modal-wrap', { x: 0, y: 0, width: 1320, height: 796 }],
-    [
-      'a dropdown',
-      'ant-dropdown',
-      { x: 1100, y: 100, width: 160, height: 200 },
-    ],
-    ['a toast', 'ant-message', { x: 400, y: 110, width: 500, height: 40 }],
-  ])(
-    'hides the view while %s overlaps the area',
-    async (_case, className, rect) => {
-      render(<AgentUiView />);
+    ['ant-modal-wrap', { x: 0, y: 0, width: 1320, height: 796 }],
+    ['ant-drawer', { x: 900, y: 0, width: 420, height: 796 }],
+    ['ant-dropdown', { x: 1100, y: 100, width: 160, height: 200 }],
+    ['ant-select-dropdown', { x: 300, y: 200, width: 200, height: 160 }],
+    ['ant-picker-dropdown', { x: 300, y: 200, width: 280, height: 300 }],
+    ['ant-popover', { x: 600, y: 300, width: 240, height: 120 }],
+    ['ant-tooltip', { x: 600, y: 130, width: 120, height: 32 }],
+    ['ant-message', { x: 400, y: 110, width: 500, height: 40 }],
+    ['ant-notification', { x: 1000, y: 120, width: 300, height: 90 }],
+  ])('hides the view while %s overlaps the area', async (className, rect) => {
+    render(<AgentUiView />);
 
-      const overlay = await openOverlay(className, rect);
-      expect(setBounds).toHaveBeenLastCalledWith(null);
+    const overlay = await openOverlay(className, rect);
+    expect(setBounds).toHaveBeenLastCalledWith(null);
 
-      await closeOverlay(overlay);
-      expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
-    },
-  );
+    await closeOverlay(overlay);
+    expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+  });
 
-  it('keeps the view shown when an overlay is elsewhere or closed', async () => {
+  it('keeps the view shown when an overlay is elsewhere, only touches the area, or has no size', async () => {
     render(<AgentUiView />);
 
     await openOverlay('ant-tooltip', { x: 10, y: 10, width: 100, height: 30 });
-    await openOverlay('ant-modal-wrap', { x: 0, y: 0, width: 0, height: 0 });
+    await openOverlay('ant-message', {
+      x: 400,
+      y: PROFILE_AREA.y - 40,
+      width: 500,
+      height: 40,
+    });
+    await openOverlay('ant-modal-wrap', {
+      x: PROFILE_AREA.x + 10,
+      y: PROFILE_AREA.y + 10,
+      width: 0,
+      height: 0,
+    });
 
     expect(setBounds).toHaveBeenCalledTimes(1);
+    expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+  });
+
+  it('shows the view again when an open modal is hidden rather than removed', async () => {
+    render(<AgentUiView />);
+    const modal = await openOverlay('ant-modal-wrap', {
+      x: 0,
+      y: 0,
+      width: 1320,
+      height: 796,
+    });
+    expect(setBounds).toHaveBeenLastCalledWith(null);
+
+    // antd keeps a closed modal in the DOM with display: none, which has no box.
+    placeAt(modal, { x: 0, y: 0, width: 0, height: 0 });
+    await act(async () => {
+      modal.style.display = 'none';
+    });
+
     expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
   });
 

@@ -49,7 +49,12 @@ const OVERRIDDEN_STORE_PATHS = new Set([
 ]);
 
 // Connect's bridge is optional (a Pearl without it reads Connect as unreachable).
-const OPTIONAL_PATHS = new Set(['connect.startSession', 'connect.getSettings']);
+const OPTIONAL_PATHS = new Set([
+  'connect.startSession',
+  'connect.getSettings',
+  'agentUi.setBounds',
+  'agentUi.close',
+]);
 
 /** Recursively collect all dot-paths to leaf (function) values. */
 const getLeafPaths = (obj: Record<string, unknown>, prefix = ''): string[] => {

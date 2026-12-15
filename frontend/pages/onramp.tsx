@@ -1,8 +1,9 @@
-import { isAddress } from 'ethers/lib/utils';
+import { getAddress, isAddress } from 'ethers/lib/utils';
 import { useRouter } from 'next/router';
 
 import { OnRampIframe } from '@/components/OnRampIframe/OnRampIframe';
 import { Address } from '@/types';
+import { logOnce } from '@/utils/logOnce';
 
 export default function OnRamp() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function OnRamp() {
   if (typeof network !== 'string') return null;
   if (typeof cryptoCurrency !== 'string') return null;
   if (typeof walletAddress !== 'string' || !isAddress(walletAddress)) {
+    logOnce('[onramp] No valid walletAddress in the on-ramp URL');
     return null;
   }
 
@@ -25,7 +27,7 @@ export default function OnRamp() {
       usdAmountToPay={amountToPay}
       networkName={network}
       cryptoCurrencyCode={cryptoCurrency}
-      walletAddress={walletAddress as Address}
+      walletAddress={getAddress(walletAddress) as Address}
     />
   );
 }

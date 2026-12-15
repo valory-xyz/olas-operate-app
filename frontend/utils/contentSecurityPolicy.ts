@@ -57,8 +57,10 @@ export const readCspNonce = () =>
 /** `uri` without its query or fragment; keywords such as `inline` pass through. */
 const withoutQuery = (uri: string) => {
   try {
-    const { origin, pathname } = new URL(uri);
-    return origin === 'null' ? uri.split(/[?#]/)[0] : `${origin}${pathname}`;
+    const url = new URL(uri);
+    url.search = '';
+    url.hash = '';
+    return url.href;
   } catch {
     return uri;
   }

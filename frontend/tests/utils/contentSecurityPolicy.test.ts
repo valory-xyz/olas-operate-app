@@ -92,4 +92,22 @@ describe('describeCspViolation', () => {
       '[CSP report-only] script-src-elem would block inline on http://localhost:3000/',
     );
   });
+
+  it.each([
+    ['about:blank?x=1', 'about:blank'],
+    ['blob:http://localhost:3000/abc#frag', 'blob:http://localhost:3000/abc'],
+  ])(
+    'logs the opaque-origin URI %s without its query',
+    (blockedURI, logged) => {
+      expect(
+        describeCspViolation({
+          effectiveDirective: 'frame-src',
+          blockedURI,
+          documentURI: 'http://localhost:3000/',
+        }),
+      ).toBe(
+        `[CSP report-only] frame-src would block ${logged} on http://localhost:3000/`,
+      );
+    },
+  );
 });

@@ -49,8 +49,8 @@ The application uses a multi-layered communication architecture:
    - 50+ FastAPI endpoints, mostly under `/api/v2/*` for services and `/api/*` for account/wallet/bridge/recovery/store.
 
 3. **Web content isolation** (`electron/windows/`):
-   - The agent UI (Profile tab) is a `WebContentsView` in the `persist:agent-ui` session (`electron/windows/agentUi.js`), drawn over the area `AgentUiView` reports through `electronAPI.agentUi.setBounds` (`null` hides it under Pearl's overlays; `agentUi.close` on unmount).
-   - Every popup window has its own in-memory session (`POPUP_PARTITIONS` in `electron/constants/index.js`); only the main window's page gets the token header.
+   - The agent UI (Profile tab) is a `WebContentsView` in its own persistent session (`AGENT_UI_PARTITION`, `electron/windows/agentUi.js`) that grants no browser permissions and opens no window in-app, drawn over the area `AgentUiView` reports through `electronAPI.agentUi.setBounds` (`null` hides it under Pearl's overlays; `agentUi.close` on unmount).
+   - Each kind of popup window (on-ramp, Web3Auth, swap-owner, terms) has its own in-memory session, shared by windows of that kind (`POPUP_PARTITIONS` in `electron/constants/index.js`); only the main window's page gets the token header.
    - Pearl's pages carry a report-only Content-Security-Policy with a per-document nonce, set by `frontend/middleware.ts` (policy in `frontend/utils/contentSecurityPolicy.ts`) and rendered by `frontend/pages/_document.tsx`; violations go to `electron.log`. Inline `<script>`/`<style>` tags need that nonce.
 
 4. **Frontend State Management**:

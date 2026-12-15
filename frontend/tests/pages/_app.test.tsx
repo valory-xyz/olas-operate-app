@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import NextApp from 'next/app';
 import { act } from 'react';
+import { useIsClient } from 'usehooks-ts';
 
+import { useCspViolationLogger } from '../../hooks/useCspViolationLogger';
 import { useElectronApi } from '../../hooks/useElectronApi';
 import { useGlobalErrorHandlers } from '../../hooks/useGlobalErrorHandlers';
 
@@ -13,6 +16,13 @@ jest.mock('../../hooks/useElectronApi', () => ({
 }));
 jest.mock('../../hooks/useGlobalErrorHandlers', () => ({
   useGlobalErrorHandlers: jest.fn(),
+}));
+jest.mock('../../hooks/useCspViolationLogger', () => ({
+  useCspViolationLogger: jest.fn(),
+}));
+jest.mock('usehooks-ts', () => ({
+  ...jest.requireActual('usehooks-ts'),
+  useIsClient: jest.fn(() => true),
 }));
 
 // Mock constants
@@ -227,25 +237,24 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByText('Page Content')).toBeInTheDocument();
   });
 
-  it('gates child rendering on isMounted (useEffect must fire)', async () => {
-    // The App component uses useState(false) + useEffect(() => setIsMounted(true)).
-    // React Testing Library's render() flushes effects via act(), so the child
-    // appears immediately. We verify the mount gate works by confirming the child
-    // Component is rendered inside Layout only after the full render cycle.
-    let renderCount = 0;
-    const TrackingComponent = () => {
-      renderCount++;
-      return <div data-testid="tracking">tracked</div>;
-    };
+  it('renders no page content until it runs in the browser', async () => {
+    (useIsClient as jest.Mock).mockReturnValueOnce(false);
 
     await act(async () => {
-      render(<AppRoot {...defaultAppProps} Component={TrackingComponent} />);
+      render(<AppRoot {...defaultAppProps} />);
     });
 
-    // After act, the mount effect has fired and the child is rendered
-    expect(screen.getByTestId('tracking')).toBeInTheDocument();
-    // The child rendered at least once (after isMounted became true)
-    expect(renderCount).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('page-component')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('layout')).not.toBeInTheDocument();
+    expect(screen.getByTestId('electron-api-provider')).toBeInTheDocument();
+  });
+
+  it('logs report-only CSP violations', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    expect(useCspViolationLogger).toHaveBeenCalled();
   });
 
   it('mounts CompleteSetupFromFundingRuns at the root, outside the page', async () => {
@@ -470,8 +479,6 @@ describe('AppRoot (_app) under the CSP', () => {
   });
 
   it('renders every page per request, so each document gets its own nonce', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const NextApp = require('next/app').default;
     const appInitialProps = { pageProps: { from: 'page' } };
     const getInitialProps = jest
       .spyOn(NextApp, 'getInitialProps')

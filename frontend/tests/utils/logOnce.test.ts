@@ -1,11 +1,11 @@
-import { logErrorOnce, logOnce, resetLoggedErrors } from '../../utils/logOnce';
+import { logErrorOnce, logOnce, resetLoggedKeys } from '../../utils/logOnce';
 
 describe('logErrorOnce', () => {
   const logEvent = jest.fn();
   let consoleError: jest.SpyInstance;
 
   beforeEach(() => {
-    resetLoggedErrors();
+    resetLoggedKeys();
     logEvent.mockClear();
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     Object.assign(window, { electronAPI: { logEvent } });
@@ -51,7 +51,7 @@ describe('logOnce', () => {
   const logEvent = jest.fn();
 
   beforeEach(() => {
-    resetLoggedErrors();
+    resetLoggedKeys();
     logEvent.mockClear();
     Object.assign(window, { electronAPI: { logEvent } });
   });

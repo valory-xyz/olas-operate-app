@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
 import { useCspViolationLogger } from '../../hooks/useCspViolationLogger';
-import { resetLoggedErrors } from '../../utils/logOnce';
+import { resetLoggedKeys } from '../../utils/logOnce';
 
 const violation = (blockedURI: string) =>
   Object.assign(new Event('securitypolicyviolation'), {
@@ -14,7 +14,7 @@ describe('useCspViolationLogger', () => {
   const logEvent = jest.fn();
 
   beforeEach(() => {
-    resetLoggedErrors();
+    resetLoggedKeys();
     logEvent.mockClear();
     Object.assign(window, { electronAPI: { logEvent } });
   });

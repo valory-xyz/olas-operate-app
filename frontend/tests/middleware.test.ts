@@ -53,4 +53,11 @@ describe('CSP middleware', () => {
     expect(matches('/_next/static/chunks/main.js')).toBe(false);
     expect(matches('/favicon.ico')).toBe(false);
   });
+
+  it('skips prefetch requests', () => {
+    expect(config.matcher[0].missing).toEqual([
+      { type: 'header', key: 'next-router-prefetch' },
+      { type: 'header', key: 'purpose', value: 'prefetch' },
+    ]);
+  });
 });
