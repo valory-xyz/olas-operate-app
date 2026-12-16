@@ -7,7 +7,7 @@ const { Title, Text } = Typography;
 
 type WithdrawalFailedProps = { onTryAgain: () => void };
 
-/** Content of the withdrawal-failed modal shared by the agent and Pearl wallets. */
+/** Body of a withdrawal-failed modal, offering a retry or the support modal. */
 export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
   const { toggleSupportModal } = useSupportModal();
 
