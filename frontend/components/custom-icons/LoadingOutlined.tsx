@@ -17,9 +17,14 @@ type LoadingOutlinedProps = Pick<
   'role' | 'aria-label'
 >;
 
-export const LoadingOutlined = (props: LoadingOutlinedProps) => (
+// Takes only the ARIA props: antd's Spin clones its indicator with a size class that would shrink the 80 px icon.
+export const LoadingOutlined = ({
+  role,
+  'aria-label': ariaLabel,
+}: LoadingOutlinedProps) => (
   <svg
-    {...props}
+    role={role}
+    aria-label={ariaLabel}
     width="80"
     height="80"
     viewBox="0 0 80 80"
