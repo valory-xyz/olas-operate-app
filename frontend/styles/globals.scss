@@ -178,6 +178,12 @@ textarea.ant-input {
   gap: 4px;
 }
 
+// Without this the icon sits on the text baseline, 1 to 2.5 px above the centre.
+.ant-btn .ant-btn-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
 .ant-btn.ant-btn-lg.ant-btn-icon-only:not(.ant-btn-circle):not(.ant-btn-round) {
   border-radius: 10px;
 }
