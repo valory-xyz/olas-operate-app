@@ -70,8 +70,8 @@ const ConfirmStakeSection = () => {
               <Image
                 src="/tokens/olas-icon.png"
                 alt="OLAS"
-                width={20}
-                height={20}
+                width={24}
+                height={24}
               />
               <Title level={5} className="my-0 text-number-xl">
                 {totalOlas.toFixed(2)} OLAS
