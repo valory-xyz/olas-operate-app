@@ -51,6 +51,13 @@ describe('ArchiveAgentModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('row 153a: Cancel and Archive Agent sit 12 px apart', () => {
+    render(<ArchiveAgentModal {...defaultProps} />);
+    expect(
+      screen.getByRole('button', { name: /Cancel/i }).parentElement,
+    ).toHaveStyle({ gap: '12px' });
+  });
+
   it('calls onCancel when Cancel button is clicked', () => {
     const onCancel = jest.fn();
     render(<ArchiveAgentModal {...defaultProps} onCancel={onCancel} />);

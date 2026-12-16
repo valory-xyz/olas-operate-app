@@ -26,7 +26,6 @@ export const ConnectFirstRunModal = ({
     action={
       <Button
         type="primary"
-        size="large"
         block
         className="mt-32"
         onClick={onOpenProfile}
