@@ -328,6 +328,16 @@ describe('useBackupSignerState', () => {
         backupSignerAddress: undefined,
       });
     });
+
+    it('for Safe creation, needs a new backup with no stored pick and no Pearl Safe', () => {
+      given({});
+      expect(stateForSafeCreation()).toEqual({ state: 'needsNewBackup' });
+    });
+
+    it('for Safe creation, needs a new backup when no existing Safe has a backup owner', () => {
+      given({ masterSafes: [SAFE], owners: [] });
+      expect(stateForSafeCreation()).toEqual({ state: 'needsNewBackup' });
+    });
   });
 
   describe.each(['loading', 'disabled'] as const)(
@@ -514,6 +524,14 @@ describe('useBackupSignerGuard', () => {
 
   it('sends a user who needs a new backup to the backup step', () => {
     given({ status: 'disabled', pick: web3AuthPick });
+
+    const { result } = renderHook(() => useBackupSignerGuard());
+    expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
+    expect(result.current.latchedSigner).toBeNull();
+  });
+
+  it('sends a user with no stored pick and no backup owner to the backup step, with Web3Auth enabled', () => {
+    given({});
 
     const { result } = renderHook(() => useBackupSignerGuard());
     expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
