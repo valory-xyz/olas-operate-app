@@ -1,14 +1,21 @@
-import { message } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 
-import { MasterEoa, MasterSafe, PAGES } from '@/constants';
+import {
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+  MasterEoa,
+  MasterSafe,
+  PAGES,
+} from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import { isInsufficientGasError } from '@/constants/errors';
+import { useMessageApi } from '@/context/MessageProvider';
+import { useLinkedBackupOwnerRead } from '@/hooks/useBackupOwnerStatus';
 import { useBalanceContext } from '@/hooks/useBalanceContext';
 import { useDeployability } from '@/hooks/useDeployability';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { MultisigOwners, useMultisigs } from '@/hooks/useMultisig';
 import { usePageState } from '@/hooks/usePageState';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useService } from '@/hooks/useService';
 import { useServices } from '@/hooks/useServices';
 import { useStakingContractContext } from '@/hooks/useStakingContractDetails';
@@ -19,8 +26,14 @@ import {
 } from '@/hooks/useStartService';
 import { useMasterWalletContext } from '@/hooks/useWallet';
 import { WalletService } from '@/service/Wallet';
+import { Address } from '@/types/Address';
 import { AgentConfig } from '@/types/Agent';
 import { delayInSeconds } from '@/utils/delay';
+import {
+  isBackupWalletCheckFailure,
+  isBackupWalletRefusal,
+  SafeEligibilityError,
+} from '@/utils/error';
 import {
   BACKUP_SIGNER_STATUS,
   getSafeEligibility,
@@ -32,38 +45,62 @@ const createSafeIfNeeded = async ({
   masterSafes,
   masterSafesOwners,
   masterEoa,
+  linkedBackupOwner,
+  linkedBackupOwnerReadFailed,
   selectedAgentConfig,
   gotoSettings,
+  sendToLinkBackupWallet,
+  showError,
 }: {
   selectedAgentConfig: AgentConfig;
   gotoSettings: () => void;
+  sendToLinkBackupWallet: (isOnboarding: boolean) => void;
+  showError: (text: string) => void;
   masterEoa?: MasterEoa;
   masterSafes?: MasterSafe[];
   masterSafesOwners?: MultisigOwners[];
+  linkedBackupOwner?: Address | null;
+  linkedBackupOwnerReadFailed?: boolean;
 }) => {
   const eligibility = getSafeEligibility({
     chainId: selectedAgentConfig.evmHomeChainId,
     masterSafes,
     masterSafesOwners,
     masterEoa,
+    linkedBackupOwner,
+    linkedBackupOwnerReadFailed,
   });
 
   if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
 
+  // Nothing to change in Settings: the user tries again.
   if (
-    !eligibility.canProceed ||
-    !eligibility.shouldCreateSafe ||
-    !eligibility.backupOwner
+    eligibility.status === BACKUP_SIGNER_STATUS.Loading ||
+    eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
   ) {
-    message.error(getSafeEligibilityMessage(eligibility.status));
-    gotoSettings();
-    throw new Error('Safe eligibility failed');
+    showError(getSafeEligibilityMessage(eligibility.status));
+    throw new SafeEligibilityError(eligibility.status);
   }
 
-  await WalletService.createSafe(
-    selectedAgentConfig.middlewareHomeChainId,
-    eligibility.backupOwner,
-  );
+  if (eligibility.status !== BACKUP_SIGNER_STATUS.Ready) {
+    showError(getSafeEligibilityMessage(eligibility.status));
+    gotoSettings();
+    throw new SafeEligibilityError(eligibility.status);
+  }
+
+  try {
+    await WalletService.createSafe(
+      selectedAgentConfig.middlewareHomeChainId,
+      eligibility.backupOwner,
+    );
+  } catch (error) {
+    if (isBackupWalletRefusal(error)) {
+      sendToLinkBackupWallet(false);
+    } else if (isBackupWalletCheckFailure(error)) {
+      showError(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+    }
+    throw error;
+  }
 };
 
 /**
@@ -73,6 +110,8 @@ export const useServiceDeployment = () => {
   const { showNotification } = useElectronApi();
 
   const { goto: gotoPage } = usePageState();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
+  const message = useMessageApi();
   const { masterWallets, masterSafes, masterEoa } = useMasterWalletContext();
   const {
     selectedService,
@@ -97,6 +136,8 @@ export const useServiceDeployment = () => {
   } = useStakingContractContext();
   const { selectedStakingProgramId } = useStakingProgram();
   const { masterSafesOwners } = useMultisigs(masterSafes);
+  const { linkedBackupOwner, linkedBackupOwnerReadFailed } =
+    useLinkedBackupOwnerRead();
   const { startService } = useStartService();
 
   const isLoading = useMemo(() => {
@@ -187,16 +228,23 @@ export const useServiceDeployment = () => {
             masterSafes,
             masterSafesOwners,
             masterEoa,
+            linkedBackupOwner,
+            linkedBackupOwnerReadFailed,
             selectedAgentConfig,
             gotoSettings: () => gotoPage(PAGES.Settings),
+            sendToLinkBackupWallet,
+            showError: message.error,
           }),
       });
     } catch (error) {
       console.error('Error during start:', error);
-      // Gas and prestart-check errors have their own UI; no toast.
+      // These errors already show their own UI; no generic toast.
       if (
         !isInsufficientGasError(error) &&
-        !(error instanceof PrestartCheckFailedError)
+        !(error instanceof SafeEligibilityError) &&
+        !(error instanceof PrestartCheckFailedError) &&
+        !isBackupWalletRefusal(error) &&
+        !isBackupWalletCheckFailure(error)
       ) {
         showNotification?.(
           'An error occurred while starting. Please try again.',
@@ -229,8 +277,12 @@ export const useServiceDeployment = () => {
     masterSafes,
     masterSafesOwners,
     masterEoa,
+    linkedBackupOwner,
+    linkedBackupOwnerReadFailed,
     selectedAgentConfig,
     gotoPage,
+    sendToLinkBackupWallet,
+    message,
     showNotification,
     updateStatesSequentially,
     selectedAgentType,

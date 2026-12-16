@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.14.*"
 
 [[package]]
@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc80"
+version = "1.11.3rc93"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },

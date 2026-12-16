@@ -4,11 +4,19 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment';
-import { AUTO_RUN_START_STATUS } from '../../../../context/AutoRunProvider/constants';
+import {
+  AUTO_RUN_HEALTH_METRIC,
+  AUTO_RUN_START_STATUS,
+} from '../../../../context/AutoRunProvider/constants';
 import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStartOperations';
 import { PrestartCheckFailedError } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
 import * as delayModule from '../../../../utils/delay';
+import {
+  SafeCreationError,
+  SafeEligibilityError,
+} from '../../../../utils/error';
+import { BACKUP_SIGNER_STATUS } from '../../../../utils/safe';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAutoRunAgentMeta,
@@ -280,6 +288,101 @@ describe('useAutoRunStartOperations', () => {
     });
     expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.INFRA_FAILED);
     expect(mockSleepAwareDelay).toHaveBeenCalled();
+  });
+
+  describe('backup wallet error_code on Safe creation', () => {
+    const startWith = async (error: Error) => {
+      const params = makeHookParams({
+        startService: jest.fn().mockRejectedValue(error),
+      });
+      const { result } = renderHook(() => useAutoRunStartOperations(params));
+      let startResult: { status: string; reason?: string } | undefined;
+      await act(async () => {
+        startResult = await result.current.startAgentWithRetries(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      });
+      return { params, startResult };
+    };
+
+    it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+      'maps %s to a skipped agent, without retrying',
+      async (code) => {
+        const { params, startResult } = await startWith(
+          new SafeCreationError('refused', code),
+        );
+
+        expect(startResult).toEqual({
+          status: AUTO_RUN_START_STATUS.AGENT_BLOCKED,
+          reason: 'Backup wallet not linked',
+        });
+        expect(params.startService).toHaveBeenCalledTimes(1);
+        expect(mockSleepAwareDelay).not.toHaveBeenCalled();
+        expect(params.showNotification).not.toHaveBeenCalled();
+        expect(params.notifySkipOnce).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+          'A backup signer is required to create a new safe on the home chain. Please add a backup signer.',
+        );
+        expect(params.logMessage).toHaveBeenCalledWith(
+          expect.stringContaining(`code=${code} error=refused`),
+        );
+        expect(params.recordMetric).not.toHaveBeenCalled();
+      },
+    );
+
+    it('maps an owner check failure to skipping this turn only', async () => {
+      const { params, startResult } = await startWith(
+        new SafeCreationError('rpc', 'BACKUP_OWNER_CHECK_FAILED'),
+      );
+
+      expect(startResult).toEqual({
+        status: AUTO_RUN_START_STATUS.INFRA_FAILED,
+        reason: 'Backup wallet check failed',
+      });
+      expect(params.startService).toHaveBeenCalledTimes(1);
+      expect(mockSleepAwareDelay).not.toHaveBeenCalled();
+      expect(params.showNotification).not.toHaveBeenCalled();
+      expect(params.notifySkipOnce).not.toHaveBeenCalled();
+      expect(params.recordMetric).toHaveBeenCalledWith(
+        AUTO_RUN_HEALTH_METRIC.START_ERRORS,
+      );
+    });
+
+    it('maps an unreadable linked wallet to skipping this turn only', async () => {
+      const { startResult } = await startWith(
+        new SafeEligibilityError(BACKUP_SIGNER_STATUS.LinkedWalletUnreadable),
+      );
+
+      expect(startResult).toEqual({
+        status: AUTO_RUN_START_STATUS.INFRA_FAILED,
+        reason: 'Backup wallet check failed',
+      });
+      expect(mockSleepAwareDelay).not.toHaveBeenCalled();
+    });
+
+    it('retries any other eligibility stop like a start error', async () => {
+      const { startResult } = await startWith(
+        new SafeEligibilityError(BACKUP_SIGNER_STATUS.MissingBackupSigner),
+      );
+
+      expect(startResult).not.toEqual(
+        expect.objectContaining({ reason: 'Backup wallet check failed' }),
+      );
+      expect(mockSleepAwareDelay).toHaveBeenCalled();
+    });
+
+    it('retries a Safe creation error with no code like any start error', async () => {
+      const { params, startResult } = await startWith(
+        new SafeCreationError('Failed to create safe'),
+      );
+
+      expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.INFRA_FAILED);
+      expect(mockSleepAwareDelay).toHaveBeenCalled();
+      expect(
+        (params.startService as jest.Mock).mock.calls.length,
+      ).toBeGreaterThan(1);
+      expect(params.notifySkipOnce).not.toHaveBeenCalled();
+    });
   });
 
   describe('prestart check', () => {

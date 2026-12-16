@@ -856,7 +856,11 @@ const runDeployabilityChecks = async (
   // 1. Safe readiness (derived from cached wallet data — no API call).
   const safeEligibility = ctx.canCreateSafeForChain(agentMeta.chainId);
   if (safeEligibility.isLoading) {
-    return { canRun: false, reason: 'Safe loading', isTransient: true };
+    return {
+      canRun: false,
+      reason: safeEligibility.reason ?? 'Safe loading',
+      isTransient: true,
+    };
   }
   if (!safeEligibility.ok) {
     return {

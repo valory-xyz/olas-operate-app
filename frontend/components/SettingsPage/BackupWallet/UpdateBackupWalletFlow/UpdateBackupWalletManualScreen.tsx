@@ -6,6 +6,7 @@ import { BACKUP_WALLET_FIELD_RULES } from '@/constants';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useBackupOwnerStatus, useSettings } from '@/hooks';
 import { Address } from '@/types/Address';
+import { toLinkedBackupOwner } from '@/utils';
 
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 
@@ -28,7 +29,7 @@ export const UpdateBackupWalletManualScreen = ({
     | string
     | undefined;
 
-  const currentAddress = backupOwnerStatus?.canonical_backup_owner ?? null;
+  const currentAddress = toLinkedBackupOwner(backupOwnerStatus) ?? null;
   const isAddressEmpty = !addressValue || addressValue.trim().length === 0;
 
   const handleManualSubmit = (values: { 'backup-signer': string }) => {

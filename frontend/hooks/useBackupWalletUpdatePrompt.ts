@@ -1,4 +1,5 @@
 import { areAddressesEqual } from '@/utils/address';
+import { toLinkedBackupOwner } from '@/utils/backupWallet';
 
 import { useBackupOwnerStatus } from './useBackupOwnerStatus';
 import { useStore } from './useStore';
@@ -12,7 +13,7 @@ export const useBackupWalletUpdatePrompt = () => {
   const { backupOwnerStatus } = useBackupOwnerStatus();
 
   const record = storeState?.lastProvidedBackupWallet;
-  const canonicalAddress = backupOwnerStatus?.canonical_backup_owner;
+  const canonicalAddress = toLinkedBackupOwner(backupOwnerStatus);
 
   const isUpdatePromptVisible =
     isExplicitlyDisabled &&
