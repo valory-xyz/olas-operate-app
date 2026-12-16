@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.14.*"
 
 [[package]]
@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc96"
+version = "1.11.3rc97"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.67" },
+    { name = "olas-operate-middleware", specifier = "==0.15.68" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.67"
+version = "0.15.68"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e5/54/dc3bab711308be5367c489c4a583f44de288a321cbec38e5138010f54e93/olas_operate_middleware-0.15.67.tar.gz", hash = "sha256:edc834e4f6f4ab691efb9c9447c92411c96ab0fcb570092740c2738b5fcf0f95", size = 372168, upload-time = "2026-12-16T14:41:12.055Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/8a/18e809e5af687aa30f414f37079d0b1cc3d46066ee5b7421dc0109160361/olas_operate_middleware-0.15.68.tar.gz", hash = "sha256:f79fe675756845eca5e71762e9c5fd740acdd16ac2096ddd9a851c7c5feb8a7e", size = 380132, upload-time = "2026-12-16T19:51:08.587Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/01/b0ccce4de33d06f5081472b9e620c85beaf14293c0e8c569ffe8718d63d5/olas_operate_middleware-0.15.67-py3-none-any.whl", hash = "sha256:19a51b83e4b64daef7cbdd3ce2a24a7efece51bc12180588f93e7a2f30045efe", size = 430289, upload-time = "2026-12-16T14:41:10.56Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/d5/70bd1599869510952f4ce1750e4785d620278be3c6c19401240d17031292/olas_operate_middleware-0.15.68-py3-none-any.whl", hash = "sha256:1dbb415ab8149a63d8a623e49ad347c2a922263d62afc6898fad380489fb1a16", size = 438849, upload-time = "2026-12-16T19:51:06.607Z" },
 ]
 
 [[package]]

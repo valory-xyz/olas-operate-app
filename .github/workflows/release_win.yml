@@ -20,15 +20,6 @@ jobs:
       matrix:
         include:
           - env: "production"
-            OPTIMISM_RPC: "https://proxy.autonolas.tech/pearl/optimism-rpc"
-            BASE_RPC: "https://proxy.autonolas.tech/pearl/base-rpc"
-            GNOSIS_RPC: "https://proxy.autonolas.tech/pearl/gnosis-rpc"
-            ETHEREUM_RPC: "https://proxy.autonolas.tech/pearl/ethereum-rpc"
-            MODE_RPC: "https://mainnet.mode.network"
-            POLYGON_RPC: "https://proxy.autonolas.tech/pearl/polygon-rpc"
-            ROBINHOOD_RPC: "https://proxy.autonolas.tech/pearl/robinhood-rpc"
-            CELO_RPC: "https://proxy.autonolas.tech/pearl/celo-rpc"
-            ARBITRUM_ONE_RPC: "https://proxy.autonolas.tech/pearl/arbitrum-rpc"
             arch: "x64"
     defaults:
       run:
@@ -178,30 +169,12 @@ jobs:
       - name: set env vars to prod.env
         env:
           NODE_ENV: ${{ matrix.env }}          
-          GNOSIS_RPC: ${{ matrix.GNOSIS_RPC }}
-          BASE_RPC: ${{ matrix.BASE_RPC }}
-          ETHEREUM_RPC: ${{ matrix.ETHEREUM_RPC }}
-          OPTIMISM_RPC: ${{ matrix.OPTIMISM_RPC }}
-          MODE_RPC: ${{ matrix.MODE_RPC }}
-          POLYGON_RPC: ${{ matrix.POLYGON_RPC }}
-          ROBINHOOD_RPC: ${{ matrix.ROBINHOOD_RPC }}
-          CELO_RPC: ${{ matrix.CELO_RPC }}
-          ARBITRUM_ONE_RPC: ${{ matrix.ARBITRUM_ONE_RPC }}
           IS_STAGING: ${{ github.ref != 'refs/heads/main' && 'true' || 'false' }}
           GH_TOKEN: ${{ secrets.github_token}}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           echo NODE_ENV=$NODE_ENV >> prod.env
           echo IS_STAGING=$IS_STAGING >> prod.env
-          echo OPTIMISM_RPC=$OPTIMISM_RPC >> prod.env
-          echo BASE_RPC=$BASE_RPC >> prod.env
-          echo ETHEREUM_RPC=$ETHEREUM_RPC >> prod.env
-          echo GNOSIS_RPC=$GNOSIS_RPC >> prod.env
-          echo MODE_RPC=$MODE_RPC >> prod.env
-          echo POLYGON_RPC=$POLYGON_RPC >> prod.env
-          echo ROBINHOOD_RPC=$ROBINHOOD_RPC >> prod.env
-          echo CELO_RPC=$CELO_RPC >> prod.env
-          echo ARBITRUM_ONE_RPC=$ARBITRUM_ONE_RPC >> prod.env
           cat prod.env
           echo GH_TOKEN=$GH_TOKEN >> prod.env
       - run: rm -rf /dist

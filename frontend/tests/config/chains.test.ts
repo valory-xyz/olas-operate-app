@@ -243,6 +243,7 @@ describe('CHAIN_CONFIG', () => {
       EvmChainIdMap.Gnosis,
       'https://proxy.autonolas.tech/pearl/gnosis-rpc',
     ],
+    ['MODE_RPC', EvmChainIdMap.Mode, 'https://mainnet.mode.network'],
     [
       'OPTIMISM_RPC',
       EvmChainIdMap.Optimism,
@@ -279,12 +280,16 @@ describe('CHAIN_CONFIG', () => {
       return rpc;
     };
 
-    it("falls back to Pearl's proxy route when unset", () => {
+    it("falls back to the middleware's default when unset", () => {
       expect(rpcWith(undefined)).toBe(fallback);
     });
 
     it('uses the env value when set', () => {
       expect(rpcWith('https://rpc.example')).toBe('https://rpc.example');
+    });
+
+    it("falls back to the middleware's default when blank", () => {
+      expect(rpcWith('')).toBe(fallback);
     });
   });
 

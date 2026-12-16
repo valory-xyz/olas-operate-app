@@ -98,9 +98,11 @@ When starting a service, `updateServiceIfNeeded` compares the existing service a
 | Fund requirements | Any agent/safe amount differs from template | Replace all fund requirements |
 | Agent release | `service.agent_release` differs | Update release |
 | Staking program | `updatedStakingProgramId` provided | Update program ID |
-| RPC | A saved chain's `ledger_config.rpc` differs from its `CHAIN_CONFIG` rpc (skipped when the build has no config or no rpc for that chain) | Send `configurations.<chain>.rpc`, merged with that chain's other changes |
+| RPC | A saved chain's `ledger_config.rpc` differs from its `CHAIN_CONFIG` rpc (skipped for chains this build has no config for) | Send `configurations.<chain>.rpc`, merged with that chain's other changes |
 
 Skips the API call entirely if no changes detected (`isEmpty(partialServiceTemplate)`).
+
+When the service holds env vars the template no longer has, a `PUT` follows with the template's full set (keeping USER values), since a `PATCH` cannot remove keys. The `PATCH` then leaves env vars out, unless it also changes the hash: the middleware checks the fixed values a hash change keeps against the new package, so they go with it.
 
 ## Runtime behavior
 

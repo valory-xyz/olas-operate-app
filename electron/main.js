@@ -600,7 +600,7 @@ async function launchDaemon(ports, allowedOrigin) {
   const { ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
-      runner: isDev ? { kind: 'dev' } : bundledMiddleware(),
+      runner: isDev ? { kind: 'dev', env: Env } : bundledMiddleware(),
       port: ports.operate,
       home: isDev ? '.operate' : paths.dotOperateDirectory,
       keyPath,
@@ -643,7 +643,7 @@ async function launchNextAppDev(ports) {
   devNextApp = spawn('yarn', ['dev:frontend', '--port', ports.next], {
     shell: true,
     env: {
-      ...process.env,
+      ...Env,
       NEXT_PUBLIC_BACKEND_PORT: ports.operate,
       NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
     },
