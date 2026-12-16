@@ -259,6 +259,19 @@ describe('AgentChat', () => {
       expect(screen.getByText('Placed a trade')).toBeInTheDocument();
     });
 
+    it('asks to start the agent at 14/20 in a 20/24/24/24 footer (rows 148a, 148b)', () => {
+      renderChat({
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+      });
+
+      const text = screen.getByText('Start the agent to chat');
+      expect(text).toHaveClass('text-sm');
+      expect(getComputedStyle(text.parentElement as Element).padding).toBe(
+        '20px 24px 24px',
+      );
+    });
+
     it('shows no settings button for other agents', () => {
       renderChat();
 
@@ -292,6 +305,26 @@ describe('AgentChat', () => {
         );
       },
     );
+
+    it('titles it at 24/32, weight 500, letter spacing -0.24 (row 145a)', () => {
+      renderChat({ entries: [] });
+
+      const style = getComputedStyle(
+        screen.getByText('Ask your agent anything'),
+      );
+      expect(style.fontSize).toBe('24px');
+      expect(style.lineHeight).toBe('32px');
+      expect(style.fontWeight).toBe('500');
+      expect(style.letterSpacing).toBe('-0.24px');
+    });
+
+    it('stacks its content from the top (row 145b)', () => {
+      renderChat({ entries: [] });
+
+      expect(screen.getByTestId('dot-field').parentElement).not.toHaveClass(
+        'ant-flex-justify-center',
+      );
+    });
 
     it('shows the dot field above the title', () => {
       renderChat({ entries: [] });

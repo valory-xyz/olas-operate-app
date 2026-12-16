@@ -34,6 +34,21 @@ const ChatCard = styled(CardFlex)`
   }
 `;
 
+const EmptyTitle = styled(Title)`
+  && {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 500;
+    letter-spacing: -0.24px;
+  }
+`;
+
+const StoppedFooter = styled(Flex)`
+  && {
+    padding: 20px 24px 24px;
+  }
+`;
+
 const SuggestionButton = styled(Button)`
   border-color: ${COLOR.GRAY_3};
 `;
@@ -44,11 +59,11 @@ type EmptyStateProps = {
 };
 
 const EmptyState = ({ questions, onPick }: EmptyStateProps) => (
-  <Flex vertical flex={1} justify="center" align="center" gap={24}>
+  <Flex vertical flex={1} align="center" gap={24}>
     <DotField />
-    <Title level={4} className="m-0">
+    <EmptyTitle level={4} className="m-0">
       {CHAT_COPY.emptyTitle}
-    </Title>
+    </EmptyTitle>
     <Flex wrap justify="center" gap={8} className="px-24">
       {questions.map((question) => (
         <SuggestionButton
@@ -127,11 +142,11 @@ export const AgentChat = ({ openProfile }: AgentChatProps) => {
             isMessagesOnly={chat.isMessagesOnly}
           />
           {isStopped ? (
-            <Flex justify="center" className="py-24">
-              <Text className="text-neutral-tertiary">
+            <StoppedFooter justify="center">
+              <Text className="text-sm text-neutral-tertiary">
                 {CHAT_COPY.startToChat}
               </Text>
-            </Flex>
+            </StoppedFooter>
           ) : (
             <ChatInput
               text={text}
