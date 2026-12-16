@@ -110,6 +110,12 @@ const OptionChip = styled(Button)`
     box-shadow: none;
   }
 
+  /* The icon is an inline img, which would otherwise sit on the label's baseline. */
+  &&&& .ant-btn-icon {
+    display: flex;
+    line-height: 0;
+  }
+
   &&&&:not(:disabled):hover,
   &&&&:not(:disabled):focus-visible,
   &&&&:not(:disabled):active {

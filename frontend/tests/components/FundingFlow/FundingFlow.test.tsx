@@ -2074,6 +2074,13 @@ describe('FundingFlow — select source chain and token look', () => {
     );
   });
 
+  it('centres the chip icon on the label (row 196b)', () => {
+    renderFlow();
+    expect(styledRulesOf(screen.getByRole('button', { name: /Base/ }))).toMatch(
+      / \.ant-btn-icon\{display:flex;line-height:0;\}/,
+    );
+  });
+
   it('shows a still skeleton while the chains load (row 196c)', () => {
     mockHookState = { activeRun: null, sourcesLoading: true };
     const { container } = renderFlow();
