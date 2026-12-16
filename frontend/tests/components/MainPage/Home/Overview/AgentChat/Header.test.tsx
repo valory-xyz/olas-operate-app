@@ -61,17 +61,6 @@ jest.mock(
     CompactIconButton: jest.requireActual(
       '../../../../../../components/MainPage/Home/Overview/AgentInfo',
     ).CompactIconButton,
-    IconButton: ({
-      children,
-      onClick,
-    }: {
-      children: React.ReactNode;
-      onClick?: () => void;
-    }) => (
-      <button data-testid="old-icon-button" onClick={onClick}>
-        {children}
-      </button>
-    ),
   }),
 );
 jest.mock(
@@ -276,12 +265,23 @@ describe('AgentChatHeader', () => {
     ).toHaveAttribute('font-size', '16');
   });
 
-  it('keeps the Agent settings button in its old look with a 20 px icon', () => {
+  it('shows the Agent settings button small, with a 16 px icon (row 133k)', () => {
     renderHeader({ isX402Enabled: false });
 
-    const icon = document.querySelector('.anticon-setting') as HTMLElement;
-    expect(icon.closest('[data-testid="old-icon-button"]')).not.toBeNull();
-    expect(icon.style.fontSize).toBe('20px');
+    const button = screen.getByRole('button', { name: 'Agent settings' });
+    expect(button).toHaveClass('ant-btn-sm');
+    expect(button.closest('[data-single-line="true"]')).not.toBeNull();
+    expect(
+      (button.querySelector('.anticon-setting') as HTMLElement).style.fontSize,
+    ).toBe('16px');
+  });
+
+  it('opens the agent settings from the settings button', () => {
+    renderHeader({ isX402Enabled: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(mockGoto).toHaveBeenCalledWith(PAGES.UpdateAgentTemplate);
   });
 
   it('pads the streak button 4 px by 8 px (row 133h)', () => {

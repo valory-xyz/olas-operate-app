@@ -24,7 +24,6 @@ import {
   AutoRunAlert,
   CompactIconButton,
   HomeChainLogo,
-  IconButton,
 } from '../AgentInfo';
 import { AgentRunButton } from '../AgentInfo/AgentRunButton';
 import { MetricsUnavailableAlert, NoMetricsAlert } from '../Performance';
@@ -153,13 +152,11 @@ export const AgentChatHeader = () => {
             <AboutAgent isCompact />
             {hasSettings && (
               <Tooltip title="Agent settings" isSingleLine>
-                <IconButton
-                  align="center"
-                  justify="center"
+                <CompactIconButton
+                  aria-label="Agent settings"
+                  icon={<SettingOutlined style={{ fontSize: 16 }} />}
                   onClick={() => goto(PAGES.UpdateAgentTemplate)}
-                >
-                  <SettingOutlined style={{ fontSize: 20 }} />
-                </IconButton>
+                />
               </Tooltip>
             )}
             <Tooltip title="Agent Wallet" isSingleLine>
