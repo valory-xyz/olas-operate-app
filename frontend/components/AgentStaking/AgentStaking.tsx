@@ -61,8 +61,8 @@ const StakingStats = () => {
                 <Image
                   src={`/tokens/olas-icon.png`}
                   alt="OLAS"
-                  width={20}
-                  height={20}
+                  width={24}
+                  height={24}
                 />
                 {totalRewards.toFixed(2)}
               </Flex>
