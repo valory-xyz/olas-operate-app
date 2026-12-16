@@ -12,7 +12,8 @@ import { AgentMap } from '../../../../constants';
 // ---------------------------------------------------------------------------
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: () => null,
+  default: (props: Record<string, unknown>) =>
+    React.createElement('img', props),
 }));
 
 jest.mock('../../../../components/AgentIntroduction', () => ({
@@ -100,5 +101,30 @@ describe('FundingRequirementStep — non-Connect agents', () => {
     expect(
       screen.queryByText(/instantly with your card/i),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('FundingRequirementStep — look', () => {
+  it('pads the step content 24 px (row 207a)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    let content = screen.getByText(/Minimum staking requirement/).parentElement;
+    while (content && !content.style.padding) content = content.parentElement;
+    expect(content).toHaveStyle({ padding: '24px' });
+  });
+
+  it('shows a 40 px borderless agent icon 12 px from the name (row 207b)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const name = AGENT_CONFIG[AgentMap.PredictTrader].displayName;
+    const icon = screen.getByAltText(name);
+    expect(icon).toHaveAttribute('width', '40');
+    expect(icon).toHaveAttribute('height', '40');
+    expect(icon).toHaveStyle({ borderRadius: '8px' });
+    expect(icon.style.border).toBe('');
+    expect(icon.parentElement).toHaveStyle({ gap: '12px' });
+  });
+
+  it('sets the staking amount on a 24 px line (row 207e)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    expect(screen.getByText(/OLAS$/)).toHaveClass('leading-24');
   });
 });

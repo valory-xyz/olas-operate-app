@@ -15,7 +15,6 @@ import {
   AgentMap,
   AgentType,
   CHAIN_IMAGE_MAP,
-  COLOR,
   EvmChainId,
   EvmChainName,
   PEARL_CONNECT_RISKS_TERMS_URL,
@@ -121,13 +120,13 @@ type HeaderProps = {
 const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
   <Flex vertical gap={16}>
     <Flex justify="space-between" align="center">
-      <Flex align="center" gap={8}>
+      <Flex align="center" gap={12}>
         <Image
           src={`/agent-${agentType}-icon.png`}
-          width={36}
-          height={36}
+          width={40}
+          height={40}
           alt={agentName}
-          style={{ borderRadius: 8, border: `1px solid ${COLOR.GRAY_3}` }}
+          style={{ borderRadius: 8 }}
         />
         <Title level={5} className="m-0">
           {agentName}
@@ -183,7 +182,7 @@ const MinimumStakingRequirements = ({
             width={20}
             height={20}
           />
-          <Text className="leading-normal">
+          <Text className="leading-24">
             {olasAmount} {TokenSymbolMap.OLAS}
           </Text>
         </Flex>
@@ -381,7 +380,7 @@ const MinimumFundingRequirements = ({
         {allTokens.map(({ token, amount, icon }) => (
           <Flex key={token} gap={8} align="flex-start">
             <Image src={icon} alt={`${token} token`} width={20} height={20} />
-            <Text className="leading-normal">
+            <Text className="leading-24">
               {amount} {token}
             </Text>
           </Flex>
@@ -446,7 +445,7 @@ export const FundingRequirementStep = ({
 
   return (
     <IntroductionAnimatedContainer>
-      <Flex vertical gap={24} style={{ padding: 20, marginBottom: 12 }}>
+      <Flex vertical gap={24} style={{ padding: 24, marginBottom: 12 }}>
         <Header
           agentType={agentType}
           agentName={agentName}
