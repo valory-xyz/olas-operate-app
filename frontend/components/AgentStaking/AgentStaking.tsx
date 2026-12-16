@@ -1,4 +1,4 @@
-import { Flex, Skeleton, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { TbFileText, TbHistory } from 'react-icons/tb';
@@ -10,6 +10,7 @@ import {
   InfoTooltip,
   MainContentContainer,
   Segmented,
+  SmallInputSkeleton,
 } from '@/components/ui';
 import { PAGES } from '@/constants';
 import {
@@ -23,8 +24,6 @@ import { RewardsHistory } from './RewardsHistory';
 import { StakingContractDetails } from './StakingContractDetails';
 
 const { Title, Text } = Typography;
-
-const StatsSkeleton = () => <Skeleton.Input active size="small" />;
 
 const StakingStats = () => {
   const { optimisticStreak, isStreakLoading } = useStakingDetails();
@@ -45,15 +44,15 @@ const StakingStats = () => {
             </InfoTooltip>
           </Flex>
           {isTotalRewardsLoading ? (
-            <StatsSkeleton />
+            <SmallInputSkeleton />
           ) : (
-            <Title level={5} className="mt-0 mb-0">
+            <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>
                 <Image
                   src={`/tokens/olas-icon.png`}
                   alt="OLAS"
-                  width={20}
-                  height={20}
+                  width={24}
+                  height={24}
                 />
                 {totalRewards.toFixed(2)}
               </Flex>
@@ -71,9 +70,9 @@ const StakingStats = () => {
           </Flex>
 
           {isStreakLoading ? (
-            <StatsSkeleton />
+            <SmallInputSkeleton />
           ) : (
-            <Title level={5} className="mt-0 mb-0">
+            <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>
                 <FireV1 isActive={isFlameActive} />
                 {optimisticStreak}

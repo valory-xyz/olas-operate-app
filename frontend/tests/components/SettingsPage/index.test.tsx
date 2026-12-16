@@ -114,6 +114,9 @@ jest.mock('../../../components/ui', () => ({
   ),
   CardSkeleton: () => <div data-testid="card-skeleton" />,
   cardStyles: {},
+  ElevatedCard: (props: { children?: React.ReactNode }) => (
+    <div data-testid="elevated-card">{props.children}</div>
+  ),
   IconContainer: (props: { children?: React.ReactNode }) => (
     <div>{props.children}</div>
   ),
@@ -385,6 +388,54 @@ describe('Settings (SettingsPage entry)', () => {
     });
   });
 
+  describe('section look', () => {
+    it('shows the settings in the elevated card (row 117a)', () => {
+      setupDefaults({ screen: SettingsScreenMap.Main });
+      render(<Settings />);
+      expect(screen.getByTestId('elevated-card')).toContainElement(
+        screen.getByText('Password'),
+      );
+    });
+
+    it('sets the password dots in small text (row 198a)', () => {
+      setupDefaults();
+      render(<Settings />);
+      const dots = screen.getByText('••••••••••••••••••••');
+      expect(dots).toHaveClass('text-sm');
+      expect(dots).not.toHaveStyle({ lineHeight: '1' });
+    });
+
+    it('puts 16 px between the dots and a small Update Password button (rows 198b, 198c)', () => {
+      setupDefaults();
+      render(<Settings />);
+      const button = screen.getByText('Update Password').closest('button');
+      expect(button).toHaveClass('mt-10', 'ant-btn-sm');
+    });
+
+    it.each(['Secret Recovery Phrase', 'Keep Device Awake'])(
+      'pads the %s title 6 px above and below (rows 200b, 201a)',
+      (title) => {
+        setupDefaults({ mnemonicExists: true });
+        render(<Settings />);
+        expect(screen.getByText(title).closest('div')).toHaveClass('my-6');
+      },
+    );
+
+    it('puts 16 px between the description and the switch row (row 201b)', () => {
+      setupDefaults();
+      render(<Settings />);
+      expect(screen.getByRole('switch').parentElement).toHaveClass('mt-4');
+    });
+
+    it('puts 6 px between the Default Settings title and description (row 202a)', () => {
+      setupDefaults();
+      render(<Settings />);
+      expect(
+        screen.getByText('Predefined system values, for reference only.'),
+      ).toHaveClass('mt-6', 'mb-16');
+    });
+  });
+
   describe('DefaultSettingsSection', () => {
     it('renders "View Default Settings" button', () => {
       setupDefaults();
@@ -434,6 +485,14 @@ describe('Settings (SettingsPage entry)', () => {
       render(<Settings />);
       expect(screen.getByText('Keep Device Awake')).toBeInTheDocument();
       expect(screen.getByRole('switch')).not.toBeChecked();
+    });
+
+    it('puts 12 px between the switch and its label (row 64a)', () => {
+      setupDefaults();
+      render(<Settings />);
+      expect(screen.getByRole('switch').parentElement).toHaveStyle({
+        gap: '12px',
+      });
     });
 
     it('renders toggle checked when keepDeviceAwake is true', () => {

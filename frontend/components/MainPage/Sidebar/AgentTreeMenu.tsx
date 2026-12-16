@@ -26,11 +26,19 @@ type AgentTreeMenuProps = {
 
 const GroupHeader = styled(Flex)`
   cursor: pointer;
-  padding: 4px 20px 4px 8px;
+  padding: 4px 12px 4px 8px;
   border-radius: 8px;
 
   &:hover {
     background: ${COLOR.GRAY_1};
+  }
+`;
+
+const NavTreeLine = styled(TreeLine)`
+  &&::after {
+    width: 1px;
+    background: ${COLOR.TEXT_NEUTRAL_DISABLED};
+    border-radius: 0;
   }
 `;
 
@@ -183,18 +191,24 @@ export const AgentTreeMenu = ({
               onClick={() => toggleGroup(group.agentType)}
             >
               {isExpanded ? (
-                <RiArrowDownSLine size={16} color={COLOR.TEXT_LIGHT} />
+                <RiArrowDownSLine
+                  size={16}
+                  color={COLOR.TEXT_NEUTRAL_TERTIARY}
+                />
               ) : (
-                <RiArrowRightSLine size={16} color={COLOR.TEXT_LIGHT} />
+                <RiArrowRightSLine
+                  size={16}
+                  color={COLOR.TEXT_NEUTRAL_TERTIARY}
+                />
               )}
-              <AgentGroupHeader agentType={group.agentType}>
+              <AgentGroupHeader agentType={group.agentType} isNavItem>
                 {!isExpanded && hasRunningInstance && <PulseDot />}
               </AgentGroupHeader>
             </GroupHeader>
 
             {isExpanded && (
-              <Flex style={{ padding: '4px 8px' }} gap={10}>
-                <TreeLine />
+              <Flex style={{ padding: '4px 0 4px 8px' }} gap={10}>
+                <NavTreeLine />
                 <Flex vertical style={{ flex: 1, minWidth: 0 }}>
                   {group.instances.map((instance) => {
                     const isSelected =
@@ -211,12 +225,12 @@ export const AgentTreeMenu = ({
                         $isSelected={isSelected}
                         align="center"
                         justify="space-between"
-                        gap={8}
+                        gap={10}
                         onClick={() =>
                           onInstanceSelect(instance.serviceConfigId)
                         }
                       >
-                        <InstanceLabel align="center" gap={8}>
+                        <InstanceLabel align="center" gap={10}>
                           {instance.logoChainId && (
                             <ChainLogo
                               chainId={instance.logoChainId}

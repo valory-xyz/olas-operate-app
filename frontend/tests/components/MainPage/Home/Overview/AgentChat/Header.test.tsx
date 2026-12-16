@@ -12,6 +12,7 @@ import {
   useService,
   useServices,
 } from '../../../../../../hooks';
+import { styledRulesOf } from '../../../../../helpers/styledRules';
 
 const mockGoto = jest.fn();
 const mockUseContentTransitionValue = jest.fn(<T,>(value: T) => value);
@@ -35,7 +36,15 @@ jest.mock('../../../../../../components/ui', () => ({
     <div data-testid="metric-info">{children}</div>
   ),
   LegacyTag: () => <span>Legacy</span>,
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  Tooltip: ({
+    children,
+    isSingleLine,
+  }: {
+    children: React.ReactNode;
+    isSingleLine?: boolean;
+  }) => (
+    <span data-single-line={isSingleLine ? 'true' : undefined}>{children}</span>
+  ),
   useContentTransitionValue: <T,>(value: T) =>
     mockUseContentTransitionValue(value),
 }));
@@ -43,23 +52,15 @@ jest.mock('../../../../../../components/ui', () => ({
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentInfo',
   () => ({
-    AboutAgent: () => null,
+    AboutAgent: ({ isCompact }: { isCompact?: boolean }) => (
+      <span data-testid="about-agent" data-compact={String(!!isCompact)} />
+    ),
     HomeChainLogo: () => <span>chain logo</span>,
     AutoRunAlert: () => null,
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
-    IconButton: ({
-      children,
-      onClick,
-      ...rest
-    }: {
-      children: React.ReactNode;
-      onClick?: () => void;
-      'aria-label'?: string;
-    }) => (
-      <button aria-label={rest['aria-label']} onClick={onClick}>
-        {children}
-      </button>
-    ),
+    CompactIconButton: jest.requireActual(
+      '../../../../../../components/MainPage/Home/Overview/AgentInfo',
+    ).CompactIconButton,
   }),
 );
 jest.mock(
@@ -119,13 +120,14 @@ const renderHeader = ({
   canManageStaking = true,
   arePerformanceMetricsUnavailable = false,
   hasStaking = true,
+  isX402Enabled = true,
 } = {}) => {
   mockUseServices.mockReturnValue({
     selectedAgentType: agentType,
     selectedAgentNameOrFallback: 'fafon-norlo48',
     selectedService: { service_config_id: 'sc-1' },
     selectedAgentConfig: {
-      isX402Enabled: true,
+      isX402Enabled,
       requiresSetup: true,
       arePerformanceMetricsUnavailable,
       hasStaking,
@@ -227,6 +229,80 @@ describe('AgentChatHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agent Wallet' }));
 
     expect(mockGoto).toHaveBeenCalledWith(PAGES.AgentWallet);
+  });
+
+  it('gives the one-line Agent Wallet tooltip the smaller radius (row 17d)', () => {
+    renderHeader();
+    expect(
+      screen
+        .getByRole('button', { name: 'Agent Wallet' })
+        .closest('[data-single-line="true"]'),
+    ).not.toBeNull();
+  });
+
+  it('starts the name block at the top of the avatar (row 133b)', () => {
+    renderHeader();
+
+    expect(screen.getByAltText('polymarket_trader').parentElement).toHaveClass(
+      'ant-flex-align-flex-start',
+    );
+  });
+
+  it('shows the small About Agent button (rows 133c-133g)', () => {
+    renderHeader();
+
+    expect(screen.getByTestId('about-agent')).toHaveAttribute(
+      'data-compact',
+      'true',
+    );
+  });
+
+  it('gives the wallet button a 16 px icon (row 133f)', () => {
+    renderHeader();
+
+    expect(
+      screen.getByRole('button', { name: 'Agent Wallet' }).querySelector('svg'),
+    ).toHaveAttribute('font-size', '16');
+  });
+
+  it('shows the Agent settings button small, with a 16 px icon (row 133k)', () => {
+    renderHeader({ isX402Enabled: false });
+
+    const button = screen.getByRole('button', { name: 'Agent settings' });
+    expect(button).toHaveClass('ant-btn-sm');
+    expect(button.closest('[data-single-line="true"]')).not.toBeNull();
+    expect(button.querySelector('.anticon-setting')).not.toBeNull();
+    expect(styledRulesOf(button)).toMatch(
+      /\.([\w-]+)\.\1\.\1 \.anticon\{font-size:16px/,
+    );
+  });
+
+  it('opens the agent settings from the settings button', () => {
+    renderHeader({ isX402Enabled: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(mockGoto).toHaveBeenCalledWith(PAGES.UpdateAgentTemplate);
+  });
+
+  it('pads the streak button 4 px by 8 px (row 133h)', () => {
+    renderHeader();
+
+    // Three classes, to tie CompactIconButton's 6 px rule and win as the later one.
+    const streakRule = styledRulesOf(
+      screen.getByRole('button', { name: 'Manage Staking' }),
+    )
+      .split('\n')
+      .find((rule) => rule.includes('padding:4px 8px'));
+    expect(streakRule).toMatch(/^\.([\w-]+)\.\1\.\1\{/);
+  });
+
+  it('sets the metric values in semibold, without a strong element (row 133j)', () => {
+    renderHeader();
+
+    const value = screen.getByText('10.22%');
+    expect(value.tagName).not.toBe('STRONG');
+    expect(value).toHaveClass('font-weight-600');
   });
 
   it('opens Manage Staking from the streak flame', () => {

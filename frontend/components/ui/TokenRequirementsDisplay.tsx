@@ -41,6 +41,7 @@ const RequirementsSkeleton = ({ title }: { title: string }) => (
 const RequirementsError = () => (
   <Flex vertical gap={12}>
     <Alert
+      wide
       type="warning"
       showIcon
       message={

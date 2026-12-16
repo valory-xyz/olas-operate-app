@@ -53,8 +53,7 @@ const SurveyHeader = ({
     <HeaderIcon>
       <Image src="/splash-robot-head.png" alt="Pearl" width={45} height={45} />
     </HeaderIcon>
-    {/* Level 4 is the theme's 20px / 28px heading; the design wants it at medium weight. */}
-    <Title level={4} className="mt-24 mb-8 font-weight-500">
+    <Title level={5} className="mt-24 mb-8 font-weight-500">
       {title}
     </Title>
     {description && <Description>{description}</Description>}

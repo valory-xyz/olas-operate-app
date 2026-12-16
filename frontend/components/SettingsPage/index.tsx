@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Switch, Typography } from 'antd';
+import { Button, Flex, Switch, Typography } from 'antd';
 import { useMemo } from 'react';
 import {
   TbFileText,
@@ -13,7 +13,7 @@ import {
   CardSection,
   CardSkeleton,
   cardStyles,
-  IconContainer,
+  ElevatedCard,
 } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { SettingsScreenMap } from '@/constants/screen';
@@ -40,6 +40,7 @@ import {
 } from './BackupWallet/UpdateBackupWalletFlow';
 import { RecoveryModal } from './RecoveryModal';
 import { SettingsDrawer } from './SettingsDrawer';
+import { SettingsIconContainer } from './styles';
 import { UpdatePasswordScreen } from './UpdatePassword';
 
 const { Text, Paragraph, Title } = Typography;
@@ -47,14 +48,14 @@ const { Text, Paragraph, Title } = Typography;
 const DefaultSettingsSection = ({ openDrawer }: { openDrawer: () => void }) => (
   <CardSection $padding="24px" $borderTop>
     <Flex gap={16}>
-      <IconContainer>
+      <SettingsIconContainer>
         <TbFileText size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-      </IconContainer>
+      </SettingsIconContainer>
       <Flex vertical>
         <Text strong className="my-6">
           Default Settings
         </Text>
-        <Text type="secondary" className="text-sm mb-16">
+        <Text type="secondary" className="text-sm mt-6 mb-16">
           Predefined system values, for reference only.
         </Text>
         <Button className="w-max text-sm" onClick={openDrawer}>
@@ -81,15 +82,17 @@ const SecretRecoveryPhraseSetting = () => {
     <>
       <CardSection $padding="24px" $borderTop vertical gap={8}>
         <Flex gap={16}>
-          <IconContainer $borderWidth={2}>
+          <SettingsIconContainer>
             <TbShieldHalfFilled
               size={20}
               fontSize={30}
               color={COLOR.TEXT_NEUTRAL_TERTIARY}
             />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={12}>
-            <Text strong>Secret Recovery Phrase</Text>
+            <div className="my-6">
+              <Text strong>Secret Recovery Phrase</Text>
+            </div>
             <Flex vertical gap={16}>
               <Text className="text-sm text-neutral-secondary">
                 Back up your Secret Recovery Phrase so you never lose access to
@@ -129,17 +132,19 @@ const KeepDeviceAwakeSetting = () => {
   return (
     <CardSection $padding="24px" vertical gap={8}>
       <Flex gap={16}>
-        <IconContainer>
+        <SettingsIconContainer>
           <TbSunHigh size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-        </IconContainer>
+        </SettingsIconContainer>
         <Flex vertical gap={12}>
-          <Text strong>Keep Device Awake</Text>
+          <div className="my-6">
+            <Text strong>Keep Device Awake</Text>
+          </div>
           <Text className="text-sm text-neutral-secondary">
             Your device stays awake while auto-run is active. On laptops,
             closing the lid may still trigger sleep, and battery use may be
             higher.
           </Text>
-          <Flex align="center" gap={8}>
+          <Flex align="center" gap={12} className="mt-4">
             <Switch
               checked={keepDeviceAwake}
               onChange={(checked) => store?.set?.('keepDeviceAwake', checked)}
@@ -166,20 +171,21 @@ const SettingsMain = () => {
       <Title level={3} className="m-0">
         Settings
       </Title>
-      <Card styles={{ body: { paddingTop: 0, paddingBottom: 0 } }}>
+      <ElevatedCard styles={{ body: { paddingTop: 0, paddingBottom: 0 } }}>
         <CardSection $padding="24px" $borderBottom align="flex-start" gap={16}>
-          <IconContainer>
+          <SettingsIconContainer>
             <TbShieldLock size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={6} flex={1}>
             <div className="my-6">
               <Paragraph strong className="mb-0">
                 Password
               </Paragraph>
             </div>
-            <Text style={{ lineHeight: 1 }}>••••••••••••••••••••</Text>
+            <Text className="text-sm">••••••••••••••••••••</Text>
             <Button
-              className="text-sm w-fit mt-12"
+              size="small"
+              className="text-sm w-fit mt-10"
               onClick={() => goto(SettingsScreenMap.UpdatePassword)}
             >
               Update Password
@@ -192,7 +198,7 @@ const SettingsMain = () => {
         <KeepDeviceAwakeSetting />
         <DefaultSettingsSection openDrawer={openDrawer} />
         <SecretRecoveryPhraseSetting />
-      </Card>
+      </ElevatedCard>
       <SettingsDrawer isDrawerOpen={isDrawerOpen} onClose={closeDrawer} />
     </Flex>
   );

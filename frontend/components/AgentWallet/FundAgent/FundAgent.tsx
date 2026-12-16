@@ -12,6 +12,7 @@ import {
   cardStyles,
   Divider,
   TokenAmountInput,
+  TransferDirectionRow,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero, AgentMap, PAGES } from '@/constants';
@@ -27,10 +28,10 @@ const { Title, Text } = Typography;
 
 const FundAgentTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Fund Agent
     </Title>
-    <Text className="text-neutral-tertiary">
+    <Text className="text-neutral-secondary">
       Enter the token amounts you want to send to your AI agent.
     </Text>
   </Flex>
@@ -53,10 +54,16 @@ const PearlWalletToAgentWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Text>
           <Text type="secondary">From</Text>{' '}
-          <Text className="font-weight-500">Pearl Wallet</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            Pearl Wallet
+          </Text>
         </Text>
         <ArrowRightOutlined style={{ fontSize: 12 }} />
         <Flex gap={8} align="center">
@@ -64,9 +71,11 @@ const PearlWalletToAgentWallet = () => {
           {agentImgSrc && (
             <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
           )}
-          <Text className="font-weight-500">{agentName}</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            {agentName}
+          </Text>
         </Flex>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );
@@ -195,7 +204,7 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
               <Alert
                 showIcon
                 type="warning"
-                className="text-sm"
+                className="text-sm mt-4"
                 message="Your agent can send funds to any address. Consider only funding it with what it needs."
               />
             )}
@@ -223,14 +232,14 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
               );
             })}
           </Flex>
+
+          <ConfirmTransfer
+            canTransfer={canTransfer}
+            fundsToTransfer={amountsToFund}
+            onSuccess={onBack}
+          />
         </Flex>
       </CardFlex>
-
-      <ConfirmTransfer
-        canTransfer={canTransfer}
-        fundsToTransfer={amountsToFund}
-        onSuccess={onBack}
-      />
     </Flex>
   );
 };

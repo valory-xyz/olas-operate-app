@@ -43,12 +43,7 @@ const AvailableAssetsTooltip = () => {
 };
 
 const StakedAssetsTooltip = () => (
-  <InfoTooltip
-    size="medium"
-    styles={{ body: { padding: 12 } }}
-    iconSize={18}
-    iconColor={COLOR.BLACK}
-  >
+  <InfoTooltip size="medium" iconSize={18} iconColor={COLOR.BLACK}>
     Shows which agents on this chain have assets staked
   </InfoTooltip>
 );
@@ -67,12 +62,12 @@ const PearlWalletTitle = () => (
 const AvailableAssets = ({ chainName }: { chainName?: string }) => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         {chainName ? `Available Assets on ${chainName}` : 'Available Assets'}
       </Title>
       <AvailableAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="24px 24px 16px">
       <AvailableAssetsTable />
     </CardFlex>
   </Flex>
@@ -81,12 +76,12 @@ const AvailableAssets = ({ chainName }: { chainName?: string }) => (
 const StakedAssets = () => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         Staked Assets
       </Title>
       <StakedAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="16px 24px">
       <StakedAssetsTable />
     </CardFlex>
   </Flex>
@@ -112,21 +107,21 @@ const HiddenNamedTabs = styled.div`
   width: max-content;
 `;
 
-const CHAIN_LOGO_SIZE = 24;
+const CHAIN_LOGO_SIZE = 20;
 
 const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
-  <Flex gap={8}>
+  <Flex gap={8} align="center">
     <ChainLogo
       chainId={chain.chainId}
       alt={chain.chainName}
       size={CHAIN_LOGO_SIZE}
     />
-    <Text>{chain.chainName}</Text>
+    <span>{chain.chainName}</span>
   </Flex>
 );
 
 const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
-  <Tooltip title={chain.chainName}>
+  <Tooltip title={chain.chainName} isSingleLine>
     <div>
       <ChainLogo
         chainId={chain.chainId}
@@ -202,7 +197,7 @@ export const BalancesAndAssets = ({
     <Flex vertical gap={32}>
       <CardFlex $noBorder>
         <Flex vertical>
-          <Flex justify="space-between" align="end" gap={40}>
+          <Flex justify="space-between" align="end" gap={80}>
             <PearlWalletTitle />
             <Flex gap={8}>
               <Button onClick={onWithdraw}>Withdraw</Button>
@@ -210,6 +205,7 @@ export const BalancesAndAssets = ({
                 title={
                   masterSafeAddress ? null : 'Complete agent setup to enable'
                 }
+                isSingleLine
               >
                 <Button
                   onClick={onDeposit}

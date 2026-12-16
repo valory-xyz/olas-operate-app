@@ -71,7 +71,7 @@ export const CoinGeckoApiKeyLabel = () => (
 export const GeminiApiKeyLabel = () => (
   <Flex align="center" gap={6}>
     <FormLabel>Gemini API key</FormLabel>
-    <Text className="text-neutral-tertiary text-sm pb-4">– optional</Text>
+    <Text className="text-neutral-tertiary text-sm">– optional</Text>
   </Flex>
 );
 
@@ -171,9 +171,10 @@ export const XAccountApiTokensSubHeader = ({
     </Text>
     {isSetupPage && (
       <Alert
+        wide
         type="info"
         showIcon
-        className="rounded-12 mt-12"
+        className="mt-12"
         message={
           <Flex justify="space-between" gap={4} vertical>
             <Text className="text-sm font-weight-500">

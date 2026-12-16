@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { ConfigProvider } from 'antd';
 
 import {
   BACKUP_WALLET_CHANGED_DESCRIPTION,
@@ -11,8 +12,10 @@ import {
 } from '../../../components/FundingFlow/FundingFlow';
 import { CONFIRM_BACKUP_WALLET_MESSAGE } from '../../../constants/backupWallet';
 import { EvmChainIdMap } from '../../../constants/chains';
+import { COLOR } from '../../../constants/colors';
 import { PAGES } from '../../../constants/pages';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
+import { mainTheme } from '../../../constants/theme';
 import type { BackupWalletLinkAction } from '../../../hooks/useLinkBackupWallet';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { Address } from '../../../types/Address';
@@ -28,6 +31,7 @@ import {
   makeFundingRun,
   makeFundingRunStep,
 } from '../../helpers/factories';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -1008,6 +1012,31 @@ describe('FundingFlow — "To receive"', () => {
       expect(toReceiveHeader()).toBe('To receive onGnosis');
     },
   );
+
+  it('puts the chain line and the tokens on one wrapping row, 12px apart (rows 123b, 123c)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+
+    const row = screen.getByText('To receive on').parentElement
+      ?.parentElement as HTMLElement;
+    expect(row).not.toHaveClass('ant-flex-vertical');
+    expect(row).toHaveClass('ant-flex-wrap-wrap');
+    expect(row).toHaveStyle({ gap: '12px' });
+    expect(row).toContainElement(screen.getByText('6.00 POL'));
+  });
+
+  it('separates the tokens with a 3px dot (row 123d)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+
+    expect(screen.queryByText('•')).toBeNull();
+    const separator = screen.getByText('6.00 POL').parentElement
+      ?.previousElementSibling as HTMLElement;
+    const style = getComputedStyle(separator);
+    expect(style.width).toBe('3px');
+    expect(style.height).toBe('3px');
+    expect(style.borderRadius).toBe('50%');
+  });
 });
 
 describe('FundingFlow — quote and deposit address', () => {
@@ -1132,7 +1161,7 @@ describe('FundingFlow — quote and deposit address', () => {
   const hoverBufferIcon = () => {
     const icon = screen.getByText('USDC', {
       selector: '.text-lg',
-    }).nextElementSibling!;
+    }).parentElement!.nextElementSibling!;
     expect(icon.tagName.toLowerCase()).toBe('svg');
     fireEvent.mouseEnter(icon);
   };
@@ -1398,8 +1427,72 @@ describe('FundingFlow — progress', () => {
       'href',
       'https://polygonscan.com/tx/0xbridge',
     );
+    expect(screen.getByRole('link', { name: /Details/ })).toHaveClass(
+      'text-sm',
+    );
     expect(screen.getByText('Getting POL')).toBeInTheDocument();
   });
+
+  /** The banner holding `text`: its nearest ancestor drawing a top line. */
+  const findBanner = (text: string) =>
+    screen
+      .getAllByText(text)
+      .map((element) => {
+        let node: HTMLElement | null = element;
+        while (node && !getComputedStyle(node).borderTop) {
+          node = node.parentElement;
+        }
+        return node;
+      })
+      .find(Boolean);
+
+  it.each([
+    {
+      tone: 'brand',
+      makeRun: () => processingRun(),
+      text: 'Moving funds to Polygon',
+      border: '#ECDCF9',
+    },
+    {
+      tone: 'success',
+      makeRun: () =>
+        makeFundingRun({
+          id: 'fr-banner-completed',
+          status: 'COMPLETED',
+          steps: makeFundingRun().steps.map((step) => ({
+            ...step,
+            status: 'DONE' as const,
+            finished_at: 1790592300,
+          })),
+        }),
+      text: 'Your agent is ready!',
+      border: '#C4F2D4',
+    },
+    {
+      tone: 'error',
+      makeRun: () => failedAtBridge('The bridge is paused. Try again later.'),
+      text: 'The bridge is paused. Try again later.',
+      border: '#FFD6DA',
+    },
+    {
+      tone: 'info',
+      makeRun: () => makeFundingRun(),
+      text: 'Waiting for your transfer',
+      border: '#DBE0FF',
+    },
+  ])(
+    'draws the $tone banner with its tone lines',
+    ({ makeRun, text, border }) => {
+      mockHookState = { activeRun: makeRun() };
+      renderFlow();
+
+      const banner = findBanner(text);
+      expect(banner).toBeDefined();
+      const style = getComputedStyle(banner!);
+      expect(style.borderTop).toBe(`1px solid ${border}`);
+      expect(style.borderBottom).toBe(`1px solid ${border}`);
+    },
+  );
 
   it('shows "Taking longer than usual..." for a slow step', () => {
     const run = processingRun();
@@ -1413,7 +1506,12 @@ describe('FundingFlow — progress', () => {
     };
     renderFlow();
 
-    expect(screen.getByText('Taking longer than usual...')).toBeInTheDocument();
+    expect(screen.getByText('Taking longer than usual...')).toHaveClass(
+      'text-xs',
+    );
+    expect(
+      getComputedStyle(screen.getByText('Taking longer than usual...')).color,
+    ).toBe('rgb(189, 137, 235)');
   });
 
   it('words swaps per mode', () => {
@@ -1988,6 +2086,285 @@ describe('FundingFlow — Back', () => {
   });
 });
 
+describe('FundingFlow — select source chain and token look', () => {
+  const sectionOf = (text: string) => screen.getByText(text).parentElement!;
+
+  it('pads the chain list row 24 px and leaves the footer row as it was (row 196a)', () => {
+    renderFlow();
+    const section = sectionOf('Select the preferred chain to send funds from:');
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    expect(styledRulesOf(section.nextElementSibling!)).not.toContain(
+      '{padding:24px;}',
+    );
+  });
+
+  it('pads the token list row 24 px (row 196a)', () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: /Base/ }));
+    expect(styledRulesOf(sectionOf('Select the token:'))).toContain(
+      '{padding:24px;}',
+    );
+  });
+
+  it('draws the option chips as flat tags in every state (row 196b)', () => {
+    renderFlow();
+    const rules = styledRulesOf(screen.getByRole('button', { name: /Base/ }));
+    [
+      'height:40px',
+      'padding:8px 16px 8px 12px',
+      'gap:6px',
+      `border:1px solid ${COLOR.GRAY_3}`,
+      'border-radius:10px',
+      `background:${COLOR.WHITE}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+    const hover = rules.match(/:not\(:disabled\):hover[^{]*\{([^}]*)\}/)![1];
+    expect(hover).toContain(`border:1px solid ${COLOR.TEXT_NEUTRAL_DISABLED}`);
+    expect(hover).toContain(`background:${COLOR.BACKGROUND}!important`);
+    expect(hover).toContain('box-shadow:none');
+    expect(rules).toMatch(
+      /:not\(:disabled\):active[^{]*\{[^}]*box-shadow:none/,
+    );
+  });
+
+  it('centres the chip icon on the label (row 196b)', () => {
+    renderFlow();
+    expect(styledRulesOf(screen.getByRole('button', { name: /Base/ }))).toMatch(
+      / \.ant-btn-icon\{display:flex;line-height:0;\}/,
+    );
+  });
+
+  it('shows a still skeleton while the chains load (row 196c)', () => {
+    mockHookState = { activeRun: null, sourcesLoading: true };
+    const { container } = renderFlow();
+    expect(container.querySelector('.ant-skeleton')).not.toHaveClass(
+      'ant-skeleton-active',
+    );
+  });
+
+  it('pads the request section 24 px with 24 px above the input and 12 px below it (rows 196d, 196e, 196g)', () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: 'Other chain' }));
+    const inputGroup =
+      screen.getByPlaceholderText('Enter chain').parentElement!;
+    const section = inputGroup.parentElement!;
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    expect(section).toHaveStyle({ gap: '24px' });
+    expect(inputGroup).toHaveStyle({ gap: '12px' });
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }).parentElement,
+    ).toHaveStyle({ gap: '12px' });
+  });
+});
+
+describe('FundingFlow — quote and deposit look', () => {
+  const renderQuote = () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    return renderFlow();
+  };
+  const depositSection = () =>
+    screen.getByText(makeFundingRun().source.deposit_address).parentElement!
+      .parentElement!;
+
+  it('pads the deposit section 24 px (row 197a)', () => {
+    renderQuote();
+    expect(styledRulesOf(depositSection())).toContain('{padding:24px;}');
+  });
+
+  it('spaces instruction, address and QR 24 px apart and keeps 16 px under the amount (row 197b)', () => {
+    renderQuote();
+    const section = depositSection();
+    expect(section).toHaveStyle({ gap: '24px' });
+    expect(section.firstElementChild).toHaveStyle({ gap: '16px' });
+  });
+
+  it('sets the amount in 32/40 semibold (row 197c)', () => {
+    renderQuote();
+    expect(styledRulesOf(screen.getByText('15.00'))).toContain(
+      '{font-size:32px;line-height:40px;font-weight:600;}',
+    );
+  });
+
+  it('puts the symbol 4 px after the amount on its baseline, 8 px after the icon (row 197d)', () => {
+    renderQuote();
+    const amountAndSymbol = screen.getByText('15.00').parentElement!;
+    expect(amountAndSymbol).toHaveStyle({ gap: '4px' });
+    expect(amountAndSymbol).toHaveClass('ant-flex-align-baseline');
+    expect(amountAndSymbol.parentElement).toHaveStyle({ gap: '8px' });
+  });
+
+  it('keeps the amount and symbol unbroken and wraps the countdown to the next line (row 197m)', () => {
+    renderQuote();
+    const amountAndSymbol = screen.getByText('15.00').parentElement!;
+    expect(styledRulesOf(amountAndSymbol)).toContain(
+      '{white-space:nowrap;flex-shrink:0;}',
+    );
+    const amountRow = amountAndSymbol.parentElement!.parentElement!;
+    expect(amountRow).toHaveClass('ant-flex-wrap-wrap');
+    expect(styledRulesOf(amountRow)).toContain('{row-gap:16px;}');
+  });
+
+  it('draws the countdown chip with 6 px radius, 2px 6px padding and a 6 px icon gap (row 197e)', () => {
+    renderQuote();
+    const rules = styledRulesOf(
+      screen.getByRole('button', { name: /Refresh quote/ }),
+    );
+    [
+      'height:24px',
+      'padding:2px 6px',
+      'gap:6px',
+      'border-radius:6px',
+      `background:${COLOR.GRAY_1}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+  });
+
+  it('colours the countdown label secondary and sizes its icon 16 (row 197f)', () => {
+    renderQuote();
+    const chip = screen.getByRole('button', { name: /Refresh quote/ });
+    expect(styledRulesOf(chip)).toContain(
+      `color:${COLOR.TEXT_NEUTRAL_SECONDARY}`,
+    );
+    expect(chip.querySelector('svg')).toHaveAttribute('width', '16');
+  });
+
+  it('rounds the address box 10 px with 8 px cell padding (row 197g)', () => {
+    renderQuote();
+    const rules = styledRulesOf(
+      screen.getByText(makeFundingRun().source.deposit_address).parentElement!,
+    );
+    expect(rules).toContain('border-radius:10px');
+    expect(rules).toMatch(/>\*\{padding:8px 12px;\}/);
+    expect(rules).toMatch(/>:first-child\{padding:8px 12px 8px 8px;\}/);
+  });
+
+  it('fills the address cell with the neutral background (row 197h)', () => {
+    renderQuote();
+    expect(
+      styledRulesOf(screen.getByText(makeFundingRun().source.deposit_address)),
+    ).toContain(`background:${COLOR.BACKGROUND}`);
+  });
+
+  it('sizes the copy icon 16 (row 197i)', () => {
+    renderQuote();
+    expect(
+      screen.getByRole('button', { name: /Copy/ }).querySelector('svg'),
+    ).toHaveAttribute('width', '16');
+  });
+
+  it('draws the QR box at 132 high with 16 px radius and 4px 24px 4px 4px padding (row 197j)', () => {
+    const { container } = renderQuote();
+    const qrBox =
+      container.querySelector('.ant-qrcode')!.parentElement!.parentElement!;
+    const rules = styledRulesOf(qrBox);
+    [
+      'height:132px',
+      'padding:4px 24px 4px 4px',
+      'border-radius:16px',
+      `background:${COLOR.BACKGROUND}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+  });
+
+  it('frames a 92 px QR code in a 124 px white bordered tile (row 197k)', () => {
+    const { container } = renderQuote();
+    const qrCode = container.querySelector<HTMLElement>('.ant-qrcode')!;
+    expect(qrCode).toHaveStyle({ width: '92px', height: '92px' });
+    const tile = getComputedStyle(qrCode.parentElement!);
+    expect(tile.width).toBe('124px');
+    expect(tile.height).toBe('124px');
+    expect(tile.boxSizing).toBe('border-box');
+    expect(tile.borderRadius).toBe('12px');
+    expect(tile.border).toBe(`1px solid ${COLOR.GRAY_3.toLowerCase()}`);
+    expect(qrCode.parentElement).toHaveStyle({ background: COLOR.WHITE });
+  });
+
+  it('shows still solid bars while the quote loads (row 197l)', () => {
+    mockHookState = { activeRun: null, createPending: true };
+    render(
+      <ConfigProvider theme={mainTheme}>
+        <FundingFlow {...(ONBOARD_PROPS as FundingFlowProps)} />
+      </ConfigProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Base/ }));
+    fireEvent.click(screen.getByRole('button', { name: /USDC/ }));
+
+    const section = screen.getByText('Getting a quote').closest('.ant-flex')!
+      .parentElement!.nextElementSibling!;
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    const [firstRow, longBar] = Array.from(section.children);
+    const bars = [...Array.from(firstRow.children), longBar];
+    expect(
+      bars.map((bar) =>
+        styledRulesOf(bar).match(
+          /(\.[\w-]+){3} \.ant-skeleton-input\{[^}]*\}/g,
+        ),
+      ),
+    ).toEqual(
+      [
+        [120, 36, 8],
+        [150, 16, 4],
+        [340, 16, 4],
+      ].map(([width, height, radius]) => [
+        expect.stringContaining(
+          `{width:${width}px;min-width:${width}px;height:${height}px;border-radius:${radius}px;}`,
+        ),
+      ]),
+    );
+    expect(firstRow).toHaveStyle({ gap: '16px' });
+    bars.forEach((bar) => {
+      expect(styledRulesOf(bar)).toMatch(
+        /(\.[\w-]+){3}\{display:block;line-height:0;\}/,
+      );
+      expect(bar).not.toHaveClass('ant-skeleton-active');
+      expect(bar.querySelector('.ant-skeleton-input')).toHaveStyle({
+        background: COLOR.GRAY_3,
+      });
+    });
+  });
+});
+
+describe('FundingFlow — column and notes look', () => {
+  const header = () => screen.getByRole('heading').parentElement!;
+
+  it('keeps 32 px between the header and the card, 16 px below it (row 212a)', () => {
+    renderFlow();
+    expect(header()).toHaveClass('mb-16');
+    expect(header().parentElement).toHaveStyle({ gap: '16px' });
+  });
+
+  it('sets the column 516 px wide (row 212b)', () => {
+    renderFlow();
+    expect(header().parentElement).toHaveStyle({ width: '516px' });
+  });
+
+  it('gives the selection label 50 px, 12 px before the value and 6 px between icon and name (row 212c)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+    const label = screen.getByText('Chain:');
+    expect(styledRulesOf(label)).toContain('width:50px');
+    expect(label.parentElement).toHaveStyle({ gap: '12px' });
+    expect(label.nextElementSibling).toHaveStyle({ gap: '6px' });
+  });
+
+  it('pads the funding status error block 24 px (row 212d)', () => {
+    mockHookState = { activeRun: null, activeRunError: true };
+    renderFlow();
+    expect(
+      styledRulesOf(
+        screen.getByText("Couldn't check your funding status.").parentElement!,
+      ),
+    ).toContain('{padding:24px;}');
+  });
+
+  it('sets the other-run note in small tertiary text in a 24 px padded row (rows 212e, 212f)', () => {
+    mockHookState = { activeRun: partlyFundedRun({ mode: 'deposit' }) };
+    renderFlow();
+    const note = screen.getByText(
+      'Another transfer is in progress. Finish it before starting a new one.',
+    );
+    expect(note).toHaveClass('text-sm', 'text-neutral-tertiary');
+    expect(styledRulesOf(note.parentElement!)).toContain('{padding:24px;}');
+  });
+});
+
 describe('FundingFlow — backup wallet refusals', () => {
   const RUN_WALLET: Address = '0x2222222222222222222222222222222222222222';
   beforeEach(() => {
@@ -2086,7 +2463,7 @@ describe('FundingFlow — backup wallet refusals', () => {
   });
 
   const submitPassword = async () => {
-    fireEvent.change(screen.getByLabelText('Enter password'), {
+    fireEvent.change(screen.getByLabelText(/^Enter password/), {
       target: { value: 'correct' },
     });
     await act(async () => {
@@ -2306,7 +2683,7 @@ describe('FundingFlow — backup wallet refusals', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(screen.getByLabelText('Enter password')).toHaveValue('');
+    expect(screen.getByLabelText(/^Enter password/)).toHaveValue('');
     expect(
       screen.queryByText("Couldn't link your backup wallet. Please try again."),
     ).toBeNull();

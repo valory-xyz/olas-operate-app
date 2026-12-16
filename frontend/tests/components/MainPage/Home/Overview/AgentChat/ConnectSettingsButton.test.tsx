@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ConnectSettingsButton } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton';
+import { SHADOW } from '../../../../../../constants';
 import { useConnectSettings } from '../../../../../../hooks';
 import { ConnectSettingsResult } from '../../../../../../types/ConnectSession';
 
@@ -60,6 +61,19 @@ describe('ConnectSettingsButton', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('opens the popover without an arrow, at radius 12 with the white rim (row 138i)', () => {
+    renderButton({ data: SETTINGS });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }));
+
+    expect(screen.getByText('Minutes per run')).toBeInTheDocument();
+    expect(document.querySelector('.ant-popover-arrow')).toBeNull();
+    expect(document.querySelector('.ant-popover-inner')).toHaveStyle({
+      borderRadius: '12px',
+      boxShadow: SHADOW.POPOVER_EDGED,
+    });
   });
 
   it('re-reads on opening only, not on closing', () => {

@@ -103,6 +103,13 @@ describe('AgentSetupCompleteModal', () => {
     expect(mockSetIsInitiallyFunded).toHaveBeenCalledTimes(1);
   });
 
+  it('row 152a: View Agent is a middle-size button', () => {
+    render(<AgentSetupCompleteModal />);
+    expect(screen.getByRole('button', { name: 'View Agent' })).not.toHaveClass(
+      'ant-btn-lg',
+    );
+  });
+
   it('navigates to Main when View Agent is clicked', () => {
     render(<AgentSetupCompleteModal />);
     fireEvent.click(screen.getByRole('button', { name: 'View Agent' }));

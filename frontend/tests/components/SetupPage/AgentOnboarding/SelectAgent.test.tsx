@@ -11,7 +11,17 @@ jest.mock(
 
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+  default: ({
+    alt,
+    width,
+    height,
+    style,
+  }: {
+    alt: string;
+    width?: number;
+    height?: number;
+    style?: React.CSSProperties;
+  }) => <img alt={alt} width={width} height={height} style={style} />,
 }));
 
 const mockUseServices = jest.fn();
@@ -191,5 +201,37 @@ describe('SelectAgent', () => {
     expect(names.indexOf('Optimus icon')).toBeGreaterThan(
       names.indexOf('Basius icon'),
     );
+  });
+
+  it('shows a 40 px thumbnail with radius 8 and no border (row 90a)', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    const thumbnail = screen.getByAltText('Omenstrat icon');
+    expect(thumbnail).toHaveAttribute('width', '40');
+    expect(thumbnail).toHaveAttribute('height', '40');
+    expect(thumbnail.style.borderRadius).toBe('8px');
+    expect(thumbnail.style.border).toBe('');
+  });
+
+  it('spaces the thumbnail 16 px from the agent name (row 90b)', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    expect(screen.getByAltText('Omenstrat icon').parentElement).toHaveStyle({
+      gap: '16px',
+    });
+  });
+
+  it('spaces the agent name 12 px from the tags after it (row 90g)', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    expect(screen.getByText('Omenstrat').parentElement).toHaveStyle({
+      gap: '12px',
+    });
+  });
+
+  it('places the under-construction marker after the agent name (row 90d)', () => {
+    render(<SelectAgent {...defaultProps} activeTab="new" />);
+    const marker = screen.getAllByTestId('under-construction-tag');
+    expect(marker.map((tag) => tag.parentElement?.textContent)).toEqual([
+      'Agents.fun',
+      'Modius',
+    ]);
   });
 });

@@ -1,15 +1,26 @@
-import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { ReactNode } from 'react';
+import { TbChevronLeft, TbChevronRight } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { IntroductionAnimatedContainer } from './IntroductionAnimatedContainer';
 
 const { Title, Text } = Typography;
 
+const ContentTextRow = styled.div`
+  padding-top: 24px;
+`;
+
+const NavArea = styled.div`
+  padding: 16px 0 24px;
+  flex-shrink: 0;
+`;
+
 export type IntroductionStepStyles = {
-  imageHeight?: number;
+  /** Caps the image height; 'none' lets it follow the picture's own ratio. */
+  imageHeight?: number | 'none';
   descPadding?: string;
 };
 
@@ -21,11 +32,18 @@ export type OnboardingStep = {
   styles?: IntroductionStepStyles;
 };
 
-type AnimatedImageProps = { imgSrc: string; alt: string } & Pick<
-  IntroductionStepStyles,
-  'imageHeight'
->;
-const AnimatedImage = ({ imgSrc, alt, imageHeight }: AnimatedImageProps) => (
+type AnimatedImageProps = {
+  imgSrc: string;
+  alt: string;
+  /** Drops the inline image's baseline gap so the space below it is exact. */
+  isBlock?: boolean;
+} & Pick<IntroductionStepStyles, 'imageHeight'>;
+const AnimatedImage = ({
+  imgSrc,
+  alt,
+  imageHeight,
+  isBlock,
+}: AnimatedImageProps) => (
   <AnimatePresence mode="wait">
     <motion.div
       key={imgSrc}
@@ -52,6 +70,7 @@ const AnimatedImage = ({ imgSrc, alt, imageHeight }: AnimatedImageProps) => (
         // caps the height on wide containers; `contain` only letterboxes if that
         // cap engages.
         style={{
+          display: isBlock ? 'block' : undefined,
           width: '100%',
           height: 'auto',
           maxHeight: imageHeight ?? 416,
@@ -70,7 +89,7 @@ const Content = ({ title, desc, helper }: OnboardingStep) => (
           {title}
         </Title>
       )}
-      <Text>{desc}</Text>
+      <Text className="text-neutral-secondary">{desc}</Text>
       {helper && (
         <Text type="secondary" className="text-sm">
           {helper}
@@ -120,32 +139,40 @@ export const IntroductionStep = ({
       imgSrc={`/${imgSrc}.png`}
       alt={title ?? ''}
       imageHeight={imageHeight}
+      isBlock={!fillHeight}
     />
   );
 
   const contentText = isFundingDetailsStep ? null : (
-    <div style={{ padding: descPadding ?? '0px 20px', overflow: 'hidden' }}>
+    <div style={{ padding: descPadding ?? '0px 24px', overflow: 'hidden' }}>
       <Content title={title} desc={desc} helper={helper} />
     </div>
   );
 
   const navAndSelection = (
-    <Flex vertical gap={24} align="center" style={{ padding: '0px 24px' }}>
-      <Flex gap={12} align="center">
+    <Flex
+      vertical
+      gap={isFundingDetailsStep ? 24 : 16}
+      align="center"
+      style={{ padding: '0px 24px' }}
+    >
+      <Flex gap={16} align="center">
         <Button
           onClick={onPrev}
           disabled={!onPrev}
-          size="large"
-          style={{ minWidth: 40 }}
-          icon={<LeftOutlined />}
+          aria-label="Previous"
+          icon={<TbChevronLeft size={20} />}
         />
-        {renderDot && renderDot()}
+        {renderDot && (
+          <Flex gap={8} align="center">
+            {renderDot()}
+          </Flex>
+        )}
         <Button
           onClick={onNext}
           disabled={!onNext}
-          size="large"
-          style={{ minWidth: 40 }}
-          icon={<RightOutlined />}
+          aria-label="Next"
+          icon={<TbChevronRight size={20} />}
         />
       </Flex>
 
@@ -176,11 +203,9 @@ export const IntroductionStep = ({
           }}
         >
           {media}
-          {contentText && <div style={{ paddingTop: 12 }}>{contentText}</div>}
+          {contentText && <ContentTextRow>{contentText}</ContentTextRow>}
         </div>
-        <div style={{ padding: '12px 0px 20px 0px', flexShrink: 0 }}>
-          {navAndSelection}
-        </div>
+        <NavArea>{navAndSelection}</NavArea>
       </div>
     );
   }
@@ -189,7 +214,7 @@ export const IntroductionStep = ({
     <div style={{ overflow: 'hidden' }}>
       {media}
 
-      <div style={{ padding: '12px 0px 20px 0px' }}>
+      <div className="pt-24">
         <Flex vertical gap={24}>
           {contentText}
           {navAndSelection}

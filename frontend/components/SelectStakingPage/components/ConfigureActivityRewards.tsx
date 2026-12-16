@@ -66,8 +66,8 @@ export const ConfigureActivityRewards = ({
         <StakingContractCard
           stakingProgramId={defaultStakingProgramId}
           renderAction={() => (
-            <Flex className="px-24 pb-24 mt-40" gap={16}>
-              <Button size="large" block onClick={onChangeConfiguration}>
+            <Flex className="px-24 pb-24 mt-24" gap={12}>
+              <Button size="middle" block onClick={onChangeConfiguration}>
                 Change Configuration
               </Button>
               <SelectStakingButton

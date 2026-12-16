@@ -50,8 +50,16 @@ jest.mock('antd', () => {
 });
 
 jest.mock('../../../components/ui', () => ({
-  InfoTooltip: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="info-tooltip">{children}</div>
+  InfoTooltip: ({
+    children,
+    isSingleLine,
+  }: {
+    children: React.ReactNode;
+    isSingleLine?: boolean;
+  }) => (
+    <div data-testid="info-tooltip" data-single-line={isSingleLine}>
+      {children}
+    </div>
   ),
 }));
 
@@ -104,6 +112,14 @@ describe('FundingDescription', () => {
     expect(
       screen.getByText('This is the wallet you use outside Pearl'),
     ).toBeInTheDocument();
+  });
+
+  it('lets the one-phrase wallet tooltip hug its text (row 68b)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    expect(screen.getByTestId('info-tooltip')).toHaveAttribute(
+      'data-single-line',
+      'true',
+    );
   });
 
   it('renders the address', () => {
@@ -176,5 +192,44 @@ describe('FundingDescription', () => {
       <FundingDescription {...defaultProps} style={{ marginTop: 20 }} />,
     );
     expect(container.firstChild).toBeInTheDocument();
+  });
+
+  it('sets the On and From labels at the small text size (row 122a)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    expect(screen.getByText('On')).toHaveClass('text-sm');
+    expect(screen.getByText('From')).toHaveClass('text-sm');
+  });
+
+  it('tops the chain confirmation modal with 32px (row 132a)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    expect(
+      screen
+        .getByText(`Send funds on ${defaultProps.chainName}`)
+        .closest('.ant-modal-content'),
+    ).toHaveStyle({ padding: '32px 24px 24px' });
+  });
+
+  it('sets the chain confirmation title as a level-5 heading (row 132b)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    expect(
+      screen.getByRole('heading', {
+        level: 5,
+        name: `Send funds on ${defaultProps.chainName}`,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps 8px between the confirmation title and its text (row 132c)', () => {
+    render(<FundingDescription {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button', { name: /Copy/i }));
+    const group = screen.getByText(
+      `Send funds on ${defaultProps.chainName}`,
+    ).parentElement;
+    expect(group).toHaveStyle({ gap: '8px' });
+    expect(group).toContainElement(
+      screen.getByText(/Sending funds on any other network/),
+    );
   });
 });

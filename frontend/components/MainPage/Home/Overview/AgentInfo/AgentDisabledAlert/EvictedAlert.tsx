@@ -1,4 +1,4 @@
-import { Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 
 import { Alert } from '@/components/ui';
 import { AgentMap } from '@/constants';
@@ -47,19 +47,23 @@ export const EvictedAlert = () => {
 
   return (
     <Alert
+      wide
       showIcon
       className="mt-16"
       type="warning"
       message={
-        <Text className="text-sm">
-          <span className="font-weight-600">Agent is temporarily evicted</span>{' '}
-          <br />
-          {reason}
-          <span className="font-weight-600">
-            {formatToShortDateTime(evictionExpiresAt * 1000)} (UTC).
-          </span>{' '}
-          {consequence}
-        </Text>
+        <Flex vertical gap={4}>
+          <Text className="text-sm font-weight-500">
+            Agent is temporarily evicted
+          </Text>
+          <Text className="text-sm">
+            {reason}
+            <span className="font-weight-600">
+              {formatToShortDateTime(evictionExpiresAt * 1000)} (UTC).
+            </span>{' '}
+            {consequence}
+          </Text>
+        </Flex>
       }
     />
   );

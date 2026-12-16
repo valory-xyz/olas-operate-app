@@ -27,6 +27,9 @@ const DESCRIPTIONS_BY_TYPE: Record<WalletType, string> = {
   pearl: `Shows your spendable balance on the selected chain — your deposits plus available staking rewards earned by agents on this chain.`,
 };
 
+// Wide enough for a full address row beside its label.
+const ADDRESS_BLOCK_TOOLTIP_STYLE = { width: 370 };
+
 export const WalletsTooltip = ({
   type,
   eoaAddress,
@@ -36,9 +39,9 @@ export const WalletsTooltip = ({
   return (
     <InfoTooltip
       size="medium"
-      styles={{ body: { padding: 16 } }}
       iconSize={18}
       iconColor={COLOR.BLACK}
+      overlayInnerStyle={ADDRESS_BLOCK_TOOLTIP_STYLE}
     >
       <div className="mb-16">{DESCRIPTIONS_BY_TYPE[type]}</div>
       <div className="mb-20">

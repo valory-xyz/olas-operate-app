@@ -10,19 +10,21 @@ import { COLOR } from '../../../../constants/colors';
 // Module mocks
 // ---------------------------------------------------------------------------
 
-// Mock antd/es/tooltip to avoid ESM import issues
-jest.mock('antd/es/tooltip', () => {
+// Mock antd's Tooltip, which the Pearl Tooltip renders, to read the styles it gets
+jest.mock('antd', () => {
   const Tooltip = ({
     children,
     title,
     placement,
     overlayInnerStyle,
+    overlayStyle,
     ...rest
   }: {
     children: React.ReactNode;
     title: React.ReactNode;
     placement?: string;
     overlayInnerStyle?: React.CSSProperties;
+    overlayStyle?: React.CSSProperties;
     arrow?: boolean;
     [key: string]: unknown;
   }) => (
@@ -30,16 +32,14 @@ jest.mock('antd/es/tooltip', () => {
       data-testid="tooltip"
       data-placement={placement}
       data-overlay-style={JSON.stringify(overlayInnerStyle)}
+      data-root-style={JSON.stringify(overlayStyle)}
       data-arrow={String(rest.arrow)}
     >
       <div data-testid="tooltip-title">{title}</div>
       {children}
     </div>
   );
-  return {
-    __esModule: true,
-    default: Tooltip,
-  };
+  return { ...jest.requireActual('antd'), Tooltip };
 });
 
 jest.mock('react-icons/lu', () => ({
@@ -104,13 +104,64 @@ describe('InfoTooltip', () => {
     expect(overlayStyle.width).toBe(250);
   });
 
-  it('applies medium size width (360px) when size is medium', () => {
+  it('applies medium size width (356px) when size is medium (row 68e)', () => {
     render(<InfoTooltip size="medium">Content</InfoTooltip>);
     const tooltip = screen.getByTestId('tooltip');
     const overlayStyle = JSON.parse(
       tooltip.getAttribute('data-overlay-style')!,
     );
-    expect(overlayStyle.width).toBe(360);
+    expect(overlayStyle.width).toBe(356);
+  });
+
+  it('pads the small body 8 px 12 px (row 68d)', () => {
+    render(<InfoTooltip>Content</InfoTooltip>);
+    const overlayStyle = JSON.parse(
+      screen.getByTestId('tooltip').getAttribute('data-overlay-style')!,
+    );
+    expect(overlayStyle.padding).toBe('8px 12px');
+  });
+
+  it('pads the medium body 16 px (row 68d)', () => {
+    render(<InfoTooltip size="medium">Content</InfoTooltip>);
+    const overlayStyle = JSON.parse(
+      screen.getByTestId('tooltip').getAttribute('data-overlay-style')!,
+    );
+    expect(overlayStyle.padding).toBe(16);
+  });
+
+  it('lets a one-line tooltip hug its text without wrapping (row 68b)', () => {
+    render(<InfoTooltip isSingleLine>Content</InfoTooltip>);
+    const tooltip = screen.getByTestId('tooltip');
+    const overlayStyle = JSON.parse(
+      tooltip.getAttribute('data-overlay-style')!,
+    );
+    const rootStyle = JSON.parse(tooltip.getAttribute('data-root-style')!);
+    expect(overlayStyle.width).toBe('auto');
+    expect(overlayStyle.whiteSpace).toBe('nowrap');
+    expect(rootStyle.maxWidth).toBe('none');
+  });
+
+  it('keeps the fixed width and antd maximum for longer texts', () => {
+    render(<InfoTooltip>Content</InfoTooltip>);
+    const tooltip = screen.getByTestId('tooltip');
+    const overlayStyle = JSON.parse(
+      tooltip.getAttribute('data-overlay-style')!,
+    );
+    const rootStyle = JSON.parse(tooltip.getAttribute('data-root-style')!);
+    expect(overlayStyle.whiteSpace).toBeUndefined();
+    expect(rootStyle.maxWidth).toBeUndefined();
+  });
+
+  it("takes the Pearl Tooltip's corner radii (rows 17d, 68b)", () => {
+    const { rerender } = render(<InfoTooltip>Content</InfoTooltip>);
+    const radius = () =>
+      JSON.parse(
+        screen.getByTestId('tooltip').getAttribute('data-overlay-style')!,
+      ).borderRadius;
+    expect(radius()).toBe(12);
+
+    rerender(<InfoTooltip isSingleLine>Content</InfoTooltip>);
+    expect(radius()).toBe(10);
   });
 
   it('merges overlayInnerStyle with width', () => {

@@ -44,6 +44,15 @@ const queryClient = new QueryClient();
 const cspNonce = readCspNonce();
 if (cspNonce) __webpack_nonce__ = cspNonce;
 
+// Static `message` calls render outside the app tree, so they need the theme handed to them.
+ConfigProvider.config({
+  holderRender: (children) => (
+    <ConfigProvider theme={mainTheme} csp={{ nonce: cspNonce }}>
+      {children}
+    </ConfigProvider>
+  ),
+});
+
 type ProviderStack = (page: ReactNode) => ReactNode;
 
 /** Child windows never call the daemon, so they mount none of its providers. */

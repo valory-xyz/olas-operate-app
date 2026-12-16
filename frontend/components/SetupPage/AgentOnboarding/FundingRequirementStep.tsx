@@ -1,10 +1,10 @@
-import { Checkbox, Flex, Select, Tag, Typography } from 'antd';
+import { Checkbox, Flex, Select, Typography } from 'antd';
 import Image from 'next/image';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import { IntroductionAnimatedContainer } from '@/components/AgentIntroduction';
-import { Alert } from '@/components/ui';
+import { Alert, CompactTag, SelectChevron } from '@/components/ui';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
   TokenSymbol,
@@ -15,7 +15,6 @@ import {
   AgentMap,
   AgentType,
   CHAIN_IMAGE_MAP,
-  COLOR,
   EvmChainId,
   EvmChainName,
   PEARL_CONNECT_RISKS_TERMS_URL,
@@ -35,10 +34,10 @@ const { Text, Title, Link } = Typography;
 
 const UnderConstructionAlert = () => (
   <Alert
+    wide
     type="warning"
     fullWidth={false}
     showIcon
-    className="rounded-12"
     message={
       <Flex justify="space-between" gap={4} vertical>
         <Text className="text-sm font-weight-500">Agent Under Development</Text>
@@ -63,12 +62,12 @@ const MaintenanceAlert = ({
   isPhasedOut?: boolean;
 }) => (
   <Alert
+    wide
     type="warning"
     fullWidth={false}
     showIcon
-    className="rounded-12"
     message={
-      <Flex gap={url ? 8 : 4} vertical>
+      <Flex gap={4} vertical>
         <Text className="text-sm font-weight-500">
           {agentName} is currently unavailable
         </Text>
@@ -84,10 +83,10 @@ const MaintenanceAlert = ({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary text-sm"
+            className="text-primary text-sm mt-4"
           >
             See more here
-            <span className="text-xxs ml-4">
+            <span className="text-xs ml-4">
               {UNICODE_SYMBOLS.EXTERNAL_LINK}
             </span>
           </Link>
@@ -107,10 +106,21 @@ const AgentsFunXCreditDesc = () => (
       className="flex align-center"
     >
       charged by X
-      <span className="text-xxs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
+      <span className="text-xs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
     </Link>
   </Flex>
 );
+
+// Ends on the content edge, without antd's trailing tag margin.
+const CategoryTag = styled(CompactTag)`
+  && {
+    margin-inline-end: 0;
+  }
+`;
+
+const AgentIcon = styled(Image)`
+  border-radius: 8px;
+`;
 
 type HeaderProps = {
   agentType: AgentType;
@@ -121,20 +131,19 @@ type HeaderProps = {
 const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
   <Flex vertical gap={16}>
     <Flex justify="space-between" align="center">
-      <Flex align="center" gap={8}>
-        <Image
+      <Flex align="center" gap={12}>
+        <AgentIcon
           src={`/agent-${agentType}-icon.png`}
-          width={36}
-          height={36}
+          width={40}
+          height={40}
           alt={agentName}
-          style={{ borderRadius: 8, border: `1px solid ${COLOR.GRAY_3}` }}
         />
         <Title level={5} className="m-0">
           {agentName}
         </Title>
       </Flex>
 
-      {category && <Tag bordered={false}>{category}</Tag>}
+      {category && <CategoryTag bordered={false}>{category}</CategoryTag>}
     </Flex>
     <Text className="text-neutral-secondary">{desc}</Text>
   </Flex>
@@ -151,13 +160,15 @@ const OperatingChain = ({
   <Flex vertical gap={8}>
     <Text className="text-neutral-tertiary">Operating chain</Text>
     <Text className="text-tag">
-      <Image
-        src={`/chains/${chainName}-chain.png`}
-        width={20}
-        height={20}
-        alt={chainDisplayName}
-      />
-      {chainDisplayName}
+      <Flex component="span" gap={8} align="center">
+        <Image
+          src={`/chains/${chainName}-chain.png`}
+          width={20}
+          height={20}
+          alt={chainDisplayName}
+        />
+        {chainDisplayName}
+      </Flex>
     </Text>
   </Flex>
 );
@@ -176,14 +187,14 @@ const MinimumStakingRequirements = ({
     <Flex vertical gap={8}>
       <Text className="text-neutral-tertiary">Minimum staking requirement</Text>
       <Flex vertical className="text-tag">
-        <Flex gap={8} align="flex-start">
+        <Flex gap={8} align="center">
           <Image
             src="/tokens/olas-icon.png"
             alt="OLAS token for staking"
             width={20}
             height={20}
           />
-          <Text className="leading-normal">
+          <Text className="leading-24">
             {olasAmount} {TokenSymbolMap.OLAS}
           </Text>
         </Flex>
@@ -243,6 +254,7 @@ const ConnectChainSelect = ({
         value={selectedChain}
         onChange={(value) => onSelectChain?.(value)}
         status={showError ? 'error' : undefined}
+        suffixIcon={<SelectChevron />}
         style={{ width: '100%' }}
       >
         {CONNECT_CHAIN_OPTIONS.map((chainId) => {
@@ -317,7 +329,7 @@ const ConnectRiskAcknowledgement = ({
       <RiskAcknowledgementCheckbox
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="text-sm text-neutral-tertiary"
+        className="text-sm text-neutral-secondary"
       >
         I have read and understood the risks specific to Pearl Connect
         (including prompt injection and loss of funds) described in{' '}
@@ -328,7 +340,7 @@ const ConnectRiskAcknowledgement = ({
           className="text-sm"
         >
           Section 6.1.2
-          <span className="text-xxs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
+          <span className="text-xs ml-4">{UNICODE_SYMBOLS.EXTERNAL_LINK}</span>
         </Link>
         .
       </RiskAcknowledgementCheckbox>
@@ -378,9 +390,9 @@ const MinimumFundingRequirements = ({
       </Text>
       <Flex vertical className="text-tag" gap={12}>
         {allTokens.map(({ token, amount, icon }) => (
-          <Flex key={token} gap={8} align="flex-start">
+          <Flex key={token} gap={8} align="center">
             <Image src={icon} alt={`${token} token`} width={20} height={20} />
-            <Text className="leading-normal">
+            <Text className="leading-24">
               {amount} {token}
             </Text>
           </Flex>
@@ -390,6 +402,13 @@ const MinimumFundingRequirements = ({
     </Flex>
   );
 };
+
+const StepContent = styled(Flex)`
+  && {
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+`;
 
 type FundingRequirementStepProps = {
   agentType: AgentType;
@@ -445,7 +464,7 @@ export const FundingRequirementStep = ({
 
   return (
     <IntroductionAnimatedContainer>
-      <Flex vertical gap={24} style={{ padding: 20, marginBottom: 12 }}>
+      <StepContent vertical gap={24}>
         <Header
           agentType={agentType}
           agentName={agentName}
@@ -484,7 +503,7 @@ export const FundingRequirementStep = ({
             <MinimumFundingRequirements agentType={agentType} />
           </>
         )}
-      </Flex>
+      </StepContent>
     </IntroductionAnimatedContainer>
   );
 };

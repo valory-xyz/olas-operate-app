@@ -79,13 +79,7 @@ export const InsufficientSignerGasModal = ({
       closable
       onCancel={onClose}
       action={
-        <Button
-          type="primary"
-          block
-          size="large"
-          className="mt-12"
-          onClick={onFund}
-        >
+        <Button type="primary" block className="mt-32" onClick={onFund}>
           {ctaLabel}
         </Button>
       }

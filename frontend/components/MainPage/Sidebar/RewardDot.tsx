@@ -18,7 +18,7 @@ const Dot = styled.span<{ $hasEarnedRewards: boolean }>`
   border-radius: 50%;
   flex-shrink: 0;
   background: ${({ $hasEarnedRewards }) =>
-    $hasEarnedRewards ? COLOR.SUCCESS : COLOR.GRAY_3};
+    $hasEarnedRewards ? COLOR.SUCCESS : COLOR.TEXT_NEUTRAL_DISABLED};
 `;
 
 type RewardDotProps = {

@@ -1,14 +1,14 @@
 import { Button, Flex, Form } from 'antd';
 import React, { useState } from 'react';
 
-import { BackButton, CardFlex } from '@/components/ui';
+import { BackButton, CardFlex, RequiredMark } from '@/components/ui';
 import {
   PasswordSetupFields,
   PasswordSetupFieldsValues,
   SetupPasswordTitle,
   usePasswordSetupValidity,
 } from '@/components/ui/forms';
-import { SETUP_SCREEN } from '@/constants';
+import { COLOR, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import { useMnemonicExists, usePageState, useSetup } from '@/hooks';
 import { AccountService } from '@/service/Account';
@@ -50,21 +50,24 @@ export const SetupPassword = () => {
   };
 
   return (
-    <CardFlex $gap={16} $padding="24px 32px" $noBorder>
-      <BackButton onPrev={() => goto(SETUP_SCREEN.Welcome)} />
-
-      <SetupPasswordTitle title="Set Password" />
+    <CardFlex $gap={32} $padding="32px" $noBorder>
+      <Flex vertical gap={16}>
+        <BackButton onPrev={() => goto(SETUP_SCREEN.Welcome)} />
+        <SetupPasswordTitle title="Set Password" />
+      </Flex>
 
       <Form
         name="createPassword"
         form={form}
         onFinish={handleCreateEoa}
         layout="vertical"
+        requiredMark={RequiredMark}
       >
         <Flex vertical gap={24}>
           <PasswordSetupFields
             firstFieldLabel="Enter password"
             secondFieldLabel="Confirm password"
+            strengthCaptionColor={COLOR.TEXT_NEUTRAL_SECONDARY}
           />
 
           <Form.Item className="mb-0">

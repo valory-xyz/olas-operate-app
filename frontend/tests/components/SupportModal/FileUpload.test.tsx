@@ -4,6 +4,7 @@ import { Upload, UploadFile } from 'antd';
 // Import after mocks
 import { FileUploadWithList } from '../../../components/SupportModal/FileUpload';
 import { formatFileSize } from '../../../components/SupportModal/utils';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -32,7 +33,11 @@ jest.mock('antd', () => {
           props.beforeUpload as typeof capturedBeforeUpload;
         capturedDraggerProps = props;
         return (
-          <div data-testid="upload-dragger" data-accept={props.accept}>
+          <div
+            data-testid="upload-dragger"
+            data-accept={props.accept}
+            className={props.className as string}
+          >
             {props.children as React.ReactNode}
           </div>
         );
@@ -208,6 +213,31 @@ describe('FileUpload component', () => {
       'image/*,video/*,.zip,application/zip,application/x-zip-compressed';
     expect(capturedDraggerProps.accept).toBe(expectedTypes);
   });
+
+  it('draws the drop zone outline as a 6/4 dashed SVG with 10px corners (row 128a)', () => {
+    render(<FileUploadWithList />);
+    const rule = decodeURIComponent(
+      styledRulesOf(screen.getByTestId('upload-dragger'))
+        .split('\n')
+        .find((line) => line.includes('.ant-upload-drag{')) ?? '',
+    );
+
+    expect(capturedDraggerProps.style).toBeUndefined();
+    expect(rule).toMatch(/^\.([\w-]+)\.\1\.\1\.\1 \.ant-upload-drag\{/);
+    expect(rule).toContain('border-radius:10px');
+    expect(rule).toContain('border:1px solid transparent');
+    expect(rule).toContain('background-image:url("data:image/svg+xml,');
+    expect(rule).toContain("stroke-dasharray='6 4'");
+    expect(rule).toContain("rx='10'");
+    expect(rule).toContain("stroke='#DFE6EC'");
+  });
+
+  it('keeps 8px between the drop zone and the attachment list (row 128b)', () => {
+    render(<FileUploadWithList />);
+    expect(screen.getByTestId('upload-dragger').parentElement).toHaveStyle({
+      gap: '8px',
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -279,6 +309,32 @@ describe('UploadedFilesList', () => {
     });
     fireEvent.click(removeButton);
     expect(mockOnRemove).toHaveBeenCalledWith('uid-1');
+  });
+
+  it('shows the remove button as a red danger icon button (row 97a)', () => {
+    render(
+      <FileUploadWithList
+        onChange={jest.fn()}
+        uploadedFiles={[makeUploadFile('uid-1', 'screenshot.png', 1024)]}
+      />,
+    );
+    const removeButton = screen.getByRole('button', {
+      name: 'Remove screenshot.png',
+    });
+    expect(removeButton).toHaveClass('ant-btn-dangerous', 'ant-btn-sm');
+  });
+
+  it('insets the file row 4 px on the left (row 97b)', () => {
+    render(
+      <FileUploadWithList
+        onChange={jest.fn()}
+        uploadedFiles={[makeUploadFile('uid-1', 'screenshot.png', 1024)]}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove screenshot.png' })
+        .parentElement,
+    ).toHaveClass('pl-4');
   });
 });
 

@@ -7,6 +7,7 @@ import { TbCreditCardFilled } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { ChainLogo } from '@/components/ui/ChainLogo';
+import { ERROR_ICON_STYLE } from '@/components/ui/styles/iconStyles';
 import { Table } from '@/components/ui/Table';
 import {
   getNativeTokenSymbol,
@@ -43,8 +44,24 @@ const TableWrapper = styled.div`
     }
   }
 
+  && .ant-table-thead > tr > .ant-table-cell {
+    border-bottom-color: ${COLOR.GRAY_4};
+  }
+
   .ant-table-cell:first-child {
     border-inline-end: none !important;
+  }
+
+  // Two equal halves: the 16px inset sits only at the table's outer edges.
+  .ant-table-thead,
+  .ant-table-tbody {
+    .ant-table-cell:first-child {
+      padding-right: 0 !important;
+    }
+
+    .ant-table-cell:last-child {
+      padding-left: 0 !important;
+    }
   }
 `;
 
@@ -94,7 +111,7 @@ const TokenLoader = ({ size = 'small' }: { size?: 'small' | 'large' }) => (
 
 const TryAgain = ({ onRetry }: { onRetry: () => void }) => (
   <Flex vertical gap={8} align="flex-start">
-    <CloseCircleOutlined style={{ color: COLOR.RED }} />
+    <CloseCircleOutlined style={ERROR_ICON_STYLE} />
     <Text>Quote request failed</Text>
     <Button onClick={onRetry} icon={<ReloadOutlined />} size="small">
       Try again

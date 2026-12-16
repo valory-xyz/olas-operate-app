@@ -138,6 +138,13 @@ describe('InsufficientSignerGasModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('rows 168a, 168b: the CTA is a middle-size button 32 px below the text', () => {
+    renderModal();
+    const cta = screen.getByRole('button', { name: 'Fund Agent' });
+    expect(cta).toHaveClass('mt-32');
+    expect(cta).not.toHaveClass('ant-btn-lg');
+  });
+
   it('renders the warning icon in the header', () => {
     renderModal();
     expect(screen.getByTestId('warning-icon')).toBeInTheDocument();

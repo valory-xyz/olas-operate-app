@@ -2,7 +2,13 @@ import Schema, {
   type RuleItem,
   type ValidateError,
 } from '@rc-component/async-validator';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { act } from 'react';
 
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
@@ -64,6 +70,7 @@ jest.mock('../../../components/custom-icons', () => ({
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
 const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
 const capturedHelp: Record<string, unknown> = {};
+let capturedModalStyles: Record<string, React.CSSProperties> | undefined;
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -72,12 +79,20 @@ jest.mock('antd', () => {
     ({
       onFinish,
       children,
+      id,
+      className,
     }: {
       onFinish?: (values: Record<string, unknown>) => void;
       children: React.ReactNode;
+      id?: string;
+      className?: string;
     }) => {
       capturedOnFinish = onFinish ?? null;
-      return <form data-testid="support-form">{children}</form>;
+      return (
+        <form data-testid="support-form" id={id} className={className}>
+          {children}
+        </form>
+      );
     },
     {
       Item: ({
@@ -87,8 +102,10 @@ jest.mock('antd', () => {
         name,
         rules,
         help,
+        className,
       }: {
         children: React.ReactNode;
+        className?: string;
         label?: React.ReactNode;
         extra?: React.ReactNode;
         name?: string;
@@ -100,7 +117,7 @@ jest.mock('antd', () => {
           capturedHelp[name] = help;
         }
         return (
-          <div>
+          <div className={className}>
             {label && <div>{label}</div>}
             {children}
             {extra && <div>{extra}</div>}
@@ -136,6 +153,8 @@ jest.mock('../../../components/ui', () => ({
     description,
     onCancel,
     header,
+    footer,
+    styles,
   }: {
     title?: string;
     open?: boolean;
@@ -144,8 +163,11 @@ jest.mock('../../../components/ui', () => ({
     description?: React.ReactNode;
     onCancel?: () => void;
     header?: React.ReactNode;
-  }) =>
-    open ? (
+    footer?: React.ReactNode;
+    styles?: Record<string, React.CSSProperties>;
+  }) => {
+    capturedModalStyles = styles;
+    return open ? (
       <div data-testid="modal">
         {header}
         {title && <div data-testid="modal-title">{title}</div>}
@@ -154,13 +176,15 @@ jest.mock('../../../components/ui', () => ({
         )}
         {action}
         {children}
+        {footer && <div data-testid="modal-footer">{footer}</div>}
         {onCancel && (
           <button data-testid="modal-cancel" onClick={onCancel}>
             Cancel
           </button>
         )}
       </div>
-    ) : null,
+    ) : null;
+  },
   RequiredMark: undefined,
 }));
 
@@ -214,6 +238,16 @@ describe('SupportModal', () => {
       );
       expect(screen.getByTestId('support-form')).toBeInTheDocument();
       expect(screen.getByTestId('file-upload')).toBeInTheDocument();
+    });
+
+    it('leaves only the checkbox spacing between the box and the logs label (row 63b)', () => {
+      renderModal();
+
+      const label = screen
+        .getByText(/Share Pearl app logs/)
+        .closest('.ant-checkbox-wrapper > span + span > div');
+      expect(label).toBeInTheDocument();
+      expect(label).not.toHaveClass('ml-4');
     });
 
     it('does not render anything when open is false', () => {
@@ -508,6 +542,41 @@ describe('SupportModal', () => {
       ).toBeInTheDocument();
     });
 
+    it('ends the scrolling form with Cancel and Submit Issue, 24px under the consent text (row 177b)', () => {
+      renderModal();
+
+      const form = screen.getByTestId('support-form');
+      const submit = screen.getByRole('button', { name: 'Submit Issue' });
+      expect(screen.queryByTestId('modal-footer')).toBeNull();
+      expect(form).toContainElement(submit);
+      expect(submit).toHaveAttribute('type', 'submit');
+
+      const buttonRow = form.lastElementChild as HTMLElement;
+      expect(buttonRow).toHaveClass('mt-24');
+      expect(buttonRow).toContainElement(submit);
+      expect(
+        within(buttonRow).getByRole('button', { name: 'Cancel' }),
+      ).toBeInTheDocument();
+      expect(buttonRow.previousElementSibling).toHaveTextContent(
+        /By clicking “Submit Issue”/,
+      );
+    });
+
+    it('scrolls the whole modal, at most 640px high with 32px padding (row 177b)', () => {
+      renderModal();
+
+      expect(capturedModalStyles).toEqual({
+        content: { maxHeight: 640, overflowY: 'auto', padding: 32 },
+      });
+    });
+
+    it('keeps 16px between the description and the first field (row 177c)', () => {
+      renderModal();
+
+      // The description keeps the styled Text's 4px bottom margin.
+      expect(screen.getByTestId('support-form')).toHaveClass('mt-12');
+    });
+
     it('renders the checkbox label for sharing logs', () => {
       renderModal();
 
@@ -599,6 +668,40 @@ describe('SupportModal', () => {
       expect(
         screen.getByText(/Visit Olas community on Telegram/),
       ).toBeInTheDocument();
+    });
+
+    it('keeps 12px between the description and the Telegram link (row 178a)', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: false,
+        error: 'Server error',
+      });
+
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!(MOCK_FORM_VALUES);
+      });
+
+      const link = screen.getByRole('link');
+      expect(link).toHaveClass('mt-12');
+      expect(link).not.toHaveClass('mt-32');
+    });
+
+    it('marks the Telegram link with the tabler arrow-up-right icon (row 52)', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: false,
+        error: 'Server error',
+      });
+
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!(MOCK_FORM_VALUES);
+      });
+
+      const link = screen.getByText(/Visit Olas community on Telegram/);
+      // The diagonal stroke of tabler's arrow-up-right; Feather's external-link has none.
+      expect(link.querySelector('svg path[d="M17 7l-10 10"]')).toBeTruthy();
     });
   });
 

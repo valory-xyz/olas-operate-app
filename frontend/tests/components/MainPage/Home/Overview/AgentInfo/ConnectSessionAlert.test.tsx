@@ -86,6 +86,15 @@ describe('ConnectSessionAlert', () => {
     expect(link).toHaveAttribute('href', CLAUDE_CODE_CLI_INSTALL_URL);
   });
 
+  it('shows the "Claude isn\'t installed" title as its own medium-weight block (rows 71b, 71c)', () => {
+    setup({ errorKind: 'not-installed' });
+    const title = screen.getByText("Claude isn't installed on this machine.");
+    expect(title).toHaveClass('text-sm', 'font-weight-500');
+    expect(title.nextElementSibling).toHaveTextContent(
+      /^Connect works with the Claude Code CLI/,
+    );
+  });
+
   it('falls back to the CLI-first description when the server sent no message', () => {
     setup({ errorKind: 'not-installed' });
     expect(

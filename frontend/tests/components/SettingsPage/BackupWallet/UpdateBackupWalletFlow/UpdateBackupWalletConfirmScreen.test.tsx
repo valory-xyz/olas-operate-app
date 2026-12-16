@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { UpdateBackupWalletConfirmScreen } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletConfirmScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
+import {
+  boxShadowsOf,
+  CARD_LARGE_SHADOW,
+} from '../../../../helpers/styledRules';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -75,6 +79,8 @@ jest.mock('../../../../../components/ui', () => ({
     <button type="button" data-testid="back" onClick={props.onPrev} />
   ),
   cardStyles: {},
+  ElevatedCard: jest.requireActual('../../../../../components/ui/ElevatedCard')
+    .ElevatedCard,
 }));
 
 jest.mock('../../../../../utils', () => ({
@@ -231,5 +237,23 @@ describe('UpdateBackupWalletConfirmScreen — retry branching', () => {
     clickRetry();
     await waitFor(() => expect(mockSyncBackupOwner).toHaveBeenCalledTimes(2));
     expect(mockApplyBackupOwner).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets the screen title as a level-3 heading (row 46l)', () => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Confirm Backup Wallet Update',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('gives the card the large card shadow (row 31a)', () => {
+    const { container } = render(<UpdateBackupWalletConfirmScreen />);
+
+    const card = container.querySelector('.ant-card') as HTMLElement;
+    expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW);
   });
 });

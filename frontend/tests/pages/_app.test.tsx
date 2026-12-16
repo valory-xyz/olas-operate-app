@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { message } from 'antd';
 import NextApp from 'next/app';
 import { act } from 'react';
 import { useIsClient } from 'usehooks-ts';
@@ -25,9 +26,8 @@ jest.mock('usehooks-ts', () => ({
   useIsClient: jest.fn(() => true),
 }));
 
-// Mock constants
 jest.mock('../../constants', () => ({
-  mainTheme: {},
+  mainTheme: jest.requireActual('../../constants/theme/theme').mainTheme,
   isPopupRoute: jest.requireActual('../../constants/pages').isPopupRoute,
 }));
 
@@ -226,6 +226,41 @@ describe('AppRoot (_app)', () => {
     jest.clearAllMocks();
     mockUseElectronApi.mockReturnValue({
       nextLogError: mockNextLogError,
+    });
+  });
+
+  it('gives static message calls the app theme (rows 34, 30b, 69a-69d)', async () => {
+    act(() => {
+      message.success('Saved');
+    });
+
+    const content = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(
+        '.ant-message-notice-content',
+      );
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const holder = document.querySelector<HTMLElement>('.ant-message');
+    const icon = document.querySelector<HTMLElement>(
+      '.ant-message-success > .anticon',
+    );
+
+    expect(getComputedStyle(holder as HTMLElement)).toMatchObject({
+      fontFamily: 'Inter',
+      fontSize: '14px',
+    });
+    expect(getComputedStyle(content).padding).toBe('9px 12px');
+    expect(getComputedStyle(content).boxShadow).toContain(
+      '0 3px 6px 0 rgba(115, 132, 156, 0.15)',
+    );
+    expect(getComputedStyle(icon as HTMLElement)).toMatchObject({
+      color: 'rgb(40, 184, 88)',
+      fontSize: '16px',
+    });
+
+    act(() => {
+      message.destroy();
     });
   });
 

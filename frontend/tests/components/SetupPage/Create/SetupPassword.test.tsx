@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
 import { SetupPassword } from '../../../../components/SetupPage/Create/SetupPassword';
-import { SETUP_SCREEN } from '../../../../constants';
+import { COLOR, SETUP_SCREEN } from '../../../../constants';
+import { expectRequiredMarkAfter } from '../../../helpers/formLabel';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -43,11 +44,26 @@ jest.mock('../../../../components/ui', () => ({
       Back
     </button>
   ),
-  CardFlex: (props: { children?: React.ReactNode }) => (
-    <div>{props.children}</div>
+  CardFlex: (props: {
+    children?: React.ReactNode;
+    $gap?: number;
+    $padding?: string;
+  }) => (
+    <div data-testid="card" data-gap={props.$gap} data-padding={props.$padding}>
+      {props.children}
+    </div>
   ),
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
+  ),
+  RequiredMark: jest.requireActual('../../../../components/ui/RequiredMark')
+    .RequiredMark,
+}));
+
+jest.mock('../../../../components/ui/forms/PasswordForm', () => ({
+  ...jest.requireActual('../../../../components/ui/forms/PasswordForm'),
+  PasswordStrength: ({ color }: { color?: string }) => (
+    <span data-color={color}>Password strength:</span>
   ),
 }));
 
@@ -85,7 +101,7 @@ const { WalletService } = jest.requireMock('../../../../service/Wallet') as {
 // ---------------------------------------------------------------------------
 
 const fillField = (label: string, value: string) => {
-  const input = screen.getByLabelText(label);
+  const input = screen.getByLabelText(label, { exact: false });
   fireEvent.change(input, { target: { value } });
 };
 
@@ -116,6 +132,12 @@ describe('SetupPassword', () => {
   it('renders "Confirm password" label', () => {
     render(<SetupPassword />);
     expect(screen.getByText('Confirm password')).toBeInTheDocument();
+  });
+
+  it('puts the asterisk after each password label (row 61e)', () => {
+    render(<SetupPassword />);
+    expect.assertions(4);
+    ['Enter password', 'Confirm password'].forEach(expectRequiredMarkAfter);
   });
 
   describe('CTA disabled states', () => {
@@ -213,6 +235,17 @@ describe('SetupPassword', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('sets the strength caption in the secondary text colour (row 209c)', async () => {
+      render(<SetupPassword />);
+      await act(async () => {
+        fillField('Enter password', 'validpass123!');
+      });
+      expect(screen.getByText(/Password strength:/)).toHaveAttribute(
+        'data-color',
+        COLOR.TEXT_NEUTRAL_SECONDARY,
+      );
+    });
+
     it('shows "Please input a password." when cleared after typing', async () => {
       render(<SetupPassword />);
       await act(async () => {
@@ -257,6 +290,24 @@ describe('SetupPassword', () => {
         screen.getByText('Please confirm your password.'),
       ).toBeInTheDocument();
       expect(screen.queryByText('Passwords match')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('layout', () => {
+    it('pads the card 32 px (row 209a)', () => {
+      render(<SetupPassword />);
+      expect(screen.getByTestId('card')).toHaveAttribute(
+        'data-padding',
+        '32px',
+      );
+    });
+
+    it('puts 32 px under the header and 16 px between Back and the title (row 209b)', () => {
+      render(<SetupPassword />);
+      expect(screen.getByTestId('card')).toHaveAttribute('data-gap', '32');
+      expect(screen.getByTestId('back-button').parentElement).toHaveStyle({
+        gap: '16px',
+      });
     });
   });
 
@@ -306,7 +357,9 @@ describe('SetupPassword', () => {
 
       await act(async () => {
         fireEvent.submit(
-          screen.getByLabelText('Enter password').closest('form')!,
+          screen
+            .getByLabelText('Enter password', { exact: false })
+            .closest('form')!,
         );
       });
 
@@ -324,7 +377,9 @@ describe('SetupPassword', () => {
 
       await act(async () => {
         fireEvent.submit(
-          screen.getByLabelText('Enter password').closest('form')!,
+          screen
+            .getByLabelText('Enter password', { exact: false })
+            .closest('form')!,
         );
       });
 

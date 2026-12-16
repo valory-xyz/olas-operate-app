@@ -58,19 +58,24 @@ const OnBack = ({ handleBack }: OnBackProps) => {
         <Modal
           title="Do Not Leave This Page After Payment"
           onCancel={handleStayOnPage}
-          footer={[
-            <Button key="leave" onClick={handleLeavePage}>
-              Leave page
-            </Button>,
-            <Button key="stay" type="primary" onClick={handleStayOnPage}>
-              Stay on this page
-            </Button>,
-          ]}
+          footer={
+            <Flex gap={12} justify="flex-end">
+              <Button onClick={handleLeavePage}>Leave page</Button>
+              <Button type="primary" onClick={handleStayOnPage}>
+                Stay on this page
+              </Button>
+            </Flex>
+          }
           open
-          width={635}
+          width={400}
           centered
           closable
-          styles={{ content: { padding: 32 } }}
+          styles={{
+            content: { padding: 24 },
+            // Wraps the title before the 28 px close button, 12 px clear of it.
+            header: { marginBottom: 12, paddingInlineEnd: 40 },
+            footer: { marginTop: 32 },
+          }}
         >
           If your credit/debit card payment has been successfully initiated, do
           not leave this page until the process is complete. Funds may take up

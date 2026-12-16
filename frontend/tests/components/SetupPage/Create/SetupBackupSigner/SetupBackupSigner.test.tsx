@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { SetupBackupSigner } from '../../../../../components/SetupPage/Create/SetupBackupSigner';
+import { SetupCard } from '../../../../../components/ui/SetupCard';
 import { SETUP_SCREEN } from '../../../../../constants/setupScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
 import { BACKUP_SIGNER_ADDRESS } from '../../../../helpers/factories';
+import { styledRulesOf } from '../../../../helpers/styledRules';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -55,14 +57,18 @@ jest.mock('../../../../../context/MessageProvider', () => ({
 jest.mock(
   '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletWeb3Auth',
   () => ({
+    Web3AuthCaption: ({ isBelowCard }: { isBelowCard?: boolean }) => (
+      <p data-testid="web3auth-caption" data-below-card={isBelowCard} />
+    ),
     BackupWalletWeb3Auth: (props: {
       onFinish: (address: string) => Promise<void> | void;
       onSetUpManuallyClick: () => void;
+      hasCaption?: boolean;
     }) => {
       capturedProps.web3AuthOnFinish = props.onFinish;
       capturedProps.setUpManually = props.onSetUpManuallyClick;
       return (
-        <div data-testid="web3auth">
+        <div data-testid="web3auth" data-has-caption={props.hasCaption}>
           <button
             data-testid="web3auth-finish"
             onClick={() => props.onFinish(BACKUP_SIGNER_ADDRESS)}
@@ -84,6 +90,7 @@ jest.mock(
 jest.mock(
   '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletManual',
   () => ({
+    BackupWalletManualCaption: () => <p data-testid="manual-caption" />,
     BackupWalletManual: (props: {
       onFinish: (address: string) => Promise<void> | void;
       isWeb3AuthEnabled: boolean;
@@ -112,9 +119,19 @@ jest.mock(
 );
 
 jest.mock('../../../../../components/ui', () => ({
-  CardFlex: ({ children }: { children?: React.ReactNode }) => (
-    <div>{children}</div>
+  CardFlex: ({
+    children,
+    $padding,
+  }: {
+    children?: React.ReactNode;
+    $padding?: string;
+  }) => (
+    <div data-testid="card" data-padding={$padding}>
+      {children}
+    </div>
   ),
+  SetupCard: jest.requireActual('../../../../../components/ui/SetupCard')
+    .SetupCard,
 }));
 
 // ---------------------------------------------------------------------------
@@ -298,6 +315,81 @@ describe('SetupBackupSigner', () => {
       );
       await waitFor(() =>
         expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.AgentOnboarding),
+      );
+    });
+  });
+
+  describe('layout', () => {
+    it('pads the card 32px (row 210a)', () => {
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('card')).toHaveAttribute(
+        'data-padding',
+        '32px',
+      );
+    });
+
+    it('sets the description in the secondary text colour (row 210b)', () => {
+      render(<SetupBackupSigner />);
+      expect(screen.getByText(/To help keep your funds safe/)).toHaveClass(
+        'ant-typography-secondary',
+      );
+    });
+
+    it('puts the Web3Auth caption under the card, not inside it (row 210c)', () => {
+      render(<SetupBackupSigner />);
+      const card = screen.getByTestId('card');
+      const caption = screen.getByTestId('web3auth-caption');
+      expect(card).not.toContainElement(caption);
+      expect(caption).toHaveAttribute('data-below-card', 'true');
+      expect(screen.getByTestId('web3auth')).toHaveAttribute(
+        'data-has-caption',
+        'false',
+      );
+    });
+
+    it('puts the manual caption under the card, not inside it (row 210c)', () => {
+      mockIsWeb3AuthEnabled = false;
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('card')).not.toContainElement(
+        screen.getByTestId('manual-caption'),
+      );
+    });
+
+    it('shows only the Web3Auth caption in the Web3Auth view (row 210c)', () => {
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('web3auth-caption')).toBeInTheDocument();
+      expect(screen.queryByTestId('manual-caption')).not.toBeInTheDocument();
+    });
+
+    it('shows only the manual caption in the manual view (row 210c)', () => {
+      mockIsWeb3AuthEnabled = false;
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('manual-caption')).toBeInTheDocument();
+      expect(screen.queryByTestId('web3auth-caption')).not.toBeInTheDocument();
+    });
+
+    it('shows no caption while the Web3Auth status loads (row 210c)', () => {
+      mockIsWeb3AuthStatusLoading = true;
+      render(<SetupBackupSigner />);
+      expect(screen.queryByTestId('web3auth-caption')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('manual-caption')).not.toBeInTheDocument();
+    });
+
+    it('clears the white box of the SetupCard around it (row 210c)', () => {
+      render(
+        <SetupCard>
+          <SetupBackupSigner />
+        </SetupCard>,
+      );
+      const layout = screen.getByTestId('card').parentElement!;
+      const layoutClass = Array.from(layout.classList).find(
+        (name) => !/^(sc|ant|css)-/.test(name),
+      );
+      expect(styledRulesOf(layout.parentElement!)).toMatch(
+        new RegExp(
+          `^\\.sc-[\\w-]+:has\\(> \\.${layoutClass}\\)\\{background:transparent;box-shadow:none;\\}$`,
+          'm',
+        ),
       );
     });
   });

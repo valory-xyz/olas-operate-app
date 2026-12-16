@@ -34,7 +34,6 @@ const Dot = styled.span`
   z-index: 3;
   border-radius: 50%;
   background: ${COLOR.PRIMARY};
-  box-shadow: 0 0 16px rgba(0, 0, 0, 0.1);
 `;
 
 const Ring = styled.span`

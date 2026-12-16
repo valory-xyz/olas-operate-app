@@ -4,6 +4,7 @@ import {
   MiddlewareChainMap,
   SupportedMiddlewareChain,
 } from '../../../constants/chains';
+import { COLOR } from '../../../constants/colors';
 
 // Antd Table requires window.matchMedia
 beforeAll(() => {
@@ -35,19 +36,6 @@ jest.mock('next/image', () => ({
     return <img {...props} />;
   },
 }));
-
-// Mock the UI barrel to avoid pulling in ESM-only antd submodules.
-// Only Table is needed by TokenRequirementsTable.
-jest.mock('../../../components/ui', () => {
-  const { Table: AntdTable } = require('antd');
-  return {
-    Table: (props: Record<string, unknown>) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { $noBorder, ...rest } = props;
-      return <AntdTable {...rest} />;
-    },
-  };
-});
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { TokenRequirementsTable } =
@@ -100,16 +88,75 @@ describe('TokenRequirementsTable', () => {
     expect(pendingElements.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('shows the pending tag with a 16px tabler clock in tertiary grey (row 104b)', () => {
+    const rows = [makeRow({ areFundsReceived: false })];
+    render(<TokenRequirementsTable tokensDataSource={rows} />);
+    const tag = screen
+      .getByText(/^Pending \d/)
+      .closest('.ant-tag') as HTMLElement;
+    const icon = tag.querySelector('svg') as SVGElement;
+    expect(tag.querySelector('.anticon')).toBeNull();
+    expect(icon).toHaveAttribute('width', '16');
+    expect(icon).toHaveAttribute('height', '16');
+    expect(icon).toHaveAttribute('color', COLOR.TEXT_NEUTRAL_TERTIARY);
+  });
+
+  it('fixes the token column at 168px and shares the rest equally (rows 103a, 104a)', () => {
+    const { container } = render(
+      <TokenRequirementsTable tokensDataSource={[makeRow()]} />,
+    );
+    const cols = Array.from(container.querySelectorAll('colgroup col'));
+    // rc-table only renders the cols that carry a width
+    expect(cols.map((col) => (col as HTMLElement).style.width)).toEqual([
+      '168px',
+    ]);
+    expect(container.querySelector('table')).toHaveStyle({
+      tableLayout: 'fixed',
+    });
+  });
+
+  it('gives the four columns of the chain table equal widths (row 103a)', () => {
+    const rows = [makeRow({ chainName: MiddlewareChainMap.GNOSIS })];
+    const { container } = render(
+      <TokenRequirementsTable tokensDataSource={rows} showChainColumn />,
+    );
+    expect(container.querySelectorAll('colgroup col')).toHaveLength(0);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+  });
+
   it('shows "No pending amount" when funds are received', () => {
     const rows = [makeRow({ areFundsReceived: true })];
     render(<TokenRequirementsTable tokensDataSource={rows} />);
     expect(screen.getByText('No pending amount')).toBeInTheDocument();
   });
 
+  it('shows "No pending amount" as a soft success tag (row 67e)', () => {
+    const rows = [makeRow({ areFundsReceived: true })];
+    render(<TokenRequirementsTable tokensDataSource={rows} />);
+    const tag = screen.getByText('No pending amount').closest('.ant-tag');
+    expect(tag).toHaveClass('ant-tag-success');
+    expect(tag).not.toHaveClass('ant-tag-has-color');
+  });
+
   it('renders empty dataSource when isLoading=true', () => {
     render(<TokenRequirementsTable tokensDataSource={[makeRow()]} isLoading />);
     // When loading, dataSource is passed as [], so no rows render
     expect(screen.queryByText('OLAS')).not.toBeInTheDocument();
+  });
+
+  it('shows the grey arc spinner only while loading (row 78b)', () => {
+    const { rerender } = render(
+      <TokenRequirementsTable tokensDataSource={[makeRow()]} isLoading />,
+    );
+    // antd centres its indicator through the dot class
+    expect(screen.getByRole('status', { name: 'Loading' })).toHaveClass(
+      'ant-spin-dot',
+    );
+
+    rerender(<TokenRequirementsTable tokensDataSource={[makeRow()]} />);
+    expect(
+      screen.queryByRole('status', { name: 'Loading' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders custom locale', () => {

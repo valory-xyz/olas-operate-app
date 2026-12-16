@@ -46,7 +46,7 @@ const RowContainer = styled.div`
 
 const TransfersGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr minmax(90px, max-content);
+  grid-template-columns: 100px minmax(88px, max-content);
   column-gap: 24px;
   row-gap: 12px;
   align-items: center;
@@ -57,6 +57,8 @@ const TransfersGrid = styled.div`
   }
   & > :nth-child(even) {
     justify-self: start;
+    /* Unknown tokens show a shortened address wider than the column. */
+    white-space: nowrap;
   }
   padding: 2px 0;
 `;

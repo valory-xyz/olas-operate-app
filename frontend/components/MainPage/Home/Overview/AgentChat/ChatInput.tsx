@@ -2,36 +2,64 @@ import { Button, Flex, Input, Popover, Typography } from 'antd';
 import { KeyboardEvent, ReactNode } from 'react';
 import { LuMessageCircleMore } from 'react-icons/lu';
 import { TbArrowUp, TbX } from 'react-icons/tb';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-import { COLOR } from '@/constants';
+import { COLOR, POPOVER_BODY_STYLE } from '@/constants';
 
 import { CHAT_COPY } from './constants';
 
 const { Text } = Typography;
 
-const InputBox = styled(Flex)<{ $isDisabled: boolean }>`
-  margin: 0 4px 4px;
-  padding: 12px 8px 8px 16px;
-  border-radius: 12px;
-  border: 1px solid ${COLOR.BORDER_GRAY};
-  background: ${COLOR.BACKGROUND};
-  opacity: ${({ $isDisabled }) => ($isDisabled ? 0.6 : 1)};
-
-  &:focus-within {
-    border-color: ${COLOR.PURPLE_2};
+const InputBox = styled(Flex)<{ $hasText: boolean }>`
+  && {
+    margin: 0 4px 4px;
+    padding: 8px;
   }
 
-  textarea.ant-input {
-    padding: 0;
+  border-radius: 12px;
+  border: 1px solid
+    ${({ $hasText }) => ($hasText ? COLOR.TEXT_NEUTRAL_DISABLED : COLOR.GRAY_3)};
+  background: ${COLOR.BACKGROUND};
+
+  &:focus-within {
+    border-color: ${COLOR.BORDER_COLOR.BRAND.ACTIVE};
+  }
+
+  && textarea.ant-input {
+    /* Outranks the app-wide !important textarea padding. */
+    padding: 4px 12px 0 8px !important;
+    font-size: 14px;
+    line-height: 20px;
     background: transparent;
   }
 `;
 
+const InputBar = styled(Flex)`
+  && {
+    padding-left: 4px;
+  }
+`;
+
+// Off takes the app's ghost button states; antd's state selectors need the repeated class.
 const MessagesOnlyToggle = styled(Button)<{ $isOn: boolean }>`
-  padding: 0 8px;
-  color: ${({ $isOn }) => ($isOn ? COLOR.PURPLE : COLOR.TEXT_NEUTRAL_TERTIARY)};
-  background: ${({ $isOn }) => ($isOn ? COLOR.PURPLE_LIGHT_3 : 'transparent')};
+  && {
+    padding: 0 8px;
+    border-radius: 10px;
+  }
+
+  ${({ $isOn }) =>
+    $isOn &&
+    css`
+      &&&& {
+        color: ${COLOR.PURPLE};
+      }
+
+      &&&&:not(:disabled):not(.ant-btn-disabled):hover {
+        color: ${COLOR.PURPLE};
+        background: ${COLOR.PURPLE_LIGHT_4};
+        box-shadow: none;
+      }
+    `}
 `;
 
 const PopoverContent = styled(Flex)`
@@ -85,7 +113,7 @@ export const ChatInput = ({
   };
 
   return (
-    <InputBox vertical gap={12} $isDisabled={!canSend}>
+    <InputBox vertical gap={8} $hasText={text.length > 0}>
       <Input.TextArea
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
@@ -100,23 +128,25 @@ export const ChatInput = ({
         disabled={!canSend}
         aria-label="Message"
       />
-      <Flex justify="space-between" align="center">
+      <InputBar justify="space-between" align="center">
         <MessagesOnlyToggle
           type="text"
           size="small"
           $isOn={isMessagesOnly}
-          icon={<LuMessageCircleMore />}
+          icon={<LuMessageCircleMore size={16} />}
           aria-pressed={isMessagesOnly}
           onClick={() => onMessagesOnlyChange(!isMessagesOnly)}
         >
           {CHAT_COPY.messagesOnly}
-          {isMessagesOnly && <TbX />}
+          {isMessagesOnly && <TbX size={12} />}
         </MessagesOnlyToggle>
         <Flex align="center" gap={8}>
           {extraAction}
           <Popover
             open={isBusyNoticeOpen}
             placement="topRight"
+            arrow={false}
+            styles={{ body: POPOVER_BODY_STYLE }}
             onOpenChange={(isOpen) => {
               if (!isOpen) onBusyNoticeClose();
             }}
@@ -136,7 +166,7 @@ export const ChatInput = ({
             />
           </Popover>
         </Flex>
-      </Flex>
+      </InputBar>
     </InputBox>
   );
 };

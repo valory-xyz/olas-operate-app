@@ -3,7 +3,9 @@ import React from 'react';
 
 import { FundingRequirementStep } from '../../../../components/SetupPage/AgentOnboarding/FundingRequirementStep';
 import { AGENT_CONFIG } from '../../../../config/agents';
-import { AgentMap } from '../../../../constants';
+import { TokenSymbolMap } from '../../../../config/tokens';
+import { AgentMap, EvmChainIdMap } from '../../../../constants';
+import { styledRulesOf } from '../../../helpers/styledRules';
 
 // ---------------------------------------------------------------------------
 // Mocks — keep the heavy presentational deps light so we can assert the copy
@@ -12,7 +14,8 @@ import { AgentMap } from '../../../../constants';
 // ---------------------------------------------------------------------------
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: () => null,
+  default: (props: Record<string, unknown>) =>
+    React.createElement('img', props),
 }));
 
 jest.mock('../../../../components/AgentIntroduction', () => ({
@@ -27,10 +30,14 @@ jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
+  SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 
+const mockFundingRequirements = jest.fn(() => ({}));
 jest.mock('../../../../hooks', () => ({
-  useInitialFundingRequirements: () => ({}),
+  useInitialFundingRequirements: () => mockFundingRequirements(),
 }));
 
 describe('FundingRequirementStep — maintenance alert copy', () => {
@@ -97,5 +104,71 @@ describe('FundingRequirementStep — non-Connect agents', () => {
     expect(
       screen.queryByText(/instantly with your card/i),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('FundingRequirementStep — look', () => {
+  afterEach(() => mockFundingRequirements.mockReturnValue({}));
+
+  it('pads the step content 24 px (row 207a)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    let content = screen.getByText(/Minimum staking requirement/).parentElement;
+    while (content && !styledRulesOf(content).includes('padding')) {
+      content = content.parentElement;
+    }
+    expect(styledRulesOf(content!)).toContain(
+      '{padding:24px;margin-bottom:12px;}',
+    );
+  });
+
+  it('shows a 40 px borderless agent icon 12 px from the name (row 207b)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const name = AGENT_CONFIG[AgentMap.PredictTrader].displayName;
+    const icon = screen.getByAltText(name);
+    expect(icon).toHaveAttribute('width', '40');
+    expect(icon).toHaveAttribute('height', '40');
+    expect(icon).toHaveStyle({ borderRadius: '8px' });
+    expect(getComputedStyle(icon).border).toBe('');
+    expect(icon.parentElement).toHaveStyle({ gap: '12px' });
+  });
+
+  it('sets the staking and funding amounts on a 24 px line (row 207e)', () => {
+    mockFundingRequirements.mockReturnValue({
+      [EvmChainIdMap.Gnosis]: { [TokenSymbolMap.XDAI]: 5 },
+    });
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    expect(screen.getByText(/OLAS$/)).toHaveClass('leading-24');
+    expect(screen.getByText(`5 ${TokenSymbolMap.XDAI}`)).toHaveClass(
+      'leading-24',
+    );
+  });
+
+  it('centres each token icon on its amount (row 207e)', () => {
+    mockFundingRequirements.mockReturnValue({
+      [EvmChainIdMap.Gnosis]: { [TokenSymbolMap.XDAI]: 5 },
+    });
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    expect(screen.getByText(/OLAS$/).parentElement).toHaveClass(
+      'ant-flex-align-center',
+    );
+    expect(
+      screen.getByText(`5 ${TokenSymbolMap.XDAI}`).parentElement,
+    ).toHaveClass('ant-flex-align-center');
+  });
+
+  it('centres the chain icon on the chain name (row 207e)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const chainRow = screen.getByAltText('Gnosis').parentElement;
+    expect(chainRow).toHaveClass('ant-flex-align-center');
+    expect(chainRow).toHaveTextContent('Gnosis');
+    expect(chainRow).toHaveStyle({ gap: '8px' });
+  });
+
+  it('ends the category tag on the content edge (row 207k)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const tag = screen.getByText(
+      AGENT_CONFIG[AgentMap.PredictTrader].category!,
+    );
+    expect(styledRulesOf(tag)).toContain('{margin-inline-end:0;}');
   });
 });

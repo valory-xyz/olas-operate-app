@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ReactNode } from 'react';
+import { CSSProperties, ReactNode } from 'react';
 
 import { AutoRunControl } from '../../../../components/MainPage/Sidebar/AutoRunControl';
+import { SHADOW } from '../../../../constants/theme/shadows';
 import { IncludedAgentInstance } from '../../../../context/AutoRunProvider/types';
 
 // ---------------------------------------------------------------------------
@@ -74,16 +75,26 @@ jest.mock('../../../../config/agents', () => ({
 
 // Mock the ui barrel's Tooltip so its title is rendered inline and assertable.
 jest.mock('../../../../components/ui', () => ({
+  Divider: jest.requireActual('../../../../components/ui/Divider').Divider,
   Tooltip: ({
     title,
     children,
+    isSingleLine,
   }: {
     title?: ReactNode;
     children?: ReactNode;
+    isSingleLine?: boolean;
   }) => (
     <>
       {children}
-      {title ? <div data-testid="tooltip-title">{title}</div> : null}
+      {title ? (
+        <div
+          data-testid="tooltip-title"
+          data-single-line={isSingleLine ? 'true' : undefined}
+        >
+          {title}
+        </div>
+      ) : null}
     </>
   ),
 }));
@@ -106,7 +117,10 @@ jest.mock('../../../../utils', () => ({
 
 jest.mock('../../../../constants', () => ({
   ...jest.requireActual('../../../../constants/agent'),
-  COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_4: '#d9d9d9' },
+  COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_1: '#edf2f7' },
+  SHADOW: jest.requireActual('../../../../constants/theme/shadows').SHADOW,
+  POPOVER_BODY_STYLE: jest.requireActual('../../../../constants/theme/shadows')
+    .POPOVER_BODY_STYLE,
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -117,6 +131,7 @@ jest.mock(
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 // Mock Popover to render its content inline for testability.
+let capturedPopoverProps: Record<string, unknown> = {};
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
   return {
@@ -124,15 +139,19 @@ jest.mock('antd', () => {
     Popover: ({
       content,
       children,
+      ...rest
     }: {
       content: ReactNode;
       children: ReactNode;
-    }) => (
-      <div data-testid="popover">
-        {children}
-        <div data-testid="popover-content">{content}</div>
-      </div>
-    ),
+    }) => {
+      capturedPopoverProps = rest;
+      return (
+        <div data-testid="popover">
+          {children}
+          <div data-testid="popover-content">{content}</div>
+        </div>
+      );
+    },
   };
 });
 
@@ -277,6 +296,65 @@ describe('AutoRunControl', () => {
       render(<AutoRunControl />);
       expect(screen.getByText('Off')).toBeInTheDocument();
     });
+
+    it('sets the label at the small size (row 185g)', () => {
+      render(<AutoRunControl />);
+      expect(screen.getByText('On')).toHaveClass('text-sm', 'text-primary');
+    });
+
+    it('keeps 8px between the label and the refresh button (row 185h)', () => {
+      render(<AutoRunControl />);
+      expect(screen.getByText('On').parentElement).toHaveStyle({ gap: '8px' });
+    });
+  });
+
+  describe('Refresh button', () => {
+    it('is a small icon-only button without its own padding (row 185f)', () => {
+      render(<AutoRunControl />);
+      const button = screen
+        .getByTestId('popover')
+        .querySelector(':scope > button') as HTMLElement;
+      expect(button).toHaveClass('ant-btn-sm', 'ant-btn-icon-only');
+      expect(button.style.padding).toBe('');
+    });
+  });
+
+  describe('Popover', () => {
+    it('rounds the popover to 12px without an arrow (rows 131a, 131h)', () => {
+      render(<AutoRunControl />);
+      expect(capturedPopoverProps.arrow).toBe(false);
+      expect(
+        (capturedPopoverProps.styles as { body: CSSProperties }).body,
+      ).toMatchObject({ padding: 0, borderRadius: 12 });
+    });
+
+    it('opens the popover 4 px clear of the pill and its rim (row 131h)', () => {
+      render(<AutoRunControl />);
+      expect(capturedPopoverProps.placement).toBe('rightTop');
+      expect(capturedPopoverProps.align).toEqual({ offset: [11, 0] });
+    });
+
+    it('puts the white edge ring in front of the popover shadow (row 131b)', () => {
+      render(<AutoRunControl />);
+      expect(
+        (capturedPopoverProps.styles as { body: CSSProperties }).body.boxShadow,
+      ).toBe(SHADOW.POPOVER_EDGED);
+    });
+
+    it('sets the Auto-run title at the small size (row 131d)', () => {
+      render(<AutoRunControl />);
+      expect(
+        screen.getByText('Auto-run').closest('.ant-typography'),
+      ).toHaveClass('text-sm');
+    });
+
+    it('keeps 4px between the title and the subtitle (row 131e)', () => {
+      render(<AutoRunControl />);
+      expect(
+        screen.getByText('Runs agents one after another, automatically.')
+          .parentElement,
+      ).toHaveStyle({ gap: '4px' });
+    });
   });
 
   // -----------------------------------------------------------------------
@@ -352,6 +430,59 @@ describe('AutoRunControl', () => {
 
       fireEvent.click(dangerButtons[1]);
       expect(mockExcludeInstance).toHaveBeenCalledWith('sc-modius-1');
+    });
+
+    it('gives the one-line exclude tooltip the smaller radius (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [
+          { serviceConfigId: 'sc-trader-1', order: 0 },
+          { serviceConfigId: 'sc-modius-1', order: 1 },
+        ],
+        excludedInstances: [],
+      });
+      render(<AutoRunControl />);
+
+      const excludeTitles = screen
+        .getAllByTestId('tooltip-title')
+        .filter((el) => el.textContent === 'Exclude from auto-run');
+      expect(excludeTitles.length).toBeGreaterThan(0);
+      excludeTitles.forEach((el) =>
+        expect(el).toHaveAttribute('data-single-line', 'true'),
+      );
+    });
+
+    it('keeps the default radius on the longer cannot-exclude tooltips (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [{ serviceConfigId: 'sc-trader-1', order: 0 }],
+        excludedInstances: [],
+        runningServiceConfigId: 'sc-trader-1',
+      });
+      render(<AutoRunControl />);
+
+      const runningTitle = screen
+        .getAllByTestId('tooltip-title')
+        .find(
+          (el) =>
+            el.textContent === "Can't exclude: agent is currently running",
+        );
+      expect(runningTitle).toBeDefined();
+      expect(runningTitle).not.toHaveAttribute('data-single-line');
+    });
+
+    it('keeps the default radius when the last enabled agent cannot be excluded (row 17d)', () => {
+      defaultSetup({
+        includedInstances: [{ serviceConfigId: 'sc-trader-1', order: 0 }],
+        excludedInstances: [],
+      });
+      render(<AutoRunControl />);
+
+      const lastTitle = screen
+        .getAllByTestId('tooltip-title')
+        .find(
+          (el) => el.textContent === "Can't exclude the last enabled agent",
+        );
+      expect(lastTitle).toBeDefined();
+      expect(lastTitle).not.toHaveAttribute('data-single-line');
     });
   });
 
@@ -492,6 +623,22 @@ describe('AutoRunControl', () => {
 
       fireEvent.click(button);
       expect(mockIncludeInstance).toHaveBeenCalledWith('sc-memeooorr-1');
+    });
+
+    it('gives the one-line include tooltip the smaller radius (row 17d)', () => {
+      defaultSetup({
+        excludedInstances: ['sc-memeooorr-1'],
+        eligibilityByInstance: {
+          'sc-memeooorr-1': { canRun: true },
+        },
+      });
+      render(<AutoRunControl />);
+
+      expect(
+        screen
+          .getAllByTestId('tooltip-title')
+          .find((el) => el.textContent === 'Include in auto-run'),
+      ).toHaveAttribute('data-single-line', 'true');
     });
 
     it('disables the + button when canRun is false', () => {

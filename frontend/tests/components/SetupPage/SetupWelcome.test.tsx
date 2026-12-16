@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 // Import after mocks
-import { SetupWelcomeLogin } from '../../../components/SetupPage/SetupWelcome';
+import {
+  SetupWelcome,
+  SetupWelcomeLogin,
+} from '../../../components/SetupPage/SetupWelcome';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { AccountService } from '../../../service/Account';
 import { WalletService } from '../../../service/Wallet';
@@ -32,12 +35,14 @@ jest.mock('antd', () => {
         loading,
         onClick,
         disabled,
+        className,
       }: {
         children?: React.ReactNode;
         htmlType?: string;
         loading?: boolean;
         onClick?: () => void;
         disabled?: boolean;
+        className?: string;
       },
       ref: React.Ref<HTMLButtonElement>,
     ) =>
@@ -45,6 +50,7 @@ jest.mock('antd', () => {
         'button',
         {
           ref,
+          className,
           type: htmlType || 'button',
           onClick,
           disabled: loading || disabled,
@@ -98,8 +104,15 @@ jest.mock('antd', () => {
     name?: string;
   }) => R.createElement('div', { 'data-form-item': name }, children);
 
-  const Flex = ({ children }: { children?: React.ReactNode }) =>
-    R.createElement('div', null, children);
+  const Flex = ({
+    children,
+    className,
+    gap,
+  }: {
+    children?: React.ReactNode;
+    className?: string;
+    gap?: number;
+  }) => R.createElement('div', { className, 'data-gap': gap }, children);
 
   const Typography = {
     Title: ({
@@ -109,16 +122,32 @@ jest.mock('antd', () => {
       children?: React.ReactNode;
       level?: number;
     }) => R.createElement(`h${level ?? 1}`, null, children),
-    Text: ({ children, type }: { children?: React.ReactNode; type?: string }) =>
-      R.createElement('span', { 'data-text-type': type }, children),
+    Text: ({
+      children,
+      type,
+      className,
+    }: {
+      children?: React.ReactNode;
+      type?: string;
+      className?: string;
+    }) =>
+      R.createElement('span', { 'data-text-type': type, className }, children),
   };
 
-  const Spin = () =>
-    R.createElement('span', { 'aria-label': 'loading' }, 'Loading...');
-  const Card = ({ children }: { children?: React.ReactNode }) =>
-    R.createElement('div', null, children);
+  const Card = ({
+    children,
+    styles,
+  }: {
+    children?: React.ReactNode;
+    styles?: { body?: React.CSSProperties };
+  }) =>
+    R.createElement(
+      'div',
+      { 'data-testid': 'welcome-card', style: styles?.body },
+      children,
+    );
 
-  return { Button, Input, Form, Flex, Typography, Spin, Card };
+  return { Button, Input, Form, Flex, Typography, Card };
 });
 
 jest.mock('../../../components/ui/FormFlex', () => {
@@ -160,6 +189,8 @@ jest.mock('../../../components/SetupPage/SetupWelcomeCreate', () => ({
 }));
 
 jest.mock('../../../components/ui', () => ({
+  LoadingSpinner: jest.requireActual('../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
   ContentTransition: ({ children }: { children?: React.ReactNode }) =>
     require('react').createElement('div', null, children),
   Alert: ({ message }: { message?: React.ReactNode }) =>
@@ -174,6 +205,7 @@ jest.mock('../../../components/ui', () => ({
 jest.mock('../../../service/Account', () => ({
   AccountService: {
     loginAccount: jest.fn(),
+    getAccount: jest.fn(),
   },
 }));
 
@@ -206,6 +238,10 @@ const signerState = (backupSignerAddress?: string) => ({
 const mockUseIsInitiallyFunded = jest.fn();
 const mockUseStore = jest.fn();
 const mockUseLogBackupSignerError = jest.fn();
+let mockSharedContext = {
+  isAccountRecoveryStatusLoading: true,
+  hasActiveRecoverySwap: false,
+};
 
 jest.mock('../../../hooks', () => ({
   useSetup: jest.fn(() => ({
@@ -230,6 +266,8 @@ jest.mock('../../../hooks', () => ({
   useStore: (...args: unknown[]) => mockUseStore(...args),
   useLogBackupSignerError: (...args: unknown[]) =>
     mockUseLogBackupSignerError(...args),
+  useElectronApi: () => ({}),
+  useSharedContext: () => mockSharedContext,
 }));
 
 jest.mock('../../../context/MessageProvider', () => ({
@@ -262,6 +300,7 @@ jest.mock('../../../utils', () => ({
 // ---------------------------------------------------------------------------
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
+const mockGetAccount = AccountService.getAccount as jest.Mock;
 const mockGetRecoverySeedPhrase =
   WalletService.getRecoverySeedPhrase as jest.Mock;
 
@@ -388,6 +427,26 @@ describe('SetupWelcomeLogin', () => {
     jest.clearAllMocks();
     setupHooksApplicationNotReady();
     mockGetRecoverySeedPhrase.mockResolvedValue(undefined);
+  });
+
+  it('spaces the Continue button, alert and recovery line 16px apart (row 208i)', () => {
+    renderSetupWelcomeLogin();
+
+    expect(
+      screen.getByRole('button', { name: /continue/i }).parentElement,
+    ).toHaveAttribute('data-gap', '16');
+  });
+
+  it('sets the recovery line at 16/24, with only the link in brand colour (row 208j)', () => {
+    renderSetupWelcomeLogin();
+
+    expect(screen.getByText("Can't sign in?")).toHaveClass(
+      'text-neutral-tertiary',
+      'leading-24',
+    );
+    expect(
+      screen.getByRole('button', { name: 'View recovery options' }),
+    ).toHaveClass('btn-text-link', 'text-base', 'leading-24');
   });
 
   describe('error path — login failure', () => {
@@ -771,5 +830,81 @@ describe('SetupWelcomeLogin', () => {
       expect(mockGotoPage).not.toHaveBeenCalled();
       expect(mockGoto).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('SetupWelcome', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: true,
+      hasActiveRecoverySwap: false,
+    };
+  });
+
+  /** Lets the account status settle, as it does once recovery status loads. */
+  const settleAccountStatus = () => {
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: false,
+      hasActiveRecoverySwap: false,
+    };
+  };
+
+  it('shows the shared loading spinner while the account status loads (row 51)', () => {
+    render(<SetupWelcome />);
+
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+  });
+
+  it('pads the card 32px on every side outside the create state (row 208a)', () => {
+    render(<SetupWelcome />);
+
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
+  });
+
+  it('draws the Pearl robot at 56 x 56 (row 208b)', () => {
+    render(<SetupWelcome />);
+
+    const robot = screen.getByAltText('Onboarding Pearl');
+    expect(robot).toHaveAttribute('width', '56');
+    expect(robot).toHaveAttribute('height', '56');
+  });
+
+  it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
+    settleAccountStatus();
+    mockGetAccount.mockResolvedValue({ is_setup: false });
+    render(<SetupWelcome />);
+
+    expect(
+      await screen.findByTestId('setup-welcome-create'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({
+      padding: '32px 32px 24px',
+    });
+  });
+
+  it('sets the setup status error as secondary text 24px under the robot (row 208k)', async () => {
+    settleAccountStatus();
+    mockGetAccount.mockResolvedValue({ is_setup: undefined });
+    render(<SetupWelcome />);
+
+    const text = await screen.findByText(
+      /Unable to determine the account setup status/,
+    );
+    expect(text).toHaveAttribute('data-text-type', 'secondary');
+    expect(text.parentElement).toHaveClass('mt-24', 'text-center');
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
+  });
+
+  it('sets the unfinished recovery message as secondary text 24px under the robot (row 208k)', () => {
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: false,
+      hasActiveRecoverySwap: true,
+    };
+    render(<SetupWelcome />);
+
+    const text = screen.getByText(/Account recovery was in progress/);
+    expect(text).toHaveAttribute('data-text-type', 'secondary');
+    expect(text.parentElement).toHaveClass('mt-24', 'text-center');
   });
 });

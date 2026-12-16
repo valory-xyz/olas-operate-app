@@ -39,7 +39,11 @@ jest.mock('../../../../components/ui/tooltips/InfoTooltip', () => ({
     children: React.ReactNode;
     [key: string]: unknown;
   }) => (
-    <div data-testid="info-tooltip" data-size={rest.size}>
+    <div
+      data-testid="info-tooltip"
+      data-size={rest.size}
+      data-width={(rest.overlayInnerStyle as { width?: number })?.width}
+    >
       {children}
     </div>
   ),
@@ -51,6 +55,14 @@ describe('WalletsTooltip', () => {
     safeAddress: DEFAULT_SAFE_ADDRESS,
     middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
   } as const;
+
+  it('opens a 370px tooltip so the address block is 338px wide (row 112a)', () => {
+    render(<WalletsTooltip type="agent" {...defaultProps} />);
+    expect(screen.getByTestId('info-tooltip')).toHaveAttribute(
+      'data-width',
+      '370',
+    );
+  });
 
   describe('type = "agent"', () => {
     it('renders with Agent title', () => {

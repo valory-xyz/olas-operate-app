@@ -18,9 +18,7 @@ jest.mock('../../../../../hooks', () => ({
 }));
 
 jest.mock('../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
-  ),
+  Alert: jest.requireActual('../../../../helpers/alertMock').alertMock,
   CardFlex: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
@@ -87,5 +85,27 @@ describe('Performance', () => {
 
     expect(screen.queryByText(BANNER_TEXT)).toBeNull();
     expect(screen.getByText('ROI')).toBeInTheDocument();
+  });
+
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    mockUseService.mockReturnValue({ isServiceActive: true });
+    setServices({
+      needsOpenProfileEachAgentRun: true,
+      needsOpenProfileEachAgentRunAlert: {
+        title: 'Open the agent profile',
+        message: 'Open it on every run.',
+      },
+    });
+    render(<Performance openProfile={jest.fn()} />);
+
+    expect(screen.getByText('Open the agent profile')).toBeInTheDocument();
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
+  });
+
+  it('keeps an alert without a title compact (row 44)', () => {
+    setServices({ arePerformanceMetricsUnavailable: true });
+    render(<Performance openProfile={jest.fn()} />);
+
+    expect(screen.getByTestId('alert')).not.toHaveAttribute('data-wide');
   });
 });

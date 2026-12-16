@@ -157,7 +157,6 @@ const OptimusAgentFormContent = ({
         onFinish={onFinish}
         validateMessages={validateMessages}
         disabled={canSubmitForm}
-        className="label-no-padding"
         requiredMark={RequiredMark}
       >
         {isCoinGeckoStep && <CoinGeckoApiKeySubHeader isSetupPage />}

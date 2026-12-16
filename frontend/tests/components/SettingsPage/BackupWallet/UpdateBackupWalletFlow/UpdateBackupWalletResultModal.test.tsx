@@ -13,12 +13,14 @@ jest.mock('../../../../../context/SupportModalProvider', () => ({
 }));
 
 jest.mock('../../../../../components/custom-icons', () => ({
+  LoadingOutlined: jest.requireActual(
+    '../../../../../components/custom-icons/LoadingOutlined',
+  ).LoadingOutlined,
   SuccessOutlined: () => <div data-testid="success-icon" />,
   WarningOutlined: () => <div data-testid="warning-icon" />,
 }));
 
 jest.mock('../../../../../components/ui', () => ({
-  LoadingSpinner: () => <div data-testid="spinner" />,
   Modal: (props: {
     title?: string;
     description?: string;
@@ -58,7 +60,7 @@ describe('UpdateBackupWalletResultModal', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders spinner + non-closable modal for in_progress', () => {
+  it('renders the ringed loading icon + non-closable modal for in_progress (row 172a)', () => {
     render(
       <UpdateBackupWalletResultModal
         status="in_progress"
@@ -66,7 +68,7 @@ describe('UpdateBackupWalletResultModal', () => {
         onRetry={onRetry}
       />,
     );
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(screen.getByTestId('modal-title')).toHaveTextContent(
       'Backup Wallet Update in Progress',
     );
@@ -157,5 +159,39 @@ describe('UpdateBackupWalletResultModal', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Contact Support/i }));
     expect(mockToggleSupportModal).toHaveBeenCalled();
+  });
+
+  it('sizes the Done button at the default (middle) size (row 173a)', () => {
+    render(
+      <UpdateBackupWalletResultModal
+        status="success"
+        onDone={onDone}
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Done/i })).not.toHaveClass(
+      'ant-btn-lg',
+    );
+  });
+
+  it('draws Try Again and a neutral Contact Support at full width, 12px apart, 32px below the description (rows 174a-174d)', () => {
+    render(
+      <UpdateBackupWalletResultModal
+        status="failure"
+        onDone={onDone}
+        onRetry={onRetry}
+      />,
+    );
+    const tryAgain = screen.getByRole('button', { name: /Try Again/i });
+    const contactSupport = screen.getByRole('button', {
+      name: /Contact Support/i,
+    });
+    expect(tryAgain).toHaveClass('ant-btn-block');
+    expect(contactSupport).toHaveClass('ant-btn-block', 'ant-btn-default');
+    expect(contactSupport).not.toHaveClass('ant-btn-link');
+    const buttonColumn = tryAgain.parentElement as HTMLElement;
+    expect(buttonColumn).toHaveClass('mt-32', 'w-full');
+    expect(buttonColumn).not.toHaveClass('ant-flex-align-center');
+    expect(buttonColumn).toHaveStyle({ gap: '12px' });
   });
 });

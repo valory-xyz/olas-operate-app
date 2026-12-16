@@ -16,10 +16,12 @@ jest.mock('antd', () => {
     Button: ({
       children,
       onClick,
+      size,
     }: {
       children?: React.ReactNode;
       onClick?: () => void;
-    }) => R.createElement('button', { onClick }, children),
+      size?: string;
+    }) => R.createElement('button', { onClick, 'data-size': size }, children),
     message: { error: jest.fn() },
   };
 });
@@ -97,6 +99,15 @@ describe('SelectStakingButton', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('is a middle-size button (rows 116a, 116b)', () => {
+    mockUseServices.mockReturnValue(servicesState());
+    render(<SelectStakingButton stakingProgramId={'pearl_beta' as never} />);
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute(
+      'data-size',
+      'middle',
+    );
   });
 
   describe('when creating a new agent', () => {

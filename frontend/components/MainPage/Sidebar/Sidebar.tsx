@@ -5,7 +5,6 @@ import {
   Menu,
   MenuProps,
   Skeleton,
-  Tag,
   Typography,
 } from 'antd';
 import Image from 'next/image';
@@ -19,6 +18,7 @@ import {
 import styled from 'styled-components';
 
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
+import { CompactTag } from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentMap,
@@ -107,10 +107,17 @@ const AgentMenuLoading = () => (
   </Flex>
 );
 
+// The window control dots sit in a separate fixed bar, so the logo's top margin also clears them.
+const LogoRow = styled(Flex)`
+  && {
+    margin: 36px 0 24px;
+  }
+`;
+
 const MyAgentsHeader = () => (
-  <Flex justify="center" className="mt-24 mb-16">
+  <LogoRow justify="center">
     <Image src="/happy-robot.svg" alt="Happy Robot" width={40} height={40} />
-  </Flex>
+  </LogoRow>
 );
 
 const PearlWalletLabel = () => {
@@ -119,11 +126,11 @@ const PearlWalletLabel = () => {
 
   return (
     <Flex>
-      <Text>Pearl Wallet</Text>
+      <Text className="text-sm">Pearl Wallet</Text>
       {isPearlWalletRefillRequired && (
-        <Tag color="red" className="ml-8" bordered={false}>
+        <CompactTag color="error" className="ml-12" bordered={false}>
           Low
-        </Tag>
+        </CompactTag>
       )}
     </Flex>
   );
@@ -267,9 +274,9 @@ export const Sidebar = () => {
           <Flex vertical style={{ overflow: 'hidden' }}>
             <div className="p-16">
               <MyAgentsHeader />
-              <Flex justify="space-between" align="center" className="mb-16">
+              <Flex justify="space-between" align="center">
                 <Text
-                  className="font-weight-600"
+                  className="font-weight-500"
                   style={{ fontSize: 16, lineHeight: '24px' }}
                 >
                   My agents
@@ -304,7 +311,7 @@ export const Sidebar = () => {
 
             <div className="px-16 mt-16">
               <ResponsiveButton
-                size="large"
+                size="middle"
                 className="flex mx-auto w-full"
                 onClick={() => {
                   gotoPage(PAGES.Setup);

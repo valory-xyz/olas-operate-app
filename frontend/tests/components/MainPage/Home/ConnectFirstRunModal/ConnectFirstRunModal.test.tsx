@@ -59,6 +59,15 @@ describe('ConnectFirstRunModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('row 154a: Open Agent Profile is a middle-size button', () => {
+    render(
+      <ConnectFirstRunModal open={true} onOpenProfile={mockOnOpenProfile} />,
+    );
+    expect(
+      screen.getByRole('button', { name: /open agent profile/i }),
+    ).not.toHaveClass('ant-btn-lg');
+  });
+
   it('has no close button (closable is not set, defaulting to false)', () => {
     render(
       <ConnectFirstRunModal open={true} onOpenProfile={mockOnOpenProfile} />,

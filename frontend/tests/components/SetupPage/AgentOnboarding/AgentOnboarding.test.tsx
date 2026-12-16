@@ -64,6 +64,8 @@ jest.mock('../../../../components/AgentIntroduction', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
+  LoadingSpinner: jest.requireActual('../../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
   Segmented: ({ value }: { value: string }) => (
     <div data-testid="segmented-value">{value}</div>
   ),
@@ -197,6 +199,22 @@ describe('AgentOnboarding', () => {
     expect(mockSetPreselectedAgentType).not.toHaveBeenCalled();
   });
 
+  it('keeps 12px between the list title and its subtitle (row 186b)', () => {
+    render(<AgentOnboarding />);
+    expect(
+      screen
+        .getByText('Select your agent')
+        .closest('.agent-selection-left-header'),
+    ).toHaveStyle({ gap: '12px' });
+  });
+
+  it('draws no line under the New / Archived tabs (row 206b)', () => {
+    render(<AgentOnboarding />);
+    expect(
+      screen.getByTestId('segmented-value').parentElement,
+    ).not.toHaveAttribute('style');
+  });
+
   it('opens with nothing selected after a Back inside Setup, as on staging', () => {
     // a pick left over in ServicesProvider is no preselection
     mockUseServices.mockReturnValue({
@@ -247,6 +265,20 @@ describe('AgentOnboarding', () => {
     fireEvent.click(screen.getByTestId('mock-select-optimus'));
 
     expect(screen.getByRole('button', { name: 'Select Agent' })).toBeEnabled();
+  });
+
+  it('sets the region-check error title as a level-5 title (row 46v)', () => {
+    mockUseIsAgentGeoRestricted.mockReturnValue({
+      isAgentGeoRestricted: false,
+      isGeoLoading: false,
+      isGeoError: true,
+    });
+
+    render(<AgentOnboarding />);
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Something went wrong' }),
+    ).toBeInTheDocument();
   });
 
   describe('Connect — connectAllChainsOccupied', () => {

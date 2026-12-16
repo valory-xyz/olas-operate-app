@@ -301,7 +301,7 @@ export const ApproveWithBackupWallet = () => {
     <Flex align="center" justify="center" className="w-full mt-40">
       <CardFlex
         $gap={16}
-        styles={{ body: { padding: '16px 32px 72px 32px' } }}
+        styles={{ body: { padding: '32px 32px 88px 32px' } }}
         style={{ width: 784 }}
       >
         <ApproveWalletDescription />
@@ -325,7 +325,7 @@ export const ApproveWithBackupWallet = () => {
             <Button
               loading={isButtonLoading}
               onClick={handleRetry}
-              type="default"
+              type="primary"
               size="large"
               danger
               icon={<ReloadOutlined />}
