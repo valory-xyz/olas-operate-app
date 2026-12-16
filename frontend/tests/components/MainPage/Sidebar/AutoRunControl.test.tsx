@@ -117,7 +117,7 @@ jest.mock('../../../../utils', () => ({
 
 jest.mock('../../../../constants', () => ({
   ...jest.requireActual('../../../../constants/agent'),
-  COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_4: '#d9d9d9' },
+  COLOR: { PURPLE_LIGHT_3: '#f0e6ff', GRAY_1: '#edf2f7' },
   SHADOW: jest.requireActual('../../../../constants/theme/shadows').SHADOW,
   POPOVER_BODY_STYLE: jest.requireActual('../../../../constants/theme/shadows')
     .POPOVER_BODY_STYLE,
@@ -295,6 +295,27 @@ describe('AutoRunControl', () => {
       defaultSetup({ enabled: false });
       render(<AutoRunControl />);
       expect(screen.getByText('Off')).toBeInTheDocument();
+    });
+
+    it('sets the label at the small size (row 185g)', () => {
+      render(<AutoRunControl />);
+      expect(screen.getByText('On')).toHaveClass('text-sm', 'text-primary');
+    });
+
+    it('keeps 8px between the label and the refresh button (row 185h)', () => {
+      render(<AutoRunControl />);
+      expect(screen.getByText('On').parentElement).toHaveStyle({ gap: '8px' });
+    });
+  });
+
+  describe('Refresh button', () => {
+    it('is a small icon-only button without its own padding (row 185f)', () => {
+      render(<AutoRunControl />);
+      const button = screen
+        .getByTestId('popover')
+        .querySelector(':scope > button') as HTMLElement;
+      expect(button).toHaveClass('ant-btn-sm', 'ant-btn-icon-only');
+      expect(button.style.padding).toBe('');
     });
   });
 

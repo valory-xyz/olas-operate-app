@@ -20,7 +20,7 @@ const { Text } = Typography;
 
 const Container = styled(Flex)<{ $enabled: boolean }>`
   background-color: ${({ $enabled }) =>
-    $enabled ? COLOR.PURPLE_LIGHT_3 : COLOR.GRAY_4};
+    $enabled ? COLOR.PURPLE_LIGHT_3 : COLOR.GRAY_1};
   border-radius: 10px;
   padding: 4px 4px 4px 10px;
 `;
@@ -289,8 +289,10 @@ export const AutoRunControl = () => {
   return (
     <Container $enabled={enabled}>
       <Flex vertical gap={8} className="w-full" flex={1}>
-        <Flex justify="space-between" align="center" gap={10}>
-          <Text className={enabled ? 'text-primary' : 'text-neutral-secondary'}>
+        <Flex justify="space-between" align="center" gap={8}>
+          <Text
+            className={`text-sm ${enabled ? 'text-primary' : 'text-neutral-secondary'}`}
+          >
             {enabled ? 'On' : 'Off'}
           </Text>
           <Popover
@@ -301,9 +303,7 @@ export const AutoRunControl = () => {
             align={POPOVER_ALIGN}
             styles={POPOVER_STYLES}
           >
-            <Button style={{ padding: '0 8px' }}>
-              <LuRefreshCcw />
-            </Button>
+            <Button size="small" icon={<LuRefreshCcw size={16} />} />
           </Popover>
         </Flex>
       </Flex>
