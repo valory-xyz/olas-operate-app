@@ -72,7 +72,8 @@ const OnBack = ({ handleBack }: OnBackProps) => {
           closable
           styles={{
             content: { padding: 24 },
-            header: { marginBottom: 12 },
+            // Wraps the title before the 28 px close button, 12 px clear of it.
+            header: { marginBottom: 12, paddingInlineEnd: 40 },
             footer: { marginTop: 32 },
           }}
         >

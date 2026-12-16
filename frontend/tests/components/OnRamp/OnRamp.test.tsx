@@ -246,6 +246,15 @@ describe('OnRamp', () => {
       });
     });
 
+    it('row 169a: wraps the title before the close button', () => {
+      setupMocks();
+      const { getByTestId, getByText } = renderOnRamp();
+      fireEvent.click(getByTestId('back-button'));
+      expect(getByText('Do Not Leave This Page After Payment')).toHaveStyle({
+        paddingInlineEnd: '40px',
+      });
+    });
+
     it('calls resetOnRampState and handleBack when "Leave page" is clicked', () => {
       setupMocks();
       const { getByTestId, getByText } = renderOnRamp();
