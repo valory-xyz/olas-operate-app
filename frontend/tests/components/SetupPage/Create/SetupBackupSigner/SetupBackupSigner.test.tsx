@@ -354,6 +354,26 @@ describe('SetupBackupSigner', () => {
       );
     });
 
+    it('shows only the Web3Auth caption in the Web3Auth view (row 210c)', () => {
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('web3auth-caption')).toBeInTheDocument();
+      expect(screen.queryByTestId('manual-caption')).not.toBeInTheDocument();
+    });
+
+    it('shows only the manual caption in the manual view (row 210c)', () => {
+      mockIsWeb3AuthEnabled = false;
+      render(<SetupBackupSigner />);
+      expect(screen.getByTestId('manual-caption')).toBeInTheDocument();
+      expect(screen.queryByTestId('web3auth-caption')).not.toBeInTheDocument();
+    });
+
+    it('shows no caption while the Web3Auth status loads (row 210c)', () => {
+      mockIsWeb3AuthStatusLoading = true;
+      render(<SetupBackupSigner />);
+      expect(screen.queryByTestId('web3auth-caption')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('manual-caption')).not.toBeInTheDocument();
+    });
+
     it('clears the white box of the SetupCard around it (row 210c)', () => {
       render(
         <SetupCard>

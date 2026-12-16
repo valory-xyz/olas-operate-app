@@ -119,6 +119,14 @@ describe('UpdatePasswordScreen', () => {
     expect(screen.getByTestId('alert')).toHaveAttribute('data-type', 'info');
   });
 
+  it('sets the column in the shared 516px narrow card width (row 203a)', () => {
+    const { container } = render(<UpdatePasswordScreen />);
+    expect(container.firstElementChild).toHaveStyle({
+      width: '516px',
+      margin: '0 auto',
+    });
+  });
+
   describe('CTA disabled states', () => {
     it('disables CTA when all fields are empty', () => {
       render(<UpdatePasswordScreen />);

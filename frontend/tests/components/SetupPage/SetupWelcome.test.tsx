@@ -104,8 +104,15 @@ jest.mock('antd', () => {
     name?: string;
   }) => R.createElement('div', { 'data-form-item': name }, children);
 
-  const Flex = ({ children }: { children?: React.ReactNode }) =>
-    R.createElement('div', null, children);
+  const Flex = ({
+    children,
+    className,
+    gap,
+  }: {
+    children?: React.ReactNode;
+    className?: string;
+    gap?: number;
+  }) => R.createElement('div', { className, 'data-gap': gap }, children);
 
   const Typography = {
     Title: ({
@@ -198,6 +205,7 @@ jest.mock('../../../components/ui', () => ({
 jest.mock('../../../service/Account', () => ({
   AccountService: {
     loginAccount: jest.fn(),
+    getAccount: jest.fn(),
   },
 }));
 
@@ -230,6 +238,10 @@ const signerState = (backupSignerAddress?: string) => ({
 const mockUseIsInitiallyFunded = jest.fn();
 const mockUseStore = jest.fn();
 const mockUseLogBackupSignerError = jest.fn();
+let mockSharedContext = {
+  isAccountRecoveryStatusLoading: true,
+  hasActiveRecoverySwap: false,
+};
 
 jest.mock('../../../hooks', () => ({
   useSetup: jest.fn(() => ({
@@ -255,10 +267,7 @@ jest.mock('../../../hooks', () => ({
   useLogBackupSignerError: (...args: unknown[]) =>
     mockUseLogBackupSignerError(...args),
   useElectronApi: () => ({}),
-  useSharedContext: () => ({
-    isAccountRecoveryStatusLoading: true,
-    hasActiveRecoverySwap: false,
-  }),
+  useSharedContext: () => mockSharedContext,
 }));
 
 jest.mock('../../../context/MessageProvider', () => ({
@@ -291,6 +300,7 @@ jest.mock('../../../utils', () => ({
 // ---------------------------------------------------------------------------
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
+const mockGetAccount = AccountService.getAccount as jest.Mock;
 const mockGetRecoverySeedPhrase =
   WalletService.getRecoverySeedPhrase as jest.Mock;
 
@@ -417,6 +427,14 @@ describe('SetupWelcomeLogin', () => {
     jest.clearAllMocks();
     setupHooksApplicationNotReady();
     mockGetRecoverySeedPhrase.mockResolvedValue(undefined);
+  });
+
+  it('spaces the Continue button, alert and recovery line 16px apart (row 208i)', () => {
+    renderSetupWelcomeLogin();
+
+    expect(
+      screen.getByRole('button', { name: /continue/i }).parentElement,
+    ).toHaveAttribute('data-gap', '16');
   });
 
   it('sets the whole recovery line as 16/24 brand text (row 208j)', () => {
@@ -816,6 +834,22 @@ describe('SetupWelcomeLogin', () => {
 });
 
 describe('SetupWelcome', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: true,
+      hasActiveRecoverySwap: false,
+    };
+  });
+
+  /** Lets the account status settle, as it does once recovery status loads. */
+  const settleAccountStatus = () => {
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: false,
+      hasActiveRecoverySwap: false,
+    };
+  };
+
   it('shows the shared loading spinner while the account status loads (row 51)', () => {
     render(<SetupWelcome />);
 
@@ -834,5 +868,43 @@ describe('SetupWelcome', () => {
     const robot = screen.getByAltText('Onboarding Pearl');
     expect(robot).toHaveAttribute('width', '56');
     expect(robot).toHaveAttribute('height', '56');
+  });
+
+  it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
+    settleAccountStatus();
+    mockGetAccount.mockResolvedValue({ is_setup: false });
+    render(<SetupWelcome />);
+
+    expect(
+      await screen.findByTestId('setup-welcome-create'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({
+      padding: '32px 32px 24px',
+    });
+  });
+
+  it('sets the setup status error as secondary text 24px under the robot (row 208k)', async () => {
+    settleAccountStatus();
+    mockGetAccount.mockResolvedValue({ is_setup: undefined });
+    render(<SetupWelcome />);
+
+    const text = await screen.findByText(
+      /Unable to determine the account setup status/,
+    );
+    expect(text).toHaveAttribute('data-text-type', 'secondary');
+    expect(text.parentElement).toHaveClass('mt-24', 'text-center');
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
+  });
+
+  it('sets the unfinished recovery message as secondary text 24px under the robot (row 208k)', () => {
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: false,
+      hasActiveRecoverySwap: true,
+    };
+    render(<SetupWelcome />);
+
+    const text = screen.getByText(/Account recovery was in progress/);
+    expect(text).toHaveAttribute('data-text-type', 'secondary');
+    expect(text.parentElement).toHaveClass('mt-24', 'text-center');
   });
 });
