@@ -2567,6 +2567,22 @@ describe('fetchDeployabilityForAgent', () => {
     expect(result.reason).toMatch(/safe/i);
   });
 
+  it('keeps a waiting Safe check transient under its own reason', async () => {
+    const ctx = makeCtx({
+      canCreateSafeForChain: jest.fn().mockReturnValue({
+        ok: false,
+        isLoading: true,
+        reason: 'Backup wallet check failed',
+      }),
+    });
+    const result = await fetchDeployabilityForAgent(makeAgentMeta(), ctx);
+    expect(result).toEqual({
+      canRun: false,
+      reason: 'Backup wallet check failed',
+      isTransient: true,
+    });
+  });
+
   it('returns canRun=false when safe is not ready', async () => {
     const ctx = makeCtx({
       canCreateSafeForChain: jest

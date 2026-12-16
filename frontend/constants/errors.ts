@@ -8,6 +8,14 @@ export const ERROR_CODE = {
   MSG_INVALID_MNEMONIC: 'Seed phrase is not valid.',
 } as const;
 
+/** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
+export const BACKUP_OWNER_ERROR_CODE = {
+  NOT_LINKED: 'BACKUP_OWNER_NOT_LINKED',
+  CHECK_FAILED: 'BACKUP_OWNER_CHECK_FAILED',
+  CHANGED: 'BACKUP_OWNER_CHANGED',
+  INVALID: 'BACKUP_OWNER_INVALID',
+} as const;
+
 export type InsufficientGasErrorBody = {
   error_code: typeof ERROR_CODE.INSUFFICIENT_SIGNER_GAS;
   chain: string;

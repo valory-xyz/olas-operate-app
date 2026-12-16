@@ -12,11 +12,15 @@ Master EOA (single, derived from mnemonic)
 
 ## Source of truth
 
-- `frontend/service/Wallet.ts` — wallet fetch, EOA/Safe creation, backup owner update, mnemonic retrieval
+- `frontend/service/Wallet.ts` — wallet fetch, EOA/Safe creation, mnemonic retrieval
+- `frontend/utils/error.ts` — `SafeCreationError` (carries any backup wallet `error_code`), `isBackupWalletRefusal` (`NOT_LINKED`/`INVALID`), `isBackupWalletCheckFailure` (`CHECK_FAILED`)
+- `frontend/hooks/useLinkBackupWallet.ts` — exposes `linkCheck` (`getBackupWalletLinkCheck` in `utils/safe.ts`: allowed only with no Pearl Safe, or when the wallet is already the only backup owner on every one) and a `link(password)` that refuses unless it is `Allowed`; `useApplyBackupWalletLink` is the shared link step (ALREADY_LINKED counts as linked), also used by `useApplyBackupDuringSetup`
+- `frontend/hooks/useSendToLinkBackupWallet.ts` — after a refusal: the confirm-wallet message, then the backup step during onboarding, else Settings
+- `frontend/components/ui/BackupWalletPasswordModal.tsx` — the account-password modal shown before the backup wallet changes (title defaults to "Authorize Backup Wallet Setup"; Settings' Update flow passes "Authorize Wallet Update"), shared by Settings' Add and Update flows, `BackupSignerGate` (the onboarding funding screens) and a funding run's Retry
 - `frontend/context/MasterWalletProvider.tsx` — master wallet state (EOA + Safes from API, polling)
 - `frontend/context/PearlWalletProvider.tsx` — wallet chain/deposit/withdraw state for the Pearl Wallet UI
 - `frontend/hooks/useWallet.ts` — context accessor for `MasterWalletProvider`
-- `frontend/hooks/useBackupSigner.ts` — resolves the backup signer (setup context → on-chain fallback; a Google/Apple pick is ignored while Web3Auth is off) and its readiness
+- `frontend/hooks/useBackupSigner.ts` — resolves the backup signer (linked backup wallet → setup context → on-chain fallback; a Google/Apple pick is ignored while Web3Auth is off) and its readiness
 - `frontend/hooks/useMultisig.ts` — multisig owners via on-chain calls (single and batch)
 - `frontend/hooks/useMasterSafeCreationAndTransfer.ts` — safe creation + asset transfer mutation
 - `frontend/utils/wallet.ts` — token resolution helpers (`getTokenDetails`, `getFromToken`, `tokenBalancesToSentence`)
@@ -27,9 +31,9 @@ Master EOA (single, derived from mnemonic)
 
 ### Wallet API (`WalletService`)
 
-Methods: `getWallets`, `createEoa`, `createSafe`, `updateSafeBackupOwner`, `getRecoverySeedPhrase`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
+Methods: `getWallets`, `createEoa`, `createSafe`, `getRecoverySeedPhrase`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
 
-`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). All other methods throw generic errors. Backend errors use the format `{ "error": "message" }`.
+`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). `createSafe` throws `SafeCreationError` with the body's `error` or `message` (fallback `"Failed to create safe"`) and `code` for any backup wallet `error_code`, including `BACKUP_OWNER_CHECK_FAILED`. `createEoa` throws a generic error. Backend errors use the format `{ "error": "message" }`.
 
 ### Example: `getWallets` response
 
@@ -101,23 +105,6 @@ Response (wallet already exists — mnemonic is null):
 }
 ```
 
-### Example: `updateSafeBackupOwner` request/response
-
-Request:
-```json
-{ "chain": "polygon", "backup_owner": "0x2455556c4bd75975ccFa293B87476Fb0d6CB5524" }
-```
-
-Response:
-```json
-{
-  "wallet": { "address": "0xC581D42746dfBf60E9F1beA5BeeF2ED4619CCfEE" },
-  "chain": "polygon",
-  "backup_owner_updated": true,
-  "message": "Backup owner updated successfully."
-}
-```
-
 ### Example: `getRecoverySeedPhrase` request/response
 
 Request:
@@ -165,13 +152,21 @@ Derived values:
 
 ### Backup signer resolution (`useBackupSignerState`)
 
-`useBackupSignerState` returns `{ state: 'pending' | 'error' | 'needsNewBackup' | 'ready', backupSignerAddress? }`. It reads the stored pick from the setup context or, until that is restored, the pearl store (`pending` until the store loads).
+`useBackupSignerState` returns `{ state: 'pending' | 'error' | 'needsNewBackup' | 'ready', backupSignerAddress? }`. A linked backup wallet (`canonical_backup_owner`) is always `ready` with that wallet; it is `pending` while the backup status loads. In Safe-creation mode it is also `pending` while the status is unknown (e.g. the query is disabled while offline), and `error` when the status can't be read. Once the status has loaded with nothing linked (or, in routing mode, whatever the status), it reads the stored pick from the setup context or, until that is restored, the pearl store (`pending` until the store loads).
 
 It has two modes. **Routing** (the default; `SetupWelcome`) never waits on the wallets or the Safe owners unless a Google/Apple pick is being ignored. **Safe creation** (`{ forSafeCreation: true }`; `BackupSignerGate` and `useMasterSafeCreationAndTransfer`) also waits for the wallets and, when the agent's home chain has no Pearl Safe yet (so one will be created), for the Safe owners before any on-chain fallback.
 
 - Normally (an address pick, no pick, or Web3Auth enabled): `ready` with the pick's address. Without one it falls back to `allBackupAddresses[0]` from `useMultisigs` — live in routing mode; in Safe-creation mode only once the reads above are in (`pending` while they load, `error` while one keeps failing). During setup the user-chosen signer is used; post-setup it reads actual on-chain owners.
 - A stored Google/Apple (`web3auth`) pick while pearl-api reports Web3Auth off is ignored: `pending` while the status or wallets load, `error` while the wallets read keeps failing, then `needsNewBackup` when there is no Pearl Safe yet. With a Safe it is `ready` with the on-chain backup owner, after the owners wait in Safe-creation mode. With no on-chain backup owner, routing is still `ready` with none (Settings' Add/Update covers it), but Safe-creation mode is `needsNewBackup` when it would create a Safe, so no Safe is created without one. Readiness keys off wallet and owner *data*, not query flags: a failed refresh keeps what was read before.
-- `useBackupSignerGuard`, through `BackupSignerGate` (wrapping `FundYourAgent`, `SetupOnRamp` and `SetupBridgeOnboarding`), waits for `ready`, redirects to `SetupBackupSigner` on `needsNewBackup`, and keeps its first `ready` decision and address for the screen's lifetime. On `error` (its `reason` names the failed read, and for owners the chain) it logs once to Pearl's logs (`logEvent`), and the gate's error view keeps the screen's Back. `SetupWelcome` doesn't route while `pending`/`error`, and shows a retrying message on `error`. `BackupSignerGate` shares the latched decision through `LatchedBackupSignerContext`; `useMasterSafeCreationAndTransfer` reads it (else the live state) and refuses to create the Safe unless `ready`.
+- `useBackupSignerGuard`, through `BackupSignerGate` (wrapping `FundYourAgent`, `SetupOnRamp` and `SetupBridgeOnboarding`), waits for `ready`, redirects to `SetupBackupSigner` on `needsNewBackup`, and keeps its first `ready` decision and address for the screen's lifetime. With no backup wallet linked, the gate then opens the password modal and links that address before rendering the screen (dismissing runs the screen's Back; a failed link keeps the modal open). It links only when `linkCheck` is `Allowed` (see `useLinkBackupWallet` above), and with no address to link it renders the screen. When linking would change an existing Pearl Safe (`ChangesSafe`) it shows an error and opens Settings, and while the wallets, the Safe owners or the backup status can't be read it shows the retrying error view and logs why (`useLogBackupSignerError`, `while linking during setup`). The modal can't be dismissed while the link is in flight. On `error` (its `reason` names the failed read, and for owners the chain) it logs once to Pearl's logs (`logEvent`), and the gate's error view keeps the screen's Back. `SetupWelcome` doesn't route while `pending`/`error`, and shows a retrying message on `error`. `BackupSignerGate` shares the latched decision through `LatchedBackupSignerContext`; `useMasterSafeCreationAndTransfer` reads it (else the live state) and refuses to create the Safe unless `ready`.
+
+### Linking the setup pick (`useApplyBackupDuringSetup`)
+
+Right after the user picks a backup wallet during onboarding, `useApplyBackupDuringSetup` links it with `PUT /api/wallet/safe` (`chain: "all"`), which with no Safes only stores `canonical_backup_owner`: no gas, no funds. Settings then shows the wallet before any Safe exists. It needs the account password: `SetupPassword` (new account) keeps it in SetupContext after login, and `SetupWelcomeLogin` does too, but only when it routes to the backup step to replace an ignored Google/Apple pick. The hook clears it on success; the backup step clears it when a failed link won't be retried. With no password it does nothing, and `BackupSignerGate` links the stored pick before any Safe is created.
+
+### Linked wallet for Safe creation (`useLinkedBackupOwnerRead`)
+
+Start (`useServiceDeployment`) and Auto-Run (`useSafeEligibility`) read the linked wallet through `useLinkedBackupOwnerRead`, which `getSafeEligibility` takes before any owner from other chains. A cached wallet stays usable during a background refetch, because a link writes the new wallet into the cache at once (or drops the cache if the link may have half-applied). A failed read is never used: it gives `LinkedWalletUnreadable` (Start shows "Couldn't check…", Auto-Run skips the turn) and is retried every 5 seconds, also with Pearl in the tray, instead of every 5 minutes. A stored value that is not an address counts as no linked wallet.
 
 ### Multisig owners (`useMultisig` / `useMultisigs`)
 
@@ -231,14 +226,16 @@ Pure functions for token resolution:
 |---|---|
 | `getWallets` returns non-ok | Throws `"Failed to fetch wallets"` |
 | `createEoa` returns non-ok | Throws `"Failed to create EOA"` |
-| `createSafe` returns non-ok | Throws `"Failed to create safe"` |
-| `updateSafeBackupOwner` returns non-ok | Throws `"Failed to add backup owner"` |
+| `createSafe` returns non-ok | Throws `SafeCreationError` as described above |
+| `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: through `sendToLinkBackupWallet`, both show "Please confirm your backup wallet to continue."; onboarding then returns to `SetupBackupSigner` and other paths open Settings. Auto-Run shows no such message: it skips the agent with the missing-backup-signer notice. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
+| Funding run `FAILED` with `error.error_code` | See [funding-and-refill.md](funding-and-refill.md) step 4 (Progress) |
 | `getRecoverySeedPhrase` returns non-ok | `parseApiError` with message `"Failed to login"` (copy-paste artifact) |
 | `getAddress` throws for invalid address in wallet response | Error propagates from `transformMiddlewareWalletResponse` — the transform doesn't catch |
 | `useMultisig` with `safe` = nil | Query disabled, returns `undefined` owners |
 | `useMultisigs` with no multicall provider for a chain | `console.error`, skips that chain (continues with others) |
 | Token config not found during safe creation transfer mapping | Throws `"Token config not found for symbol: {symbol} on chain: {chain}"` |
 | `useMasterSafeCreationAndTransfer` refuses: backup signer not `ready` | Throws `BackupWalletError`: `SIGNER_PENDING` (`pending`; "Still checking your backup wallet…"), `SIGNER_UNAVAILABLE` (`error`; "Couldn't check your backup wallet…", reason logged via `logEvent`) or `SIGNER_NEEDS_NEW_BACKUP` ("The backup wallet is not set…", and routes to `SetupBackupSigner`). `onError` branches on the code |
+| `useMasterSafeCreationAndTransfer` — `BACKUP_OWNER_CHECK_FAILED` | `message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE)`, as `useServiceDeployment` shows |
 | `useMasterSafeCreationAndTransfer` — any other mutation error | `console.error` + `message.error('Failed to create master safe.')` |
 | `useMultisigs` owners read fails (`provider.all` rejects) | Logs the first chain whose owners read fails, then the query errors (`masterSafesOwnersIsError`) and the remaining chains are skipped; earlier owner data is kept |
 | `usePearlWallet` outside `PearlWalletProvider` | Returns the context default (no-op stubs) — the guard in the source (`if (!context)`) is unreachable because `createContext` provides a non-null default object |

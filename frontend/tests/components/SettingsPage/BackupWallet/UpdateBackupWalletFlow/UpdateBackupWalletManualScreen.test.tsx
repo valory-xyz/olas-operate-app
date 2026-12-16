@@ -59,7 +59,7 @@ jest.mock('../../../../../components/ui', () => ({
 // Helpers
 // ---------------------------------------------------------------------------
 
-const VALID = '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f';
+const VALID = '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F';
 const DIFFERENT = '0x1234567890abcdef1234567890abcdef12345678';
 
 const fillAndSubmit = (address: string) => {

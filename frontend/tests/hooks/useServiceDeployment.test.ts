@@ -4,6 +4,7 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
+import { PAGES } from '../../constants/pages';
 import { useBalanceContext } from '../../hooks/useBalanceContext';
 import { useDeployability } from '../../hooks/useDeployability';
 import { useElectronApi } from '../../hooks/useElectronApi';
@@ -20,7 +21,9 @@ import {
 } from '../../hooks/useStartService';
 import { useMasterWalletContext } from '../../hooks/useWallet';
 import { WalletService } from '../../service/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
+  BlockingBackupSignerStatus,
   getSafeEligibility,
   getSafeEligibilityMessage,
 } from '../../utils/safe';
@@ -43,10 +46,19 @@ jest.mock('antd', () => ({
     info: jest.fn(),
   },
 }));
+const mockMessageError = jest.fn();
+const mockMessageApi = { error: mockMessageError };
+jest.mock('../../context/MessageProvider', () => ({
+  useMessageApi: () => mockMessageApi,
+}));
 jest.mock('../../hooks/useElectronApi', () => ({
   useElectronApi: jest.fn(),
 }));
 jest.mock('../../hooks/usePageState', () => ({ usePageState: jest.fn() }));
+const mockSendToLinkBackupWallet = jest.fn();
+jest.mock('../../hooks/useSendToLinkBackupWallet', () => ({
+  useSendToLinkBackupWallet: () => mockSendToLinkBackupWallet,
+}));
 jest.mock('../../hooks/useWallet', () => ({
   useMasterWalletContext: jest.fn(),
 }));
@@ -63,6 +75,21 @@ jest.mock('../../hooks/useStakingProgram', () => ({
   useStakingProgram: jest.fn(),
 }));
 jest.mock('../../hooks/useMultisig', () => ({ useMultisigs: jest.fn() }));
+let mockLinkedBackupOwner: string | null = null;
+let mockIsBackupOwnerStatusError = false;
+jest.mock('../../hooks/useBackupOwnerStatus', () => {
+  const actual = jest.requireActual('../../hooks/useBackupOwnerStatus');
+  return {
+    ...actual,
+    useLinkedBackupOwnerRead: () =>
+      actual.getLinkedBackupOwnerRead(
+        { canonical_backup_owner: mockLinkedBackupOwner },
+        {
+          isError: mockIsBackupOwnerStatusError,
+        },
+      ),
+  };
+});
 jest.mock('../../hooks/useStartService', () => ({
   PrestartCheckFailedError: jest.requireActual('../../hooks/useStartService')
     .PrestartCheckFailedError,
@@ -78,13 +105,8 @@ jest.mock('../../utils/delay', () => ({
   delayInSeconds: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../../utils/safe', () => ({
-  BACKUP_SIGNER_STATUS: {
-    Ready: 'ready',
-    HasSafe: 'has_safe',
-    Loading: 'loading',
-    MissingBackupSigner: 'missing_backup_signer',
-    MultipleBackupSigners: 'multiple_backup_signers',
-  },
+  BACKUP_SIGNER_STATUS:
+    jest.requireActual('../../utils/safe').BACKUP_SIGNER_STATUS,
   getSafeEligibility: jest.fn(),
   getSafeEligibilityMessage: jest.fn().mockReturnValue('Safe error message'),
 }));
@@ -148,7 +170,9 @@ const mockUseStartService = useStartService as jest.MockedFunction<
 const mockUseDeployability = useDeployability as jest.MockedFunction<
   typeof useDeployability
 >;
-const mockGetSafeEligibility = getSafeEligibility as jest.Mock;
+const mockGetSafeEligibility = getSafeEligibility as jest.MockedFunction<
+  typeof getSafeEligibility
+>;
 const mockGetSafeEligibilityMessage = getSafeEligibilityMessage as jest.Mock;
 const mockCreateSafe = WalletService.createSafe as jest.Mock;
 
@@ -228,6 +252,8 @@ const setupDefaults = () => {
 describe('useServiceDeployment', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLinkedBackupOwner = null;
+    mockIsBackupOwnerStatusError = false;
     setupDefaults();
   });
 
@@ -522,6 +548,72 @@ describe('useServiceDeployment', () => {
         consoleSpy.mockRestore();
       });
 
+      it.each([
+        ['BACKUP_OWNER_NOT_LINKED'],
+        ['BACKUP_OWNER_CHECK_FAILED'],
+      ] as const)(
+        'shows no generic notification for a %s start failure',
+        async (code) => {
+          mockStartServiceFn.mockRejectedValue(
+            new SafeCreationError('backup wallet', code),
+          );
+
+          const { result } = renderHook(() => useServiceDeployment());
+          await expect(
+            act(async () => {
+              await result.current.handleStart();
+            }),
+          ).rejects.toThrow('backup wallet');
+
+          expect(mockShowNotification).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each<BlockingBackupSignerStatus>([
+        'loading',
+        'linked_wallet_unreadable',
+        'missing_backup_signer',
+      ])(
+        'shows only the Safe-step message when Start stops at %s',
+        async (status) => {
+          mockGetSafeEligibility.mockReturnValue({ status });
+          mockStartServiceFn.mockImplementation(
+            ({
+              createSafeIfNeeded,
+            }: {
+              createSafeIfNeeded: () => Promise<void>;
+            }) => createSafeIfNeeded(),
+          );
+
+          const { result } = renderHook(() => useServiceDeployment());
+          await expect(
+            act(async () => {
+              await result.current.handleStart();
+            }),
+          ).rejects.toThrow('Safe eligibility failed');
+
+          expect(mockMessageError).toHaveBeenCalledTimes(1);
+          expect(mockShowNotification).not.toHaveBeenCalled();
+        },
+      );
+
+      it('shows the generic notification for a Safe creation error with no code', async () => {
+        mockStartServiceFn.mockRejectedValue(
+          new SafeCreationError('Failed to create safe'),
+        );
+
+        const { result } = renderHook(() => useServiceDeployment());
+        await expect(
+          act(async () => {
+            await result.current.handleStart();
+          }),
+        ).rejects.toThrow('Failed to create safe');
+
+        expect(mockShowNotification).toHaveBeenCalledWith(
+          'An error occurred while starting. Please try again.',
+        );
+      });
+
       it('shows notification and resets status on start failure', async () => {
         mockStartServiceFn.mockRejectedValue(new Error('Start failed'));
 
@@ -688,8 +780,6 @@ describe('useServiceDeployment', () => {
       it('returns early when user already has a safe (HasSafe status)', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'has_safe',
-          canProceed: true,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -701,8 +791,6 @@ describe('useServiceDeployment', () => {
       it('creates safe with backup owner when eligibility is Ready', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'ready',
-          canProceed: true,
-          shouldCreateSafe: true,
           backupOwner: BACKUP_SIGNER_ADDRESS,
         });
         mockCreateSafe.mockResolvedValue(undefined);
@@ -716,11 +804,99 @@ describe('useServiceDeployment', () => {
         );
       });
 
-      it('shows error, redirects to Settings, and throws when canProceed is false', async () => {
+      it('decides with the linked backup wallet', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+        });
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+        );
+      });
+
+      it('uses the linked wallet read after the first render', async () => {
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+        });
+        const { result, rerender } = renderHook(() => useServiceDeployment());
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        rerender();
+        await act(async () => {
+          await result.current.handleStart();
+        });
+
+        await mockStartServiceFn.mock.calls[0][0].createSafeIfNeeded();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({ linkedBackupOwner: BACKUP_SIGNER_ADDRESS }),
+        );
+      });
+
+      it('creates the Safe with the linked wallet the read hook gives', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'ready',
+          backupOwner: BACKUP_SIGNER_ADDRESS,
+        });
+        mockCreateSafe.mockResolvedValue(undefined);
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            linkedBackupOwner: BACKUP_SIGNER_ADDRESS,
+            linkedBackupOwnerReadFailed: false,
+          }),
+        );
+        expect(mockCreateSafe).toHaveBeenCalledWith(
+          'gnosis',
+          BACKUP_SIGNER_ADDRESS,
+        );
+      });
+
+      it.each<BlockingBackupSignerStatus>([
+        'loading',
+        'linked_wallet_unreadable',
+      ])(
+        'shows the %s message and throws without opening Settings',
+        async (status) => {
+          mockGetSafeEligibility.mockReturnValue({ status });
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('Safe eligibility failed');
+
+          expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(status);
+          expect(mockGotoPage).not.toHaveBeenCalled();
+          expect(mockCreateSafe).not.toHaveBeenCalled();
+        },
+      );
+
+      it('passes a failed linked-wallet read on as failed, with no wallet', async () => {
+        mockLinkedBackupOwner = BACKUP_SIGNER_ADDRESS;
+        mockIsBackupOwnerStatusError = true;
+        mockGetSafeEligibility.mockReturnValue({
+          status: 'has_safe',
+        });
+
+        const createSafe = await extractCreateSafeCallback();
+        await createSafe();
+
+        expect(mockGetSafeEligibility).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            linkedBackupOwner: undefined,
+            linkedBackupOwnerReadFailed: true,
+          }),
+        );
+      });
+
+      it('shows error, redirects to Settings, and throws for a blocking status', async () => {
         mockGetSafeEligibility.mockReturnValue({
           status: 'missing_backup_signer',
-          canProceed: false,
-          shouldCreateSafe: false,
         });
 
         const createSafe = await extractCreateSafeCallback();
@@ -729,19 +905,62 @@ describe('useServiceDeployment', () => {
         expect(mockGetSafeEligibilityMessage).toHaveBeenCalledWith(
           'missing_backup_signer',
         );
-        expect(mockGotoPage).toHaveBeenCalled();
+        expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
       });
 
-      it('throws when backupOwner is missing even if canProceed and shouldCreateSafe', async () => {
-        mockGetSafeEligibility.mockReturnValue({
-          status: 'ready',
-          canProceed: true,
-          shouldCreateSafe: true,
-          backupOwner: undefined,
+      describe('when the middleware returns a backup wallet error_code', () => {
+        const readyToCreate = () =>
+          mockGetSafeEligibility.mockReturnValue({
+            status: 'ready',
+            backupOwner: BACKUP_SIGNER_ADDRESS,
+          });
+
+        it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+          'refused backup wallet (%s) is sent to be linked in Settings',
+          async (code) => {
+            readyToCreate();
+            mockCreateSafe.mockRejectedValue(
+              new SafeCreationError('refused', code),
+            );
+
+            const createSafe = await extractCreateSafeCallback();
+            await expect(createSafe()).rejects.toThrow('refused');
+
+            expect(mockSendToLinkBackupWallet).toHaveBeenCalledWith(false);
+            expect(mockGotoPage).not.toHaveBeenCalled();
+            expect(mockMessageError).not.toHaveBeenCalled();
+          },
+        );
+
+        it('a Safe creation error with no code gets no backup wallet handling', async () => {
+          readyToCreate();
+          mockCreateSafe.mockRejectedValue(
+            new SafeCreationError('Failed to create safe'),
+          );
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('Failed to create safe');
+
+          expect(mockMessageError).not.toHaveBeenCalled();
+          expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
+          expect(mockGotoPage).not.toHaveBeenCalled();
         });
 
-        const createSafe = await extractCreateSafeCallback();
-        await expect(createSafe()).rejects.toThrow('Safe eligibility failed');
+        it('owner check failure is temporary', async () => {
+          readyToCreate();
+          mockCreateSafe.mockRejectedValue(
+            new SafeCreationError('rpc', 'BACKUP_OWNER_CHECK_FAILED'),
+          );
+
+          const createSafe = await extractCreateSafeCallback();
+          await expect(createSafe()).rejects.toThrow('rpc');
+
+          expect(mockMessageError).toHaveBeenCalledWith(
+            "Couldn't check your backup wallet. Please try again.",
+          );
+          expect(mockGotoPage).not.toHaveBeenCalled();
+          expect(mockSendToLinkBackupWallet).not.toHaveBeenCalled();
+        });
       });
     });
   });

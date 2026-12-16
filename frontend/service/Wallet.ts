@@ -4,7 +4,7 @@ import {
   MiddlewareChain,
 } from '@/constants';
 import { MiddlewareWalletResponse, SafeCreationResponse } from '@/types';
-import { parseApiError } from '@/utils';
+import { parseApiError, parseSafeCreationError } from '@/utils';
 
 /**
  * Returns a list of available wallets
@@ -44,23 +44,9 @@ const createSafe = async (
       backup_owner,
       transfer_excess_assets: true,
     }),
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to create safe');
-  });
-
-const updateSafeBackupOwner = async (
-  chain: MiddlewareChain,
-  backup_owner: string,
-) =>
-  fetch(`${BACKEND_URL}/wallet/safe`, {
-    method: 'PUT',
-    headers: { ...CONTENT_TYPE_JSON_UTF8 },
-    body: JSON.stringify({ chain, backup_owner }),
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to add backup owner');
-  });
+  }).then((res) =>
+    res.ok ? res.json() : parseSafeCreationError(res, 'Failed to create safe'),
+  );
 
 /**
  * API call to get recovery seed phrase
@@ -83,6 +69,5 @@ export const WalletService = {
   getWallets,
   createEoa,
   createSafe,
-  updateSafeBackupOwner,
   getRecoverySeedPhrase,
 };
