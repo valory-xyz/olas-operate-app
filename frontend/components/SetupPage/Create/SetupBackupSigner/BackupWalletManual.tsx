@@ -3,7 +3,7 @@ import { getAddress } from 'ethers/lib/utils';
 import { useState } from 'react';
 import { RiAppleFill, RiGoogleFill } from 'react-icons/ri';
 
-import { FormFlex } from '@/components/ui';
+import { FormFlex, FormLabel, RequiredMark } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useSetup } from '@/hooks/useSetup';
 import { Address } from '@/types/Address';
@@ -80,10 +80,15 @@ export const BackupWalletManual = ({
 
   return (
     <>
-      <FormFlex layout="vertical" form={form} onFinish={handleFinish}>
+      <FormFlex
+        layout="vertical"
+        form={form}
+        onFinish={handleFinish}
+        requiredMark={RequiredMark}
+      >
         <Form.Item
           name="backup-signer"
-          label="Enter Backup Wallet Address"
+          label={<FormLabel>Enter Backup Wallet Address</FormLabel>}
           rules={walletFieldRules}
         >
           <Input

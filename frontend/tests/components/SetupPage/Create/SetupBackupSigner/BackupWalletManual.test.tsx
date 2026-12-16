@@ -5,6 +5,7 @@ import {
   BackupWalletManual,
   BackupWalletManualCaption,
 } from '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletManual';
+import { expectRequiredMarkAfter } from '../../../../helpers/formLabel';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -40,7 +41,15 @@ jest.mock('../../../../../components/ui', () => {
   /* eslint-disable @typescript-eslint/no-var-requires */
   const { Form } = require('antd');
   /* eslint-enable @typescript-eslint/no-var-requires */
-  return { FormFlex: Form };
+  return {
+    FormFlex: Form,
+    FormLabel: jest.requireActual(
+      '../../../../../components/ui/Typography/FormLabel',
+    ).FormLabel,
+    RequiredMark: jest.requireActual(
+      '../../../../../components/ui/RequiredMark',
+    ).RequiredMark,
+  };
 });
 
 // ---------------------------------------------------------------------------
@@ -174,6 +183,15 @@ describe('BackupWalletManual (setup)', () => {
     expect(
       screen.getByRole('button', { name: /Set Up Wallet with/i }),
     ).toHaveClass('mt-8');
+  });
+
+  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
+    render(<BackupWalletManual onFinish={jest.fn()} isWeb3AuthEnabled />);
+    expect(screen.getByText('Enter Backup Wallet Address')).toHaveClass(
+      'text-neutral-secondary',
+      'text-sm',
+    );
+    expectRequiredMarkAfter('Enter Backup Wallet Address');
   });
 });
 

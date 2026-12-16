@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { UpdateBackupWalletPasswordModal } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletPasswordModal';
 import { SettingsScreenMap } from '../../../../../constants/screen';
+import { expectRequiredMarkAfter } from '../../../../helpers/formLabel';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -44,6 +45,11 @@ jest.mock('../../../../../components/ui', () => ({
         {props.action}
       </div>
     ) : null,
+  FormLabel: jest.requireActual(
+    '../../../../../components/ui/Typography/FormLabel',
+  ).FormLabel,
+  RequiredMark: jest.requireActual('../../../../../components/ui/RequiredMark')
+    .RequiredMark,
 }));
 
 // ---------------------------------------------------------------------------
@@ -70,11 +76,20 @@ describe('UpdateBackupWalletPasswordModal', () => {
     expect(screen.getByText('Authorize Wallet Update')).toBeInTheDocument();
   });
 
+  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
+    render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
+    expect(screen.getByText('Enter password')).toHaveClass(
+      'text-neutral-secondary',
+      'text-sm',
+    );
+    expectRequiredMarkAfter('Enter password');
+  });
+
   it('shows error alert when password is invalid', async () => {
     mockValidatePassword.mockResolvedValue(false);
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
 
-    const input = screen.getByLabelText('Enter password');
+    const input = screen.getByLabelText(/^Enter password/);
     fireEvent.change(input, { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
@@ -89,7 +104,7 @@ describe('UpdateBackupWalletPasswordModal', () => {
     mockValidatePassword.mockResolvedValue(true);
     render(<UpdateBackupWalletPasswordModal open onClose={onClose} />);
 
-    const input = screen.getByLabelText('Enter password');
+    const input = screen.getByLabelText(/^Enter password/);
     fireEvent.change(input, { target: { value: 'correct' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 

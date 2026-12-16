@@ -3,6 +3,7 @@ import { act } from 'react';
 
 import { SetupPassword } from '../../../../components/SetupPage/Create/SetupPassword';
 import { COLOR, SETUP_SCREEN } from '../../../../constants';
+import { formItemLabelOf } from '../../../helpers/formLabel';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -55,6 +56,8 @@ jest.mock('../../../../components/ui', () => ({
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
   ),
+  RequiredMark: jest.requireActual('../../../../components/ui/RequiredMark')
+    .RequiredMark,
 }));
 
 jest.mock('../../../../components/ui/forms/PasswordForm', () => ({
@@ -98,7 +101,7 @@ const { WalletService } = jest.requireMock('../../../../service/Wallet') as {
 // ---------------------------------------------------------------------------
 
 const fillField = (label: string, value: string) => {
-  const input = screen.getByLabelText(label);
+  const input = screen.getByLabelText(label, { exact: false });
   fireEvent.change(input, { target: { value } });
 };
 
@@ -129,6 +132,15 @@ describe('SetupPassword', () => {
   it('renders "Confirm password" label', () => {
     render(<SetupPassword />);
     expect(screen.getByText('Confirm password')).toBeInTheDocument();
+  });
+
+  it('puts the asterisk after each password label (row 61e)', () => {
+    render(<SetupPassword />);
+    ['Enter password', 'Confirm password'].forEach((text) => {
+      const label = formItemLabelOf(text);
+      expect(label).toHaveClass('ant-form-item-required-mark-optional');
+      expect(label).toHaveTextContent(`${text}*`);
+    });
   });
 
   describe('CTA disabled states', () => {
@@ -348,7 +360,9 @@ describe('SetupPassword', () => {
 
       await act(async () => {
         fireEvent.submit(
-          screen.getByLabelText('Enter password').closest('form')!,
+          screen
+            .getByLabelText('Enter password', { exact: false })
+            .closest('form')!,
         );
       });
 
@@ -366,7 +380,9 @@ describe('SetupPassword', () => {
 
       await act(async () => {
         fireEvent.submit(
-          screen.getByLabelText('Enter password').closest('form')!,
+          screen
+            .getByLabelText('Enter password', { exact: false })
+            .closest('form')!,
         );
       });
 

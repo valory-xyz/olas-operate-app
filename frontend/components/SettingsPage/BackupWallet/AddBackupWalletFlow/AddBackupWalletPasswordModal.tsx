@@ -1,7 +1,7 @@
 import { Button, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 
-import { Alert, Modal } from '@/components/ui';
+import { Alert, FormLabel, Modal, RequiredMark } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useSettings, useValidatePassword } from '@/hooks';
 
@@ -59,9 +59,14 @@ export const AddBackupWalletPasswordModal = ({
               message="Password is not valid. Please try again."
             />
           )}
-          <Form form={form} layout="vertical" onFinish={handlePasswordSubmit}>
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handlePasswordSubmit}
+            requiredMark={RequiredMark}
+          >
             <Form.Item
-              label="Enter password"
+              label={<FormLabel>Enter password</FormLabel>}
               name="password"
               rules={[
                 { required: true, message: 'Please enter your password' },

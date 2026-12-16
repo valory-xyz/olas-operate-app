@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { AddBackupWalletManualScreen } from '../../../../../components/SettingsPage/BackupWallet/AddBackupWalletFlow/AddBackupWalletManualScreen';
 import { SettingsScreenMap } from '../../../../../constants/screen';
+import { expectRequiredMarkAfter } from '../../../../helpers/formLabel';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -46,6 +47,11 @@ jest.mock('../../../../../components/ui', () => ({
     </button>
   ),
   cardStyles: {},
+  FormLabel: jest.requireActual(
+    '../../../../../components/ui/Typography/FormLabel',
+  ).FormLabel,
+  RequiredMark: jest.requireActual('../../../../../components/ui/RequiredMark')
+    .RequiredMark,
 }));
 
 // ---------------------------------------------------------------------------
@@ -183,5 +189,14 @@ describe('AddBackupWalletManualScreen', () => {
         name: 'Provide Existing Backup Wallet',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
+    render(<AddBackupWalletManualScreen />);
+    expect(screen.getByText('Enter Backup Wallet Address')).toHaveClass(
+      'text-neutral-secondary',
+      'text-sm',
+    );
+    expectRequiredMarkAfter('Enter Backup Wallet Address');
   });
 });

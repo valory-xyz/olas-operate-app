@@ -55,6 +55,11 @@ jest.mock('../../../../../components/ui', () => ({
   ),
   SetupCard: jest.requireActual('../../../../../components/ui/SetupCard')
     .SetupCard,
+  FormLabel: jest.requireActual(
+    '../../../../../components/ui/Typography/FormLabel',
+  ).FormLabel,
+  RequiredMark: jest.requireActual('../../../../../components/ui/RequiredMark')
+    .RequiredMark,
 }));
 /* eslint-enable @typescript-eslint/no-var-requires */
 jest.mock(

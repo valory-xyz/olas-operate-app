@@ -1,7 +1,7 @@
 import { Button, Flex, Form } from 'antd';
 import React, { useState } from 'react';
 
-import { BackButton, CardFlex } from '@/components/ui';
+import { BackButton, CardFlex, RequiredMark } from '@/components/ui';
 import {
   PasswordSetupFields,
   PasswordSetupFieldsValues,
@@ -61,6 +61,7 @@ export const SetupPassword = () => {
         form={form}
         onFinish={handleCreateEoa}
         layout="vertical"
+        requiredMark={RequiredMark}
       >
         <Flex vertical gap={24}>
           <PasswordSetupFields

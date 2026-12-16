@@ -2,7 +2,12 @@ import { Button, Card, Flex, Form, Input, Typography } from 'antd';
 import { getAddress } from 'ethers/lib/utils';
 import { useRef, useState } from 'react';
 
-import { BackButton, cardStyles } from '@/components/ui';
+import {
+  BackButton,
+  cardStyles,
+  FormLabel,
+  RequiredMark,
+} from '@/components/ui';
 import { BACKUP_WALLET_FIELD_RULES } from '@/constants';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useApplyBackupOwner, useSettings } from '@/hooks';
@@ -87,10 +92,15 @@ export const AddBackupWalletManualScreen = ({
           <Title level={3} className="m-0">
             Provide Existing Backup Wallet
           </Title>
-          <Form layout="vertical" form={form} onFinish={handleSubmit}>
+          <Form
+            layout="vertical"
+            form={form}
+            onFinish={handleSubmit}
+            requiredMark={RequiredMark}
+          >
             <Form.Item
               name="backup-signer"
-              label="Enter Backup Wallet Address"
+              label={<FormLabel>Enter Backup Wallet Address</FormLabel>}
               rules={BACKUP_WALLET_FIELD_RULES}
               required
             >
