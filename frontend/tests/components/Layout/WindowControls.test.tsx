@@ -206,5 +206,12 @@ describe('WindowControls', () => {
 
       expect(wrapper.children).toHaveLength(3);
     });
+
+    it('starts the first dot 16 px from the window edge (row 185a)', () => {
+      setupMocks('/');
+      const { container } = render(createElement(WindowControls));
+
+      expect(container.firstElementChild).toHaveStyle({ paddingLeft: '16px' });
+    });
   });
 });
