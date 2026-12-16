@@ -145,7 +145,7 @@ describe('Table', () => {
     expect(container.querySelector('.ant-spin-dot-item')).not.toBeNull();
   });
 
-  it('shows no spinner with the Pearl spinner on and no loading prop', () => {
+  it('rejects an object loading alongside the Pearl spinner', () => {
     type PearlSpinnerProps = Parameters<typeof Table<TestRow>>[0];
     // @ts-expect-error an object loading's spinning and delay would be lost to the Pearl spinner
     const objectLoading: PearlSpinnerProps = {
@@ -153,7 +153,9 @@ describe('Table', () => {
       loading: { spinning: true, delay: 300 },
     };
     expect(objectLoading).toBeDefined();
+  });
 
+  it('shows no spinner with the Pearl spinner on and no loading prop', () => {
     render(
       <Table<TestRow>
         columns={columns}
