@@ -119,6 +119,14 @@ describe('PasswordForm', () => {
     expect(screen.getByText('Set Password')).toBeInTheDocument();
   });
 
+  it('pads the card 32px on all sides (row 187i)', () => {
+    render(<PasswordFormWrapper />);
+    expect(screen.getByTestId('card-flex')).toHaveAttribute(
+      'data-padding',
+      '32px',
+    );
+  });
+
   it('renders a custom title', () => {
     render(<PasswordFormWrapper title="Reset Password" />);
     expect(screen.getByText('Reset Password')).toBeInTheDocument();

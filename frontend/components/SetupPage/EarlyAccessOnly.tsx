@@ -21,7 +21,7 @@ export const EarlyAccessOnly = () => {
     <CardFlex
       $gap={20}
       $noBorder
-      styles={{ body: { padding: '24px 48px', alignItems: 'center' } }}
+      styles={{ body: { padding: '44px 48px', alignItems: 'center' } }}
     >
       <IdcardOutlined style={{ ...LIGHT_ICON_STYLE, fontSize: '48px' }} />
       <Title level={3} className="m-0">
