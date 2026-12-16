@@ -80,6 +80,14 @@ describe('ChainAndAmountOverview', () => {
     );
   });
 
+  it('returns the funds from the agent to the Pearl Wallet', () => {
+    renderOverview();
+
+    expect(screen.getByText('To').parentElement).toHaveTextContent(
+      'To Pearl Wallet',
+    );
+  });
+
   it('spaces the Agent Wallet token rows 12px apart (row 217d)', () => {
     renderOverview();
 

@@ -9,7 +9,12 @@ import {
   useState,
 } from 'react';
 
-import { ContentTransition, LoadingSpinner } from '@/components/ui';
+import {
+  ContentTransition,
+  FormFlex,
+  FormLabel,
+  LoadingSpinner,
+} from '@/components/ui';
 import { PAGES, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
@@ -29,8 +34,6 @@ import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
 
-import { FormFlex } from '../ui/FormFlex';
-import { FormLabel } from '../ui/Typography';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';
 import { SetupWelcomeCreate } from './SetupWelcomeCreate';
 

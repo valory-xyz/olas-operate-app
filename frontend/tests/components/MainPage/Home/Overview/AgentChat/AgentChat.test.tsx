@@ -45,7 +45,9 @@ jest.mock(
     ...jest.requireActual(
       '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
     ),
-    LoaderRow: () => null,
+    LoaderRow: ({ isStopped }: { isStopped: boolean }) => (
+      <div data-testid="loader-row" data-stopped={String(isStopped)} />
+    ),
   }),
 );
 jest.mock(
@@ -369,6 +371,26 @@ describe('AgentChat', () => {
       expect(messageInput()).toHaveValue('What can you do?');
       expect(chat.send).not.toHaveBeenCalled();
     });
+  });
+
+  describe('loader row by agent state', () => {
+    it.each([
+      [MiddlewareDeploymentStatusMap.STOPPED, 'true'],
+      [MiddlewareDeploymentStatusMap.CREATED, 'true'],
+      [MiddlewareDeploymentStatusMap.BUILT, 'true'],
+      [MiddlewareDeploymentStatusMap.DEPLOYING, 'false'],
+      [MiddlewareDeploymentStatusMap.DEPLOYED, 'false'],
+    ])(
+      'tells the loader row whether the agent is stopped (status %s)',
+      (deploymentStatus, isStopped) => {
+        renderChat({ deploymentStatus });
+
+        expect(screen.getByTestId('loader-row')).toHaveAttribute(
+          'data-stopped',
+          isStopped,
+        );
+      },
+    );
   });
 
   describe('input by agent state', () => {

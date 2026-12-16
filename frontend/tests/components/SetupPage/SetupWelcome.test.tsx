@@ -195,6 +195,8 @@ jest.mock('../../../components/ui', () => ({
     require('react').createElement('div', null, children),
   Alert: ({ message }: { message?: React.ReactNode }) =>
     require('react').createElement('div', { role: 'alert' }, message),
+  FormFlex: jest.requireMock('../../../components/ui/FormFlex').FormFlex,
+  FormLabel: jest.requireMock('../../../components/ui/Typography').FormLabel,
 }));
 /* eslint-enable @typescript-eslint/no-var-requires */
 

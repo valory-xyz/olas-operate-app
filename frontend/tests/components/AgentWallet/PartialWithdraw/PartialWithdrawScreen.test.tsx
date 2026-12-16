@@ -237,6 +237,14 @@ describe('PartialWithdrawScreen', () => {
     );
   });
 
+  it('withdraws from the agent to the Pearl Wallet', () => {
+    render(<PartialWithdrawScreen onBack={onBack} />);
+
+    expect(screen.getByText('To').parentElement).toHaveTextContent(
+      'To Pearl Wallet',
+    );
+  });
+
   it('sets the page title as a level-3 heading, 24 / 32 like other page titles (row 46q)', () => {
     render(<PartialWithdrawScreen onBack={onBack} />);
 

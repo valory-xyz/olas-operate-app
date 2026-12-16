@@ -90,6 +90,14 @@ describe('FundAgent', () => {
     );
   });
 
+  it('transfers from the Pearl Wallet to the agent', () => {
+    renderFundAgent();
+
+    expect(screen.getByText('From').parentElement).toHaveTextContent(
+      'From Pearl Wallet',
+    );
+  });
+
   it('puts the Connect warning 4px further below the subtitle (row 214e)', () => {
     renderFundAgent(AgentMap.Connect);
 

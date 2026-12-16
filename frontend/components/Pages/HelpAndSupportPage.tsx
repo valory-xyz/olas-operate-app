@@ -2,14 +2,13 @@ import { Button, Flex, Typography } from 'antd';
 import { useMemo } from 'react';
 import { FiArrowUpRight, FiExternalLink } from 'react-icons/fi';
 
+import { ExportLogsButton } from '@/components/ExportLogsButton';
 import { CardSection, cardStyles, ElevatedCard } from '@/components/ui';
 import { COLOR } from '@/constants/colors';
 import { PAGES } from '@/constants/pages';
 import { FAQ_URL, SUPPORT_URL } from '@/constants/urls';
 import { useSupportModal } from '@/context/SupportModalProvider';
 import { useElectronApi, usePageState } from '@/hooks';
-
-import { ExportLogsButton } from '../ExportLogsButton';
 
 const { Title, Paragraph } = Typography;
 

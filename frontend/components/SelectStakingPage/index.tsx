@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 
-import { Alert, LoadingSpinner } from '@/components/ui';
+import { Alert, BackButton, LoadingSpinner } from '@/components/ui';
 import { PAGES } from '@/constants';
 import {
   usePageState,
@@ -10,7 +10,6 @@ import {
   useStakingProgram,
 } from '@/hooks';
 
-import { BackButton } from '../ui/BackButton';
 import { ConfigureActivityRewards } from './components/ConfigureActivityRewards';
 import { SelectActivityRewardsConfiguration } from './components/SelectActivityRewardsConfiguration';
 import { SelectMode } from './types';

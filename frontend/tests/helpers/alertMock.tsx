@@ -1,6 +1,6 @@
 import React from 'react';
 
-/** Exposes `type` and `wide` as data attributes, so suites can assert them. */
+/** Surfaces the alert's type and wide padding, which jsdom can't render. */
 export const alertMock = ({
   type,
   message,
