@@ -93,6 +93,15 @@ describe('AboutAgent', () => {
       fireEvent.click(container.firstElementChild as Element);
     };
 
+    it('opens from the compact info button too', () => {
+      const { container } = render(<AboutAgent isCompact />);
+      fireEvent.click(container.firstElementChild as Element);
+
+      expect(
+        screen.getByAltText('Your Autonomous AI Friend'),
+      ).toBeInTheDocument();
+    });
+
     it('rows 155a, 155b: 32 px top, no side inset, 24 px under the title', () => {
       openModal();
 
@@ -126,7 +135,8 @@ describe('AboutAgent', () => {
       const textBlock = image.closest('.ant-modal-body > div')
         ?.lastElementChild as HTMLElement;
       expect(textBlock).toHaveTextContent('Your Autonomous AI Friend');
-      expect(textBlock.getAttribute('style')).toBe('padding-top: 24px;');
+      expect(textBlock).toHaveClass('pt-24');
+      expect(textBlock).not.toHaveAttribute('style');
     });
 
     it('row 155d: middle-size arrow buttons with 20 px tabler chevrons', () => {

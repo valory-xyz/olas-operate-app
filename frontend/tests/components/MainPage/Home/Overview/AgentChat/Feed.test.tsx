@@ -7,7 +7,10 @@ import { useServices } from '../../../../../../hooks';
 import { FeedItem } from '../../../../../../utils/agentChat';
 import { ONE_DAY_IN_S } from '../../../../../../utils/time';
 import { beforeRule } from '../../../../../helpers/beforeRule';
-import { makeFeedEvent } from '../../../../../helpers/factories';
+import {
+  makeFeedAgentMessage,
+  makeFeedEvent,
+} from '../../../../../helpers/factories';
 
 jest.mock('../../../../../../hooks', () => ({
   useServices: jest.fn(),
@@ -126,6 +129,17 @@ describe('Feed', () => {
         ?.parentElement as Element;
     expect(beforeRule(rowOf(1))).toContain('bottom:0px');
     expect(beforeRule(rowOf(2))).toBeUndefined();
+  });
+
+  it('runs the connector through the 24 px gap from an event to a message (row 137h)', () => {
+    renderFeed({
+      items: [makeItem(1), { key: 'entry-2', entry: makeFeedAgentMessage(2) }],
+    });
+
+    const eventRow = screen.getByText('Skipped market 1').parentElement
+      ?.parentElement?.parentElement as Element;
+    expect(beforeRule(eventRow)).toContain('bottom:-24px');
+    expect(getComputedStyle(eventRow).marginBottom).toBe('24px');
   });
 
   it('shows the 20 px spinner while the feed loads (row 78b)', () => {
@@ -440,6 +454,40 @@ describe('Feed scroll position', () => {
         color: COLOR.TEXT_NEUTRAL_TERTIARY,
       });
       expect(style.boxShadow).toBe('');
+    });
+
+    it('returns to the feed look once it is back at the top of its day (row 143a)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(0);
+      scrollFeedTo(300);
+      placeTag(-100);
+      scrollFeedTo(100);
+
+      expect(tag()).toHaveStyle({ background: COLOR.BACKGROUND });
+      expect(getComputedStyle(tag()).boxShadow).toBe('');
+    });
+
+    it('floats only the tag stuck at the top, not one pushed to the bottom of a day above (row 143c)', () => {
+      render(
+        <Feed
+          {...makeProps({
+            items: [makeItemOnDay(1, 0), makeItemOnDay(2, 1)],
+          })}
+        />,
+      );
+      const [pastTag, stuckTag] = screen.getAllByText(/\d{4}/);
+      const place = (element: HTMLElement, top: number) =>
+        jest
+          .spyOn(element, 'getBoundingClientRect')
+          .mockReturnValue({ top } as DOMRect);
+      place(pastTag, -200);
+      place(pastTag.parentElement as HTMLElement, -400);
+      place(stuckTag, 0);
+      place(stuckTag.parentElement as HTMLElement, -100);
+      scrollFeedTo(300);
+
+      expect(getComputedStyle(stuckTag).boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(getComputedStyle(pastTag).boxShadow).toBe('');
     });
   });
 

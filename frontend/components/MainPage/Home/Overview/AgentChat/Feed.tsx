@@ -81,7 +81,10 @@ const EmptyStateArea = styled(Flex)`
 
 type DayGroup = { key: string; day: string; items: FeedItem[] };
 
-/** A sticky day tag sits below the top of its group only while it floats. */
+/**
+ * A sticky day tag sits below the top of its group while it floats, and also
+ * once its group has scrolled past (pushed to the group's bottom).
+ */
 const isFloating = (tag: HTMLElement) =>
   tag.getBoundingClientRect().top >
   (tag.parentElement?.getBoundingClientRect().top ?? 0) + 0.5;
@@ -188,9 +191,12 @@ export const Feed = ({
       element.scrollHeight - element.scrollTop - element.clientHeight;
     isAtBottomRef.current = distanceFromBottom <= EDGE_THRESHOLD;
     setIsJumpVisible(!isAtBottomRef.current);
+    // Only the last tag off its group's top is the one stuck at the top.
     const floatingTag = Array.from(
       element.querySelectorAll<HTMLElement>('[data-day-key]'),
-    ).find(isFloating);
+    )
+      .filter(isFloating)
+      .pop();
     setFloatingDayKey(floatingTag?.dataset.dayKey);
     const canFetchOlder = hasOlder && !isFetchingOlder && !isFetchOlderError;
     if (element.scrollTop <= EDGE_THRESHOLD && canFetchOlder) fetchOlder();

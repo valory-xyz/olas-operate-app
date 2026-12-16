@@ -1,5 +1,6 @@
 import { Button, Flex, Form, FormInstance, Input, Typography } from 'antd';
 import React from 'react';
+import styled from 'styled-components';
 import zxcvbn from 'zxcvbn';
 
 import { Alert, BackButton, FormLabel } from '@/components/ui';
@@ -38,12 +39,18 @@ export const SetupPasswordTitle = ({ title }: { title: string }) => (
   </Flex>
 );
 
+const StrengthCaption = styled(Text)`
+  && {
+    color: ${COLOR.GRAY_2};
+  }
+`;
+
 export const PasswordStrength = ({ score }: { score: number }) => {
   return (
-    <Text className="text-sm" style={{ color: COLOR.GRAY_2 }}>
+    <StrengthCaption className="text-sm">
       Password strength:{' '}
       <span style={{ color: colors[score] }}>{strength[score]}</span>
-    </Text>
+    </StrengthCaption>
   );
 };
 

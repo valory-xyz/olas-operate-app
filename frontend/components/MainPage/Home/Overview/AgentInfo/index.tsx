@@ -41,7 +41,7 @@ export const IconButton = styled(Flex)`
   }
 `;
 
-/** The chat header's small neutral button; the old home header keeps IconButton. */
+/** Small neutral bevel button with a 16 px icon. */
 export const CompactIconButton = styled(Flex)`
   && {
     padding: 6px;

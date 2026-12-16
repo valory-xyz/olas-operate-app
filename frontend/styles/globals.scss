@@ -126,8 +126,10 @@ textarea,
   color: #F00014;
 }
 
-// antd cancels the item's bottom margin while the error shows, so the last error keeps the field gap itself.
-.ant-form-item .ant-form-item-explain:last-child .ant-form-item-explain-error:last-child {
+// antd cancels the item's bottom margin while the error shows, so whatever ends the field keeps the gap itself:
+// the last error, or the `extra` hint antd puts after the errors.
+.ant-form-item .ant-form-item-explain:last-child .ant-form-item-explain-error:last-child,
+.ant-form-item-with-help .ant-form-item-explain + .ant-form-item-extra {
   margin-bottom: 24px;
 }
 

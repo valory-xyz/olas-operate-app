@@ -457,20 +457,14 @@ describe('UpdateAvailableModal', () => {
       await openDownloading();
       expect(
         screen.getByText('Downloading Update').closest('.ant-typography'),
-      ).toHaveStyle({
-        fontSize: '18px',
-        lineHeight: '28px',
-      });
+      ).toHaveClass('text-lg');
     });
 
     it('sets the Download Failed title at 18/28 (row 180a)', async () => {
       await openFailed();
       expect(
         screen.getByText('Download Failed').closest('.ant-typography'),
-      ).toHaveStyle({
-        fontSize: '18px',
-        lineHeight: '28px',
-      });
+      ).toHaveClass('text-lg');
     });
 
     it('draws the progress track in the tertiary neutral fill (row 181a)', async () => {
@@ -545,10 +539,7 @@ describe('UpdateAvailableModal', () => {
       ).toHaveClass('text-sm');
       expect(
         screen.getByText('Update Available').closest('.ant-typography'),
-      ).toHaveStyle({
-        fontSize: '18px',
-        lineHeight: '28px',
-      });
+      ).toHaveClass('text-lg');
     });
   });
 });

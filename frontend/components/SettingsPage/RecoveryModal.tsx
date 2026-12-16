@@ -4,13 +4,13 @@ import { TbCopy, TbCopyCheck } from 'react-icons/tb';
 import styled from 'styled-components';
 import { useUnmount } from 'usehooks-ts';
 
+import { FormLabel, Modal, RequiredMark } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import { useRecoveryPhraseBackup } from '@/hooks';
 import { ValueOf } from '@/types';
 import { copyToClipboard } from '@/utils';
 
-import { FormLabel, Modal, RequiredMark } from '../ui';
 import { useRecoverySeedPhrase } from './useRecoverySeedPhrase';
 
 const { Paragraph } = Typography;

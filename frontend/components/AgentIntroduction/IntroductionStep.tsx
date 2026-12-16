@@ -199,7 +199,7 @@ export const IntroductionStep = ({
     <div style={{ overflow: 'hidden' }}>
       {media}
 
-      <div style={{ paddingTop: 24 }}>
+      <div className="pt-24">
         <Flex vertical gap={24}>
           {contentText}
           {navAndSelection}

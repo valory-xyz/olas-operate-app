@@ -63,7 +63,7 @@ const RowText = styled(Text)<{ $tone: Tone }>`
   text-overflow: ellipsis;
 `;
 
-/** Holds the dots and the label; the hover frame of a clickable row. */
+/** Holds the dots and the label; pads them in when the row is clickable. */
 const Status = styled(Flex)<{ $isClickable: boolean }>`
   && {
     min-width: 0;

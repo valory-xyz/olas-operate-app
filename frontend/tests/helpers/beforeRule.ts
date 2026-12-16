@@ -1,7 +1,4 @@
-/**
- * The body of the `::before` rule styled-components wrote for the element, if
- * any; jsdom's getComputedStyle can't read pseudo-elements.
- */
+// jsdom's getComputedStyle can't read ::before, so read the rule styled-components wrote.
 export const beforeRule = (element: Element) => {
   const css = Array.from(document.querySelectorAll('style'))
     .map((style) => style.textContent)

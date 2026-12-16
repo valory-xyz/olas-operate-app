@@ -18,7 +18,6 @@ import { useWithdrawFunds } from './useWithdrawFunds';
 
 const { Title, Text } = Typography;
 
-/** Content padding of the withdrawal result modal for the given state. */
 export const getWithdrawalModalStyles = (
   isInProgress: boolean,
 ): ModalProps['styles'] => ({
