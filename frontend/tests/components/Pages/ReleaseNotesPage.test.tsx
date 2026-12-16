@@ -244,6 +244,23 @@ describe('ReleaseNotesPage', () => {
     expect(getComputedStyle(anchor).gap).toBe('6px');
   });
 
+  it('colours the Agent hash text from its purple link', async () => {
+    mockServices = [EXPECTED_AGENTS[0].service];
+    render(<ReleaseNotesPage />);
+    const label = await screen.findByText('Agent hash');
+
+    const anchorClass = (label.closest('a') as HTMLElement).classList[1];
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('');
+
+    expect(label.style.color).toBe('');
+    // jsdom ignores specificity, so read the rule instead of the computed colour.
+    expect(css).toMatch(
+      new RegExp(`\\.${anchorClass}[^{]*\\.ant-typography\\{color:inherit;`),
+    );
+  });
+
   it('gives the version tag a 16 px icon 6 px from the version (row 96g)', async () => {
     render(<ReleaseNotesPage />);
     const tag = (await screen.findByText(`v${APP_VERSION}`)).closest(

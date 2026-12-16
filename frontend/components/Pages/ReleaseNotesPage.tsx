@@ -105,6 +105,10 @@ const AgentHashAnchor = styled.a`
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+
+  && .ant-typography {
+    color: inherit;
+  }
 `;
 
 const VersionBadge = ({ href, version }: { href: string; version: string }) => (
@@ -168,9 +172,7 @@ const toDisplayVersion = (tag: string) =>
 
 const AgentHashLink = ({ href }: { href: string }) => (
   <AgentHashAnchor href={href} target="_blank" rel="noopener noreferrer">
-    <Text className="text-sm" style={{ color: COLOR.PURPLE }}>
-      Agent hash
-    </Text>
+    <Text className="text-sm">Agent hash</Text>
     <FiExternalLink size={16} color={COLOR.PURPLE} />
   </AgentHashAnchor>
 );
