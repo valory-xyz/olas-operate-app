@@ -1,10 +1,10 @@
 import { Button, Typography } from 'antd';
 import { TbFolderOpen } from 'react-icons/tb';
 
+import { CardTitle } from '@/components/ui';
 import { COLOR, SETUP_SCREEN } from '@/constants';
 import { useSetup } from '@/hooks';
 
-import { CardTitle } from '../../ui';
 import { RecoveryMethodCard, RecoveryMethodIcon } from '../styles';
 
 const { Paragraph } = Typography;

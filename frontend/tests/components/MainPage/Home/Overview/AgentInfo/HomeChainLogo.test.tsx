@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   AboutAgent,
   ChainBadge,
-  CompactIconButton,
   HomeChainLogo,
 } from '../../../../../../components/MainPage/Home/Overview/AgentInfo';
 import { AgentMap, AgentType } from '../../../../../../constants/agent';
@@ -45,19 +44,6 @@ describe.each([
     const { container } = render(<Logo />);
 
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe('CompactIconButton', () => {
-  it('is the small neutral button with 6 px padding and radius 8 (rows 133c-133e)', () => {
-    render(<CompactIconButton>icon</CompactIconButton>);
-
-    const button = screen.getByRole('button', { name: 'icon' });
-    expect(button).toHaveClass('ant-btn-default', 'ant-btn-sm');
-    const rules = styledRulesOf(button);
-    // The class three times over, to beat antd's icon-only padding reset.
-    expect(rules).toMatch(/\.([\w-]+)\.\1\.\1\{[^}]*padding:6px/);
-    expect(rules).toContain('border-radius:8px');
   });
 });
 

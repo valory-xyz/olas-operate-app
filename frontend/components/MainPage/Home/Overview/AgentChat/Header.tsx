@@ -7,6 +7,7 @@ import styled from 'styled-components';
 
 import {
   CardFlex,
+  CompactIconButton,
   InfoTooltip,
   LegacyTag,
   Tooltip,
@@ -22,7 +23,6 @@ import {
   AboutAgent,
   AgentInfoAlerts,
   AutoRunAlert,
-  CompactIconButton,
   HomeChainLogo,
 } from '../AgentInfo';
 import { AgentRunButton } from '../AgentInfo/AgentRunButton';

@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { ContentTransition, LoadingSpinner } from '@/components/ui';
 import { PAGES, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
@@ -28,7 +29,6 @@ import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
 
-import { ContentTransition, LoadingSpinner } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
 import { FormLabel } from '../ui/Typography';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';

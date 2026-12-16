@@ -142,6 +142,7 @@ export const AgentChat = ({ openProfile }: AgentChatProps) => {
             })}
           />
           <LoaderRow
+            isStopped={isStopped}
             isPending={chat.isPending}
             isStillThinking={chat.isStillThinking}
             isMessagesOnly={chat.isMessagesOnly}

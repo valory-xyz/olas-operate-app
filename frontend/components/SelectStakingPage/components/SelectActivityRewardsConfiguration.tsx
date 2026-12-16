@@ -83,19 +83,18 @@ const SwitchStakingButton = ({
   }, [setStakingProgramIdToMigrateTo]);
 
   if (STATUS_BOX_TEXTS.includes(buttonText)) {
+    const statusBox = (
+      <StatusBox justify="center" align="center" gap={8} flex={1}>
+        {buttonText}
+        {agentInCooldownPeriod && <InfoCircleOutlined />}
+      </StatusBox>
+    );
     return (
       <Flex className="px-24 py-24">
         {agentInCooldownPeriod ? (
-          <CooldownContentTooltip>
-            <StatusBox justify="center" align="center" gap={8} flex={1}>
-              {buttonText}
-              <InfoCircleOutlined />
-            </StatusBox>
-          </CooldownContentTooltip>
+          <CooldownContentTooltip>{statusBox}</CooldownContentTooltip>
         ) : (
-          <StatusBox justify="center" align="center" flex={1}>
-            {buttonText}
-          </StatusBox>
+          statusBox
         )}
       </Flex>
     );

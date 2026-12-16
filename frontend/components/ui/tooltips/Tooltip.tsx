@@ -16,7 +16,7 @@ export const SINGLE_LINE_TOOLTIP_STYLE: CSSProperties = {
 };
 
 /** Lifts antd's maximum tooltip width, so a one-line tooltip hugs its text. */
-export const SINGLE_LINE_TOOLTIP_ROOT_STYLE: CSSProperties = {
+const SINGLE_LINE_TOOLTIP_ROOT_STYLE: CSSProperties = {
   maxWidth: 'none',
 };
 

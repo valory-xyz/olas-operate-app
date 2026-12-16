@@ -1,14 +1,13 @@
 import { Button, Flex, Typography } from 'antd';
 import { TbShieldHalfFilled } from 'react-icons/tb';
 
+import { Alert } from '@/components/ui';
 import { PAGES } from '@/constants';
 import {
   useMnemonicExists,
   usePageState,
   useRecoveryPhraseBackup,
 } from '@/hooks';
-
-import { Alert } from '../ui';
 
 const { Text } = Typography;
 

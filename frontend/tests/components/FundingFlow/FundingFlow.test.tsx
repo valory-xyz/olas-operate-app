@@ -1506,12 +1506,9 @@ describe('FundingFlow — progress', () => {
     };
     renderFlow();
 
-    expect(screen.getByText('Taking longer than usual...')).toHaveClass(
-      'text-xs',
-    );
-    expect(
-      getComputedStyle(screen.getByText('Taking longer than usual...')).color,
-    ).toBe('rgb(189, 137, 235)');
+    const note = screen.getByText('Taking longer than usual...');
+    expect(note).toHaveClass('text-xs');
+    expect(getComputedStyle(note).color).toBe('rgb(189, 137, 235)');
   });
 
   it('words swaps per mode', () => {

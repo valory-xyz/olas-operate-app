@@ -79,6 +79,7 @@ const makeGoal = (overrides: Partial<ActivityGoal> = {}): ActivityGoal => ({
 });
 
 type Setup = {
+  isStopped?: boolean;
   deploymentStatus?: MiddlewareDeploymentStatus;
   isAgentActive?: boolean;
   isAgentStarting?: boolean;
@@ -98,6 +99,7 @@ type Setup = {
 };
 
 const renderRow = ({
+  isStopped = false,
   deploymentStatus = MiddlewareDeploymentStatusMap.DEPLOYED,
   isAgentActive = true,
   isAgentStarting = false,
@@ -136,6 +138,7 @@ const renderRow = ({
   mockUseActivityGoal.mockReturnValue({ activityGoal });
   return render(
     <LoaderRow
+      isStopped={isStopped}
       isPending={isPending}
       isStillThinking={isStillThinking}
       isMessagesOnly={isMessagesOnly}
@@ -218,7 +221,7 @@ describe('LoaderRow', () => {
 
     it('is absent when Connect is stopped mid-session', () => {
       renderRow({
-        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isStopped: true,
         isAgentActive: false,
         connect: {
           ...CONNECT,
@@ -263,17 +266,11 @@ describe('LoaderRow', () => {
   });
 
   describe('text by state', () => {
-    it.each([
-      MiddlewareDeploymentStatusMap.STOPPED,
-      MiddlewareDeploymentStatusMap.CREATED,
-    ])(
-      'is absent when the agent is stopped or never run (%s)',
-      (deploymentStatus) => {
-        renderRow({ deploymentStatus, isAgentActive: false });
+    it('is absent when the agent is stopped or never run', () => {
+      renderRow({ isStopped: true, isAgentActive: false });
 
-        expect(screen.queryByTestId('loader-row')).toBeNull();
-      },
-    );
+      expect(screen.queryByTestId('loader-row')).toBeNull();
+    });
 
     it('says the agent is loading while it starts', () => {
       renderRow({

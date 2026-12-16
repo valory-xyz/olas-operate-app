@@ -10,10 +10,6 @@ type WithdrawalFailedProps = { onTryAgain: () => void };
 export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
   const { toggleSupportModal } = useSupportModal();
 
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
   return (
     <Flex gap={32} vertical>
       <Flex align="center" justify="center">
@@ -34,7 +30,7 @@ export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
         <Button onClick={onTryAgain} type="primary" block>
           Try Again
         </Button>
-        <Button onClick={openSupportModal} type="default" block>
+        <Button onClick={toggleSupportModal} type="default" block>
           Contact Support
         </Button>
       </Flex>

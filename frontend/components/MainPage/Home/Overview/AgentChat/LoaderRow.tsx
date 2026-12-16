@@ -10,7 +10,6 @@ import { useBoolean } from 'usehooks-ts';
 
 import { Tooltip } from '@/components/ui';
 import { COLOR, CONNECT_HARNESS_LABELS } from '@/constants';
-import { isActiveDeploymentStatus } from '@/constants/deployment';
 import {
   useActivityGoal,
   useAgentActivity,
@@ -184,6 +183,7 @@ export const isLoaderRowShown = ({
 }: LoaderRowShownArgs) => !isStopped && (isPending || !isMessagesOnly);
 
 type LoaderRowProps = {
+  isStopped: boolean;
   isPending: boolean;
   isStillThinking: boolean;
   isMessagesOnly: boolean;
@@ -194,6 +194,7 @@ type LoaderRowProps = {
  * it isn't working. Absent while the agent is stopped or has never run.
  */
 export const LoaderRow = ({
+  isStopped,
   isPending,
   isStillThinking,
   isMessagesOnly,
@@ -219,10 +220,6 @@ export const LoaderRow = ({
   );
   const roundsInfo = deploymentDetails?.healthcheck?.rounds_info;
   const canOpenModal = !isConnect && isAgentActive && rounds.length > 0;
-
-  const isStopped = !isActiveDeploymentStatus(
-    selectedService?.deploymentStatus,
-  );
 
   const state = useMemo((): {
     text: string;

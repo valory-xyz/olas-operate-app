@@ -1,8 +1,7 @@
 import { styled } from 'styled-components';
 
+import { CardFlex, IconContainer } from '@/components/ui';
 import { COLOR } from '@/constants/colors';
-
-import { CardFlex, IconContainer } from '../ui';
 
 export const RecoveryMethodCard = styled(CardFlex)<{ width?: number }>`
   width: ${({ width }) => (width ? `${width}px` : '416px')};

@@ -1,10 +1,10 @@
 import { Button, Typography } from 'antd';
 import { TbShieldLock } from 'react-icons/tb';
 
+import { CardTitle } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useWeb3AuthStatus } from '@/hooks';
 
-import { CardTitle } from '../../ui';
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
 import { RecoveryMethodCard, RecoveryMethodIcon } from '../styles';
 

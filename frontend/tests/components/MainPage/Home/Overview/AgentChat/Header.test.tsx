@@ -32,6 +32,9 @@ jest.mock('../../../../../../components/ui', () => ({
   CardFlex: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  CompactIconButton: jest.requireActual(
+    '../../../../../../components/ui/CompactIconButton',
+  ).CompactIconButton,
   InfoTooltip: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="metric-info">{children}</div>
   ),
@@ -58,9 +61,6 @@ jest.mock(
     HomeChainLogo: () => <span>chain logo</span>,
     AutoRunAlert: () => null,
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
-    CompactIconButton: jest.requireActual(
-      '../../../../../../components/MainPage/Home/Overview/AgentInfo',
-    ).CompactIconButton,
   }),
 );
 jest.mock(
@@ -288,7 +288,7 @@ describe('AgentChatHeader', () => {
   it('pads the streak button 4 px by 8 px (row 133h)', () => {
     renderHeader();
 
-    // Three classes, to tie CompactIconButton's 6 px rule and win as the later one.
+    // Three classes, to tie CompactIconButton's own padding rule and win as the later one.
     const streakRule = styledRulesOf(
       screen.getByRole('button', { name: 'Manage Staking' }),
     )

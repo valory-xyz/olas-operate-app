@@ -1,5 +1,5 @@
 import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons';
-import { Button, Flex, Modal, Typography } from 'antd';
+import { Flex, Modal, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { LuInfo } from 'react-icons/lu';
@@ -9,6 +9,7 @@ import { AgentIntroduction } from '@/components/AgentIntroduction';
 import {
   CardFlex,
   ChainLogo,
+  CompactIconButton,
   Tooltip,
   useContentTransitionValue,
 } from '@/components/ui';
@@ -38,19 +39,6 @@ export const IconButton = styled(Flex)`
 
   &:hover {
     background: ${COLOR.GRAY_1};
-  }
-`;
-
-/** The library's small neutral button. */
-export const CompactIconButton = styled(Button).attrs({ size: 'small' })`
-  /* Three classes, to beat antd's icon-only padding reset. */
-  &&& {
-    padding: 6px;
-    border-radius: 8px;
-  }
-
-  &&& .anticon {
-    font-size: 16px;
   }
 `;
 

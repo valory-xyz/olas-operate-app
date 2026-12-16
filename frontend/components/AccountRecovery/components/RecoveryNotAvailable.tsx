@@ -2,11 +2,11 @@ import { Button, Flex, Typography } from 'antd';
 import { TbWallet } from 'react-icons/tb';
 import { styled } from 'styled-components';
 
+import { CardFlex, CardTitle, IconContainer } from '@/components/ui';
 import { COLOR, SETUP_SCREEN } from '@/constants';
 import { useSupportModal } from '@/context/SupportModalProvider';
 import { useSetup } from '@/hooks';
 
-import { CardFlex, CardTitle, IconContainer } from '../../ui';
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
 
 const { Paragraph } = Typography;

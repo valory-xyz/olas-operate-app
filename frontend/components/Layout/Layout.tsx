@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { PropsWithChildren, useEffect, useMemo, useRef } from 'react';
 import styled from 'styled-components';
 
+import { Modal } from '@/components/ui';
 import {
   APP_WIDTH,
   COLOR,
@@ -14,7 +15,6 @@ import {
 } from '@/constants';
 import { useOnlineStatusContext, usePageState, useSetup } from '@/hooks';
 
-import { Modal } from '../ui';
 import { WindowControls } from './WindowControls';
 
 const useScrollToTop = () => {

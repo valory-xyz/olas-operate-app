@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { COLOR } from '@/constants/colors';
+import { COLOR, SHADOW } from '@/constants';
 
 import { AgentStatus } from './types';
 
@@ -36,12 +36,7 @@ export const Container = styled.div<{
   border-bottom-right-radius: 16px;
   border-bottom-left-radius: 16px;
   border: 1px solid ${COLOR.WHITE};
-  box-shadow:
-    0 74px 21px 0 rgba(170, 193, 203, 0),
-    0 47px 19px 0 rgba(170, 193, 203, 0.01),
-    0 26px 16px 0 rgba(170, 193, 203, 0.05),
-    0 12px 12px 0 rgba(170, 193, 203, 0.09),
-    0 3px 6px 0 rgba(170, 193, 203, 0.1);
+  box-shadow: ${SHADOW.CARD_LARGE};
   ${({ $status }) => getContainerStylesByStatus($status)}
 `;
 
