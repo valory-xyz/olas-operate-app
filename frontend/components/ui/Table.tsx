@@ -3,6 +3,8 @@ import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
 
+import { LoadingSpinner } from './LoadingSpinner';
+
 const TableWrapper = styled.div<{ $noBorder?: boolean }>`
   .ant-table-container {
     border-bottom-left-radius: ${({ $noBorder }) =>
@@ -69,15 +71,26 @@ const TableWrapper = styled.div<{ $noBorder?: boolean }>`
 
 type CustomTableProps<T> = TableProps<T> & {
   $noBorder?: boolean;
+  /** While a boolean `loading` is true, shows the Pearl spinner instead of antd's dots. */
+  hasPearlSpinner?: boolean;
 };
 
 export function Table<T extends Record<string, unknown>>({
   $noBorder = true,
+  hasPearlSpinner,
+  loading,
   ...props
 }: CustomTableProps<T>) {
   return (
     <TableWrapper $noBorder={$noBorder}>
-      <AntdTable<T> {...props} />
+      <AntdTable<T>
+        loading={
+          hasPearlSpinner && typeof loading === 'boolean'
+            ? { spinning: loading, indicator: <LoadingSpinner /> }
+            : loading
+        }
+        {...props}
+      />
     </TableWrapper>
   );
 }

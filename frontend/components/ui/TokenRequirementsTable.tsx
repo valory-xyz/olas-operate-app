@@ -13,7 +13,6 @@ import {
 } from '@/constants';
 import { asEvmChainDetails, asEvmChainId, formatNumber } from '@/utils';
 
-import { LoadingSpinner } from './LoadingSpinner';
 import { Table } from './Table';
 
 const { Text } = Typography;
@@ -182,7 +181,8 @@ export const TokenRequirementsTable = ({
     tableLayout="fixed"
     dataSource={isLoading ? [] : tokensDataSource}
     columns={getColumns(showChainColumn)}
-    loading={{ spinning: !!isLoading, indicator: <LoadingSpinner /> }}
+    loading={!!isLoading}
+    hasPearlSpinner
     pagination={false}
     locale={locale}
     className={className}

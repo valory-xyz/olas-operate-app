@@ -123,4 +123,37 @@ describe('Table', () => {
     );
     expect(container).toBeTruthy();
   });
+
+  it('shows the Pearl spinner while loading when opted in (row 78b)', () => {
+    const { container } = render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        loading
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(container.querySelector('.ant-spin-dot-item')).toBeNull();
+  });
+
+  it("keeps antd's spinner for tables that don't opt in", () => {
+    const { container } = render(
+      <Table<TestRow> columns={columns} dataSource={dataSource} loading />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+    expect(container.querySelector('.ant-spin-dot-item')).not.toBeNull();
+  });
+
+  it('shows no spinner once loaded', () => {
+    render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        loading={false}
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+  });
 });
