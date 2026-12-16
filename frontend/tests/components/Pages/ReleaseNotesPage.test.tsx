@@ -15,7 +15,11 @@ import {
 } from '@/constants/serviceTemplates';
 
 import { makeService } from '../../helpers/factories';
-import { styledRulesOf } from '../../helpers/styledRules';
+import {
+  boxShadowsOf,
+  CARD_LARGE_SHADOW,
+  styledRulesOf,
+} from '../../helpers/styledRules';
 
 const mockGoto = jest.fn();
 const mockGetAppVersion = jest.fn();
@@ -87,6 +91,14 @@ describe('ReleaseNotesPage', () => {
         version: 'v0.1.11',
       });
     });
+  });
+
+  it('gives the card the large card shadow (row 31a)', async () => {
+    const { container } = render(<ReleaseNotesPage />);
+    await screen.findByRole('link', { name: `v${APP_VERSION}` });
+
+    const card = container.querySelector('.ant-card') as HTMLElement;
+    expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW);
   });
 
   it('renders the Pearl row with the app version and no agent rows', async () => {
