@@ -98,7 +98,7 @@ jest.mock('../../../../../components/ui', () => {
     cardStyles: {},
     InsufficientSignerGasModal: insufficientGasModalMock,
     WithdrawalFailed: jest.requireActual(
-      '../../../../../components/ui/WithdrawalFailed',
+      '../../../../../components/ui/TransactionFailed',
     ).WithdrawalFailed,
   };
 });

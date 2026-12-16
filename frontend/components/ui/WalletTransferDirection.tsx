@@ -14,6 +14,33 @@ export const TransferDirectionRow = styled(Flex)`
   background: url('/transfer-direction-pattern.svg');
 `;
 
+type DirectionSideProps = {
+  label: string;
+  name: string;
+  extra: Maybe<ReactNode>;
+};
+
+/** A side with an image lays out as a row, so the image centres on the name. */
+const DirectionSide = ({ label, name, extra }: DirectionSideProps) => {
+  const nameText = (
+    <Text className="font-weight-500 text-neutral-secondary">{name}</Text>
+  );
+  if (!isValidElement(extra)) {
+    return (
+      <Text>
+        <Text type="secondary">{label}</Text> {nameText}
+      </Text>
+    );
+  }
+  return (
+    <Flex gap={8} align="center">
+      <Text type="secondary">{label}</Text>
+      {extra}
+      {nameText}
+    </Flex>
+  );
+};
+
 type WalletTransferDirectionProps = {
   from: string;
   to: string;
@@ -28,24 +55,16 @@ export const WalletTransferDirection = ({
   toExtra = null,
 }: WalletTransferDirectionProps) => (
   <Flex vertical style={{ margin: '0 -32px' }}>
-    <Divider className="m-0" />
+    <Divider />
     <TransferDirectionRow
       gap={16}
       style={{ padding: '12px 32px' }}
       align="center"
     >
-      <Text>
-        <Text type="secondary">From</Text>{' '}
-        {isValidElement(fromExtra) ? fromExtra : null}
-        <Text className="font-weight-500 text-neutral-secondary">{from}</Text>
-      </Text>
+      <DirectionSide label="From" name={from} extra={fromExtra} />
       <ArrowRightOutlined style={{ fontSize: 12 }} />
-      <Flex gap={8} align="center">
-        <Text type="secondary">To</Text>{' '}
-        {isValidElement(toExtra) ? toExtra : null}
-        <Text className="font-weight-500 text-neutral-secondary">{to}</Text>
-      </Flex>
+      <DirectionSide label="To" name={to} extra={toExtra} />
     </TransferDirectionRow>
-    <Divider className="m-0" />
+    <Divider />
   </Flex>
 );

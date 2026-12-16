@@ -45,9 +45,9 @@ jest.mock('../../../../components/ui', () => ({
   cardStyles: {},
   Divider: () => <hr />,
   TokenAmountInput: () => <input />,
-  TransferDirectionRow: ({ children }: { children?: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+  WalletTransferDirection: jest.requireActual(
+    '../../../../components/ui/WalletTransferDirection',
+  ).WalletTransferDirection,
 }));
 
 const mockUseServices = useServices as jest.Mock;

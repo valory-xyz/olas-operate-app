@@ -33,9 +33,9 @@ jest.mock('../../../../components/ui', () => ({
     '../../../../components/ui/SmallInputSkeleton',
   ).SmallInputSkeleton,
   Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  TransferDirectionRow: ({ children }: { children?: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+  WalletTransferDirection: jest.requireActual(
+    '../../../../components/ui/WalletTransferDirection',
+  ).WalletTransferDirection,
 }));
 
 const mockUseAgentWallet = useAgentWallet as jest.Mock;

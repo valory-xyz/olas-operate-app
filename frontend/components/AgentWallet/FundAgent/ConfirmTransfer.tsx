@@ -3,15 +3,10 @@ import { Button, Flex, Modal, Typography } from 'antd';
 import { isEmpty, set, values } from 'lodash';
 import { useCallback, useMemo, useState } from 'react';
 
-import {
-  LoadingOutlined,
-  SuccessOutlined,
-  WarningOutlined,
-} from '@/components/custom-icons';
-import { InsufficientSignerGasModal } from '@/components/ui';
+import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
+import { InsufficientSignerGasModal, TransactionFailed } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero, MiddlewareChain, PAGES } from '@/constants';
-import { useSupportModal } from '@/context/SupportModalProvider';
 import {
   useAgentFundingRequests,
   useBalanceAndRefillRequirementsContext,
@@ -67,41 +62,6 @@ const TransferComplete = ({ onClose }: { onClose: () => void }) => (
     </Button>
   </Flex>
 );
-
-const TransferFailed = ({ onTryAgain }: { onTryAgain: () => void }) => {
-  const { toggleSupportModal } = useSupportModal();
-
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <WarningOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={5} className="m-0">
-          Transfer Failed
-        </Title>
-        <Text type="secondary">
-          Something went wrong with your transfer. Please try again or contact
-          Valory support.
-        </Text>
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block>
-          Try Again
-        </Button>
-        <Button onClick={openSupportModal} type="default" block>
-          Contact Support
-        </Button>
-      </Flex>
-    </Flex>
-  );
-};
 
 const useConfirmTransfer = () => {
   const { selectedService } = useServices();
@@ -349,7 +309,11 @@ export const ConfirmTransfer = ({
             styles={{ content: { padding: 32 } }}
           >
             {isError ? (
-              <TransferFailed onTryAgain={handleConfirmTransfer} />
+              <TransactionFailed
+                title="Transfer Failed"
+                description="Something went wrong with your transfer. Please try again or contact Valory support."
+                onTryAgain={handleConfirmTransfer}
+              />
             ) : isSuccess ? (
               <TransferComplete onClose={handleClose} />
             ) : (

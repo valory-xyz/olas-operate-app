@@ -1,4 +1,4 @@
-import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { kebabCase } from 'lodash';
 import Image from 'next/image';
@@ -8,10 +8,8 @@ import { AgentNft } from '@/components/AgentNft';
 import {
   BackButton,
   CardFlex,
-  Divider,
   SmallInputSkeleton,
   Tooltip,
-  TransferDirectionRow,
 } from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbolConfigMap } from '@/config/tokens';
@@ -20,6 +18,7 @@ import { useBalanceContext, useServices } from '@/hooks';
 import { formatNumber } from '@/utils';
 
 import { useAgentWallet } from '../AgentWalletProvider';
+import { AgentWalletTransferDirection } from '../AgentWalletTransferDirection';
 
 const { Title, Text } = Typography;
 
@@ -64,38 +63,6 @@ const WithdrawalAddressTitle = () => (
     </Text>
   </Flex>
 );
-
-const AgentWalletToPearlWallet = () => {
-  const { agentName, agentImgSrc } = useAgentWallet();
-  return (
-    <Flex vertical style={{ margin: '0 -32px' }}>
-      <Divider className="m-0" />
-      <TransferDirectionRow
-        gap={16}
-        style={{ padding: '12px 32px' }}
-        align="center"
-      >
-        <Flex gap={8} align="center">
-          <Text type="secondary">From</Text>{' '}
-          {agentImgSrc && (
-            <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
-          )}
-          <Text className="font-weight-500 text-neutral-secondary">
-            {agentName}
-          </Text>
-        </Flex>
-        <ArrowRightOutlined style={{ fontSize: 12 }} />
-        <Text>
-          <Text type="secondary">To</Text>{' '}
-          <Text className="font-weight-500 text-neutral-secondary">
-            Pearl Wallet
-          </Text>
-        </Text>
-      </TransferDirectionRow>
-      <Divider className="m-0" />
-    </Flex>
-  );
-};
 
 const DestinationChain = ({ chainName }: { chainName: string }) => (
   <Flex vertical gap={8}>
@@ -195,7 +162,7 @@ export const ChainAndAmountOverview = ({
           <BackButton onPrev={onBack} />
           <WithdrawalAddressTitle />
         </Flex>
-        <AgentWalletToPearlWallet />
+        <AgentWalletTransferDirection isToAgent={false} />
 
         <Flex vertical gap={32}>
           {chainDetails?.name && (

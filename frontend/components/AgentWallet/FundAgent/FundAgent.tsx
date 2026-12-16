@@ -1,7 +1,5 @@
-import { ArrowRightOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { entries, isNil, isNumber } from 'lodash';
-import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUnmount } from 'usehooks-ts';
 
@@ -10,9 +8,7 @@ import {
   BackButton,
   CardFlex,
   cardStyles,
-  Divider,
   TokenAmountInput,
-  TransferDirectionRow,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero, AgentMap, PAGES } from '@/constants';
@@ -22,6 +18,7 @@ import { TokenAmountDetails, TokenAmounts } from '@/types/Wallet';
 import { formatUnitsToNumber } from '@/utils';
 
 import { useAgentWallet } from '../AgentWalletProvider';
+import { AgentWalletTransferDirection } from '../AgentWalletTransferDirection';
 import { ConfirmTransfer } from './ConfirmTransfer';
 
 const { Title, Text } = Typography;
@@ -48,38 +45,6 @@ const DepositInputInfo = () => (
     </Text>
   </Flex>
 );
-
-const PearlWalletToAgentWallet = () => {
-  const { agentName, agentImgSrc } = useAgentWallet();
-  return (
-    <Flex vertical style={{ margin: '0 -32px' }}>
-      <Divider className="m-0" />
-      <TransferDirectionRow
-        gap={16}
-        style={{ padding: '12px 32px' }}
-        align="center"
-      >
-        <Text>
-          <Text type="secondary">From</Text>{' '}
-          <Text className="font-weight-500 text-neutral-secondary">
-            Pearl Wallet
-          </Text>
-        </Text>
-        <ArrowRightOutlined style={{ fontSize: 12 }} />
-        <Flex gap={8} align="center">
-          <Text type="secondary">To</Text>{' '}
-          {agentImgSrc && (
-            <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
-          )}
-          <Text className="font-weight-500 text-neutral-secondary">
-            {agentName}
-          </Text>
-        </Flex>
-      </TransferDirectionRow>
-      <Divider className="m-0" />
-    </Flex>
-  );
-};
 
 const FundPearlWallet = () => {
   const { goto } = usePageState();
@@ -209,7 +174,7 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
               />
             )}
           </Flex>
-          <PearlWalletToAgentWallet />
+          <AgentWalletTransferDirection isToAgent />
 
           <Flex justify="space-between" align="center" vertical gap={16}>
             {availableAssets.map(({ amount, symbol }) => {

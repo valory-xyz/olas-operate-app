@@ -80,7 +80,12 @@ jest.mock('../../../../components/ui', () => {
   const {
     insufficientGasModalMock,
   } = require('../../../helpers/insufficientGasModalMock');
-  return { InsufficientSignerGasModal: insufficientGasModalMock };
+  return {
+    InsufficientSignerGasModal: insufficientGasModalMock,
+    TransactionFailed: jest.requireActual(
+      '../../../../components/ui/TransactionFailed',
+    ).TransactionFailed,
+  };
 });
 /* eslint-enable @typescript-eslint/no-var-requires */
 

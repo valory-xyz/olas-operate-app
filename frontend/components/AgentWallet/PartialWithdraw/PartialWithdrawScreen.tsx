@@ -1,8 +1,6 @@
-import { ArrowRightOutlined } from '@ant-design/icons';
 import { Button, Flex, Modal, Skeleton, Typography } from 'antd';
 import { ethers } from 'ethers';
 import { floor, isNil } from 'lodash';
-import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuTriangleAlert } from 'react-icons/lu';
 
@@ -10,10 +8,8 @@ import {
   BackButton,
   CardFlex,
   cardStyles,
-  Divider,
   InsufficientSignerGasModal,
   TokenAmountInput,
-  TransferDirectionRow,
   WithdrawalFailed,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
@@ -27,6 +23,7 @@ import { Address, WithdrawSafeRequestAmounts } from '@/types';
 import { asEvmChainId, parseUnits } from '@/utils';
 
 import { useAgentWallet } from '../AgentWalletProvider';
+import { AgentWalletTransferDirection } from '../AgentWalletTransferDirection';
 import { STEPS } from '../types';
 import {
   getWithdrawalModalStyles,
@@ -51,38 +48,6 @@ const PartialWithdrawTitle = () => (
     </Text>
   </Flex>
 );
-
-const AgentWalletToPearlWallet = () => {
-  const { agentName, agentImgSrc } = useAgentWallet();
-  return (
-    <Flex vertical style={{ margin: '0 -32px' }}>
-      <Divider className="m-0" />
-      <TransferDirectionRow
-        gap={16}
-        style={{ padding: '12px 32px' }}
-        align="center"
-      >
-        <Flex gap={8} align="center">
-          <Text type="secondary">From</Text>{' '}
-          {agentImgSrc && (
-            <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
-          )}
-          <Text className="font-weight-500 text-neutral-secondary">
-            {agentName}
-          </Text>
-        </Flex>
-        <ArrowRightOutlined style={{ fontSize: 12 }} />
-        <Text>
-          <Text type="secondary">To</Text>{' '}
-          <Text className="font-weight-500 text-neutral-secondary">
-            Pearl Wallet
-          </Text>
-        </Text>
-      </TransferDirectionRow>
-      <Divider className="m-0" />
-    </Flex>
-  );
-};
 
 type WithdrawableToken = {
   symbol: TokenSymbol;
@@ -303,7 +268,7 @@ export const PartialWithdrawScreen = ({
             <BackButton onPrev={onBack} />
             <PartialWithdrawTitle />
           </Flex>
-          <AgentWalletToPearlWallet />
+          <AgentWalletTransferDirection isToAgent={false} />
 
           {isBalanceError ? (
             <WithdrawableBalanceError
