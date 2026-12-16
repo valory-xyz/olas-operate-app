@@ -3,7 +3,7 @@ import { act } from 'react';
 
 import { SetupPassword } from '../../../../components/SetupPage/Create/SetupPassword';
 import { COLOR, SETUP_SCREEN } from '../../../../constants';
-import { formItemLabelOf } from '../../../helpers/formLabel';
+import { expectRequiredMarkAfter } from '../../../helpers/formLabel';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -136,11 +136,8 @@ describe('SetupPassword', () => {
 
   it('puts the asterisk after each password label (row 61e)', () => {
     render(<SetupPassword />);
-    ['Enter password', 'Confirm password'].forEach((text) => {
-      const label = formItemLabelOf(text);
-      expect(label).toHaveClass('ant-form-item-required-mark-optional');
-      expect(label).toHaveTextContent(`${text}*`);
-    });
+    expect.assertions(4);
+    ['Enter password', 'Confirm password'].forEach(expectRequiredMarkAfter);
   });
 
   describe('CTA disabled states', () => {
