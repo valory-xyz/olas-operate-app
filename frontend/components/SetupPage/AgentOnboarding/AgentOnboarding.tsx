@@ -65,7 +65,8 @@ const Container = styled(Flex)`
     border-right: 1px solid ${COLOR.GRAY_4};
   }
   .agent-selection-left-header {
-    padding: 24px 24px 16px 24px;
+    padding: 24px;
+    border-bottom: 1px solid ${COLOR.GRAY_4};
   }
   .agent-selection-left-list {
     flex: 1;
@@ -437,7 +438,7 @@ export const AgentOnboarding = () => {
 
         <Container>
           <Flex vertical className="agent-selection-left-content">
-            <Flex vertical gap={8} className="agent-selection-left-header">
+            <Flex vertical gap={12} className="agent-selection-left-header">
               <Title level={3} className="m-0">
                 Select your agent
               </Title>

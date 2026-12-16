@@ -199,6 +199,15 @@ describe('AgentOnboarding', () => {
     expect(mockSetPreselectedAgentType).not.toHaveBeenCalled();
   });
 
+  it('keeps 12px between the list title and its subtitle (row 186b)', () => {
+    render(<AgentOnboarding />);
+    expect(
+      screen.getByText('Select your agent').closest(
+        '.agent-selection-left-header',
+      ),
+    ).toHaveStyle({ gap: '12px' });
+  });
+
   it('opens with nothing selected after a Back inside Setup, as on staging', () => {
     // a pick left over in ServicesProvider is no preselection
     mockUseServices.mockReturnValue({
