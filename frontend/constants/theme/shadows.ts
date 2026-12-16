@@ -1,12 +1,16 @@
+import { POPOVER_RADIUS } from './radius';
+
+/** Elevation/Card without its faintest, farthest layer. */
+const CARD_NEAR =
+  '0 13px 8px 0 rgba(170, 193, 203, 0.05), 0 6px 6px 0 rgba(170, 193, 203, 0.09), 0 1px 3px 0 rgba(170, 193, 203, 0.1)';
+
 const POPOVER =
   '0 36px 14px 0 rgba(115, 132, 156, 0.01), 0 20px 12px 0 rgba(115, 132, 156, 0.05), 0 9px 9px 0 rgba(115, 132, 156, 0.09), 0 2px 5px 0 rgba(115, 132, 156, 0.1)';
 
 /** Elevation shadows of the Pearl design library; multi-layer ones list layers far to near. */
 export const SHADOW = {
-  CARD: '0 23px 9px 0 rgba(170, 193, 203, 0.01), 0 13px 8px 0 rgba(170, 193, 203, 0.05), 0 6px 6px 0 rgba(170, 193, 203, 0.09), 0 1px 3px 0 rgba(170, 193, 203, 0.1)',
-  /** Elevation/Card without its faintest, farthest layer. */
-  CARD_NEAR:
-    '0 13px 8px 0 rgba(170, 193, 203, 0.05), 0 6px 6px 0 rgba(170, 193, 203, 0.09), 0 1px 3px 0 rgba(170, 193, 203, 0.1)',
+  CARD: `0 23px 9px 0 rgba(170, 193, 203, 0.01), ${CARD_NEAR}`,
+  CARD_NEAR,
   CARD_LARGE:
     '0 74px 21px 0 rgba(170, 193, 203, 0), 0 47px 19px 0 rgba(170, 193, 203, 0.01), 0 26px 16px 0 rgba(170, 193, 203, 0.05), 0 12px 12px 0 rgba(170, 193, 203, 0.09), 0 3px 6px 0 rgba(170, 193, 203, 0.1)',
   POPOVER,
@@ -24,6 +28,6 @@ export const SHADOW = {
 
 /** Body style of the app's elevated popovers. */
 export const POPOVER_BODY_STYLE = {
-  borderRadius: 12,
+  borderRadius: POPOVER_RADIUS,
   boxShadow: SHADOW.POPOVER_EDGED,
-};
+} as const;

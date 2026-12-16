@@ -2,7 +2,7 @@ import { ThemeConfig } from 'antd';
 
 import { COLOR } from '@/constants/colors';
 
-import { TOOLTIP_RADIUS } from './radius';
+import { POPOVER_RADIUS, TOOLTIP_RADIUS } from './radius';
 import { SHADOW } from './shadows';
 
 export const mainTheme: ThemeConfig = {
@@ -106,7 +106,7 @@ export const mainTheme: ThemeConfig = {
       colorPrimaryHover: COLOR.PURPLE_HOVER,
     },
     Dropdown: {
-      borderRadiusLG: 12,
+      borderRadiusLG: POPOVER_RADIUS,
       boxShadowSecondary: SHADOW.POPOVER_EDGED,
       fontSize: 14,
       lineHeight: 20 / 14,
