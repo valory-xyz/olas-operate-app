@@ -6,6 +6,7 @@ import { AddressLink, Alert, CardSection } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useBackupOwnerStatus, useBackupWalletUpdatePrompt } from '@/hooks';
 import { Address } from '@/types/Address';
+import { toLinkedBackupOwner } from '@/utils';
 
 import { SettingsIconContainer } from '../styles';
 import { AddBackupWalletPasswordModal } from './AddBackupWalletFlow';
@@ -33,7 +34,7 @@ export const BackupWalletSection = () => {
     setFalse: closeSync,
   } = useBoolean(false);
 
-  const canonicalAddress = backupOwnerStatus?.canonical_backup_owner ?? null;
+  const canonicalAddress = toLinkedBackupOwner(backupOwnerStatus) ?? null;
   const allChainsSynced = backupOwnerStatus?.all_chains_synced ?? true;
 
   // Show placeholder only when no data exists yet (first mount).

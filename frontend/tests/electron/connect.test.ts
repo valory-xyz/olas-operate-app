@@ -11,6 +11,8 @@ const {
   toConnectSettingsResult,
 } = jest.requireActual<typeof ConnectBridge>('../../../electron/utils/connect');
 
+const SESSION_ID = 'connect-9c51238f-cff2-491c-86cc-0c337be89142';
+
 const jsonResponse = (ok: boolean, status: number, body: unknown) =>
   ({
     ok,
@@ -275,8 +277,29 @@ describe('startConnectSession', () => {
     await startConnectSession({ log, fetchImpl });
 
     expect(log).toHaveBeenCalledWith(
-      '[connect] /session did not launch: requested=ocb_cli reason=install_pending error="OCB is still being installed; retry in a minute."',
+      '[connect] /session did not launch: requested=ocb_cli reason=install_pending error="OCB is still being installed; retry in a minute." session_id=-',
     );
+  });
+
+  it('startConnectSession logs the session id when not launched', async () => {
+    const log = jest.fn();
+    const fetchImpl = jest.fn().mockResolvedValue(
+      jsonResponse(true, 200, {
+        launched: false,
+        requested: 'claude_code_cli',
+        reason: 'not_installed',
+        error: 'not installed',
+        session_id: SESSION_ID,
+      }),
+    );
+
+    await startConnectSession({ log, fetchImpl });
+
+    expect(log.mock.calls).toEqual([
+      [
+        `[connect] /session did not launch: requested=claude_code_cli reason=not_installed error="not installed" session_id=${SESSION_ID}`,
+      ],
+    ]);
   });
 
   it.each([
@@ -313,15 +336,56 @@ describe('startConnectSession', () => {
     expect(log.mock.calls[0][0]).toMatch(/^\[connect\] \/session answered 503/);
   });
 
-  it('logs nothing for a session that opened', async () => {
+  it('startConnectSession logs the session id when launched', async () => {
     const log = jest.fn();
-    const fetchImpl = jest
-      .fn()
-      .mockResolvedValue(jsonResponse(true, 200, { launched: true }));
+    const fetchImpl = jest.fn().mockResolvedValue(
+      jsonResponse(true, 200, {
+        launched: true,
+        harness: 'ocb_cli',
+        requested: 'ocb_cli',
+        session_id: SESSION_ID,
+      }),
+    );
 
-    await startConnectSession({ log, fetchImpl });
+    const result = await startConnectSession({ log, fetchImpl });
 
-    expect(log).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ reachable: true, status: 'launched' });
+    expect(log.mock.calls).toEqual([
+      [
+        `[connect] /session launched: harness=ocb_cli requested=ocb_cli session_id=${SESSION_ID}`,
+      ],
+    ]);
+  });
+
+  it.each([
+    ['startConnectSession without session_id', {}],
+    ['startConnectSession ignores a non-string session_id', { session_id: 42 }],
+  ])('%s: launched as before, shown as -', async (_case, extra) => {
+    const log = jest.fn();
+    const fetchImpl = jest.fn().mockResolvedValue(
+      jsonResponse(true, 200, {
+        launched: true,
+        harness: 'codex_cli',
+        requested: 'codex_cli',
+        ...extra,
+      }),
+    );
+
+    const result = await startConnectSession({ log, fetchImpl });
+
+    expect(result).toEqual({
+      reachable: true,
+      status: 'launched',
+      harness: 'codex_cli',
+      requested: 'codex_cli',
+      reason: undefined,
+      error: undefined,
+    });
+    expect(log.mock.calls).toEqual([
+      [
+        '[connect] /session launched: harness=codex_cli requested=codex_cli session_id=-',
+      ],
+    ]);
   });
 });
 

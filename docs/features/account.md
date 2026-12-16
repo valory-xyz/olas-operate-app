@@ -20,7 +20,7 @@ Account (password-protected)
 - `frontend/hooks/useValidatePassword.ts` — password validation via login attempt
 - `frontend/hooks/useMnemonicExists.ts` — mnemonic existence flag (Electron store)
 - `frontend/hooks/useRecoveryPhraseBackup.ts` — recovery phrase backup flag (Electron store)
-- `frontend/hooks/useBackupSigner.ts` — resolves the backup signer and its readiness (setup context → on-chain fallback; documented in `wallet.md`)
+- `frontend/hooks/useBackupSigner.ts` — resolves the backup signer and its readiness (see `wallet.md`)
 - `frontend/types/Recovery.ts` — recovery types (`RecoveryStatus`, `ExtendedWallet`, `RecoveryPrepareProcess`, etc.)
 
 ## Contract / schema
@@ -175,7 +175,7 @@ Initial state: `{ state: SETUP_SCREEN.Welcome, prevState: null, backupSigner: un
 
 ### Password validation (`useValidatePassword`)
 
-Validates by attempting `AccountService.loginAccount(password)`. Returns `true` on success, `false` on any error. Uses React Query `useMutation` for loading/success/error states.
+Validates by attempting `AccountService.loginAccount(password)`. `checkPassword` returns `valid`, `invalid` (only a `401`, which `loginAccount` throws as `LoginRejectedError`) or `failed` (any other failure, e.g. an unreachable middleware, logged with `logEvent`); `BackupWalletPasswordModal` shows "Password is not valid" only for `invalid`; for `failed` it shows `BACKUP_WALLET_LINK_FAILED_MESSAGE`, the same copy as a failed link, since the user's next step is the same. `validatePassword` is `checkPassword(...) === 'valid'`. Uses React Query `useMutation` for loading/success/error states.
 
 ### Mnemonic existence flag (`useMnemonicExists`)
 
@@ -190,7 +190,7 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 | Condition | Behavior |
 |---|---|
 | `getAccount` returns non-ok | Throws `"Failed to get account"` |
-| `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws |
+| `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws (`loginAccount`: `LoginRejectedError` on `401`) |
 | Recovery endpoints return non-ok | Each throws its own descriptive error string (e.g., `"Failed to fetch recovery status"`) |
 | `has_swaps` is `true` in recovery status | Login blocked until recovery is completed — enforced by `SharedProvider` (fetches recovery status) and `SetupWelcome` (redirects to recovery flow), not by `RecoveryService` itself |
 
@@ -198,6 +198,6 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 
 - **`AccountService`** and **`RecoveryService`** are pure API clients — test by mocking `fetch`. Account service uses `parseApiError` for non-ok responses (except `getAccount`). Recovery service throws generic errors.
 - **`useSetup`** sync effect uses `Object.assign` to mutate `prev` — this is an intentional pattern (mutate-in-place avoids a re-render cycle), but means the `setSetupObject` callback doesn't create a new reference.
-- **`useValidatePassword`** wraps `loginAccount` in a mutation — test the `true`/`false` return, not the mutation internals.
+- **`useValidatePassword`** wraps `loginAccount` in a mutation — test the `checkPassword` result (`valid` / `invalid` / `failed`) and `validatePassword`'s boolean, not the mutation internals.
 - **`SetupProvider`** is trivial — just `useState` with initial values. No logic to test beyond state setting.
 - **Electron store keys used:** `mnemonicExists`, `recoveryPhraseBackedUp`, `lastProvidedBackupWallet` (object with `address` and `type`).

@@ -12,7 +12,7 @@ import {
   useSyncBackupOwner,
 } from '@/hooks';
 import { BackupWalletError } from '@/service/BackupWalletService';
-import { copyToClipboard } from '@/utils';
+import { copyToClipboard, toLinkedBackupOwner } from '@/utils';
 
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';
@@ -69,7 +69,7 @@ export const UpdateBackupWalletConfirmScreen = () => {
   >(null);
   const savedPasswordRef = useRef(password);
 
-  const currentAddress = backupOwnerStatus?.canonical_backup_owner ?? null;
+  const currentAddress = toLinkedBackupOwner(backupOwnerStatus) ?? null;
 
   const handleConfirm = async () => {
     if (!newAddress) return;

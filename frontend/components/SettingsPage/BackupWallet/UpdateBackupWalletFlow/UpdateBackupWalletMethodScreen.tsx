@@ -5,6 +5,7 @@ import { Alert, BackButton, cardStyles, ElevatedCard } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useBackupOwnerStatus, useSettings } from '@/hooks';
 import { Address } from '@/types/Address';
+import { toLinkedBackupOwner } from '@/utils';
 
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 
@@ -16,7 +17,7 @@ export const UpdateBackupWalletMethodScreen = () => {
   const { setNewAddress, sameAddressError, setSameAddressError, resetFlow } =
     useUpdateBackupWallet();
 
-  const currentAddress = backupOwnerStatus?.canonical_backup_owner ?? null;
+  const currentAddress = toLinkedBackupOwner(backupOwnerStatus) ?? null;
 
   const handleWeb3AuthFinish = (address: Address) => {
     if (

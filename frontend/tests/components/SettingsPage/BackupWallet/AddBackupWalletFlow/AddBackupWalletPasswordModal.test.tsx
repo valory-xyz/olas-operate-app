@@ -1,41 +1,64 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AddBackupWalletPasswordModal } from '../../../../../components/SettingsPage/BackupWallet/AddBackupWalletFlow/AddBackupWalletPasswordModal';
-import { expectRequiredMarkAfter } from '../../../../helpers/formLabel';
+import { SettingsScreenMap } from '../../../../../constants/screen';
+import { backupWalletPasswordModalProps } from '../../../../helpers/backupWalletPasswordModalMock';
+
+const mockGoto = jest.fn();
+const mockSetPassword = jest.fn();
 
 jest.mock('../../../../../hooks', () => ({
-  useSettings: () => ({ goto: jest.fn() }),
-  useValidatePassword: () => ({
-    isLoading: false,
-    validatePassword: jest.fn(),
-  }),
+  useSettings: () => ({ goto: mockGoto }),
 }));
 
 jest.mock(
   '../../../../../components/SettingsPage/BackupWallet/AddBackupWalletFlow/AddBackupWalletContext',
-  () => ({
-    useAddBackupWallet: () => ({ setPassword: jest.fn() }),
-  }),
+  () => ({ useAddBackupWallet: () => ({ setPassword: mockSetPassword }) }),
 );
 
+/* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../../../../components/ui', () => ({
-  Alert: () => null,
-  Modal: (props: { open: boolean; action?: React.ReactNode }) =>
-    props.open ? <div>{props.action}</div> : null,
-  FormLabel: jest.requireActual(
-    '../../../../../components/ui/Typography/FormLabel',
-  ).FormLabel,
-  RequiredMark: jest.requireActual('../../../../../components/ui/RequiredMark')
-    .RequiredMark,
+  BackupWalletPasswordModal:
+    require('../../../../helpers/backupWalletPasswordModalMock')
+      .backupWalletPasswordModalMock,
 }));
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 describe('AddBackupWalletPasswordModal', () => {
-  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
-    render(<AddBackupWalletPasswordModal open onClose={jest.fn()} />);
-    expect(screen.getByText('Enter password')).toHaveClass(
-      'text-neutral-secondary',
-      'text-sm',
+  const onClose = jest.fn();
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([true, false])('passes open=%s to the shared modal', (open) => {
+    render(<AddBackupWalletPasswordModal open={open} onClose={onClose} />);
+    expect(backupWalletPasswordModalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ open }),
     );
-    expectRequiredMarkAfter('Enter password');
+  });
+
+  it("keeps the shared modal's default title", () => {
+    render(<AddBackupWalletPasswordModal open onClose={onClose} />);
+    expect(
+      backupWalletPasswordModalProps.mock.lastCall?.[0].title,
+    ).toBeUndefined();
+  });
+
+  it('stores the password, closes and goes to the method screen', () => {
+    render(<AddBackupWalletPasswordModal open onClose={onClose} />);
+
+    fireEvent.click(screen.getByText('valid password'));
+
+    expect(mockSetPassword).toHaveBeenCalledWith('correct');
+    expect(onClose).toHaveBeenCalled();
+    expect(mockGoto).toHaveBeenCalledWith(
+      SettingsScreenMap.AddBackupWalletMethod,
+    );
+  });
+
+  it('Cancel calls onClose', () => {
+    render(<AddBackupWalletPasswordModal open onClose={onClose} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onClose).toHaveBeenCalled();
+    expect(mockGoto).not.toHaveBeenCalled();
   });
 });

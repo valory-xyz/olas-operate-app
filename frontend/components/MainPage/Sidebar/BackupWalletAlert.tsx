@@ -9,6 +9,7 @@ import {
   useBackupWalletUpdatePrompt,
   usePageState,
 } from '@/hooks';
+import { toLinkedBackupOwner } from '@/utils';
 
 export const BackupWalletAlert = () => {
   const { goto: gotoPage } = usePageState();
@@ -20,7 +21,7 @@ export const BackupWalletAlert = () => {
     setFalse: closeSync,
   } = useBoolean(false);
 
-  const canonicalAddress = backupOwnerStatus?.canonical_backup_owner ?? null;
+  const canonicalAddress = toLinkedBackupOwner(backupOwnerStatus) ?? null;
   const allChainsSynced = backupOwnerStatus?.all_chains_synced ?? true;
   const anyBackupMissing = backupOwnerStatus?.any_backup_missing ?? false;
 

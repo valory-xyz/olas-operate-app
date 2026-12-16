@@ -2,7 +2,16 @@ import { useEffect, useState } from 'react';
 
 import { SETUP_SCREEN } from '@/constants';
 import { Address } from '@/types/Address';
+import { toLinkedBackupOwner } from '@/utils/backupWallet';
 
+import {
+  BACKUP_OWNER_STATUS_READ_STATE,
+  getBackupOwnerStatusErrorReason,
+  getBackupOwnerStatusReadState,
+  getSafeOwnersReadErrorReason,
+  getWalletsReadErrorReason,
+  useBackupOwnerStatus,
+} from './useBackupOwnerStatus';
 import { useElectronApi } from './useElectronApi';
 import { useMultisigs } from './useMultisig';
 import { useServices } from './useServices';
@@ -14,7 +23,7 @@ import { useWeb3AuthStatus } from './useWeb3AuthStatus';
 export type BackupSignerState =
   /** Not decided yet: don't route or create a Safe on it. */
   | { state: 'pending' }
-  /** The wallets, or the Safe owners it needs, have never been read; the reads keep retrying. */
+  /** A read the decision depends on has never succeeded; it is refetched. */
   | { state: 'error'; reason: string }
   /** Nothing usable: the user must pick a new backup wallet. */
   | { state: 'needsNewBackup' }
@@ -23,7 +32,7 @@ export type BackupSignerState =
 export type ReadyBackupSigner = Extract<BackupSignerState, { state: 'ready' }>;
 
 /**
- * The onboarding backup signer. While Web3Auth is off, a stored Google/Apple pick is ignored
+ * The onboarding backup signer. The linked backup wallet wins whenever one is set. While Web3Auth is off, a stored Google/Apple pick is ignored
  * in favour of the on-chain backup owner; with no Pearl Safe yet, a new backup is needed.
  *
  * Routing (the default) needs only that: otherwise it reads the signer live and never waits
@@ -51,6 +60,35 @@ export const useBackupSignerState = ({
   } = useMultisigs(masterSafes);
   const { status } = useWeb3AuthStatus();
   const { selectedAgentConfig } = useServices();
+  const {
+    backupOwnerStatus,
+    isLoading: isBackupOwnerStatusLoading,
+    isError: isBackupOwnerStatusError,
+    error: backupOwnerStatusError,
+  } = useBackupOwnerStatus();
+
+  const linkedBackupAddress = toLinkedBackupOwner(backupOwnerStatus);
+  if (linkedBackupAddress) {
+    return { state: 'ready', backupSignerAddress: linkedBackupAddress };
+  }
+  if (isBackupOwnerStatusLoading) return { state: 'pending' };
+  // A new Safe is only created once the linked status is known.
+  if (forSafeCreation) {
+    const readState = getBackupOwnerStatusReadState(
+      backupOwnerStatus,
+      isBackupOwnerStatusError,
+    );
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Failed) {
+      return {
+        state: 'error',
+        reason: getBackupOwnerStatusErrorReason(backupOwnerStatusError),
+      };
+    }
+    // A disabled query (e.g. offline) has not ruled out a linked wallet either.
+    if (readState === BACKUP_OWNER_STATUS_READ_STATE.Unknown) {
+      return { state: 'pending' };
+    }
+  }
 
   // Read the pick from the store too: the setup context restores it without a re-render.
   if (storeState === undefined) return { state: 'pending' };
@@ -65,8 +103,7 @@ export const useBackupSignerState = ({
   const walletsUnsettled = (): BackupSignerState | null => {
     if (masterWallets !== undefined) return null;
     if (!isWalletsError) return { state: 'pending' };
-    const detail = walletsError ? `: ${walletsError.message}` : '';
-    return { state: 'error', reason: `Failed to read the wallets${detail}` };
+    return { state: 'error', reason: getWalletsReadErrorReason(walletsError) };
   };
   // Owner data first, likewise: a failed refresh keeps the owners it read before.
   const ownersUnsettled = (): BackupSignerState | null => {
@@ -76,7 +113,7 @@ export const useBackupSignerState = ({
     if (!masterSafesOwnersIsError) return { state: 'pending' };
     return {
       state: 'error',
-      reason: masterSafesOwnersError?.message ?? 'Failed to read Safe owners',
+      reason: getSafeOwnersReadErrorReason(masterSafesOwnersError),
     };
   };
 
