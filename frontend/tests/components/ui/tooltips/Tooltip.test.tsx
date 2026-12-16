@@ -101,6 +101,20 @@ describe('Tooltip', () => {
       ).toBe('');
     });
 
+    it("passes the caller's overlayStyle to antd, such as the cooldown width (row 68c)", () => {
+      renderOpen({ overlayStyle: { width: 356 } });
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip')?.style.width,
+      ).toBe('356px');
+    });
+
+    it("lets the caller's overlayStyle override the one-line maximum width", () => {
+      renderOpen({ isSingleLine: true, overlayStyle: { maxWidth: '300px' } });
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip')?.style.maxWidth,
+      ).toBe('300px');
+    });
+
     it('sets 12 px inline otherwise, which antd would cap on side placements', () => {
       renderOpen({ placement: 'right' });
       expect(inner()?.style.borderRadius).toBe('12px');

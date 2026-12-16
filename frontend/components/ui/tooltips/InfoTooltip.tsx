@@ -1,13 +1,10 @@
-import Tooltip, { TooltipProps } from 'antd/es/tooltip';
+import { TooltipProps } from 'antd';
 import { CSSProperties, ReactNode } from 'react';
 import { LuInfo } from 'react-icons/lu';
 
 import { COLOR } from '@/constants/colors';
 
-import {
-  SINGLE_LINE_TOOLTIP_ROOT_STYLE,
-  SINGLE_LINE_TOOLTIP_STYLE,
-} from './Tooltip';
+import { Tooltip } from './Tooltip';
 
 const DEFAULT_ICON_STYLES = { cursor: 'pointer' };
 
@@ -24,7 +21,6 @@ export const InfoTooltip = ({
   iconSize = 16,
   iconColor = COLOR.TEXT_NEUTRAL_TERTIARY,
   overlayInnerStyle,
-  overlayStyle,
   ...rest
 }: {
   children: ReactNode;
@@ -36,16 +32,12 @@ export const InfoTooltip = ({
   placement?: TooltipProps['placement'];
 } & TooltipProps) => (
   <Tooltip
-    arrow={false}
     title={children}
     placement={placement}
-    overlayStyle={{
-      ...(isSingleLine && SINGLE_LINE_TOOLTIP_ROOT_STYLE),
-      ...overlayStyle,
-    }}
+    isSingleLine={isSingleLine}
     overlayInnerStyle={{
       ...BODY_STYLE_BY_SIZE[size],
-      ...(isSingleLine && { ...SINGLE_LINE_TOOLTIP_STYLE, width: 'auto' }),
+      ...(isSingleLine && { width: 'auto' }),
       ...overlayInnerStyle,
     }}
     {...rest}

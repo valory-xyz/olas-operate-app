@@ -10,8 +10,8 @@ import { COLOR } from '../../../../constants/colors';
 // Module mocks
 // ---------------------------------------------------------------------------
 
-// Mock antd/es/tooltip to avoid ESM import issues
-jest.mock('antd/es/tooltip', () => {
+// Mock antd's Tooltip, which the Pearl Tooltip renders, to read the styles it gets
+jest.mock('antd', () => {
   const Tooltip = ({
     children,
     title,
@@ -39,10 +39,7 @@ jest.mock('antd/es/tooltip', () => {
       {children}
     </div>
   );
-  return {
-    __esModule: true,
-    default: Tooltip,
-  };
+  return { ...jest.requireActual('antd'), Tooltip };
 });
 
 jest.mock('react-icons/lu', () => ({
@@ -153,6 +150,18 @@ describe('InfoTooltip', () => {
     const rootStyle = JSON.parse(tooltip.getAttribute('data-root-style')!);
     expect(overlayStyle.whiteSpace).toBeUndefined();
     expect(rootStyle.maxWidth).toBeUndefined();
+  });
+
+  it("takes the Pearl Tooltip's corner radii (rows 17d, 68b)", () => {
+    const { rerender } = render(<InfoTooltip>Content</InfoTooltip>);
+    const radius = () =>
+      JSON.parse(
+        screen.getByTestId('tooltip').getAttribute('data-overlay-style')!,
+      ).borderRadius;
+    expect(radius()).toBe(12);
+
+    rerender(<InfoTooltip isSingleLine>Content</InfoTooltip>);
+    expect(radius()).toBe(10);
   });
 
   it('merges overlayInnerStyle with width', () => {
