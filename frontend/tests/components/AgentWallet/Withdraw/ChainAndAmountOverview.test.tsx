@@ -29,6 +29,9 @@ jest.mock('../../../../components/ui', () => ({
     <div>{children}</div>
   ),
   Divider: () => <hr />,
+  SmallInputSkeleton: jest.requireActual(
+    '../../../../components/ui/SmallInputSkeleton',
+  ).SmallInputSkeleton,
   Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   TransferDirectionRow: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
@@ -116,7 +119,8 @@ describe('ChainAndAmountOverview', () => {
 
     const skeleton = container.querySelector('.ant-skeleton') as HTMLElement;
     const rules = styledRulesOf(skeleton);
-    expect(rules).toMatch(/[{;]width:80px/);
-    expect(rules).toContain('min-width:80px');
+    expect(rules).toMatch(
+      /(\.[\w-]+){3} \.ant-skeleton-input\{width:80px;min-width:80px;\}/,
+    );
   });
 });

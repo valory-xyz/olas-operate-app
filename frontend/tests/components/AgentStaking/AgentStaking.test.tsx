@@ -34,6 +34,9 @@ jest.mock('../../../components/ui', () => ({
     <div>{children}</div>
   ),
   Segmented: () => <div />,
+  SmallInputSkeleton: jest.requireActual(
+    '../../../components/ui/SmallInputSkeleton',
+  ).SmallInputSkeleton,
 }));
 
 describe('AgentStaking', () => {

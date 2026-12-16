@@ -1,5 +1,5 @@
 import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { Button, Flex, Skeleton, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { kebabCase } from 'lodash';
 import Image from 'next/image';
 import styled from 'styled-components';
@@ -9,6 +9,7 @@ import {
   BackButton,
   CardFlex,
   Divider,
+  SmallInputSkeleton,
   Tooltip,
   TransferDirectionRow,
 } from '@/components/ui';
@@ -30,14 +31,6 @@ const OverviewContainer = styled(Flex)`
 
 const InfoIcon = styled(InfoCircleOutlined)`
   font-size: 20px;
-`;
-
-// antd floors a small input skeleton at 120px; tripled class outranks that rule.
-const OlasSkeleton = styled(Skeleton.Input)`
-  &&& .ant-skeleton-input {
-    width: 80px;
-    min-width: 80px;
-  }
 `;
 
 const AssetsFromStakingContractTitle = () => (
@@ -173,7 +166,7 @@ const AssetsFromStakingContract = () => {
               OLAS
             </Text>
           ) : (
-            <OlasSkeleton active size="small" />
+            <SmallInputSkeleton />
           )}
         </Flex>
 

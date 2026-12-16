@@ -1,8 +1,7 @@
-import { Flex, Skeleton, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { TbFileText, TbHistory } from 'react-icons/tb';
-import styled from 'styled-components';
 
 import { FireV1 } from '@/components/custom-icons';
 import {
@@ -11,6 +10,7 @@ import {
   InfoTooltip,
   MainContentContainer,
   Segmented,
+  SmallInputSkeleton,
 } from '@/components/ui';
 import { PAGES } from '@/constants';
 import {
@@ -24,16 +24,6 @@ import { RewardsHistory } from './RewardsHistory';
 import { StakingContractDetails } from './StakingContractDetails';
 
 const { Title, Text } = Typography;
-
-// antd floors a small input skeleton at 120px; tripled class outranks that rule.
-const StatsInputSkeleton = styled(Skeleton.Input)`
-  &&& .ant-skeleton-input {
-    width: 80px;
-    min-width: 80px;
-  }
-`;
-
-const StatsSkeleton = () => <StatsInputSkeleton active size="small" />;
 
 const StakingStats = () => {
   const { optimisticStreak, isStreakLoading } = useStakingDetails();
@@ -54,7 +44,7 @@ const StakingStats = () => {
             </InfoTooltip>
           </Flex>
           {isTotalRewardsLoading ? (
-            <StatsSkeleton />
+            <SmallInputSkeleton />
           ) : (
             <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>
@@ -80,7 +70,7 @@ const StakingStats = () => {
           </Flex>
 
           {isStreakLoading ? (
-            <StatsSkeleton />
+            <SmallInputSkeleton />
           ) : (
             <Title level={5} className="mt-0 mb-0 text-number-xl">
               <Flex align="center" gap={8}>

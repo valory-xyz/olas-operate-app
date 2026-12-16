@@ -32,6 +32,7 @@ export * from './RequiredTokenList';
 export * from './Segmented';
 export * from './SelectChevron';
 export * from './SetupCard';
+export * from './SmallInputSkeleton';
 export * from './Steps';
 export * from './styles';
 export * from './Table';
