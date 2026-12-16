@@ -340,7 +340,12 @@ describe('parseMiddlewareAllowlistOutput', () => {
     [
       'allowlist without services',
       output({ allowlist: JSON.stringify({ version: 1 }) }),
-      'lacks a version or a services list',
+      'is not version 1 with a services list',
+    ],
+    [
+      'another version',
+      output({ allowlist: JSON.stringify({ version: 2, services: [] }) }),
+      'is not version 1 with a services list',
     ],
     ...[
       { hash: 'h', agent_release: null, env_variables: {} },
@@ -348,7 +353,7 @@ describe('parseMiddlewareAllowlistOutput', () => {
     ].map((entry) => [
       `an entry has ${JSON.stringify(entry)}`,
       output({ allowlist: JSON.stringify({ version: 1, services: [entry] }) }),
-      'lacks a version or a services list',
+      'is not version 1 with a services list',
     ]),
   ])('names the problem when %s', (_case, raw, message) => {
     expect(() => parseMiddlewareAllowlistOutput(raw)).toThrow(message);

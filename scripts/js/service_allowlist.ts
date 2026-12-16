@@ -215,9 +215,8 @@ export const parseMiddlewareAllowlistOutput = (
   }
   const list = services as Partial<ServiceAllowlist> | null;
   if (
-    typeof list !== 'object' ||
-    list === null ||
-    typeof list.version !== 'number' ||
+    !isRecord(list) ||
+    list.version !== 1 ||
     !Array.isArray(list.services) ||
     !list.services.every(
       (entry) =>
@@ -227,7 +226,7 @@ export const parseMiddlewareAllowlistOutput = (
     )
   ) {
     throw new Error(
-      'The middleware service allowlist lacks a version or a services list of {hash, agent_release, env_variables}',
+      'The middleware service allowlist is not version 1 with a services list of {hash, agent_release, env_variables}',
     );
   }
   return {
