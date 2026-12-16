@@ -173,14 +173,15 @@ export const compareRpcDefaults = (
 /** What `print_middleware_service_allowlist.py` prints for the pinned middleware. */
 export type MiddlewareAllowlistOutput = {
   allowlist: string;
-  services: ServiceAllowlist;
+  parsedAllowlist: ServiceAllowlist;
   default_rpcs: Record<string, string>;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const isStringRecord = (value: unknown): value is Record<string, string> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
+  isRecord(value) &&
   Object.values(value).every((item) => typeof item === 'string');
 
 /** Throws, naming what is wrong, unless `raw` is the print script's JSON with an allowlist of the expected shape. */
@@ -221,8 +222,8 @@ export const parseMiddlewareAllowlistOutput = (
     !list.services.every(
       (entry) =>
         typeof entry?.hash === 'string' &&
-        typeof entry.agent_release === 'object' &&
-        typeof entry.env_variables === 'object',
+        isRecord(entry.agent_release) &&
+        isRecord(entry.env_variables),
     )
   ) {
     throw new Error(
@@ -231,7 +232,7 @@ export const parseMiddlewareAllowlistOutput = (
   }
   return {
     allowlist: parsed.allowlist,
-    services: list as ServiceAllowlist,
+    parsedAllowlist: list as ServiceAllowlist,
     default_rpcs: parsed.default_rpcs,
   };
 };

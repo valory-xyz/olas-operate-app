@@ -49,12 +49,17 @@ const main = async () => {
   const middleware = parseMiddlewareAllowlistOutput(readMiddlewareOutput());
   const problems: string[] = [];
   if (middleware.allowlist !== serialized) {
-    const differences = diffServiceAllowlists(allowlist, middleware.services);
+    const differences = diffServiceAllowlists(
+      allowlist,
+      middleware.parsedAllowlist,
+    );
     problems.push(
       'The pinned middleware service allowlist differs from these templates:',
       ...(differences.length > 0
         ? differences
-        : ['formatting only; regenerate it with --write']),
+        : [
+            'in content the comparison does not cover (e.g. a repeated hash or an extra key) or in formatting; regenerate it with --write and diff the files',
+          ]),
     );
   }
   const rpcDifferences = compareRpcDefaults(
