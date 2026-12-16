@@ -142,4 +142,25 @@ describe('FundingRequirementStep — look', () => {
       'leading-24',
     );
   });
+
+  it('centres each token icon on its amount (row 207e)', () => {
+    mockFundingRequirements.mockReturnValue({
+      [EvmChainIdMap.Gnosis]: { [TokenSymbolMap.XDAI]: 5 },
+    });
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    expect(screen.getByText(/OLAS$/).parentElement).toHaveClass(
+      'ant-flex-align-center',
+    );
+    expect(
+      screen.getByText(`5 ${TokenSymbolMap.XDAI}`).parentElement,
+    ).toHaveClass('ant-flex-align-center');
+  });
+
+  it('ends the category tag on the content edge (row 207k)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const tag = screen.getByText(
+      AGENT_CONFIG[AgentMap.PredictTrader].category!,
+    );
+    expect(styledRulesOf(tag)).toContain('{margin-inline-end:0;}');
+  });
 });

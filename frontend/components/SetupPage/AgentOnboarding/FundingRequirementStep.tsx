@@ -111,6 +111,13 @@ const AgentsFunXCreditDesc = () => (
   </Flex>
 );
 
+// Ends on the content edge, without antd's trailing tag margin.
+const CategoryTag = styled(CompactTag)`
+  && {
+    margin-inline-end: 0;
+  }
+`;
+
 const AgentIcon = styled(Image)`
   border-radius: 8px;
 `;
@@ -136,7 +143,7 @@ const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
         </Title>
       </Flex>
 
-      {category && <CompactTag bordered={false}>{category}</CompactTag>}
+      {category && <CategoryTag bordered={false}>{category}</CategoryTag>}
     </Flex>
     <Text className="text-neutral-secondary">{desc}</Text>
   </Flex>
@@ -178,7 +185,7 @@ const MinimumStakingRequirements = ({
     <Flex vertical gap={8}>
       <Text className="text-neutral-tertiary">Minimum staking requirement</Text>
       <Flex vertical className="text-tag">
-        <Flex gap={8} align="flex-start">
+        <Flex gap={8} align="center">
           <Image
             src="/tokens/olas-icon.png"
             alt="OLAS token for staking"
@@ -381,7 +388,7 @@ const MinimumFundingRequirements = ({
       </Text>
       <Flex vertical className="text-tag" gap={12}>
         {allTokens.map(({ token, amount, icon }) => (
-          <Flex key={token} gap={8} align="flex-start">
+          <Flex key={token} gap={8} align="center">
             <Image src={icon} alt={`${token} token`} width={20} height={20} />
             <Text className="leading-24">
               {amount} {token}
