@@ -213,6 +213,16 @@ describe('SetupPassword', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('sets the strength caption in the secondary text colour (row 209c)', async () => {
+      render(<SetupPassword />);
+      await act(async () => {
+        fillField('Enter password', 'validpass123!');
+      });
+      expect(screen.getByText(/Password strength:/)).toHaveStyle({
+        color: '#363f49',
+      });
+    });
+
     it('shows "Please input a password." when cleared after typing', async () => {
       render(<SetupPassword />);
       await act(async () => {

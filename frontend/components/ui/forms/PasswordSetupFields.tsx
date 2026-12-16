@@ -94,6 +94,7 @@ const ErrorCaption = ({ text }: { text: string }) => (
 const getNewPasswordCaption = (
   value: string | undefined,
   isTouched: boolean,
+  strengthCaptionColor: string | undefined,
 ): ReactNode => {
   if (!value) {
     return isTouched ? <ErrorCaption text="Please input a password." /> : null;
@@ -109,7 +110,14 @@ const getNewPasswordCaption = (
     );
   }
   return (
-    <FieldCaption text={<PasswordStrength score={zxcvbn(value).score} />} />
+    <FieldCaption
+      text={
+        <PasswordStrength
+          score={zxcvbn(value).score}
+          color={strengthCaptionColor}
+        />
+      }
+    />
   );
 };
 
@@ -138,6 +146,7 @@ const getConfirmPasswordCaption = (
 type PasswordSetupFieldsProps = {
   firstFieldLabel?: string;
   secondFieldLabel?: string;
+  strengthCaptionColor?: string;
 };
 
 /**
@@ -154,6 +163,7 @@ type PasswordSetupFieldsProps = {
 export const PasswordSetupFields = ({
   firstFieldLabel = 'New password',
   secondFieldLabel = 'Confirm new password',
+  strengthCaptionColor,
 }: PasswordSetupFieldsProps = {}) => {
   const form = Form.useFormInstance();
   const newPassword = Form.useWatch(NEW_PASSWORD_FIELD, form);
@@ -178,7 +188,11 @@ export const PasswordSetupFields = ({
         name={NEW_PASSWORD_FIELD}
         required
         label={<FormLabel>{firstFieldLabel}</FormLabel>}
-        help={getNewPasswordCaption(newPassword, isNewPasswordTouched)}
+        help={getNewPasswordCaption(
+          newPassword,
+          isNewPasswordTouched,
+          strengthCaptionColor,
+        )}
         style={{ marginBottom: 0 }}
       >
         <Input.Password
