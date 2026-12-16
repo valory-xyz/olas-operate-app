@@ -6,11 +6,15 @@ import { styledRulesOf } from '../../helpers/styledRules';
 
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 
+let mockIsTotalRewardsLoading = false;
 let mockIsStreakLoading = false;
 jest.mock('../../../hooks', () => ({
   usePageState: () => ({ goto: jest.fn() }),
   useRewardContext: () => ({ isEpochTargetMet: false }),
-  useRewardsHistory: () => ({ isLoading: false, totalRewards: 12.5 }),
+  useRewardsHistory: () => ({
+    isLoading: mockIsTotalRewardsLoading,
+    totalRewards: 12.5,
+  }),
   useStakingDetails: () => ({
     optimisticStreak: 0,
     isStreakLoading: mockIsStreakLoading,
@@ -46,19 +50,36 @@ jest.mock('../../../components/ui', () => ({
 
 describe('AgentStaking', () => {
   afterEach(() => {
+    mockIsTotalRewardsLoading = false;
     mockIsStreakLoading = false;
   });
 
-  it('shows the 80px small skeleton while the streak loads (row 77c)', () => {
-    mockIsStreakLoading = true;
-    const { container } = render(<AgentStaking />);
+  it.each([
+    [
+      'total rewards',
+      () => {
+        mockIsTotalRewardsLoading = true;
+      },
+    ],
+    [
+      'streak',
+      () => {
+        mockIsStreakLoading = true;
+      },
+    ],
+  ])(
+    'shows the 80px small skeleton while loading the %s (row 77c)',
+    (_, startLoading) => {
+      startLoading();
+      const { container } = render(<AgentStaking />);
 
-    const skeleton = container.querySelector('.ant-skeleton') as Element;
-    expect(skeleton.querySelector('.ant-skeleton-input-sm')).not.toBeNull();
-    expect(styledRulesOf(skeleton)).toMatch(
-      /(\.[\w-]+){3} \.ant-skeleton-input\{width:80px;min-width:80px;\}/,
-    );
-  });
+      const skeleton = container.querySelector('.ant-skeleton') as Element;
+      expect(skeleton.querySelector('.ant-skeleton-input-sm')).not.toBeNull();
+      expect(styledRulesOf(skeleton)).toMatch(
+        /(\.[\w-]+){3} \.ant-skeleton-input\{width:80px;min-width:80px;\}/,
+      );
+    },
+  );
 
   it('draws the OLAS logo before the total rewards at 24px (row 189a)', () => {
     render(<AgentStaking />);
