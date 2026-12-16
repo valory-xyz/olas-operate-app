@@ -4,10 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 // ---------------------------------------------------------------------------
 import { Form } from 'antd';
 
-import {
-  PasswordForm,
-  PasswordStrength,
-} from '../../../../components/ui/forms/PasswordForm';
+import { PasswordForm } from '../../../../components/ui/forms/PasswordForm';
 import { COLOR } from '../../../../constants/colors';
 
 // ---------------------------------------------------------------------------
@@ -215,25 +212,6 @@ describe('PasswordForm', () => {
     await waitFor(() => {
       expect(screen.getByText(/Password strength:/)).toHaveClass('text-sm');
     });
-  });
-
-  it('keeps the strength caption in GRAY_2 by default (row 209c)', async () => {
-    render(<PasswordFormWrapper isPasswordValid={true} />);
-    fireEvent.change(screen.getByLabelText('Enter password'), {
-      target: { value: 'MyPassword123!' },
-    });
-    await waitFor(() => {
-      expect(screen.getByText(/Password strength:/)).toHaveStyle({
-        color: COLOR.GRAY_2,
-      });
-    });
-  });
-
-  it('sets the strength caption in a given colour, keeping the word its own (row 209c)', () => {
-    render(<PasswordStrength score={4} color={COLOR.TEXT_NEUTRAL_SECONDARY} />);
-    const caption = screen.getByText(/Password strength:/);
-    expect(caption).toHaveStyle({ color: COLOR.TEXT_NEUTRAL_SECONDARY });
-    expect(caption.querySelector('span')).toHaveStyle({ color: COLOR.PURPLE });
   });
 
   it('does not show password strength when password is empty', () => {

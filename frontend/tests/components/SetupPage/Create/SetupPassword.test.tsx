@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
 import { SetupPassword } from '../../../../components/SetupPage/Create/SetupPassword';
-import { SETUP_SCREEN } from '../../../../constants';
+import { COLOR, SETUP_SCREEN } from '../../../../constants';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -48,6 +48,13 @@ jest.mock('../../../../components/ui', () => ({
   ),
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
+  ),
+}));
+
+jest.mock('../../../../components/ui/forms/PasswordForm', () => ({
+  ...jest.requireActual('../../../../components/ui/forms/PasswordForm'),
+  PasswordStrength: ({ color }: { color?: string }) => (
+    <span data-color={color}>Password strength:</span>
   ),
 }));
 
@@ -218,9 +225,10 @@ describe('SetupPassword', () => {
       await act(async () => {
         fillField('Enter password', 'validpass123!');
       });
-      expect(screen.getByText(/Password strength:/)).toHaveStyle({
-        color: '#363f49',
-      });
+      expect(screen.getByText(/Password strength:/)).toHaveAttribute(
+        'data-color',
+        COLOR.TEXT_NEUTRAL_SECONDARY,
+      );
     });
 
     it('shows "Please input a password." when cleared after typing', async () => {

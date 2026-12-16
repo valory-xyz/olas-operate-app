@@ -1,5 +1,6 @@
 import { Button, Flex, Form, FormInstance, Input, Typography } from 'antd';
 import React from 'react';
+import styled from 'styled-components';
 import zxcvbn from 'zxcvbn';
 
 import { Alert, BackButton, FormLabel } from '@/components/ui';
@@ -44,14 +45,20 @@ type PasswordStrengthProps = {
   color?: string;
 };
 
+const StrengthCaption = styled(Text)<{ $color: string }>`
+  && {
+    color: ${({ $color }) => $color};
+  }
+`;
+
 export const PasswordStrength = ({
   score,
   color = COLOR.GRAY_2,
 }: PasswordStrengthProps) => (
-  <Text className="text-sm" style={{ color }}>
+  <StrengthCaption className="text-sm" $color={color}>
     Password strength:{' '}
     <span style={{ color: colors[score] }}>{strength[score]}</span>
-  </Text>
+  </StrengthCaption>
 );
 
 type PasswordFormValues = {
