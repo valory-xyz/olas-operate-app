@@ -1,9 +1,7 @@
-import { Dropdown } from 'antd';
+import { Button, Dropdown } from 'antd';
 import { useState } from 'react';
 import { TbDots } from 'react-icons/tb';
-import styled from 'styled-components';
 
-import { COLOR } from '@/constants';
 import { useStakingContractCountdown } from '@/hooks';
 import {
   ServiceStakingDetails,
@@ -12,19 +10,6 @@ import {
 import { Maybe } from '@/types/Util';
 
 import { DecommissioningUnavailableModal } from '../Decommission/DecommissioningUnavailableModal';
-
-const OverflowMenuButton = styled.span`
-  display: flex;
-  align-items: center;
-  padding: 4px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
-  &:hover {
-    color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
-    background-color: ${COLOR.GRAY_3};
-  }
-`;
 
 type AgentWalletOverflowMenuProps = {
   onDecommission: () => void;
@@ -66,9 +51,7 @@ export const AgentWalletOverflowMenu = ({
           ],
         }}
       >
-        <OverflowMenuButton role="button" aria-label="More actions">
-          <TbDots size={20} />
-        </OverflowMenuButton>
+        <Button aria-label="More actions" icon={<TbDots size={20} />} />
       </Dropdown>
 
       <DecommissioningUnavailableModal

@@ -9,7 +9,6 @@ import {
   WarningOutlined,
 } from '@/components/custom-icons';
 import { InsufficientSignerGasModal } from '@/components/ui';
-import { CardFlex } from '@/components/ui/CardFlex';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero, MiddlewareChain, PAGES } from '@/constants';
 import { useSupportModal } from '@/context/SupportModalProvider';
@@ -42,12 +41,10 @@ const TransferInProgress = () => (
       <LoadingOutlined />
     </Flex>
     <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         Transfer in Progress
       </Title>
-      <Text className="text-neutral-tertiary">
-        It usually takes 1-2 minutes.
-      </Text>
+      <Text type="secondary">It usually takes 1-2 minutes.</Text>
     </Flex>
   </Flex>
 );
@@ -59,15 +56,13 @@ const TransferComplete = ({ onClose }: { onClose: () => void }) => (
     </Flex>
 
     <Flex gap={12} vertical className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         Transfer Complete!
       </Title>
-      <Text className="text-neutral-tertiary">
-        Funds transferred to the Agent wallet.
-      </Text>
+      <Text type="secondary">Funds transferred to the Agent wallet.</Text>
     </Flex>
 
-    <Button onClick={onClose} type="primary" block size="large">
+    <Button onClick={onClose} type="primary" block>
       Close
     </Button>
   </Flex>
@@ -87,20 +82,20 @@ const TransferFailed = ({ onTryAgain }: { onTryAgain: () => void }) => {
       </Flex>
 
       <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
+        <Title level={5} className="m-0">
           Transfer Failed
         </Title>
-        <Text className="text-neutral-tertiary">
+        <Text type="secondary">
           Something went wrong with your transfer. Please try again or contact
           Valory support.
         </Text>
       </Flex>
 
-      <Flex gap={16} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block size="large">
+      <Flex gap={12} vertical className="text-center">
+        <Button onClick={onTryAgain} type="primary" block>
           Try Again
         </Button>
-        <Button onClick={openSupportModal} type="default" block size="large">
+        <Button onClick={openSupportModal} type="default" block>
           Contact Support
         </Button>
       </Flex>
@@ -328,7 +323,7 @@ export const ConfirmTransfer = ({
   }, [fundsToTransfer, serviceSafe, canTransfer]);
 
   return (
-    <CardFlex $noBorder $padding="32px" className="w-full">
+    <>
       <Button
         disabled={!canConfirmTransfer || isLoading}
         onClick={handleConfirmTransfer}
@@ -348,9 +343,10 @@ export const ConfirmTransfer = ({
             closable={!isLoading}
             centered
             open
-            width={436}
+            width={460}
             title={null}
             footer={null}
+            styles={{ content: { padding: 32 } }}
           >
             {isError ? (
               <TransferFailed onTryAgain={handleConfirmTransfer} />
@@ -361,6 +357,6 @@ export const ConfirmTransfer = ({
             )}
           </Modal>
         ))}
-    </CardFlex>
+    </>
   );
 };

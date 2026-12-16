@@ -18,7 +18,7 @@ const LOCAL_PROBE_HOSTS = [undefined, ...Object.values(NEXT_LOOPBACK_HOSTS)];
 
 /**
  * Carries no secret: the launch config, token included, goes over stdin.
- * @param {{ runner: { kind: 'dev' } | { kind: 'bundled', binPath: string, env: object }, port: number, home: string, keyPath: string, certPath: string }} options
+ * @param {{ runner: { kind: 'dev', env: object } | { kind: 'bundled', binPath: string, env: object }, port: number, home: string, keyPath: string, certPath: string }} options
  */
 const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
   const daemonArgs = [
@@ -32,7 +32,7 @@ const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
     return {
       command: 'uv',
       args: ['run', 'operate', ...daemonArgs],
-      options: undefined,
+      options: { env: runner.env },
     };
   }
   if (!runner.binPath) throw new Error('No bundled middleware binary to run');

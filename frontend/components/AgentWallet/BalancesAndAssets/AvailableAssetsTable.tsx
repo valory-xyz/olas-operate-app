@@ -31,7 +31,7 @@ const columns: TableColumnsType<AvailableAsset> = [
     title: 'Amount',
     key: 'amount',
     render: (_: unknown, record: AvailableAsset) => (
-      <Text>{formatNumber(record.amount, 4)}</Text>
+      <Text type="secondary">{formatNumber(record.amount, 4)}</Text>
     ),
     width: '50%',
   },
@@ -43,6 +43,7 @@ export const AvailableAssetsTable = () => {
   return (
     <Table<AvailableAsset>
       loading={isLoading}
+      hasPearlSpinner
       dataSource={availableAssets}
       columns={columns}
       rowKey={(record) => record.symbol}

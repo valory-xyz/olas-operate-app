@@ -3,7 +3,7 @@ import { Flex, Typography } from 'antd';
 import React, { ReactNode, useCallback } from 'react';
 import styled from 'styled-components';
 
-import { BackButton } from '@/components/ui';
+import { BackButton, LIGHT_ICON_STYLE } from '@/components/ui';
 import { SETUP_SCREEN } from '@/constants';
 import { COLOR } from '@/constants/colors';
 import { SERVICE_TEMPLATES } from '@/constants/serviceTemplates';
@@ -87,9 +87,7 @@ export const useDisplayAgentForm = () => {
           </Flex>
 
           <Flex vertical gap={24} className="setup-right-content">
-            <InfoCircleOutlined
-              style={{ fontSize: 22, color: COLOR.TEXT_LIGHT }}
-            />
+            <InfoCircleOutlined style={{ ...LIGHT_ICON_STYLE, fontSize: 22 }} />
             {desc}
           </Flex>
         </>

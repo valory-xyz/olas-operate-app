@@ -8,7 +8,7 @@ import {
   SELECT_CHAIN_FOOTER,
   SELECT_CHAIN_LABEL,
 } from './constants';
-import { CardRow, OptionButton } from './styles';
+import { CardRow, OptionButton, SectionRow } from './styles';
 import { getChainImage, getChainName } from './utils';
 
 const { Text } = Typography;
@@ -31,9 +31,9 @@ export const SelectSourceChain = ({
   onOther,
 }: SelectSourceChainProps) => (
   <>
-    <CardRow vertical gap={12}>
+    <SectionRow vertical gap={12}>
       <Text>{SELECT_CHAIN_LABEL}</Text>
-      {isLoading && <Skeleton.Input active block />}
+      {isLoading && <Skeleton.Input active={false} block />}
       {isError && (
         <Flex gap={8} align="center">
           <Text type="danger">Couldn&apos;t load the chains.</Text>
@@ -55,7 +55,7 @@ export const SelectSourceChain = ({
           <OptionButton label={OTHER_CHAIN} onClick={onOther} />
         </Flex>
       )}
-    </CardRow>
+    </SectionRow>
     <CardRow justify="center">
       <Text className="text-neutral-tertiary">{SELECT_CHAIN_FOOTER}</Text>
     </CardRow>

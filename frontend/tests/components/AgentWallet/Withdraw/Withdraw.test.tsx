@@ -43,11 +43,23 @@ jest.mock('antd', () => {
     Modal: ({
       children,
       open,
+      width,
+      styles,
     }: {
       children: React.ReactNode;
       open: boolean;
+      width?: number;
+      styles?: { content?: React.CSSProperties };
     }) =>
-      open ? <div data-testid="withdraw-state-modal">{children}</div> : null,
+      open ? (
+        <div
+          data-testid="withdraw-state-modal"
+          data-width={width}
+          style={styles?.content}
+        >
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -59,6 +71,9 @@ jest.mock('../../../../components/ui', () => {
   return {
     cardStyles: {},
     InsufficientSignerGasModal: insufficientGasModalMock,
+    WithdrawalFailed: jest.requireActual(
+      '../../../../components/ui/WithdrawalFailed',
+    ).WithdrawalFailed,
   };
 });
 /* eslint-enable @typescript-eslint/no-var-requires */
@@ -202,5 +217,130 @@ describe('Withdraw (AgentWallet)', () => {
     expect(
       screen.queryByTestId('insufficient-gas-modal'),
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      state: 'in progress',
+      status: {
+        isLoading: true,
+        isError: false,
+        isSuccess: false,
+        error: null,
+      },
+      title: 'Agent Decommission in Progress',
+    },
+    {
+      state: 'complete',
+      status: {
+        isLoading: false,
+        isError: false,
+        isSuccess: true,
+        error: null,
+      },
+      title: 'Withdrawal Complete!',
+    },
+    {
+      state: 'failed',
+      status: {
+        isLoading: false,
+        isError: true,
+        isSuccess: false,
+        error: new Error('Network timeout'),
+      },
+      title: 'Withdrawal Failed',
+    },
+  ])(
+    'sets the $state title as a level-5 modal title (row 46o)',
+    ({ status, title }) => {
+      mockUseWithdrawFunds.mockReturnValue({
+        ...status,
+        onWithdrawFunds: jest.fn(),
+      });
+
+      render(<Withdraw onBack={jest.fn()} />);
+      fireEvent.click(screen.getByTestId('withdraw-button'));
+
+      expect(
+        screen.getByRole('heading', { level: 5, name: title }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    {
+      state: 'in progress',
+      status: { isLoading: true, isError: false, isSuccess: false },
+      padding: '48px 32px',
+      description: 'It usually takes 3-4 minutes.',
+    },
+    {
+      state: 'complete',
+      status: { isLoading: false, isError: false, isSuccess: true },
+      padding: '32px',
+      description: 'Funds transferred to the Pearl wallet.',
+    },
+    {
+      state: 'failed',
+      status: { isLoading: false, isError: true, isSuccess: false },
+      padding: '32px',
+      description: /Something went wrong with your withdrawal/,
+    },
+  ])(
+    'rows 158a, 158b, 159a, 160a: $state modal is 460 wide, $padding padding, secondary description',
+    ({ status, padding, description }) => {
+      mockUseWithdrawFunds.mockReturnValue({
+        ...status,
+        error: status.isError ? new Error('Network timeout') : null,
+        onWithdrawFunds: jest.fn(),
+      });
+
+      render(<Withdraw onBack={jest.fn()} />);
+      fireEvent.click(screen.getByTestId('withdraw-button'));
+
+      const modal = screen.getByTestId('withdraw-state-modal');
+      expect(modal).toHaveAttribute('data-width', '460');
+      expect(modal).toHaveStyle({ padding });
+      expect(screen.getByText(description)).toHaveClass(
+        'ant-typography-secondary',
+      );
+    },
+  );
+
+  it('rows 160b, 161a: failed actions are middle size, 12 px apart', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error('Network timeout'),
+      onWithdrawFunds: jest.fn(),
+    });
+
+    render(<Withdraw onBack={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('withdraw-button'));
+
+    const tryAgain = screen.getByRole('button', { name: 'Try Again' });
+    expect(tryAgain).not.toHaveClass('ant-btn-lg');
+    expect(
+      screen.getByRole('button', { name: 'Contact Support' }),
+    ).not.toHaveClass('ant-btn-lg');
+    expect(tryAgain.parentElement).toHaveStyle({ gap: '12px' });
+  });
+
+  it('row 160b: Go to Pearl Wallet is middle size', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      error: null,
+      onWithdrawFunds: jest.fn(),
+    });
+
+    render(<Withdraw onBack={jest.fn()} />);
+    fireEvent.click(screen.getByTestId('withdraw-button'));
+
+    expect(
+      screen.getByRole('button', { name: 'Go to Pearl Wallet' }),
+    ).not.toHaveClass('ant-btn-lg');
   });
 });

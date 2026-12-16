@@ -2,6 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { AddBackupWalletManualScreen } from '../../../../../components/SettingsPage/BackupWallet/AddBackupWalletFlow/AddBackupWalletManualScreen';
 import { SettingsScreenMap } from '../../../../../constants/screen';
+import { expectRequiredMarkAfter } from '../../../../helpers/formLabel';
+import {
+  boxShadowsOf,
+  CARD_LARGE_SHADOW,
+} from '../../../../helpers/styledRules';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -46,6 +51,13 @@ jest.mock('../../../../../components/ui', () => ({
     </button>
   ),
   cardStyles: {},
+  ElevatedCard: jest.requireActual('../../../../../components/ui/ElevatedCard')
+    .ElevatedCard,
+  FormLabel: jest.requireActual(
+    '../../../../../components/ui/Typography/FormLabel',
+  ).FormLabel,
+  RequiredMark: jest.requireActual('../../../../../components/ui/RequiredMark')
+    .RequiredMark,
 }));
 
 // ---------------------------------------------------------------------------
@@ -172,5 +184,32 @@ describe('AddBackupWalletManualScreen', () => {
         'failure',
       ),
     );
+  });
+
+  it('sets the screen title as a level-3 heading (row 46i)', () => {
+    render(<AddBackupWalletManualScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Provide Existing Backup Wallet',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
+    render(<AddBackupWalletManualScreen />);
+    expect(screen.getByText('Enter Backup Wallet Address')).toHaveClass(
+      'text-neutral-secondary',
+      'text-sm',
+    );
+    expectRequiredMarkAfter('Enter Backup Wallet Address');
+  });
+
+  it('gives the card the large card shadow (row 31a)', () => {
+    const { container } = render(<AddBackupWalletManualScreen />);
+
+    const card = container.querySelector('.ant-card') as HTMLElement;
+    expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW);
   });
 });

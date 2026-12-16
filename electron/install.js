@@ -5,18 +5,26 @@ const { spawnSync } = require('child_process');
 const { logger } = require('./logger');
 const { paths } = require('./constants');
 
-const path = require('path');
 const { app } = require('electron');
 
+const dotenv = require('dotenv');
+const {
+  buildEnvFilePath,
+  childProcessEnvFrom,
+} = require('./utils/childProcessEnv');
+
 // load env vars
-require('dotenv').config({
-  path: app.isPackaged
-    ? path.join(process.resourcesPath, '.env')
-    : path.resolve(process.cwd(), '../.env'),
-});
+const buildEnvPath = buildEnvFilePath(app.isPackaged, process.resourcesPath);
 
 const Env = {
-  ...process.env,
+  ...childProcessEnvFrom(
+    process.env,
+    dotenv.config({ path: buildEnvPath }),
+    (error) =>
+      logger.electron(
+        `Could not read ${buildEnvPath}, so no RPC overrides apply: ${error.message}`,
+      ),
+  ),
   PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`,
   HOMEBREW_NO_AUTO_UPDATE: '1',
   PYTHONUTF8: '1',

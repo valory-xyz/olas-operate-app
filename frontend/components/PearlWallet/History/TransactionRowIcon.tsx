@@ -8,6 +8,7 @@ import {
   UnlockOutlined,
 } from '@ant-design/icons';
 import { ReactNode } from 'react';
+import { TbCashRegister } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
@@ -31,7 +32,7 @@ const Circle = styled.span<{ $background: string; $color: string }>`
   border-radius: 50%;
   background: ${({ $background }) => $background};
   color: ${({ $color }) => $color};
-  font-size: 14px;
+  font-size: 16px;
 `;
 
 type Palette = { background: string; color: string };
@@ -46,7 +47,11 @@ const PURPLE_COLORS: Palette = {
 };
 const GRAY_COLORS: Palette = {
   background: COLOR.GRAY_1,
-  color: COLOR.TEXT_NEUTRAL_SECONDARY,
+  color: COLOR.TEXT_NEUTRAL_TERTIARY,
+};
+const BLUE_COLORS: Palette = {
+  background: COLOR.BG.INFO.DEFAULT,
+  color: COLOR.TEXT_INFO,
 };
 
 const INNER_ICON_BY_CATEGORY: Record<FundsCategory, ReactNode> = {
@@ -60,7 +65,7 @@ const INNER_ICON_BY_CATEGORY: Record<FundsCategory, ReactNode> = {
   [FUNDS_CATEGORY.APP_TO_AGENT]: <ArrowDownOutlined />,
   [FUNDS_CATEGORY.MASTER_WITHDRAWAL]: <ArrowUpOutlined />,
   [FUNDS_CATEGORY.MASTER_TO_AGENT]: <ArrowRightOutlined />,
-  [FUNDS_CATEGORY.AGENT_SAFE_TO_AGENT_EOA]: <ArrowRightOutlined />,
+  [FUNDS_CATEGORY.AGENT_SAFE_TO_AGENT_EOA]: <TbCashRegister />,
   [FUNDS_CATEGORY.SERVICE_BOND_DEPOSIT]: <LockOutlined />,
   [FUNDS_CATEGORY.AGENT_TO_APP]: <ArrowUpOutlined />,
   [FUNDS_CATEGORY.SERVICE_EVICTED]: <ArrowUpOutlined />,
@@ -74,10 +79,11 @@ const PALETTE_BY_CATEGORY: Record<FundsCategory, Palette> = {
   [FUNDS_CATEGORY.SAFE_DEPLOYED]: GREEN_COLORS,
   [FUNDS_CATEGORY.STAKING_REWARD_CLAIM]: GREEN_COLORS,
   [FUNDS_CATEGORY.APP_TO_AGENT]: GREEN_COLORS,
-  // Purple — internal Master ↔ Agent / Agent Safe → Agent EOA / staking activity.
+  // Purple — internal Master ↔ Agent / staking activity.
   [FUNDS_CATEGORY.AGENT_TO_MASTER]: PURPLE_COLORS,
   [FUNDS_CATEGORY.MASTER_TO_AGENT]: PURPLE_COLORS,
-  [FUNDS_CATEGORY.AGENT_SAFE_TO_AGENT_EOA]: PURPLE_COLORS,
+  // Blue — Agent Safe → Agent EOA, the agent's execution costs.
+  [FUNDS_CATEGORY.AGENT_SAFE_TO_AGENT_EOA]: BLUE_COLORS,
   [FUNDS_CATEGORY.SERVICE_BOND_DEPOSIT]: PURPLE_COLORS,
   [FUNDS_CATEGORY.AGENT_TO_APP]: PURPLE_COLORS,
   // Gray — exits / unwinds.

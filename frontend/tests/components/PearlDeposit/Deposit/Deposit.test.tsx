@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 
 import { EvmChainIdMap } from '../../../../constants/chains';
@@ -42,6 +42,8 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: ({ children }: { children: React.ReactNode }) =>
     createElement('div', null, children),
   cardStyles: {},
+  SelectChevron: () =>
+    createElement('span', { 'data-testid': 'select-chevron' }),
   TokenAmountInput: ({
     tokenSymbol,
     value,
@@ -66,15 +68,26 @@ jest.mock('../../../../components/ui', () => ({
   Tooltip: ({
     children,
     title,
+    isSingleLine,
   }: {
     children: React.ReactNode;
     title: React.ReactNode;
+    isSingleLine?: boolean;
   }) =>
     createElement(
       'div',
       null,
       children,
-      title ? createElement('span', { 'data-testid': 'tooltip' }, title) : null,
+      title
+        ? createElement(
+            'span',
+            {
+              'data-testid': 'tooltip',
+              'data-single-line': isSingleLine ? 'true' : undefined,
+            },
+            title,
+          )
+        : null,
     ),
   WalletTransferDirection: () =>
     createElement('div', { 'data-testid': 'wallet-direction' }),
@@ -97,26 +110,38 @@ jest.mock('antd', () => ({
     children,
     value,
     onChange,
+    suffixIcon,
   }: {
     children: React.ReactNode;
     value: number;
     onChange: (value: number) => void;
+    suffixIcon?: React.ReactNode;
   }) =>
     createElement(
-      'select',
-      {
-        'data-testid': 'chain-select',
-        value: value ?? '',
-        onChange: (event: { target: { value: string } }) =>
-          onChange(Number(event.target.value)),
-      },
-      children,
+      'span',
+      { 'data-testid': 'chain-select-root' },
+      createElement(
+        'select',
+        {
+          'data-testid': 'chain-select',
+          value: value ?? '',
+          onChange: (event: { target: { value: string } }) =>
+            onChange(Number(event.target.value)),
+        },
+        children,
+      ),
+      suffixIcon,
     ),
   Typography: {
     Title: ({ children }: { children: React.ReactNode }) =>
       createElement('h1', null, children),
-    Text: ({ children }: { children: React.ReactNode }) =>
-      createElement('span', null, children),
+    Text: ({
+      children,
+      className,
+    }: {
+      children: React.ReactNode;
+      className?: string;
+    }) => createElement('span', { className }, children),
   },
 }));
 
@@ -239,6 +264,21 @@ describe('Deposit', () => {
     });
   });
 
+  it('shows the chevron as the arrow of the chain select (row 62c)', () => {
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(
+      within(screen.getByTestId('chain-select-root')).getByTestId(
+        'select-chevron',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('normalizes empty token input values to zero', () => {
     render(
       createElement(Deposit, {
@@ -302,6 +342,25 @@ describe('Deposit', () => {
     expect(screen.getByText('Continue')).toBeDisabled();
   });
 
+  it('gives the one-line setup tooltip the smaller radius (row 17d)', () => {
+    setupWalletMock({ masterSafeAddress: null });
+
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(screen.getByTestId('tooltip')).toHaveTextContent(
+      'Complete agent setup to enable',
+    );
+    expect(screen.getByTestId('tooltip')).toHaveAttribute(
+      'data-single-line',
+      'true',
+    );
+  });
+
   it('asks for the amounts to deposit', () => {
     render(
       createElement(Deposit, {
@@ -313,6 +372,19 @@ describe('Deposit', () => {
     expect(
       screen.getByText('Enter the token amounts you want to deposit.'),
     ).toBeInTheDocument();
+  });
+
+  it('sets the subtitle in secondary text (row 213a)', () => {
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(
+      screen.getByText('Enter the token amounts you want to deposit.'),
+    ).toHaveClass('text-neutral-secondary');
   });
 
   it('allows continue when the wallet already holds more than the entered amounts', () => {
@@ -343,6 +415,9 @@ describe('Deposit', () => {
     expect(screen.getByText('Continue')).toBeDisabled();
     expect(screen.getByTestId('tooltip')).toHaveTextContent(
       'Your agent setup funding is still in progress. Finish it first.',
+    );
+    expect(screen.getByTestId('tooltip')).not.toHaveAttribute(
+      'data-single-line',
     );
   });
 

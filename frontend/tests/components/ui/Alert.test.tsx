@@ -56,6 +56,18 @@ describe('Alert', () => {
     expect(el.className).not.toContain('custom-alert--full-width');
   });
 
+  it('applies the wide (12 px padding) class to an alert with a title (row 44)', () => {
+    render(<Alert type="info" message="Titled" wide />);
+    expect(screen.getByRole('alert').className).toContain('custom-alert--wide');
+  });
+
+  it('leaves an alert without a title compact (row 44)', () => {
+    render(<Alert type="info" message="Plain" />);
+    expect(screen.getByRole('alert').className).not.toContain(
+      'custom-alert--wide',
+    );
+  });
+
   it('applies centered class when centered is true', () => {
     render(<Alert type="info" message="Centered" centered />);
     const el = screen.getByRole('alert');

@@ -35,7 +35,7 @@ export const SelectAmountToWithdraw = ({
         <Flex gap={12} vertical>
           <BackButton onPrev={onBack} />
           <Flex vertical justify="space-between" gap={12}>
-            <Title level={4} className="m-0">
+            <Title level={3} className="m-0">
               Select Amount to Withdraw
             </Title>
           </Flex>

@@ -1,5 +1,6 @@
 import { Button, Flex, Form, FormInstance, Input, Typography } from 'antd';
 import React from 'react';
+import styled from 'styled-components';
 import zxcvbn from 'zxcvbn';
 
 import { Alert, BackButton, FormLabel } from '@/components/ui';
@@ -18,10 +19,10 @@ const strength = [
 ] as const;
 
 const colors = [
-  COLOR.RED,
-  COLOR.WARNING,
-  COLOR.SUCCESS,
-  COLOR.SUCCESS,
+  COLOR.TEXT_COLOR.ERROR.DEFAULT,
+  COLOR.TEXT_COLOR.WARNING.DEFAULT,
+  COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
+  COLOR.TEXT_COLOR.SUCCESS.DEFAULT,
   COLOR.PURPLE,
 ] as const;
 
@@ -38,14 +39,27 @@ export const SetupPasswordTitle = ({ title }: { title: string }) => (
   </Flex>
 );
 
-export const PasswordStrength = ({ score }: { score: number }) => {
-  return (
-    <Text style={{ color: COLOR.GRAY_2, fontSize: 'inherit' }}>
-      Password strength:{' '}
-      <span style={{ color: colors[score] }}>{strength[score]}</span>
-    </Text>
-  );
+type PasswordStrengthProps = {
+  score: number;
+  /** Caption colour; the strength word keeps its own. */
+  color?: string;
 };
+
+const StrengthCaption = styled(Text)<{ $color: string }>`
+  && {
+    color: ${({ $color }) => $color};
+  }
+`;
+
+export const PasswordStrength = ({
+  score,
+  color = COLOR.GRAY_2,
+}: PasswordStrengthProps) => (
+  <StrengthCaption className="text-sm" $color={color}>
+    Password strength:{' '}
+    <span style={{ color: colors[score] }}>{strength[score]}</span>
+  </StrengthCaption>
+);
 
 type PasswordFormValues = {
   form: FormInstance;
@@ -71,7 +85,7 @@ export const PasswordForm = ({
   const password = Form.useWatch('password', form);
 
   return (
-    <CardFlex $gap={16} $padding="24px 32px" $noBorder>
+    <CardFlex $gap={16} $padding="32px" $noBorder>
       <BackButton onPrev={onBack} />
       <SetupPasswordTitle title={title} />
 
@@ -109,7 +123,6 @@ export const PasswordForm = ({
             },
           ]}
           required={false}
-          labelCol={{ style: { paddingBottom: 4 } }}
         >
           <Input.Password size="large" maxLength={64} />
         </Form.Item>

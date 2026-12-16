@@ -1,10 +1,17 @@
-import { Card, Flex, Tag, Tooltip, Typography } from 'antd';
+import { Flex, Tooltip, Typography } from 'antd';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { FiExternalLink } from 'react-icons/fi';
 import styled, { css } from 'styled-components';
 import { useIsMounted } from 'usehooks-ts';
 
+import {
+  BackButton,
+  cardStyles,
+  CompactTag,
+  ElevatedCard,
+  SINGLE_LINE_TOOLTIP_STYLE,
+} from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentType,
@@ -19,8 +26,6 @@ import {
 } from '@/constants/serviceTemplates';
 import { useElectronApi, usePageState, useServices } from '@/hooks';
 import { matchesAgentConfig } from '@/utils';
-
-import { BackButton, cardStyles } from '../ui';
 
 const { Title, Text } = Typography;
 
@@ -37,15 +42,23 @@ const cellBase = css<{ $hasBorder?: boolean; $justifyContent?: string }>`
   display: flex;
   align-items: center;
   justify-content: ${({ $justifyContent }) => $justifyContent || 'flex-start'};
-  min-height: 60px;
-  padding: 12px 14px;
+  box-sizing: border-box;
+  min-height: 48px;
+  // Column gaps are cell padding so each row's divider stays unbroken.
+  padding: 8px 20px;
+  &:first-child {
+    padding-left: 24px;
+  }
+  &:last-child {
+    padding-right: 24px;
+  }
   ${({ $hasBorder }) =>
-    $hasBorder ? `border-bottom: 1px solid ${COLOR.BORDER_GRAY};` : ''}
+    $hasBorder ? `border-bottom: 1px solid ${COLOR.GRAY_3};` : ''}
 `;
 
 const NameCell = styled.div<{ $hasBorder?: boolean }>`
   ${cellBase}
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 `;
 
@@ -66,16 +79,20 @@ const ActionCell = styled.div<{
 const AgentIconWrapper = styled.div`
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
 `;
 
-const VersionTag = styled(Tag)`
+const VersionTag = styled(CompactTag)`
+  && {
+    background: ${COLOR.PURPLE_LIGHT_3};
+    color: ${COLOR.PRIMARY};
+  }
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
 `;
 
@@ -87,16 +104,23 @@ const AgentHashAnchor = styled.a`
   color: ${COLOR.PURPLE};
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   white-space: nowrap;
+
+  && .ant-typography {
+    color: inherit;
+  }
 `;
 
 const VersionBadge = ({ href, version }: { href: string; version: string }) => (
-  <Tooltip title="View release notes">
+  <Tooltip
+    title="View release notes"
+    overlayInnerStyle={SINGLE_LINE_TOOLTIP_STYLE}
+  >
     <a href={href} target="_blank" rel="noopener noreferrer">
-      <VersionTag color="purple" bordered={false}>
+      <VersionTag bordered={false}>
         {version}
-        <FiExternalLink size={12} />
+        <FiExternalLink size={16} />
       </VersionTag>
     </a>
   </Tooltip>
@@ -149,8 +173,8 @@ const toDisplayVersion = (tag: string) =>
 
 const AgentHashLink = ({ href }: { href: string }) => (
   <AgentHashAnchor href={href} target="_blank" rel="noopener noreferrer">
-    <Text style={{ color: COLOR.PURPLE }}>Agent hash</Text>
-    <FiExternalLink size={14} color={COLOR.PURPLE} />
+    <Text className="text-sm">Agent hash</Text>
+    <FiExternalLink size={16} color={COLOR.PURPLE} />
   </AgentHashAnchor>
 );
 
@@ -222,7 +246,7 @@ export const ReleaseNotesPage = () => {
         Release Notes
       </Title>
 
-      <Card styles={{ body: { padding: 0 } }}>
+      <ElevatedCard styles={{ body: { padding: 0 } }}>
         <ReleaseNotesGrid>
           {/* Pearl row */}
           {latestTag && (
@@ -236,7 +260,7 @@ export const ReleaseNotesPage = () => {
                     height={32}
                   />
                 </AgentIconWrapper>
-                <Text strong>Pearl</Text>
+                <Text>Pearl</Text>
               </NameCell>
 
               <ActionCell $hasBorder={agentRows.length > 0} />
@@ -279,7 +303,7 @@ export const ReleaseNotesPage = () => {
                         height={32}
                       />
                     </AgentIconWrapper>
-                    <AgentName strong>{displayName}</AgentName>
+                    <AgentName>{displayName}</AgentName>
                   </NameCell>
 
                   <ActionCell $hasBorder={hasBorder}>
@@ -309,7 +333,7 @@ export const ReleaseNotesPage = () => {
             },
           )}
         </ReleaseNotesGrid>
-      </Card>
+      </ElevatedCard>
     </Flex>
   );
 };

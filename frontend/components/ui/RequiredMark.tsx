@@ -9,6 +9,10 @@ export const RequiredMark = (
 ) => (
   <Flex align="center" gap={4}>
     {label}
-    {required && <Text type="danger">*</Text>}
+    {required && (
+      <Text type="danger" className="text-sm">
+        *
+      </Text>
+    )}
   </Flex>
 );

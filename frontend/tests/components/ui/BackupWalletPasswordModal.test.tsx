@@ -8,6 +8,7 @@ import {
 
 import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
+import { expectRequiredMarkAfter } from '../../helpers/formLabel';
 
 const mockCheckPassword = jest.fn();
 
@@ -46,7 +47,7 @@ jest.mock('../../../components/ui/Modal', () => ({
 }));
 
 const submit = (password: string) => {
-  fireEvent.change(screen.getByLabelText('Enter password'), {
+  fireEvent.change(screen.getByLabelText(/^Enter password/), {
     target: { value: password },
   });
   fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
@@ -79,6 +80,15 @@ describe('BackupWalletPasswordModal', () => {
     expect(
       screen.getByText('Authorize Backup Wallet Setup'),
     ).toBeInTheDocument();
+  });
+
+  it('sets the label as a form label with the asterisk after it (row 61e)', () => {
+    renderModal();
+    expect(screen.getByText('Enter password')).toHaveClass(
+      'text-neutral-secondary',
+      'text-sm',
+    );
+    expectRequiredMarkAfter('Enter password');
   });
 
   it('shows the invalid password error and does not continue', async () => {
@@ -140,7 +150,7 @@ describe('BackupWalletPasswordModal', () => {
     );
     expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByLabelText('Enter password')).toHaveValue(''),
+      expect(screen.getByLabelText(/^Enter password/)).toHaveValue(''),
     );
   });
 
@@ -203,7 +213,7 @@ describe('BackupWalletPasswordModal', () => {
     submit('correct');
     await waitFor(() => expect(onValidPassword).toHaveBeenCalled());
 
-    expect(screen.getByLabelText('Enter password')).toBeDisabled();
+    expect(screen.getByLabelText(/^Enter password/)).toBeDisabled();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
@@ -215,7 +225,7 @@ describe('BackupWalletPasswordModal', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     await act(async () => finishLink());
-    expect(screen.getByLabelText('Enter password')).not.toBeDisabled();
+    expect(screen.getByLabelText(/^Enter password/)).not.toBeDisabled();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onClose).toHaveBeenCalled();
@@ -233,7 +243,7 @@ describe('BackupWalletPasswordModal', () => {
     submit('correct');
     await waitFor(() => expect(mockCheckPassword).toHaveBeenCalled());
 
-    expect(screen.getByLabelText('Enter password')).toBeDisabled();
+    expect(screen.getByLabelText(/^Enter password/)).toBeDisabled();
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onClose).not.toHaveBeenCalled();
@@ -244,11 +254,11 @@ describe('BackupWalletPasswordModal', () => {
 
   it('Cancel closes the modal and clears the password', () => {
     renderModal();
-    fireEvent.change(screen.getByLabelText('Enter password'), {
+    fireEvent.change(screen.getByLabelText(/^Enter password/), {
       target: { value: 'typed' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
     expect(onClose).toHaveBeenCalled();
-    expect(screen.getByLabelText('Enter password')).toHaveValue('');
+    expect(screen.getByLabelText(/^Enter password/)).toHaveValue('');
   });
 });

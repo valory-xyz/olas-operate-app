@@ -29,4 +29,13 @@ describe('AgentNft', () => {
       'https://eth.blockscout.com/token/0x48b6af7B12C71f09e2fC8aF4855De4Ff54e775cA/instance/42',
     );
   });
+
+  it('centres the row by default and left-aligns it on request (row 217g)', () => {
+    const { rerender } = render(<AgentNft />);
+    const row = () => screen.getByRole('link').parentElement!;
+    expect(row()).toHaveClass('ant-flex-justify-center');
+
+    rerender(<AgentNft justify="flex-start" />);
+    expect(row()).toHaveClass('ant-flex-justify-flex-start');
+  });
 });

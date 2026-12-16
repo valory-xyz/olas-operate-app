@@ -35,11 +35,11 @@ export const CardSection = styled(Flex)<CardSectionProps>`
     const paddingStyle = `padding: ${(padding || $padding) ?? '0px'};`;
     const borderTopStyle =
       bordertop === 'true' || $borderTop
-        ? `border-top: 1px solid ${COLOR.BORDER_GRAY};`
+        ? `border-top: 1px solid ${COLOR.GRAY_3};`
         : 'border-top: none;';
     const borderBottomStyle =
       borderbottom === 'true' || $borderBottom
-        ? `border-bottom: 1px solid ${COLOR.BORDER_GRAY};`
+        ? `border-bottom: 1px solid ${COLOR.GRAY_3};`
         : 'border-bottom: none;';
     const verticalStyle = vertical ? 'flex-direction: column;' : '';
 

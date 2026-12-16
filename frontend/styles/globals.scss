@@ -8,6 +8,23 @@
   --text-success-default: #176932;
 }
 
+:root {
+  --bevel-neutral-default:
+    inset 0 -1px 0 0 #DFE6EC,
+    inset 0 0 0 1px #DFE6EC,
+    inset 0 0 0 2px #FFFFFF,
+    inset 0 0 0 3px #F4F7FA,
+    inset 0 4px 8px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 6px 2px #DFE6EC;
+  --bevel-neutral-hover:
+    inset 0 -1px 0 0 #C3CFDF,
+    inset 0 0 0 1px #DFE6EC,
+    inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+  --bevel-neutral-active:
+    inset 0 -1px 0 0 #CFDAE3,
+    inset 0 1.25px 0.5px 1px #CFDAE3;
+}
+
 html,
 body {
   margin: 0;
@@ -16,7 +33,7 @@ body {
 }
 
 body {
-  border-radius: 8px;
+  border-radius: 16px;
   user-select: none;
   scroll-behavior: smooth;
   overflow-y: auto;
@@ -60,21 +77,69 @@ textarea,
   -webkit-app-region: no-drag;
 }
 
+.ant-card.ant-card-bordered {
+  border: none;
+}
+
+.ant-modal-mask,
+.ant-drawer-mask {
+  border-radius: 16px;
+}
+
+.ant-modal-mask {
+  backdrop-filter: blur(2px);
+}
+
+// The skeleton's h3 and ul keep browser margins; antd's own title-to-rows gap outranks this.
+.ant-skeleton .ant-skeleton-content {
+  .ant-skeleton-title,
+  .ant-skeleton-paragraph {
+    margin: 0;
+  }
+}
+
+// antd derives the close button's offset from the header height; doubled class beats its rule.
+.ant-modal .ant-modal-close.ant-modal-close {
+  top: 24px;
+  inset-inline-end: 24px;
+}
+
+.ant-drawer-right > .ant-drawer-content-wrapper {
+  border-radius: 0 16px 16px 0;
+  overflow: hidden;
+}
+
+.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled):hover {
+  color: #000000;
+}
+
 .ant-alert {
   .anticon {
     margin-top: 3px;
   }
 }
 
-.ant-form.label-no-padding {
-  .ant-form-item-label {
-    padding-bottom: 0 !important;
-  }
+// antd's inline-flex label sits in a taller line box; as a flex box it is only as tall as its text.
+.ant-form-vertical .ant-form-item .ant-form-item-label > label {
+  display: flex;
 }
 
 .ant-form-item .ant-form-item-explain-error {
   margin: 4px 0 8px;
   font-size: 14px;
+  line-height: 20px;
+  color: #F00014;
+}
+
+// Where antd cancels the item's own margin while erroring, the last error or `extra` hint keeps the 24 px gap itself.
+.ant-form-item:has(> .ant-form-item-margin-offset) .ant-form-item-explain:last-child .ant-form-item-explain-error:last-child,
+.ant-form-item-with-help:has(> .ant-form-item-margin-offset) .ant-form-item-explain + .ant-form-item-extra {
+  margin-bottom: 24px;
+}
+
+.ant-input-status-error:not(.ant-input-disabled),
+.ant-input-affix-wrapper-status-error:not(.ant-input-affix-wrapper-disabled) {
+  border-color: #FFD6DA !important;
 }
 
 .ant-input-textarea-show-count > textarea,
@@ -83,7 +148,51 @@ textarea.ant-input {
 }
 
 
+// The field's large radius token also rounds the open list, which takes its own.
+.ant-select-dropdown.ant-select-dropdown {
+  border-radius: 12px;
+}
+
+.ant-select-dropdown .ant-select-item-option:not(.ant-select-item-option-active):not(.ant-select-item-option-selected):not(.ant-select-item-option-disabled) {
+  color: #363F49;
+}
+
 /* === Start: button redesigns === */
+.ant-btn.ant-btn-primary,
+.ant-btn.ant-btn-text,
+.ant-btn.ant-btn-link {
+  border-width: 0;
+}
+
+.ant-btn.ant-btn {
+  line-height: 20px;
+  gap: 6px;
+}
+
+.ant-btn.ant-btn-lg {
+  line-height: 24px;
+  gap: 8px;
+}
+
+.ant-btn.ant-btn-sm {
+  gap: 4px;
+}
+
+// Without this the icon sits on the text baseline, 1 to 2.5 px above the centre.
+.ant-btn .ant-btn-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+// The alert's 3 px icon offset is for the alert's own icon, not for a button inside it.
+.ant-btn .ant-btn-icon .anticon {
+  margin-top: 0;
+}
+
+.ant-btn.ant-btn-lg.ant-btn-icon-only:not(.ant-btn-circle):not(.ant-btn-round) {
+  border-radius: 10px;
+}
+
 .ant-btn-primary {
   background: linear-gradient(0deg,
       rgba(0, 0, 0, 0.1) 0%,
@@ -98,11 +207,12 @@ textarea.ant-input {
     0 0 0 2px rgba(255, 255, 255, 0.12) inset;
 }
 
-.ant-btn-primary:hover {
+.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):hover {
+  color: rgba(255, 255, 255, 0.9) !important;
   background: linear-gradient(0deg,
       rgba(0, 0, 0, 0.3) 0%,
       rgba(0, 0, 0, 0.3) 100%),
-    #7e22ce;
+    #7e22ce !important;
   background-blend-mode: overlay, normal;
   box-shadow:
     0 -1px 0 0 rgba(0, 0, 0, 0.05) inset,
@@ -112,13 +222,14 @@ textarea.ant-input {
     0 0 0 2px rgba(255, 255, 255, 0.06) inset;
 }
 
-.ant-btn-primary:focus-visible,
-.ant-btn-primary:active {
+.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):active {
+  color: rgba(255, 255, 255, 0.8) !important;
   background: linear-gradient(180deg,
       rgba(0, 0, 0, 0.3) 0%,
       rgba(0, 0, 0, 0.1) 100%),
     linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.3) 100%),
-    #7e22ce;
+    #7e22ce !important;
   background-blend-mode: normal, overlay, normal;
   box-shadow:
     0 -1px 0 0 rgba(0, 0, 0, 0.5) inset,
@@ -142,12 +253,7 @@ textarea.ant-input {
 
 .ant-btn-default {
   background: #fff;
-  box-shadow:
-    0 -1px 0 0 #dfe6ec inset,
-    0 0 0 1px #eaedf1 inset,
-    0 0 0 2px #fff inset,
-    0 4px 8px 0 rgba(255, 255, 255, 0.5) inset,
-    0 0 8px 2px #edf2f7 inset;
+  box-shadow: var(--bevel-neutral-default);
   border: 1px transparent;
   transition: background 0.2s ease, box-shadow 0.1s ease;
 }
@@ -156,15 +262,23 @@ textarea.ant-input {
   border: 1px transparent;
   color: #000000 !important;
   background: #EDF2F7;
-  box-shadow: 0 -1px 0 0 #D1D9E6 inset, 0 0 0 1px #DFE6EC inset, 0 0 0 2px rgba(255, 255, 255, 0.50) inset;
+  box-shadow: var(--bevel-neutral-hover);
 }
 
 .ant-btn-default:not(:disabled):not(.ant-btn-disabled):focus-visible,
 .ant-btn-default:not(:disabled):not(.ant-btn-disabled):active {
+  color: rgba(0, 0, 0, 0.8) !important;
   background: #dfe6ec !important;
-  box-shadow:
-    0 -1px 0 0 rgba(0, 0, 0, 0.1) inset,
-    0 1.25px 0.5px 1px rgba(0, 0, 0, 0.1) inset;
+  box-shadow: var(--bevel-neutral-active);
+}
+
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):hover {
+  box-shadow: var(--bevel-neutral-hover);
+}
+
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-text:not(.ant-btn-dangerous):not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active {
+  box-shadow: var(--bevel-neutral-active);
 }
 
 .ant-btn-default:disabled {
@@ -188,44 +302,105 @@ textarea.ant-input {
 .ant-btn-link:hover,
 .ant-btn-link:focus-visible,
 .ant-btn-link:active {
-  color: #36075F !important;
+  color: #5E10A2 !important;
+}
+
+.ant-btn-link:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-link:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active {
+  background: #E2CAF6 !important;
+  box-shadow:
+    inset 0 -1px 0 0 #D3B0F2,
+    inset 0 1.25px 0.5px 1px #D3B0F2;
+}
+
+.ant-btn:not(.btn-text-link):not(:disabled):not(.ant-btn-disabled):active > * {
+  transform: translateY(1px);
+}
+
+// Links inside a line of text or under a field read as plain text, not as buttons.
+.ant-btn.btn-text-link {
+  height: auto;
+  padding: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+.ant-btn-text.btn-text-link:hover,
+.ant-btn-text.btn-text-link:active {
+  color: #617084 !important;
 }
 
 .ant-btn-link:disabled,
-.ant-btn-text:disabled {
+.ant-btn-text:not(.ant-btn-dangerous):disabled {
   opacity: 0.4;
   color: #000000 !important;
 }
 
+.ant-btn.ant-btn-primary.ant-btn-dangerous {
+  background: #F00014;
+  box-shadow: none;
+}
+
+.ant-btn-primary.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):hover {
+  color: #FFFFFF !important;
+  background: #B2000F !important;
+}
+
+.ant-btn-primary.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-primary.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):active {
+  color: rgba(255, 255, 255, 0.8) !important;
+  background: #80000B !important;
+  box-shadow:
+    0 -1px 0 0 rgba(0, 0, 0, 0.5) inset,
+    0 1.5px 0.5px 0.5px rgba(0, 0, 0, 0.15) inset;
+}
+
+.ant-btn-text.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):hover {
+  color: #F00014 !important;
+  background: #FFEBEC !important;
+}
+
+.ant-btn-text.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):focus-visible,
+.ant-btn-text.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled):active {
+  color: #B2000F !important;
+  background: #FFA3AB !important;
+  box-shadow:
+    inset 0 -1px 0 0 #FF7581,
+    inset 0 1.5px 0.5px 0.5px rgba(0, 0, 0, 0.15);
+}
+
+.ant-btn-text.ant-btn-dangerous:disabled {
+  opacity: 0.4;
+  color: #FF4D5B !important;
+}
+
 /* === End: button redesigns === */
 
-.balance {
-  font-family: 'Inter';
-  font-weight: 900;
-  font-size: 56px;
-  line-height: 48px;
-}
-
-.balance-symbol {
-  @extend .balance;
-  font-size: 32px;
-  line-height: 32px;
-}
-
-.balance-currency {
-  @extend .balance;
-  font-weight: 600;
-  font-size: 24px;
-  line-height: 24px;
-}
-
 .custom-alert {
-  padding: 12px;
+  padding: 10px 12px;
   align-items: flex-start;
 
+  &--wide {
+    padding: 12px;
+  }
+
+  // Doubled class: antd's alert-with-description icon rule ties a single one.
+  &#{&} .ant-alert-icon {
+    margin-inline-end: 10px;
+  }
+
+  // Titled alerts are wide; their icon matches the 20px title line.
+  &#{&}--wide .ant-alert-icon {
+    font-size: 20px;
+
+    &.anticon {
+      margin-top: 0;
+    }
+  }
+
   &--primary {
-    border-color: #ECD7FE;
-    background-color: #F8F0FF;
+    border-color: #ECDCF9;
+    background-color: #F5EDFC;
     color: #7E22CE;
 
     .ant-alert-icon {
@@ -250,7 +425,7 @@ textarea.ant-input {
     border-color: #ECEC93;
 
     .ant-alert-icon {
-      color: #676709;
+      color: #9E9E00;
     }
   }
 
@@ -260,7 +435,7 @@ textarea.ant-input {
     color: #F00014;
 
     .ant-alert-icon {
-      color: #F00014;
+      color: #FF4D5B;
     }
 
     .ant-alert-message,
@@ -270,7 +445,7 @@ textarea.ant-input {
   }
 
   &--success {
-    border-color: #DEF8E7;
+    border-color: #C4F2D4;
     background-color: #DEF8E7;
     color: #176932;
 
@@ -385,6 +560,10 @@ textarea.ant-input {
 
 .mt-6 {
   margin-top: 6px !important;
+}
+
+.mt-10 {
+  margin-top: 10px !important;
 }
 
 .mt-12 {
@@ -635,8 +814,15 @@ textarea.ant-input {
   font-size: 20px;
 }
 
+// Numbers set as a heading stay at Heading/xl, larger than the level-5 title size.
+.text-number-xl {
+  font-size: 20px !important;
+  line-height: 28px !important;
+}
+
 .text-lg {
   font-size: 18px !important;
+  line-height: 28px !important;
 }
 
 .text-base {
@@ -645,14 +831,12 @@ textarea.ant-input {
 
 .text-sm {
   font-size: 14px !important;
+  line-height: 20px !important;
 }
 
 .text-xs {
   font-size: 12px !important;
-}
-
-.text-xxs {
-  font-size: 10px !important;
+  line-height: 16px !important;
 }
 
 // text align
@@ -674,7 +858,7 @@ textarea.ant-input {
 }
 
 .text-lighter {
-  color: #606F85 !important;
+  color: #617084 !important;
 }
 
 .text-primary {
@@ -806,7 +990,7 @@ ul.alert-list {
   gap: 8px;
   padding: 12px 16px;
   background: #F4F7FA;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .hover-underline {

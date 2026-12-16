@@ -49,6 +49,7 @@ export const TransactionHistoryTable = () => {
   return (
     <Table<TransactionHistory>
       loading={isLoading}
+      hasPearlSpinner
       dataSource={transactionHistory}
       columns={columns}
       rowKey={(record) => record.symbol}

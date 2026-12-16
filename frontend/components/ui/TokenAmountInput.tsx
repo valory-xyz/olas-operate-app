@@ -20,13 +20,19 @@ const Container = styled.div<{ $hasError?: boolean }>`
   width: 100%;
   border-radius: 16px;
   border: 1px solid
-    ${({ $hasError }) =>
-      $hasError ? COLOR.TEXT_COLOR.ERROR.DEFAULT : COLOR.GRAY_4};
+    ${({ $hasError }) => ($hasError ? COLOR.ICON_COLOR.DANGER : COLOR.GRAY_4)};
   background-color: ${COLOR.BACKGROUND};
   .input-wrapper {
-    padding: 16px 20px;
+    padding: 24px 20px;
     border-radius: 16px;
     background-color: ${COLOR.WHITE};
+  }
+
+  // antd fixes the large input at 38px high; the amount sits on its own 28px line.
+  .input-wrapper .ant-input-number-lg input.ant-input-number-input {
+    height: 28px;
+    padding: 0;
+    line-height: 28px;
   }
 `;
 
@@ -35,8 +41,8 @@ const TokenImage = ({ tokenSymbol }: { tokenSymbol: TokenSymbol }) => (
     <Image
       src={TokenSymbolConfigMap[tokenSymbol].image}
       alt={tokenSymbol}
-      width={20}
-      height={20}
+      width={24}
+      height={24}
     />
     <Text className="text-lg">{tokenSymbol}</Text>
   </Flex>
@@ -110,14 +116,14 @@ export const TokenAmountInput = ({
       </Flex>
 
       <Flex
-        className="token-value-and-helper w-full"
+        className="token-value-and-helper w-full border-box"
         justify="space-between"
         align="center"
         style={{ padding: '10px 20px' }}
       >
         <Flex gap={6} align="center">
-          <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          <Text className="text-sm leading-normal text-neutral-tertiary">
+          <TbWallet size={16} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
+          <Text className="text-sm text-neutral-tertiary">
             {formatNumber(totalAmount, DECIMAL_PLACES, 'floor')}
           </Text>
           {tooltipInfo && (
@@ -128,7 +134,7 @@ export const TokenAmountInput = ({
         </Flex>
 
         {showQuickSelects && (
-          <Flex gap={8} align="center">
+          <Flex gap={12} align="center">
             {[10, 25, 50, 100].map((percentage) => (
               <Button
                 key={percentage}
@@ -143,8 +149,7 @@ export const TokenAmountInput = ({
                 }}
                 type="text"
                 size="small"
-                className="text-neutral-tertiary"
-                style={{ padding: '0 4px' }}
+                className="btn-text-link text-neutral-tertiary"
               >
                 {percentage}%
               </Button>

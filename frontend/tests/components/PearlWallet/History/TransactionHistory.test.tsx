@@ -8,6 +8,7 @@ import {
   makeFundsMovement,
   MOCK_TX_HASH_1,
 } from '../../../helpers/factories';
+import { styledRulesOf } from '../../../helpers/styledRules';
 
 const mockUsePearlWallet = jest.fn();
 jest.mock('../../../../context/PearlWalletProvider', () => ({
@@ -76,6 +77,81 @@ describe('TransactionHistory section', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the empty state in the neutral 64 px icon tile with tertiary text (rows 55a, 55b)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const text = screen.getByText('There are no transaction records yet.');
+    expect(text).toHaveClass('text-neutral-tertiary');
+
+    const tile = text.previousElementSibling as HTMLElement;
+    const icon = tile.querySelector('svg') as SVGElement;
+    // lucide inbox's tray outline
+    expect(
+      icon.querySelector(
+        'polyline[points="22 12 16 12 14 15 10 15 8 12 2 12"]',
+      ),
+    ).toBeTruthy();
+    expect(icon).toHaveAttribute('width', '32');
+    expect(icon).toHaveAttribute('color', '#617084');
+    expect(getComputedStyle(tile)).toMatchObject({
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      borderColor: '#dfe6ec',
+      width: '64px',
+      height: '64px',
+      borderRadius: '12px',
+      boxSizing: 'border-box',
+    });
+    expect(getComputedStyle(tile).backgroundImage).toContain(
+      'empty-icon-background-neutral.svg',
+    );
+  });
+
+  it('spaces the empty-state tile and text 24 px apart (row 55c)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const emptyState = screen.getByText('There are no transaction records yet.')
+      .parentElement as HTMLElement;
+    expect(emptyState).toHaveStyle({ gap: '24px' });
+  });
+
+  it('shows the unavailable-network state in the same tile with tertiary text (rows 55a, 55b)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: null,
+      isSuccess: false,
+      isLoading: false,
+      isError: false,
+      isUnavailable: true,
+    });
+
+    render(<TransactionHistory />);
+    const text = screen.getByText(
+      'Transaction history is not available on this network yet.',
+    );
+    expect(text).toHaveClass('text-neutral-tertiary');
+    const tile = text.previousElementSibling as HTMLElement;
+    const icon = tile.querySelector('svg') as SVGElement;
+    // tabler history's clock-hand stroke
+    expect(icon.querySelector('path[d="M12 8l0 4l2 2"]')).toBeTruthy();
+    expect(icon).toHaveAttribute('width', '32');
+    expect(getComputedStyle(tile).width).toBe('64px');
+  });
+
   it('hides the data-delay banner when there are no transactions', () => {
     mockUseTransactionHistory.mockReturnValue({
       rows: [],
@@ -100,8 +176,11 @@ describe('TransactionHistory section', () => {
       isError: false,
     });
 
-    const { container } = render(<TransactionHistory />);
-    expect(container.querySelector('.ant-spin')).toBeTruthy();
+    render(<TransactionHistory />);
+    // The grey arc spinner, not antd's dots
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '20');
   });
 
   it('renders an error message when the query errors out', () => {
@@ -114,12 +193,28 @@ describe('TransactionHistory section', () => {
     });
 
     render(<TransactionHistory />);
-    expect(
-      screen.getByText('Error loading transaction history.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Error loading transaction history.')).toHaveClass(
+      'text-neutral-tertiary',
+    );
     expect(
       screen.queryByText('There are no transaction records yet.'),
     ).not.toBeInTheDocument();
+  });
+
+  it('pads the error block 24 px 8 px inside the 16 px card (row 195a)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: null,
+      isSuccess: false,
+      isLoading: false,
+      isError: true,
+    });
+
+    render(<TransactionHistory />);
+    const block = screen.getByText(
+      'Error loading transaction history.',
+    ).parentElement!;
+    expect(styledRulesOf(block)).toContain('{padding:24px 8px;}');
   });
 
   it('renders rows when the query succeeds', () => {
@@ -161,6 +256,7 @@ describe('TransactionHistory section', () => {
     expect(
       screen.getByText('Recent transactions may not appear yet'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveClass('mb-12');
   });
 
   it.each([
@@ -195,6 +291,41 @@ describe('TransactionHistory section', () => {
       expect(screen.getByText(expected)).toBeInTheDocument();
     },
   );
+
+  it('sizes the amount column 100 px and the token column at least 88 px on one line (row 101a)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [
+        {
+          id: 'row-widths',
+          category: 'MASTER_FUNDING_IN',
+          blockTimestamp: 1_720_000_000,
+          transactionHash: MOCK_TX_HASH_1,
+          agentSafeAddress: null,
+          transfers: [
+            {
+              tokenAddress: null,
+              amount: '10000000000000000000',
+              direction: 'in' as const,
+            },
+          ],
+        },
+      ],
+      meta: { block: { number: 1 }, hasIndexingErrors: false },
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TransactionHistory />);
+    const transfers = screen.getByText('+10.00').parentElement as HTMLElement;
+    expect(getComputedStyle(transfers)).toMatchObject({
+      gridTemplateColumns: '100px minmax(88px,max-content)',
+      columnGap: '24px',
+    });
+    expect(
+      getComputedStyle(transfers.children[1] as HTMLElement).whiteSpace,
+    ).toBe('nowrap');
+  });
 
   it('renders timestamp with year in transaction row', () => {
     const movement = makeFundsMovement({

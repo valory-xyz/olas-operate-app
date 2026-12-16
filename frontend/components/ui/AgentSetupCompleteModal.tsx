@@ -55,7 +55,6 @@ export const AgentSetupCompleteModal = ({
       action={
         <Button
           type="primary"
-          size="large"
           block
           className="mt-32"
           onClick={handleViewAgent}

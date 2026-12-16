@@ -1,12 +1,12 @@
-import { Button, Divider, Flex, Popover, Switch, Typography } from 'antd';
+import { Button, Flex, Popover, Switch, Typography } from 'antd';
 import { useMemo } from 'react';
 import { LuCircleMinus, LuCirclePlus, LuRefreshCcw } from 'react-icons/lu';
 import styled from 'styled-components';
 
-import { Tooltip } from '@/components/ui';
+import { Divider, Tooltip } from '@/components/ui';
 import { AgentGroup, AgentTreeInstance } from '@/components/ui/AgentTree';
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
-import { AgentType, COLOR } from '@/constants';
+import { AgentType, COLOR, POPOVER_BODY_STYLE } from '@/constants';
 import { useAutoRunContext } from '@/context/AutoRunProvider';
 import { useAgentRunning, useService, useServices } from '@/hooks';
 import { Service } from '@/types';
@@ -20,7 +20,7 @@ const { Text } = Typography;
 
 const Container = styled(Flex)<{ $enabled: boolean }>`
   background-color: ${({ $enabled }) =>
-    $enabled ? COLOR.PURPLE_LIGHT_3 : COLOR.GRAY_4};
+    $enabled ? COLOR.PURPLE_LIGHT_3 : COLOR.GRAY_1};
   border-radius: 10px;
   padding: 4px 4px 4px 10px;
 `;
@@ -28,6 +28,25 @@ const Container = styled(Flex)<{ $enabled: boolean }>`
 const PopoverSection = styled(Flex)`
   padding: 12px 16px;
 `;
+
+const PopoverHeader = styled(PopoverSection)`
+  && {
+    padding-block: 16px;
+  }
+`;
+
+const IncludedListSection = styled(PopoverSection)`
+  && {
+    padding-top: 0;
+  }
+`;
+
+const POPOVER_STYLES = {
+  body: { ...POPOVER_BODY_STYLE, padding: 0 },
+};
+
+// Anchored to the button, so the offset also clears the pill's right padding and the popover's rim.
+const POPOVER_ALIGN = { offset: [11, 0] };
 
 /** Group of instances belonging to the same agent type, for auto-run display. */
 type AutoRunGroup = {
@@ -122,9 +141,11 @@ export const AutoRunControl = () => {
 
   const popoverContent = (
     <Flex vertical style={{ width: 280 }}>
-      <PopoverSection vertical gap={8}>
+      <PopoverHeader vertical gap={4}>
         <Flex align="center" justify="space-between">
-          <Text strong>Auto-run</Text>
+          <Text strong className="text-sm">
+            Auto-run
+          </Text>
           <Switch
             checked={enabled}
             onChange={setEnabled}
@@ -138,11 +159,11 @@ export const AutoRunControl = () => {
         >
           Runs agents one after another, automatically.
         </Text>
-      </PopoverSection>
+      </PopoverHeader>
 
       {enabled && (
         <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <PopoverSection>
+          <IncludedListSection>
             <Flex vertical gap={8} className="w-full">
               {includedGroups.length === 0 ? (
                 <Text type="secondary">No agents enabled.</Text>
@@ -158,13 +179,22 @@ export const AutoRunControl = () => {
                       const isLastIncluded = includedIds.length <= 1;
                       const tooltip = (() => {
                         if (isRunning)
-                          return "Can't exclude: agent is currently running";
+                          return {
+                            title: "Can't exclude: agent is currently running",
+                            isSingleLine: false,
+                          };
                         if (isLastIncluded)
-                          return "Can't exclude the last enabled agent";
-                        return 'Exclude from auto-run';
+                          return {
+                            title: "Can't exclude the last enabled agent",
+                            isSingleLine: false,
+                          };
+                        return {
+                          title: 'Exclude from auto-run',
+                          isSingleLine: true,
+                        };
                       })();
                       return (
-                        <Tooltip title={tooltip} placement="right">
+                        <Tooltip {...tooltip} placement="right">
                           <Button
                             size="small"
                             type="text"
@@ -180,7 +210,7 @@ export const AutoRunControl = () => {
                 ))
               )}
             </Flex>
-          </PopoverSection>
+          </IncludedListSection>
 
           {(excludedGroups.length > 0 || configExcludedGroups.length > 0) && (
             <>
@@ -189,7 +219,7 @@ export const AutoRunControl = () => {
                   Excluded from auto-run
                 </Text>
               </PopoverSection>
-              <Divider className="m-0" />
+              <Divider />
               <PopoverSection>
                 <Flex vertical gap={8} className="w-full">
                   {excludedGroups.map((group) => (
@@ -204,6 +234,7 @@ export const AutoRunControl = () => {
                         return (
                           <Tooltip
                             title={isBlocked ? null : 'Include in auto-run'}
+                            isSingleLine
                             placement="right"
                           >
                             <Button
@@ -258,19 +289,21 @@ export const AutoRunControl = () => {
   return (
     <Container $enabled={enabled}>
       <Flex vertical gap={8} className="w-full" flex={1}>
-        <Flex justify="space-between" align="center" gap={10}>
-          <Text className={enabled ? 'text-primary' : 'text-neutral-secondary'}>
+        <Flex justify="space-between" align="center" gap={8}>
+          <Text
+            className={`text-sm ${enabled ? 'text-primary' : 'text-neutral-secondary'}`}
+          >
             {enabled ? 'On' : 'Off'}
           </Text>
           <Popover
             content={popoverContent}
             placement="rightTop"
             trigger="click"
-            styles={{ body: { padding: 0 } }}
+            arrow={false}
+            align={POPOVER_ALIGN}
+            styles={POPOVER_STYLES}
           >
-            <Button style={{ padding: '0 8px' }}>
-              <LuRefreshCcw />
-            </Button>
+            <Button size="small" icon={<LuRefreshCcw size={16} />} />
           </Popover>
         </Flex>
       </Flex>

@@ -15,6 +15,7 @@ export const ContractDeprecatedAlert = ({
   stakingProgramName: string;
 }) => (
   <Alert
+    wide
     showIcon
     className="mt-16"
     type="error"

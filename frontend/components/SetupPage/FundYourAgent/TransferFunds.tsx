@@ -172,12 +172,13 @@ export const TransferFunds = () => {
             Connect-only. */}
         {selectedAgentType === AgentMap.Connect ? (
           <Alert
+            wide
             showIcon
             type="warning"
             className="mt-24"
             message={
-              <Flex vertical gap={2}>
-                <Text className="text-sm font-weight-600">
+              <Flex vertical gap={4}>
+                <Text className="text-sm font-weight-500">
                   Only send funds on {chainName} Chain
                 </Text>
                 <Text className="text-sm">

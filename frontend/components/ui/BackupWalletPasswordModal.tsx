@@ -6,6 +6,8 @@ import { useValidatePassword } from '@/hooks';
 
 import { Alert } from './Alert';
 import { Modal } from './Modal';
+import { RequiredMark } from './RequiredMark';
+import { FormLabel } from './Typography/FormLabel';
 
 const INVALID_PASSWORD = 'Password is not valid. Please try again.';
 
@@ -71,9 +73,14 @@ export const BackupWalletPasswordModal = ({
       action={
         <Flex vertical gap={12} className="w-full mt-16">
           {error && <Alert type="error" showIcon message={error} />}
-          <Form form={form} layout="vertical" onFinish={handlePasswordSubmit}>
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handlePasswordSubmit}
+            requiredMark={RequiredMark}
+          >
             <Form.Item
-              label="Enter password"
+              label={<FormLabel>Enter password</FormLabel>}
               name="password"
               rules={[
                 { required: true, message: 'Please enter your password' },

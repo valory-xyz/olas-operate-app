@@ -7,7 +7,13 @@ import styled from 'styled-components';
 import { CardFlex } from '@/components/ui/CardFlex';
 import { Divider } from '@/components/ui/Divider';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
-import { COLOR, GOVERN_APP_URL, NA, StakingProgramId } from '@/constants';
+import {
+  COLOR,
+  GOVERN_APP_URL,
+  NA,
+  POPOVER_BODY_STYLE,
+  StakingProgramId,
+} from '@/constants';
 import { useServices } from '@/hooks';
 import { useStakingContractContext } from '@/hooks/useStakingContractDetails';
 import { isNoStakingProgram } from '@/utils/stakingProgram';
@@ -25,6 +31,10 @@ const ContractCard = styled(CardFlex)<{ $isView?: boolean }>`
     `width: 342px;
     padding-bottom: 24px;`}
 `;
+
+const CONFIGURATION_POPOVER_STYLES = {
+  body: POPOVER_BODY_STYLE,
+};
 
 type ConfigurationDetailsProps = {
   id: string | undefined;
@@ -135,19 +145,21 @@ const ProgramContractCard = ({
   return (
     <ContractCard $noBodyPadding $isView={!renderAction}>
       <Flex align="center" justify="space-between" className="px-24 py-24">
-        <Flex align="center" gap={6}>
+        <Flex align="center" gap={10}>
           <TbSquareRoundedPercentage
             size={20}
             color={COLOR.TEXT_NEUTRAL_TERTIARY}
           />
-          <Title level={3} className="m-0">
-            {contractDetails?.apy}%
-          </Title>
-          <Text type="secondary" className="ml-2">
-            APR
-          </Text>
+          <Flex align="baseline" gap={8}>
+            <Title level={3} className="m-0">
+              {contractDetails?.apy}%
+            </Title>
+            <Text type="secondary">APR</Text>
+          </Flex>
         </Flex>
         <Popover
+          arrow={false}
+          styles={CONFIGURATION_POPOVER_STYLES}
           title="Configuration details"
           content={
             <ConfigurationDetails

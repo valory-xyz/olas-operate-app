@@ -31,6 +31,9 @@ jest.mock('../../../../components/ui', () => ({
   Alert: ({ message }: { message: React.ReactNode }) => (
     <div data-testid="alert">{message}</div>
   ),
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
+  SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 
 const mockUseServices = jest.fn();
@@ -94,6 +97,15 @@ describe('FundingRequirementStep — Connect chain select', () => {
     expect(
       screen.queryByText(/minimum funding requirements/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the chevron as the arrow of the closed chain select (row 62c)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.Connect} />);
+    expect(
+      document.querySelector(
+        '.ant-select-arrow [data-testid="select-chevron"]',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('lists the supported chains in their configured order', () => {
@@ -214,6 +226,19 @@ describe('FundingRequirementStep — Connect risk acknowledgement', () => {
       screen.getByText(/risks specific to Pearl Connect/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('sets the acknowledgement label in the secondary text colour (row 63c)', () => {
+    render(
+      <FundingRequirementStep
+        agentType={AgentMap.Connect}
+        onAcceptRisksChange={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/risks specific to Pearl Connect/i).closest('label'),
+    ).toHaveClass('text-neutral-secondary');
   });
 
   it('reflects the hasAcceptedRisks prop', () => {

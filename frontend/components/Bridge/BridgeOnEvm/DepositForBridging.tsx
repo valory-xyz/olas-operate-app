@@ -52,7 +52,7 @@ const FUNDS_RECEIVED_MESSAGE_KEY = 'deposited-funds';
 const RootCard = styled(Flex)`
   align-items: start;
   border-radius: 12px;
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
   margin-top: 32px;
 `;
 

@@ -19,7 +19,7 @@ describe('Segmented iconOnly', () => {
     expect(itemWidths(container)).toEqual(['52px', '52px', '52px']);
   });
 
-  it('pads the label content, not the label, so it fills the item', () => {
+  it('pads the label content, not the label, so it fills a 40 px item with the content centred', () => {
     const { container } = render(
       <Segmented
         iconOnly
@@ -31,8 +31,11 @@ describe('Segmented iconOnly', () => {
     expect(getComputedStyle(label).paddingTop).toBe('0px');
     expect(getComputedStyle(label.firstElementChild!)).toMatchObject({
       width: '100%',
+      boxSizing: 'border-box',
+      height: '40px',
       paddingTop: '8px',
       paddingBottom: '8px',
+      alignItems: 'center',
       justifyContent: 'center',
     });
   });

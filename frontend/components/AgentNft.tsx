@@ -26,13 +26,21 @@ const useAgentNft = (configId?: string, chainId?: EvmChainId) => {
   return `${blockscoutUrl}/token/${serviceRegistryL2ContractAddress}/instance/${serviceNftTokenId}`;
 };
 
-type AgentNftProps = { configId?: string; chainId?: EvmChainId };
+type AgentNftProps = {
+  configId?: string;
+  chainId?: EvmChainId;
+  justify?: 'center' | 'flex-start';
+};
 
-export const AgentNft = ({ configId, chainId }: AgentNftProps) => {
+export const AgentNft = ({
+  configId,
+  chainId,
+  justify = 'center',
+}: AgentNftProps) => {
   const agentNftSrc = useAgentNft(configId, chainId);
 
   return (
-    <Flex justify="center" align="center" gap={8} className="w-full">
+    <Flex justify={justify} align="center" gap={8} className="w-full">
       <NftFilled />
       <a href={agentNftSrc} target="_blank">
         Agent NFT {UNICODE_SYMBOLS.EXTERNAL_LINK}

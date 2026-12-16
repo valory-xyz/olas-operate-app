@@ -41,7 +41,12 @@ jest.mock(
 );
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
-  () => ({ LoaderRow: () => null }),
+  () => ({
+    ...jest.requireActual(
+      '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
+    ),
+    LoaderRow: () => null,
+  }),
 );
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton',
@@ -178,6 +183,30 @@ describe('AgentChat', () => {
       expect(screen.getByText('I trade small.')).toBeInTheDocument();
     });
 
+    it.each([
+      ['the loader row shows', {}, '0px'],
+      [
+        'Messages only waits for a reply',
+        { isMessagesOnly: true, isPending: true },
+        '0px',
+      ],
+      ['Messages only hides the loader row', { isMessagesOnly: true }, '16px'],
+    ])('spaces the end of the feed when %s', (_, chatOverrides, bottom) => {
+      renderChat({ chatOverrides });
+
+      expect(getComputedStyle(screen.getByTestId('feed')).paddingBottom).toBe(
+        bottom,
+      );
+    });
+
+    it('keeps 16 px under the feed when the agent is stopped', () => {
+      renderChat({ deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED });
+
+      expect(getComputedStyle(screen.getByTestId('feed')).paddingBottom).toBe(
+        '16px',
+      );
+    });
+
     it('shows a failed reply with Try again and Dismiss', () => {
       renderChat({
         chatOverrides: {
@@ -259,6 +288,19 @@ describe('AgentChat', () => {
       expect(screen.getByText('Placed a trade')).toBeInTheDocument();
     });
 
+    it('asks to start the agent at 14/20 in a 20/24/24/24 footer (rows 148a, 148b)', () => {
+      renderChat({
+        deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED,
+        isAgentActive: false,
+      });
+
+      const text = screen.getByText('Start the agent to chat');
+      expect(text).toHaveClass('text-sm');
+      expect(getComputedStyle(text.parentElement as Element).padding).toBe(
+        '20px 24px 24px',
+      );
+    });
+
     it('shows no settings button for other agents', () => {
       renderChat();
 
@@ -292,6 +334,26 @@ describe('AgentChat', () => {
         );
       },
     );
+
+    it('titles it at 24/32, weight 500, letter spacing -0.24 (row 145a)', () => {
+      renderChat({ entries: [] });
+
+      const style = getComputedStyle(
+        screen.getByText('Ask your agent anything'),
+      );
+      expect(style.fontSize).toBe('24px');
+      expect(style.lineHeight).toBe('32px');
+      expect(style.fontWeight).toBe('500');
+      expect(style.letterSpacing).toBe('-0.24px');
+    });
+
+    it('centres its content vertically (row 145b)', () => {
+      renderChat({ entries: [] });
+
+      expect(screen.getByTestId('dot-field').parentElement).toHaveClass(
+        'ant-flex-justify-center',
+      );
+    });
 
     it('shows the dot field above the title', () => {
       renderChat({ entries: [] });

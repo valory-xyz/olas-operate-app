@@ -5,8 +5,8 @@ import {
   Alert,
   BackButton,
   CardFlex,
-  cardStyles,
   FormLabel,
+  narrowCardStyles,
   RequiredMark,
 } from '@/components/ui';
 import {
@@ -70,7 +70,7 @@ export const UpdatePasswordScreen = () => {
   };
 
   return (
-    <Flex style={cardStyles} vertical>
+    <Flex style={narrowCardStyles} vertical>
       <CardFlex $gap={24} $padding="32px">
         <Flex vertical gap={16}>
           <BackButton onPrev={() => goto(SettingsScreenMap.Main)} />
@@ -117,8 +117,7 @@ export const UpdatePasswordScreen = () => {
               extra={
                 <Button
                   type="link"
-                  className="text-sm w-fit p-0"
-                  style={{ height: 'auto' }}
+                  className="btn-text-link text-sm w-fit"
                   onClick={() => {
                     gotoSetup(SETUP_SCREEN.AccountRecovery);
                     gotoPage(PAGES.Setup);
@@ -127,7 +126,6 @@ export const UpdatePasswordScreen = () => {
                   Forgot your password?
                 </Button>
               }
-              labelCol={{ style: { paddingBottom: 4 } }}
               style={{ marginBottom: 0 }}
             >
               <Input.Password size="large" maxLength={64} />

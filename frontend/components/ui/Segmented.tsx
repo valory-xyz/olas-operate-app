@@ -5,6 +5,9 @@ import { COLOR } from '@/constants';
 import { ValueOf } from '@/types';
 
 const ICON_ONLY_ITEM_WIDTH = 52;
+const ICON_ONLY_PADDING_BLOCK = 8;
+// The named labels' line, so icon-only items are as tall as named ones.
+const ICON_ONLY_LINE_HEIGHT = 24;
 
 const iconOnlyStyles = css`
   .ant-segmented-item {
@@ -16,9 +19,12 @@ const iconOnlyStyles = css`
       /* The label's content carries the padding, so a tooltip around it covers the whole item. */
       > * {
         display: flex;
+        align-items: center;
         justify-content: center;
+        box-sizing: border-box;
         width: 100%;
-        padding: 8px 0;
+        height: ${ICON_ONLY_LINE_HEIGHT + 2 * ICON_ONLY_PADDING_BLOCK}px;
+        padding: ${ICON_ONLY_PADDING_BLOCK}px 0;
       }
     }
   }
@@ -45,9 +51,18 @@ const SegmentedWrapper = styled.div<{
     }
   }
 
+  && .ant-segmented-item,
+  && .ant-segmented-thumb {
+    border-radius: 10px;
+  }
+
   .ant-segmented-item {
     background-color: transparent;
-    border-radius: 12px;
+
+    &:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled)
+      .ant-segmented-item-label {
+      color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
+    }
 
     .ant-segmented-item-label {
       display: flex;

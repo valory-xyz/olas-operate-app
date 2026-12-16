@@ -1,5 +1,3 @@
-import { InboxOutlined } from '@ant-design/icons';
-
 import { TransactionHistoryView } from '@/components/PearlWallet/History';
 import { useService, useServices } from '@/hooks';
 import { useAgentTransactionHistory } from '@/hooks/useAgentTransactionHistory';
@@ -37,7 +35,6 @@ export const AgentTransactionHistory = () => {
       isDataDelayed={isDataDelayed}
       resetKey={`${chainId}:${agentSafe}`}
       tooltip="Recent activity for this agent's wallet on this chain."
-      emptyIcon={<InboxOutlined style={{ fontSize: 24 }} />}
       getRowLabel={getAgentTransactionRowLabel}
       getRowIconCategory={getAgentIconCategory}
       showAgentTag={false}

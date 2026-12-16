@@ -1,8 +1,9 @@
-import { Button, Card, Flex, Input, message, Typography } from 'antd';
+import { Button, Flex, Input, message, Typography } from 'antd';
 import { useCallback, useRef, useState } from 'react';
 import { TbCopy } from 'react-icons/tb';
+import styled from 'styled-components';
 
-import { Alert, BackButton, cardStyles } from '@/components/ui';
+import { Alert, BackButton, cardStyles, ElevatedCard } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
 import {
   useApplyBackupOwner,
@@ -18,6 +19,15 @@ import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';
 
 const { Title, Text } = Typography;
 
+// Keeps the suffix button inside a default-height input.
+const CopyButton = styled(Button)`
+  &&&& {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+  }
+`;
+
 const AddressBox = ({ address }: { address: string }) => {
   const handleCopy = useCallback(() => {
     copyToClipboard(address).then(() => message.success('Address copied!'));
@@ -28,7 +38,7 @@ const AddressBox = ({ address }: { address: string }) => {
       readOnly
       value={address}
       suffix={
-        <Button
+        <CopyButton
           type="text"
           size="small"
           icon={<TbCopy />}
@@ -119,10 +129,10 @@ export const UpdateBackupWalletConfirmScreen = () => {
   return (
     <>
       <Flex style={cardStyles} vertical gap={32}>
-        <Card styles={{ body: { padding: 24 } }}>
+        <ElevatedCard styles={{ body: { padding: 24 } }}>
           <Flex vertical gap={16}>
             <BackButton onPrev={handleCancelOrBack} />
-            <Title level={4} className="m-0">
+            <Title level={3} className="m-0">
               Confirm Backup Wallet Update
             </Title>
             <Flex vertical gap={16}>
@@ -169,7 +179,7 @@ export const UpdateBackupWalletConfirmScreen = () => {
               </Button>
             </Flex>
           </Flex>
-        </Card>
+        </ElevatedCard>
       </Flex>
 
       {resultStatus !== 'idle' && (

@@ -2,17 +2,13 @@ import { Button, Flex, Typography } from 'antd';
 import { TbWallet } from 'react-icons/tb';
 import { useBoolean } from 'usehooks-ts';
 
-import {
-  AddressLink,
-  Alert,
-  CardSection,
-  IconContainer,
-} from '@/components/ui';
+import { AddressLink, Alert, CardSection } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useBackupOwnerStatus, useBackupWalletUpdatePrompt } from '@/hooks';
 import { Address } from '@/types/Address';
 import { toLinkedBackupOwner } from '@/utils';
 
+import { SettingsIconContainer } from '../styles';
 import { AddBackupWalletPasswordModal } from './AddBackupWalletFlow';
 import { SyncBackupWalletModal } from './SyncBackupWalletModal';
 import { UpdateBackupWalletPasswordModal } from './UpdateBackupWalletFlow';
@@ -47,15 +43,19 @@ export const BackupWalletSection = () => {
     return (
       <CardSection $padding="24px" $borderBottom vertical gap={12}>
         <Flex gap={16}>
-          <IconContainer>
+          <SettingsIconContainer>
             <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={6}>
             <div className="my-6">
               <Text strong>Backup Wallet</Text>
             </div>
             {isError ? (
-              <Button className="w-fit text-sm" onClick={() => refetch()}>
+              <Button
+                size="small"
+                className="w-fit text-sm"
+                onClick={() => refetch()}
+              >
                 Failed to load. Retry
               </Button>
             ) : (
@@ -73,24 +73,26 @@ export const BackupWalletSection = () => {
       <>
         <CardSection $padding="24px" $borderBottom vertical gap={12}>
           <Flex gap={16}>
-            <IconContainer>
+            <SettingsIconContainer>
               <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </IconContainer>
+            </SettingsIconContainer>
             <Flex vertical gap={6}>
               <div className="my-6">
                 <Text strong>Backup Wallet</Text>
               </div>
-              <Text style={{ color: COLOR.TEXT_NEUTRAL_TERTIARY }}>
+              <Text className="text-sm text-neutral-secondary">
                 No backup wallet added.
               </Text>
             </Flex>
           </Flex>
           <Alert
+            wide
             type="warning"
+            className="mt-4"
             showIcon
             message={
               <Flex vertical gap={4}>
-                <Text className="text-sm font-weight-600">
+                <Text className="text-sm font-weight-500">
                   Your funds are at risk!
                 </Text>
                 <Text className="text-sm">
@@ -98,6 +100,7 @@ export const BackupWalletSection = () => {
                   your password and seed phrase.
                 </Text>
                 <Button
+                  size="small"
                   className="w-fit text-sm mt-6"
                   onClick={openAddPassword}
                 >
@@ -137,9 +140,9 @@ export const BackupWalletSection = () => {
       <>
         <CardSection $padding="24px" $borderBottom vertical gap={12}>
           <Flex gap={16}>
-            <IconContainer>
+            <SettingsIconContainer>
               <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-            </IconContainer>
+            </SettingsIconContainer>
             <Flex vertical gap={6}>
               <div className="my-6">
                 <Text strong>Backup Wallet</Text>
@@ -148,13 +151,16 @@ export const BackupWalletSection = () => {
             </Flex>
           </Flex>
           <Alert
+            wide
             type="warning"
+            className="mt-4"
             showIcon
             message={
               <Flex vertical gap={4}>
-                <Text className="text-sm font-weight-600">{warning.title}</Text>
+                <Text className="text-sm font-weight-500">{warning.title}</Text>
                 <Text className="text-sm">{warning.body}</Text>
                 <Button
+                  size="small"
                   className="w-fit text-sm mt-6"
                   onClick={warning.onAction}
                 >
@@ -164,7 +170,11 @@ export const BackupWalletSection = () => {
             }
           />
           {!isUpdatePromptVisible && (
-            <Button className="w-fit text-sm" onClick={openUpdatePassword}>
+            <Button
+              size="small"
+              className="w-fit text-sm"
+              onClick={openUpdatePassword}
+            >
               Update Backup Wallet
             </Button>
           )}
@@ -186,15 +196,19 @@ export const BackupWalletSection = () => {
     <>
       <CardSection $padding="24px" $borderBottom vertical gap={12}>
         <Flex gap={16}>
-          <IconContainer>
+          <SettingsIconContainer>
             <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          </IconContainer>
+          </SettingsIconContainer>
           <Flex vertical gap={6}>
             <div className="my-6">
               <Text strong>Backup Wallet</Text>
             </div>
             <AddressLink address={canonicalAddress as Address} />
-            <Button className="w-fit text-sm" onClick={openUpdatePassword}>
+            <Button
+              size="small"
+              className="w-fit text-sm mt-6"
+              onClick={openUpdatePassword}
+            >
               Update Backup Wallet
             </Button>
           </Flex>

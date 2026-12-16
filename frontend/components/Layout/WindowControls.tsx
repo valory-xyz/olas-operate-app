@@ -28,7 +28,7 @@ const WindowControlsContainer = styled.div`
   display: flex;
   gap: 8px;
   align-items: center;
-  padding-left: 20px;
+  padding-left: 16px;
   -webkit-app-region: no-drag;
 `;
 

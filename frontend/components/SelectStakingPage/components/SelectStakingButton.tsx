@@ -139,7 +139,7 @@ export const SelectStakingButton = ({
 
   return (
     <Button
-      size="large"
+      size="middle"
       type="primary"
       onClick={handleSelect}
       block

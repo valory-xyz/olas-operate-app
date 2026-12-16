@@ -1,14 +1,13 @@
-import { Button, Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Modal, ModalProps, Typography } from 'antd';
 import { useCallback, useState } from 'react';
 
+import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
 import {
-  LoadingOutlined,
-  SuccessOutlined,
-  WarningOutlined,
-} from '@/components/custom-icons';
-import { cardStyles, InsufficientSignerGasModal } from '@/components/ui';
+  cardStyles,
+  InsufficientSignerGasModal,
+  WithdrawalFailed,
+} from '@/components/ui';
 import { AddressZero, PAGES } from '@/constants';
-import { useSupportModal } from '@/context/SupportModalProvider';
 import { useInsufficientGasModal, usePageState } from '@/hooks';
 
 import { useAgentWallet } from '../AgentWalletProvider';
@@ -17,6 +16,12 @@ import { ChainAndAmountOverview } from './ChainAndAmountOverview';
 import { useWithdrawFunds } from './useWithdrawFunds';
 
 const { Title, Text } = Typography;
+
+export const getWithdrawalModalStyles = (
+  isInProgress: boolean,
+): ModalProps['styles'] => ({
+  content: { padding: isInProgress ? '48px 32px' : 32 },
+});
 
 type WithdrawalInProgressProps = {
   title?: string;
@@ -32,10 +37,10 @@ export const WithdrawalInProgress = ({
       <LoadingOutlined />
     </Flex>
     <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         {title}
       </Title>
-      <Text className="text-neutral-tertiary">{subtitle}</Text>
+      <Text type="secondary">{subtitle}</Text>
     </Flex>
   </Flex>
 );
@@ -49,58 +54,15 @@ export const WithdrawalComplete = () => {
       </Flex>
 
       <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
+        <Title level={5} className="m-0">
           Withdrawal Complete!
         </Title>
-        <Text className="text-neutral-tertiary">
-          Funds transferred to the Pearl wallet.
-        </Text>
+        <Text type="secondary">Funds transferred to the Pearl wallet.</Text>
       </Flex>
 
-      <Button
-        onClick={() => goto(PAGES.PearlWallet)}
-        type="primary"
-        block
-        size="large"
-      >
+      <Button onClick={() => goto(PAGES.PearlWallet)} type="primary" block>
         Go to Pearl Wallet
       </Button>
-    </Flex>
-  );
-};
-
-type WithdrawalFailedProps = { onTryAgain: () => void };
-export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
-  const { toggleSupportModal } = useSupportModal();
-
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <WarningOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
-          Withdrawal Failed
-        </Title>
-        <Text className="text-neutral-tertiary">
-          Something went wrong with your withdrawal. Please try again or contact
-          Valory support.
-        </Text>
-      </Flex>
-
-      <Flex gap={16} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block size="large">
-          Try Again
-        </Button>
-        <Button onClick={openSupportModal} type="default" block size="large">
-          Contact Support
-        </Button>
-      </Flex>
     </Flex>
   );
 };
@@ -169,9 +131,10 @@ export const Withdraw = ({ onBack }: EnterWithdrawalAddressProps) => {
             closable={!isLoading}
             centered
             open
-            width={436}
+            width={460}
             title={null}
             footer={null}
+            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
           >
             {isError ? (
               <WithdrawalFailed onTryAgain={handleWithdrawFunds} />

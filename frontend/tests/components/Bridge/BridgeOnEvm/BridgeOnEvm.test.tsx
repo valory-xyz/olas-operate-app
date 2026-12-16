@@ -125,9 +125,9 @@ describe('BridgeOnEvm', () => {
 
     expect(screen.getByText('Bridge Crypto from Ethereum')).toBeInTheDocument();
     expect(screen.getByText('Step 1. Send Funds')).toBeInTheDocument();
-    expect(
-      screen.getByText('Only send funds on Ethereum Chain'),
-    ).toBeInTheDocument();
+    const title = screen.getByText('Only send funds on Ethereum Chain');
+    expect(title).toHaveClass('text-sm', 'font-weight-500');
+    expect(title.parentElement).toHaveStyle({ gap: '4px' });
     expect(
       screen.getByText(
         'Your agent can send funds to any address. Consider only funding it with what it needs.',

@@ -1,13 +1,14 @@
 import { Button, Typography } from 'antd';
-import { TbCreditCard, TbWallet } from 'react-icons/tb';
+import { LuRectangleEllipsis } from 'react-icons/lu';
+import { TbWallet } from 'react-icons/tb';
 
 import { COLOR } from '@/constants';
 import { useWeb3AuthStatus } from '@/hooks';
 
-import { CardTitle, IconContainer } from '../../ui';
+import { CardTitle } from '../../ui';
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
 import { RESET_METHOD } from '../constants';
-import { RecoveryMethodCard } from '../styles';
+import { RecoveryMethodCard, RecoveryMethodIcon } from '../styles';
 
 const { Paragraph } = Typography;
 
@@ -16,16 +17,16 @@ const SrpCard = () => {
 
   return (
     <RecoveryMethodCard>
-      <IconContainer>
-        <TbCreditCard size={20} fontSize={30} color={COLOR.PRIMARY} />
-      </IconContainer>
+      <RecoveryMethodIcon>
+        <LuRectangleEllipsis size={24} color={COLOR.PRIMARY} />
+      </RecoveryMethodIcon>
       <div className="recovery-method-card-body">
-        <CardTitle className="mb-8 text-lg">
+        <CardTitle className="mt-24 mb-8 text-lg">
           Via Secret Recovery Phrase
         </CardTitle>
         <Paragraph
-          className="text-neutral-secondary text-center mt-16"
-          style={{ minHeight: 72 }}
+          className="text-neutral-secondary text-center mt-16 mb-32"
+          style={{ minHeight: 48 }}
         >
           Enter the secret recovery phrase you&apos;ve received during Pearl
           sign up.
@@ -33,7 +34,6 @@ const SrpCard = () => {
         <Button
           onClick={() => selectResetMethodAndProceed(RESET_METHOD.SRP)}
           type="primary"
-          size="large"
           block
         >
           Reset via Recovery Phrase
@@ -49,14 +49,14 @@ const BackupWalletCard = () => {
 
   return (
     <RecoveryMethodCard>
-      <IconContainer>
-        <TbWallet size={20} fontSize={30} color={COLOR.PRIMARY} />
-      </IconContainer>
+      <RecoveryMethodIcon>
+        <TbWallet size={24} color={COLOR.PRIMARY} />
+      </RecoveryMethodIcon>
       <div className="recovery-method-card-body">
-        <CardTitle className="mb-8 text-lg">Via Backup Wallet</CardTitle>
+        <CardTitle className="mt-24 mb-8 text-lg">Via Backup Wallet</CardTitle>
         <Paragraph
-          className="text-neutral-secondary text-center mt-16"
-          style={{ minHeight: 72 }}
+          className="text-neutral-secondary text-center mt-16 mb-32"
+          style={{ minHeight: 48 }}
         >
           Reset with the backup wallet you&apos;ve set up during Pearl sign up.
         </Paragraph>
@@ -65,7 +65,6 @@ const BackupWalletCard = () => {
             onClick={() =>
               selectResetMethodAndProceed(RESET_METHOD.BackupWallet)
             }
-            size="large"
             block
           >
             Reset via Backup Wallet
@@ -73,7 +72,7 @@ const BackupWalletCard = () => {
         ) : (
           <Paragraph
             className="flex align-center text-neutral-tertiary text-sm mb-0 justify-center"
-            style={{ height: 40 }}
+            style={{ height: 36 }}
           >
             No backup wallet found. Set up a backup wallet first.
           </Paragraph>

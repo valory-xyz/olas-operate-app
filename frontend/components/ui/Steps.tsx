@@ -5,11 +5,11 @@ import { COLOR } from '@/constants';
 
 export const Steps = styled(AntdSteps)`
   .ant-steps-item-title {
-    color: ${COLOR.TEXT} !important;
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY} !important;
   }
 
   .ant-steps-item-error .ant-steps-item-title {
-    color: ${COLOR.RED} !important;
+    color: ${COLOR.TEXT_COLOR.ERROR.DEFAULT} !important;
   }
 
   .ant-steps-item-description {
@@ -18,6 +18,16 @@ export const Steps = styled(AntdSteps)`
 
   .ant-steps-item-wait .ant-steps-item-icon {
     background-color: ${COLOR.GRAY_1};
+  }
+
+  && .ant-steps-item-wait .ant-steps-item-icon > .ant-steps-icon {
+    color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+  }
+
+  /* Border matches the fill, so the finished circle keeps no visible ring. */
+  && .ant-steps-item-finish .ant-steps-item-icon {
+    background-color: ${COLOR.PURPLE_LIGHT_3};
+    border-color: ${COLOR.PURPLE_LIGHT_3};
   }
 
   .ant-steps-item-icon {
@@ -33,5 +43,9 @@ export const Steps = styled(AntdSteps)`
   .ant-steps-item-tail {
     inset-inline-start: 16px !important;
     top: 4px !important;
+
+    &::after {
+      background-color: ${COLOR.GRAY_3} !important;
+    }
   }
 `;

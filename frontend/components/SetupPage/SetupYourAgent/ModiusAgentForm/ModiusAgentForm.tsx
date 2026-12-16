@@ -158,7 +158,6 @@ export const ModiusAgentFormContent = ({
         validateMessages={validateMessages}
         disabled={canSubmitForm}
         preserve
-        className="label-no-padding"
         requiredMark={RequiredMark}
       >
         {isCoinGeckoStep && <CoinGeckoApiKeySubHeader isSetupPage />}

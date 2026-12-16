@@ -4,21 +4,24 @@ import { TbCopy, TbCopyCheck } from 'react-icons/tb';
 import styled from 'styled-components';
 import { useUnmount } from 'usehooks-ts';
 
+import { FormLabel, Modal, RequiredMark } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import { useRecoveryPhraseBackup } from '@/hooks';
 import { ValueOf } from '@/types';
 import { copyToClipboard } from '@/utils';
 
-import { Modal } from '../ui';
 import { useRecoverySeedPhrase } from './useRecoverySeedPhrase';
 
 const { Paragraph } = Typography;
 
 const RecoveryWordContainer = styled.div`
-  padding: 4px 8px;
+  padding: 2px 6px;
   background-color: ${COLOR.GRAY_1};
-  border-radius: 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
 `;
 
 const initialDescription =
@@ -50,7 +53,7 @@ const RecoveryPhraseStep = ({
   }, [phrase, message, onCopy]);
 
   return (
-    <Flex vertical gap={12} className="mt-12">
+    <Flex vertical gap={12} className="mt-24">
       <Flex wrap gap={10}>
         {phrase.map((word: string, index: number) => (
           <RecoveryWordContainer key={`recovery-word-${index}`}>
@@ -134,9 +137,10 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
           onFinish={handleReveal}
           layout="vertical"
           className="w-full mt-12"
+          requiredMark={RequiredMark}
         >
           <Form.Item
-            label="Password"
+            label={<FormLabel>Password</FormLabel>}
             name="password"
             rules={[{ required: true, message: 'Please enter your password' }]}
           >

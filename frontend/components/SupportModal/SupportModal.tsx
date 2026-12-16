@@ -2,9 +2,9 @@ import {
   Button,
   Checkbox,
   Flex,
-  Form as AntdForm,
-  type FormProps,
+  Form,
   Input,
+  ModalProps,
   Typography,
   UploadFile,
 } from 'antd';
@@ -12,8 +12,7 @@ import type { Rule } from 'antd/es/form';
 import { UploadChangeParam } from 'antd/es/upload';
 import { delay } from 'lodash';
 import { useCallback, useState } from 'react';
-import { FiExternalLink } from 'react-icons/fi';
-import { TbX } from 'react-icons/tb';
+import { TbArrowUpRight, TbX } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { FormLabel, Modal, RequiredMark } from '@/components/ui';
@@ -71,20 +70,23 @@ const CUT_NOTE = {
   description: 'Cut to 2,000 characters.',
 } as const;
 
-const MODAL_CONTENT_STYLES: React.CSSProperties = {
-  maxHeight: 640,
-  overflowY: 'auto',
-  padding: 32,
+const MODAL_STYLES: ModalProps['styles'] = {
+  content: {
+    maxHeight: 640,
+    overflowY: 'auto',
+    padding: 32,
+  },
 };
 
-const Form = styled(AntdForm)<FormProps<SupportModalFormValues>>`
-  .ant-form-item-label {
-    padding-bottom: 0;
+// Beats the global textarea padding so the text lines up with the one-line fields.
+const DescriptionTextArea = styled(Input.TextArea)`
+  &&& {
+    padding-inline: 11px !important;
   }
 `;
 
 const CheckboxLabel = () => (
-  <Flex vertical gap={4} className="ml-4">
+  <Flex vertical gap={4}>
     <Text type="secondary" className="text-sm">
       Share Pearl app logs to help the support team solve this faster.
     </Text>
@@ -213,10 +215,10 @@ export const SupportModal = ({
             href={SUPPORT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex align-center mt-32"
+            className="flex align-center mt-12"
           >
             Visit Olas community on Telegram{' '}
-            <FiExternalLink
+            <TbArrowUpRight
               color={COLOR.PURPLE}
               fontSize={20}
               className="ml-4"
@@ -234,9 +236,7 @@ export const SupportModal = ({
       size="large"
       destroyOnHidden
       maskClosable={false}
-      styles={{
-        content: MODAL_CONTENT_STYLES,
-      }}
+      styles={MODAL_STYLES}
       closable
       closeIcon={<TbX size={16} />}
       title="Contact Support"
@@ -251,7 +251,7 @@ export const SupportModal = ({
             form={form}
             onFinish={handleSubmit}
             layout="vertical"
-            className="mt-16 w-full"
+            className="mt-12 w-full"
             requiredMark={RequiredMark}
           >
             <Form.Item
@@ -298,7 +298,7 @@ export const SupportModal = ({
                 </Flex>
               }
             >
-              <Input.TextArea
+              <DescriptionTextArea
                 rows={4}
                 maxLength={SUPPORT_DESCRIPTION_MAX_CHARS}
                 onPaste={descriptionCut.onPaste}

@@ -19,7 +19,7 @@ const FundingDescriptionContainer = styled(Flex)`
 `;
 
 const ExternalWalletTooltip = () => (
-  <InfoTooltip placement="top" iconColor={COLOR.BLACK}>
+  <InfoTooltip placement="top" iconColor={COLOR.BLACK} isSingleLine>
     <Paragraph className="text-sm m-0">
       This is the wallet you use outside Pearl
     </Paragraph>
@@ -27,7 +27,7 @@ const ExternalWalletTooltip = () => (
 );
 
 const MODAL_STYLE: ModalProps['styles'] = {
-  content: { padding: 24, borderRadius: 24 },
+  content: { padding: '32px 24px 24px', borderRadius: 24 },
 } as const;
 
 type ChainConfirmationMessageModalProps = {
@@ -53,13 +53,15 @@ const ChainConfirmationMessageModal = ({
     >
       <Flex vertical gap={24} align="center">
         <Image width={60} height={60} src={chainImage} alt={chainName} />
-        <Title level={4} style={{ margin: 0 }}>
-          Send funds on {chainName}
-        </Title>
-        <Text type="secondary" className="text-center">
-          Sending funds on any other network will result in permanent loss. Make
-          sure you&apos;re sending on {chainName} before proceeding.
-        </Text>
+        <Flex vertical gap={8} align="center">
+          <Title level={5} className="m-0">
+            Send funds on {chainName}
+          </Title>
+          <Text type="secondary" className="text-center">
+            Sending funds on any other network will result in permanent loss.
+            Make sure you&apos;re sending on {chainName} before proceeding.
+          </Text>
+        </Flex>
         <Button type="primary" onClick={onClose} block>
           I Understand
         </Button>
@@ -96,7 +98,7 @@ export const FundingDescription = ({
   return (
     <FundingDescriptionContainer vertical gap={24} style={style}>
       <Flex vertical gap={8}>
-        <Text className="text-neutral-tertiary">On</Text>
+        <Text className="text-neutral-tertiary text-sm">On</Text>
         <Flex align="center" gap={8}>
           <Image width={20} height={20} src={chainImage} alt={chainName} />
           <Text className="text-neutral-primary">
@@ -106,7 +108,7 @@ export const FundingDescription = ({
       </Flex>
 
       <Flex vertical gap={8}>
-        <Text className="text-neutral-tertiary">From</Text>
+        <Text className="text-neutral-tertiary text-sm">From</Text>
         <Flex align="center" gap={8}>
           <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
           <Text>Your external wallet</Text>

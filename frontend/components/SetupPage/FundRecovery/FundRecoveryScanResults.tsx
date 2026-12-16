@@ -1,11 +1,11 @@
 import { WarningOutlined } from '@ant-design/icons';
-import { Button, Flex, Input, Tag, Typography } from 'antd';
+import { Button, Flex, Input, Typography } from 'antd';
 import { getAddress } from 'ethers/lib/utils';
 import Image from 'next/image';
 import { ChangeEvent, useCallback } from 'react';
 import styled from 'styled-components';
 
-import { Alert } from '@/components/ui';
+import { Alert, CompactTag } from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TOKEN_CONFIG, TokenSymbolConfigMap } from '@/config/tokens';
 import { AddressZero, CHAIN_IMAGE_MAP, COLOR, EvmChainName } from '@/constants';
@@ -153,11 +153,11 @@ const ChainBalanceRow = ({ chain }: ChainBalanceRowProps) => (
 
     <Flex wrap="wrap" gap={6}>
       {chain.tokens.map((token) => (
-        <Tag
+        <CompactTag
           key={token.symbol}
           style={{
             backgroundColor: COLOR.WHITE,
-            border: `1px solid ${COLOR.BORDER_GRAY}`,
+            border: `1px solid ${COLOR.GRAY_3}`,
           }}
         >
           {token.icon && (
@@ -170,7 +170,7 @@ const ChainBalanceRow = ({ chain }: ChainBalanceRowProps) => (
             />
           )}
           {token.amount} {token.symbol}
-        </Tag>
+        </CompactTag>
       ))}
     </Flex>
 

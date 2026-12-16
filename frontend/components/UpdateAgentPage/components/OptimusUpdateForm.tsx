@@ -78,7 +78,6 @@ const OptimusUpdateForm = ({ initialFormValues }: OptimusUpdateFormProps) => {
       onFinish={handleFinish}
       validateMessages={validateMessages}
       initialValues={{ ...initialFormValues }}
-      className="label-no-padding"
       requiredMark={RequiredMark}
     >
       <CoinGeckoApiKeySubHeader />

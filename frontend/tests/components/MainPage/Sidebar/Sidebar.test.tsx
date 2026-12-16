@@ -29,6 +29,19 @@ jest.mock(
   () => require('../../../mocks/styledComponents').styledComponentsMock,
 );
 /* eslint-enable @typescript-eslint/no-var-requires */
+// Marks the shared CompactTag, which the mocked styled-components can't style here.
+jest.mock('../../../../components/ui/CompactTag', () => {
+  const { CompactTag } = jest.requireActual(
+    '../../../../components/ui/CompactTag',
+  );
+  return {
+    CompactTag: (props: Record<string, unknown>) => (
+      <span data-testid="compact-tag">
+        <CompactTag {...props} />
+      </span>
+    ),
+  };
+});
 jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../config/providers', () => ({}));
 
@@ -56,6 +69,7 @@ const mockGotoSetup = jest.fn();
 const mockUpdateSelectedServiceConfigId = jest.fn();
 const mockGetAgentTypeFromService = jest.fn();
 const mockIsInstanceInitiallyFunded = jest.fn().mockReturnValue(true);
+const mockIsPearlWalletRefillRequired = jest.fn().mockReturnValue(false);
 
 jest.mock('../../../../hooks', () => ({
   useServices: () => mockUseServices(),
@@ -67,7 +81,7 @@ jest.mock('../../../../hooks', () => ({
   }),
   useSetup: () => ({ goto: mockGotoSetup }),
   useBalanceAndRefillRequirementsContext: () => ({
-    isPearlWalletRefillRequired: false,
+    isPearlWalletRefillRequired: mockIsPearlWalletRefillRequired(),
   }),
   useIsInitiallyFunded: () => ({
     isInstanceInitiallyFunded: mockIsInstanceInitiallyFunded,
@@ -130,6 +144,7 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
 let mockArchivedInstances: string[] = [];
 beforeEach(() => {
   mockArchivedInstances = [];
+  mockIsPearlWalletRefillRequired.mockReturnValue(false);
 });
 jest.mock('../../../../components/MainPage/hooks/useSidebarAgents', () => ({
   useSidebarAgents: () => ({
@@ -367,11 +382,55 @@ describe('Sidebar', () => {
     expect(screen.getByText('Add Agent')).toBeInTheDocument();
   });
 
+  it('sets the My agents title in the medium weight (row 185d)', () => {
+    render(<Sidebar />);
+    const title = screen.getByText('My agents');
+    expect(title).toHaveClass('font-weight-500');
+    expect(title).not.toHaveClass('font-weight-600');
+  });
+
+  it('leaves only the wrapper padding under the My agents row (row 185e)', () => {
+    render(<Sidebar />);
+    expect(screen.getByText('My agents').parentElement).not.toHaveClass(
+      'mb-16',
+    );
+  });
+
+  it('renders the Add Agent button at the medium size (row 185i)', () => {
+    render(<Sidebar />);
+    expect(screen.getByText('Add Agent').closest('button')).not.toHaveClass(
+      'ant-btn-lg',
+    );
+  });
+
   it('navigates to setup on "Add Agent" click', () => {
     render(<Sidebar />);
     fireEvent.click(screen.getByText('Add Agent'));
     expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Setup);
     expect(mockGotoSetup).toHaveBeenCalledWith(SETUP_SCREEN.AgentOnboarding);
+  });
+
+  it('shows the Low tag in the error colours when the Pearl Wallet needs a refill (row 30e)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
+    render(<Sidebar />);
+    expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass(
+      'ant-tag-error',
+    );
+  });
+
+  it('uses the compact tag for Low, inset 6 px from its edge (row 67b)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
+    render(<Sidebar />);
+    expect(
+      screen.getByText('Low').closest('[data-testid="compact-tag"]'),
+    ).not.toBeNull();
+  });
+
+  it('shows the Pearl Wallet label at 14 / 20 with the Low tag 12 px after it (rows 94b, 94e)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
+    render(<Sidebar />);
+    expect(screen.getByText('Pearl Wallet')).toHaveClass('text-sm');
+    expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass('ml-12');
   });
 
   it('renders bottom menu items', () => {

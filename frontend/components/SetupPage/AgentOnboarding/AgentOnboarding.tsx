@@ -1,11 +1,11 @@
-import { Button, Flex, message, Spin, Typography } from 'antd';
+import { Button, Flex, message, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuArchive } from 'react-icons/lu';
 import { TbPlus } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { AgentIntroduction } from '@/components/AgentIntroduction';
-import { Segmented } from '@/components/ui';
+import { LoadingSpinner, Segmented } from '@/components/ui';
 import { BackButton } from '@/components/ui/BackButton';
 import { AGENT_CONFIG } from '@/config/agents';
 import {
@@ -15,6 +15,7 @@ import {
   EvmChainId,
   PAGES,
   SETUP_SCREEN,
+  SHADOW,
 } from '@/constants';
 import {
   useArchivedAgents,
@@ -58,6 +59,7 @@ const Container = styled(Flex)`
   height: 716px;
   border-radius: 16px;
   background-color: ${COLOR.WHITE};
+  box-shadow: ${SHADOW.CARD_LARGE};
   overflow: hidden;
   .agent-selection-left-content {
     width: 380px;
@@ -65,7 +67,8 @@ const Container = styled(Flex)`
     border-right: 1px solid ${COLOR.GRAY_4};
   }
   .agent-selection-left-header {
-    padding: 24px 24px 16px 24px;
+    padding: 24px;
+    border-bottom: 1px solid ${COLOR.GRAY_4};
   }
   .agent-selection-left-list {
     flex: 1;
@@ -113,7 +116,7 @@ const GeoLocationRestrictionLoading = () => (
     justify="center"
     style={{ width: '100%', height: '100%' }}
   >
-    <Spin />
+    <LoadingSpinner />
   </Flex>
 );
 
@@ -125,7 +128,7 @@ const GeoLocationRestrictionCouldNotLoad = () => (
     gap={16}
     className="p-24 text-center"
   >
-    <Title level={4} className="m-0">
+    <Title level={5} className="m-0">
       Something went wrong
     </Title>
     <Text className="text-neutral-tertiary">
@@ -421,7 +424,7 @@ export const AgentOnboarding = () => {
         )}
 
         {archivedInstances.length > 0 && (
-          <Flex style={{ borderBottom: `1px solid ${COLOR.GRAY_4}` }}>
+          <Flex>
             <Segmented
               options={OPTIONS}
               value={activeTab}
@@ -437,7 +440,7 @@ export const AgentOnboarding = () => {
 
         <Container>
           <Flex vertical className="agent-selection-left-content">
-            <Flex vertical gap={8} className="agent-selection-left-header">
+            <Flex vertical gap={12} className="agent-selection-left-header">
               <Title level={3} className="m-0">
                 Select your agent
               </Title>

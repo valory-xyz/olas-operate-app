@@ -2,10 +2,16 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { Feed } from '../../../../../../components/MainPage/Home/Overview/AgentChat/Feed';
+import { COLOR, SHADOW } from '../../../../../../constants';
 import { useServices } from '../../../../../../hooks';
 import { FeedItem } from '../../../../../../utils/agentChat';
 import { ONE_DAY_IN_S } from '../../../../../../utils/time';
-import { makeFeedEvent } from '../../../../../helpers/factories';
+import { beforeRule } from '../../../../../helpers/beforeRule';
+import {
+  makeFeedAgentMessage,
+  makeFeedEvent,
+  makeFeedUserMessage,
+} from '../../../../../helpers/factories';
 
 jest.mock('../../../../../../hooks', () => ({
   useServices: jest.fn(),
@@ -45,6 +51,7 @@ const makeProps = (overrides: Partial<FeedProps>): FeedProps => ({
   emptyState: <div>empty</div>,
   onRetry: jest.fn(),
   onDismiss: jest.fn(),
+  hasLoaderRow: true,
   ...overrides,
 });
 
@@ -116,6 +123,94 @@ describe('Feed', () => {
     }
   });
 
+  it('joins the events of a day and ends the day without a connector (rows 137d, 137h)', () => {
+    renderFeed({ items: [makeItem(1), makeItem(2)] });
+
+    const rowOf = (id: number) =>
+      screen.getByText(`Skipped market ${id}`).parentElement?.parentElement
+        ?.parentElement as Element;
+    expect(beforeRule(rowOf(1))).toContain('bottom:0px');
+    expect(beforeRule(rowOf(2))).toBeUndefined();
+  });
+
+  it('ends each day without a connector into the next day (rows 136b, 137d)', () => {
+    renderFeed({ items: [makeItemOnDay(1, 0), makeItemOnDay(2, 1)] });
+
+    const row = screen.getByText('Skipped market 1').parentElement
+      ?.parentElement?.parentElement as Element;
+    expect(beforeRule(row)).toBeUndefined();
+  });
+
+  it('runs the connector through the gap to 8 px above a reply (row 137h)', () => {
+    renderFeed({
+      items: [makeItem(1), { key: 'entry-2', entry: makeFeedAgentMessage(2) }],
+    });
+
+    const eventRow = screen.getByText('Skipped market 1').parentElement
+      ?.parentElement?.parentElement as Element;
+    expect(beforeRule(eventRow)).toContain('bottom:-16px');
+    expect(getComputedStyle(eventRow).marginBottom).toBe('24px');
+  });
+
+  describe('connector beside a user message (rows 136b, 137d)', () => {
+    const question = { key: 'entry-2', entry: makeFeedUserMessage(2) };
+    const reply = { key: 'entry-3', entry: makeFeedAgentMessage(3) };
+    const eventRow = () =>
+      screen.getByText('Skipped market 1').parentElement?.parentElement
+        ?.parentElement as Element;
+    const userRow = () =>
+      screen.getByText('message 2').parentElement?.parentElement
+        ?.parentElement as Element;
+
+    it('runs on past the message to the reply', () => {
+      renderFeed({ items: [makeItem(1), question, reply] });
+
+      expect(beforeRule(eventRow())).toContain('bottom:-24px');
+      expect(beforeRule(userRow())).toContain('top:0px');
+      expect(beforeRule(userRow())).toContain('bottom:-16px');
+    });
+
+    it('stops at the last event while the message has no reply', () => {
+      renderFeed({ items: [makeItem(1), question] });
+
+      expect(beforeRule(eventRow())).toBeUndefined();
+      expect(beforeRule(userRow())).toBeUndefined();
+    });
+
+    it('starts at the first reply of the day', () => {
+      renderFeed({ items: [question, reply, makeItem(4)] });
+
+      const replyRow = screen.getByAltText('trader').parentElement as Element;
+      expect(beforeRule(userRow())).toBeUndefined();
+      expect(beforeRule(replyRow)).toContain('top:26px');
+      expect(beforeRule(replyRow)).toContain('bottom:-16px');
+    });
+
+    it('runs through two messages in a row to the next event', () => {
+      const followUp = { key: 'entry-3', entry: makeFeedUserMessage(3) };
+      renderFeed({ items: [makeItem(1), question, followUp, makeItem(4)] });
+
+      const followUpRow = screen.getByText('message 3').parentElement
+        ?.parentElement?.parentElement as Element;
+      expect(beforeRule(userRow())).toContain('bottom:-24px');
+      expect(beforeRule(followUpRow)).toContain('bottom:-16px');
+    });
+  });
+
+  it('shows the 20 px spinner while the feed loads (row 78b)', () => {
+    renderFeed({ isLoading: true });
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '20');
+  });
+
+  it('shows the 16 px spinner while older entries load (row 78a)', () => {
+    renderFeed({ isFetchingOlder: true });
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).querySelector('svg'),
+    ).toHaveAttribute('width', '16');
+  });
+
   it('loads older entries when the loaded ones do not fill the view', () => {
     const { fetchOlder } = renderFeed({ hasOlder: true });
 
@@ -184,6 +279,49 @@ describe('Feed', () => {
       screen.getByText("Couldn't load the agent's activity."),
     ).toBeInTheDocument();
     expect(screen.getByText('Skipped market 1')).toBeInTheDocument();
+  });
+
+  it('centres the empty state vertically, padded 32/0/16 (row 145b)', () => {
+    renderFeed({ items: [] });
+
+    const area = screen.getByText('empty').parentElement as HTMLElement;
+    expect(getComputedStyle(area).padding).toBe('32px 0px 16px');
+    expect(area).toHaveClass('ant-flex-justify-center');
+  });
+
+  it('pads the feed 24/24/0/24 above the loader row (row 150a)', () => {
+    renderFeed({ hasLoaderRow: true });
+
+    expect(getComputedStyle(screen.getByTestId('feed')).padding).toBe(
+      '24px 24px 0px 24px',
+    );
+  });
+
+  it('keeps 16 px under the feed when no loader row follows', () => {
+    renderFeed({ hasLoaderRow: false });
+
+    expect(getComputedStyle(screen.getByTestId('feed')).padding).toBe(
+      '24px 24px 16px 24px',
+    );
+  });
+
+  it('gives the history spinner a 20 px row (row 147a)', () => {
+    renderFeed({ isFetchingOlder: true });
+
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).parentElement,
+    ).toHaveClass('py-2');
+  });
+
+  it('draws the day tag in the feed padded 4/10 at radius 8, 12/16 (rows 142a-142c)', () => {
+    renderFeed({});
+
+    const style = getComputedStyle(screen.getByText(/\d{4}/));
+    expect(style.padding).toBe('4px 10px');
+    expect(style.borderRadius).toBe('8px');
+    expect(style.lineHeight).toBe('16px');
+    expect(style.border).toContain(COLOR.GRAY_3.toLowerCase());
+    expect(style.boxShadow).toBe('');
   });
 
   describe('when Messages only hides every loaded entry', () => {
@@ -328,6 +466,103 @@ describe('Feed scroll position', () => {
     );
 
     expect(feedElement().scrollTop).toBe(800);
+  });
+
+  it('draws the jump button as a 32 px square, not a circle, with a 20 px chevron and the card shadow (rows 146a-146c)', () => {
+    render(<Feed {...makeProps({})} />);
+    scrollFeedTo(200);
+
+    const button = screen.getByRole('button', { name: 'Jump to latest' });
+    expect(button).not.toHaveClass('ant-btn-circle');
+    const style = getComputedStyle(button);
+    expect(style.width).toBe('32px');
+    expect(style.height).toBe('32px');
+    const strip = (value: string) => value.replace(/\s/g, '');
+    expect(strip(style.boxShadow)).toBe(
+      strip(`var(--bevel-neutral-default), ${SHADOW.CARD_NEAR}`),
+    );
+    expect(button.querySelector('svg')).toHaveAttribute('width', '20');
+  });
+
+  describe('day tag', () => {
+    const tag = () => screen.getByText(/\d{4}/);
+    const placeTag = (tagTop: number) => {
+      jest
+        .spyOn(tag(), 'getBoundingClientRect')
+        .mockReturnValue({ top: tagTop } as DOMRect);
+      jest
+        .spyOn(tag().parentElement as HTMLElement, 'getBoundingClientRect')
+        .mockReturnValue({ top: -100 } as DOMRect);
+    };
+
+    it('turns translucent white with a blur, a shadow and dark text while it floats (rows 143a-143c)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(0);
+      scrollFeedTo(300);
+
+      const style = getComputedStyle(tag());
+      expect(style.background).toBe(COLOR.WHITE_A75);
+      expect(style.boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(tag()).toHaveStyle({ color: COLOR.TEXT_NEUTRAL_SECONDARY });
+    });
+
+    it('keeps the feed look while it sits at the top of its day (rows 142a, 143a)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(-100);
+      scrollFeedTo(300);
+
+      const style = getComputedStyle(tag());
+      expect(tag()).toHaveStyle({
+        background: COLOR.BACKGROUND,
+        color: COLOR.TEXT_NEUTRAL_TERTIARY,
+      });
+      expect(style.boxShadow).toBe('');
+    });
+
+    it.each([
+      ['keeps the feed look', 0.3, ''],
+      ['floats', 1, SHADOW.FLOATING_TAG],
+    ])('%s %s px below the top of its day', (_, offset, shadow) => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(-100 + offset);
+      scrollFeedTo(300);
+
+      expect(getComputedStyle(tag()).boxShadow).toBe(shadow);
+    });
+
+    it('returns to the feed look once it is back at the top of its day (row 143a)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(0);
+      scrollFeedTo(300);
+      placeTag(-100);
+      scrollFeedTo(100);
+
+      expect(tag()).toHaveStyle({ background: COLOR.BACKGROUND });
+      expect(getComputedStyle(tag()).boxShadow).toBe('');
+    });
+
+    it('floats only the tag stuck at the top, not one pushed to the bottom of a day above (row 143c)', () => {
+      render(
+        <Feed
+          {...makeProps({
+            items: [makeItemOnDay(1, 0), makeItemOnDay(2, 1)],
+          })}
+        />,
+      );
+      const [pastTag, stuckTag] = screen.getAllByText(/\d{4}/);
+      const place = (element: HTMLElement, top: number) =>
+        jest
+          .spyOn(element, 'getBoundingClientRect')
+          .mockReturnValue({ top } as DOMRect);
+      place(pastTag, -200);
+      place(pastTag.parentElement as HTMLElement, -400);
+      place(stuckTag, 0);
+      place(stuckTag.parentElement as HTMLElement, -100);
+      scrollFeedTo(300);
+
+      expect(getComputedStyle(stuckTag).boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(getComputedStyle(pastTag).boxShadow).toBe('');
+    });
   });
 
   it('loads older entries when scrolled near the top', () => {

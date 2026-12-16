@@ -4,9 +4,9 @@ import { TbShieldLock } from 'react-icons/tb';
 import { COLOR } from '@/constants';
 import { useWeb3AuthStatus } from '@/hooks';
 
-import { CardTitle, IconContainer } from '../../ui';
+import { CardTitle } from '../../ui';
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
-import { RecoveryMethodCard } from '../styles';
+import { RecoveryMethodCard, RecoveryMethodIcon } from '../styles';
 
 const { Paragraph } = Typography;
 
@@ -16,20 +16,20 @@ export const ForgotPasswordCard = () => {
 
   return (
     <RecoveryMethodCard>
-      <IconContainer>
-        <TbShieldLock size={20} fontSize={30} color={COLOR.PRIMARY} />
-      </IconContainer>
+      <RecoveryMethodIcon>
+        <TbShieldLock size={24} color={COLOR.PRIMARY} />
+      </RecoveryMethodIcon>
       <div className="recovery-method-card-body">
-        <CardTitle className="mb-8 text-lg">Forgot Password</CardTitle>
+        <CardTitle className="mt-24 mb-8 text-lg">Forgot Password</CardTitle>
         <Paragraph
-          className="text-neutral-secondary text-center mt-16"
+          className="text-neutral-secondary text-center mt-16 mb-32"
           style={{ minHeight: 72 }}
         >
           {isWeb3AuthEnabled
             ? 'Reset your password using the secret recovery phrase or the backup wallet.'
             : 'Reset your password using the secret recovery phrase.'}
         </Paragraph>
-        <Button onClick={onNext} type="primary" size="large" block>
+        <Button onClick={onNext} type="primary" block>
           Reset Password
         </Button>
       </div>

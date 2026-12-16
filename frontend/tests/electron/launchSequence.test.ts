@@ -87,10 +87,11 @@ describe('daemonCommand', () => {
     });
   });
 
-  it('dev runs the daemon through uv with the same arguments', () => {
+  it('dev runs the daemon through uv with the same arguments, in the given env', () => {
+    const env = { PATH: '/usr/bin' };
     expect(
       daemonCommand({
-        runner: { kind: 'dev' },
+        runner: { kind: 'dev', env },
         port: 8000,
         home: '.operate',
         ...SSL,
@@ -106,7 +107,7 @@ describe('daemonCommand', () => {
         '--ssl-keyfile=/ssl/key.pem',
         '--ssl-certfile=/ssl/cert.pem',
       ],
-      options: undefined,
+      options: { env },
     });
   });
 
