@@ -156,6 +156,13 @@ describe('FundingRequirementStep — look', () => {
     ).toHaveClass('ant-flex-align-center');
   });
 
+  it('centres the chain icon on the chain name (row 207e)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
+    const chainRow = screen.getByAltText('Gnosis').parentElement;
+    expect(chainRow).toHaveClass('ant-flex-align-center');
+    expect(chainRow).toHaveTextContent('Gnosis');
+  });
+
   it('ends the category tag on the content edge (row 207k)', () => {
     render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
     const tag = screen.getByText(

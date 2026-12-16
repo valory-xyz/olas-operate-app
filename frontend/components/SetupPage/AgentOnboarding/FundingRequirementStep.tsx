@@ -160,13 +160,15 @@ const OperatingChain = ({
   <Flex vertical gap={8}>
     <Text className="text-neutral-tertiary">Operating chain</Text>
     <Text className="text-tag">
-      <Image
-        src={`/chains/${chainName}-chain.png`}
-        width={20}
-        height={20}
-        alt={chainDisplayName}
-      />
-      {chainDisplayName}
+      <Flex component="span" gap={8} align="center">
+        <Image
+          src={`/chains/${chainName}-chain.png`}
+          width={20}
+          height={20}
+          alt={chainDisplayName}
+        />
+        {chainDisplayName}
+      </Flex>
     </Text>
   </Flex>
 );
