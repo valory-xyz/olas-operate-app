@@ -208,6 +208,13 @@ describe('AgentOnboarding', () => {
     ).toHaveStyle({ gap: '12px' });
   });
 
+  it('draws no line under the New / Archived tabs (row 206b)', () => {
+    render(<AgentOnboarding />);
+    expect(
+      screen.getByTestId('segmented-value').parentElement,
+    ).not.toHaveAttribute('style');
+  });
+
   it('opens with nothing selected after a Back inside Setup, as on staging', () => {
     // a pick left over in ServicesProvider is no preselection
     mockUseServices.mockReturnValue({

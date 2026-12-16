@@ -15,6 +15,7 @@ import {
   EvmChainId,
   PAGES,
   SETUP_SCREEN,
+  SHADOW,
 } from '@/constants';
 import {
   useArchivedAgents,
@@ -58,6 +59,7 @@ const Container = styled(Flex)`
   height: 716px;
   border-radius: 16px;
   background-color: ${COLOR.WHITE};
+  box-shadow: ${SHADOW.CARD_LARGE};
   overflow: hidden;
   .agent-selection-left-content {
     width: 380px;
@@ -422,7 +424,7 @@ export const AgentOnboarding = () => {
         )}
 
         {archivedInstances.length > 0 && (
-          <Flex style={{ borderBottom: `1px solid ${COLOR.GRAY_4}` }}>
+          <Flex>
             <Segmented
               options={OPTIONS}
               value={activeTab}
