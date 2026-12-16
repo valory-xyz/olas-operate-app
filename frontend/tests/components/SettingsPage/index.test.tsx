@@ -114,6 +114,8 @@ jest.mock('../../../components/ui', () => ({
   ),
   CardSkeleton: () => <div data-testid="card-skeleton" />,
   cardStyles: {},
+  ElevatedCard: jest.requireActual('../../../components/ui/ElevatedCard')
+    .ElevatedCard,
   IconContainer: (props: { children?: React.ReactNode }) => (
     <div>{props.children}</div>
   ),

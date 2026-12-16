@@ -8,7 +8,13 @@ import {
 } from 'react-icons/tb';
 import { useBoolean } from 'usehooks-ts';
 
-import { Alert, CardSection, CardSkeleton, cardStyles } from '@/components/ui';
+import {
+  Alert,
+  CardSection,
+  CardSkeleton,
+  cardStyles,
+  ElevatedCard,
+} from '@/components/ui';
 import { COLOR } from '@/constants';
 import { SettingsScreenMap } from '@/constants/screen';
 import {
@@ -34,7 +40,7 @@ import {
 } from './BackupWallet/UpdateBackupWalletFlow';
 import { RecoveryModal } from './RecoveryModal';
 import { SettingsDrawer } from './SettingsDrawer';
-import { SettingsCard, SettingsIconContainer } from './styles';
+import { SettingsIconContainer } from './styles';
 import { UpdatePasswordScreen } from './UpdatePassword';
 
 const { Text, Paragraph, Title } = Typography;
@@ -165,7 +171,7 @@ const SettingsMain = () => {
       <Title level={3} className="m-0">
         Settings
       </Title>
-      <SettingsCard styles={{ body: { paddingTop: 0, paddingBottom: 0 } }}>
+      <ElevatedCard styles={{ body: { paddingTop: 0, paddingBottom: 0 } }}>
         <CardSection $padding="24px" $borderBottom align="flex-start" gap={16}>
           <SettingsIconContainer>
             <TbShieldLock size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
@@ -192,7 +198,7 @@ const SettingsMain = () => {
         <KeepDeviceAwakeSetting />
         <DefaultSettingsSection openDrawer={openDrawer} />
         <SecretRecoveryPhraseSetting />
-      </SettingsCard>
+      </ElevatedCard>
       <SettingsDrawer isDrawerOpen={isDrawerOpen} onClose={closeDrawer} />
     </Flex>
   );

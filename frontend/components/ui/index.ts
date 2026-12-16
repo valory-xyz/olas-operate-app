@@ -12,6 +12,7 @@ export * from './Collapse';
 export * from './CompactTag';
 export * from './CopyAddress';
 export * from './Divider';
+export * from './ElevatedCard';
 export * from './EmptyIconTile';
 export * from './FinishingSetupModal';
 export * from './FormFlex';

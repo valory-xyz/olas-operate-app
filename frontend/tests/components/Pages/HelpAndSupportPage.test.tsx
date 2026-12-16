@@ -25,6 +25,8 @@ jest.mock('../../../components/ui', () => ({
     <div>{children}</div>
   ),
   cardStyles: {},
+  ElevatedCard: jest.requireActual('../../../components/ui/ElevatedCard')
+    .ElevatedCard,
 }));
 
 // styled-components drops the space after the commas between shadow layers.
