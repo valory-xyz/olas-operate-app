@@ -279,6 +279,25 @@ describe('EnterWithdrawalAddress', () => {
     ).toBeInTheDocument();
   });
 
+  it('rows 215c, 215f: label and helper caption in secondary text', () => {
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+
+    expect(screen.getByText(/^Withdrawal address/)).toHaveClass(
+      'text-neutral-secondary',
+    );
+    expect(screen.getByText(/Ensure this is an EVM-compatible/)).toHaveClass(
+      'text-neutral-secondary',
+    );
+  });
+
+  it('row 215e: address input is the default size with no padding override', () => {
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+
+    const input = screen.getByPlaceholderText('0x...');
+    expect(input).not.toHaveClass('ant-input-sm');
+    expect(input.style.padding).toBe('');
+  });
+
   it('rows 162a-162c: password step is 400 wide, 24 px padding, 24 px under the title', () => {
     render(<EnterWithdrawalAddress onBack={jest.fn()} />);
     openPasswordModal();

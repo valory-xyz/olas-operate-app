@@ -75,8 +75,9 @@ export const ChainAndAmountOverview = ({ onBack }: { onBack: () => void }) => {
                       width={20}
                       height={20}
                     />
-                    <Text>{formatNumber(amount, 4)}</Text>
-                    <Text>{symbol}</Text>
+                    <Text>
+                      {formatNumber(amount, 4)} {symbol}
+                    </Text>
                   </Flex>
                 );
               })}

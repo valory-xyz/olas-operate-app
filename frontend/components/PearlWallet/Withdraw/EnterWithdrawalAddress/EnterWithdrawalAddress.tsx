@@ -22,7 +22,7 @@ import { useWithdrawFunds } from './useWithdrawFunds';
 const { Title, Text, Link } = Typography;
 
 const WithdrawAddressLabel = () => (
-  <Text className="text-sm text-neutral-tertiary">
+  <Text className="text-sm text-neutral-secondary">
     Withdrawal address{' '}
     <Text type="danger" className="text-sm">
       *
@@ -94,11 +94,9 @@ const WithdrawalAddressInput = ({
           value={withdrawAddress}
           onChange={(e) => onWithAddressChange(e.target.value)}
           placeholder="0x..."
-          size="small"
           className="text-base"
-          style={{ padding: '6px 12px' }}
         />
-        <Text className="text-neutral-tertiary text-sm">
+        <Text className="text-neutral-secondary text-sm">
           Ensure this is an EVM-compatible address you can access on all
           relevant chains. ENS names aren’t supported.
         </Text>
