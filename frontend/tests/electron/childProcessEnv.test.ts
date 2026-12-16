@@ -1,4 +1,6 @@
 import { parse } from 'dotenv';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {
@@ -157,6 +159,30 @@ describe('readBuildRpcOverrides', () => {
     expect(
       readBuildRpcOverrides('/repo/.env', parse, readFileError('ENOENT')),
     ).toEqual({});
+  });
+
+  it('reads the file from disk by default', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-env-'));
+    const filePath = path.join(dir, '.env');
+    fs.writeFileSync(
+      filePath,
+      'GNOSIS_RPC=https://build\nBASE_RPC=\nNODE_ENV=production\n',
+    );
+    try {
+      expect(readBuildRpcOverrides(filePath, parse)).toEqual({
+        GNOSIS_RPC: 'https://build',
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("parses with the same dotenv version as Electron's", () => {
+    const dotenvVersion = (packageJson: string) =>
+      JSON.parse(fs.readFileSync(packageJson, 'utf8')).dependencies.dotenv;
+    expect(dotenvVersion(path.resolve(__dirname, '../../package.json'))).toBe(
+      dotenvVersion(path.resolve(__dirname, '../../../package.json')),
+    );
   });
 
   it('throws any other read error', () => {

@@ -20,9 +20,7 @@ const rpcOverrides = (buildEnv) =>
   pick(buildEnv, (name) => RPC_VARIABLE.test(name) && buildEnv[name] !== '');
 
 /**
- * The non-blank `*_RPC` values of the build env file at `filePath`, never the shell's; none when the file is missing.
- * Any other read error throws, so a build cannot silently drop its RPC overrides.
- * `parse` is the caller's `dotenv.parse`: this module resolves packages from the repo root, which a frontend-only install lacks.
+ * `rpcOverrides` of the build env file at `filePath`. `parse` is injected: this module resolves packages from the repo root, which a frontend-only install lacks.
  * @param {string} filePath
  * @param {(text: string) => Record<string, string>} parse
  * @param {(filePath: string, encoding: 'utf8') => string} [readFile]

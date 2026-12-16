@@ -1,6 +1,6 @@
 import type * as ConnectBridge from '../../../electron/utils/connect';
 
-// `dotenv` is a root dependency the frontend's install (CI's) lacks.
+// `electron/` resolves `dotenv` from the root install, which CI's frontend-only install lacks.
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
 const {

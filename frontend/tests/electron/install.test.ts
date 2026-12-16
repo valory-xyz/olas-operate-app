@@ -2,7 +2,7 @@ import { join } from 'path';
 
 import type * as Install from '../../../electron/install';
 
-// The modules `install.js` loads at import; none is installed for the frontend.
+// The modules `install.js` loads at import; none resolves from `electron/` in CI's frontend-only install.
 jest.mock('electron', () => ({ app: { isPackaged: true } }), {
   virtual: true,
 });

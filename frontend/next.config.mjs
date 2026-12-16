@@ -1,14 +1,13 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-// The frontend's own `dotenv`, pinned to the version Electron reads the same file with, so both sides parse it alike.
+// Keep in step with the root package.json's `dotenv`: Electron parses the same file with it.
 const dotenv = require('dotenv');
 const {
   buildEnvFilePath,
   readBuildRpcOverrides,
 } = require('../electron/utils/childProcessEnv');
 
-// The repo-root `.env`'s RPC overrides, which the build also packages for the middleware.
 const RPC = readBuildRpcOverrides(buildEnvFilePath(false), dotenv.parse);
 
 /** @type {import('next').NextConfig} */
