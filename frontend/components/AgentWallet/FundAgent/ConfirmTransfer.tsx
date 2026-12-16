@@ -9,7 +9,6 @@ import {
   WarningOutlined,
 } from '@/components/custom-icons';
 import { InsufficientSignerGasModal } from '@/components/ui';
-import { CardFlex } from '@/components/ui/CardFlex';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero, MiddlewareChain, PAGES } from '@/constants';
 import { useSupportModal } from '@/context/SupportModalProvider';
@@ -324,7 +323,7 @@ export const ConfirmTransfer = ({
   }, [fundsToTransfer, serviceSafe, canTransfer]);
 
   return (
-    <CardFlex $noBorder $padding="32px" className="w-full">
+    <>
       <Button
         disabled={!canConfirmTransfer || isLoading}
         onClick={handleConfirmTransfer}
@@ -358,6 +357,6 @@ export const ConfirmTransfer = ({
             )}
           </Modal>
         ))}
-    </CardFlex>
+    </>
   );
 };

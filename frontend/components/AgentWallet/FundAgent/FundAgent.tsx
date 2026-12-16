@@ -228,14 +228,14 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
               );
             })}
           </Flex>
+
+          <ConfirmTransfer
+            canTransfer={canTransfer}
+            fundsToTransfer={amountsToFund}
+            onSuccess={onBack}
+          />
         </Flex>
       </CardFlex>
-
-      <ConfirmTransfer
-        canTransfer={canTransfer}
-        fundsToTransfer={amountsToFund}
-        onSuccess={onBack}
-      />
     </Flex>
   );
 };

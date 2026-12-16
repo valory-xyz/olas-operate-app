@@ -152,6 +152,13 @@ describe('ConfirmTransfer (Case 3 — Fund Agent)', () => {
     setupHappyPath();
   });
 
+  it('renders the button without a card of its own, so it sits in the inputs card (row 214a)', () => {
+    const { container } = renderComponent();
+    expect(container.firstElementChild).toBe(
+      screen.getByRole('button', { name: 'Confirm Transfer' }),
+    );
+  });
+
   it('renders the InsufficientSignerGasModal when fundAgent rejects with INSUFFICIENT_SIGNER_GAS', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
     mockFundAgent.mockRejectedValue(makeInsufficientGasError());
