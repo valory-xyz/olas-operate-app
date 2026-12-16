@@ -26,6 +26,7 @@ jest.mock('../../../../components/AgentWallet/AgentWalletProvider', () => ({
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../../../hooks', () => ({
   useServices: jest.fn(),
+  usePageState: () => ({ goto: jest.fn() }),
   useAvailableAgentAssets: jest.fn(),
   useInsufficientGasModal: require('../../../../hooks/useInsufficientGasModal')
     .useInsufficientGasModal,
@@ -39,11 +40,23 @@ jest.mock('antd', () => {
     Modal: ({
       children,
       open,
+      width,
+      styles,
     }: {
       children: React.ReactNode;
       open: boolean;
+      width?: number;
+      styles?: { content?: React.CSSProperties };
     }) =>
-      open ? <div data-testid="withdraw-state-modal">{children}</div> : null,
+      open ? (
+        <div
+          data-testid="withdraw-state-modal"
+          data-width={width}
+          style={styles?.content}
+        >
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -268,6 +281,26 @@ describe('PartialWithdrawScreen', () => {
     expect(resetMutation).toHaveBeenCalled();
     expect(onPartialWithdraw).toHaveBeenCalled();
   });
+
+  it.each([
+    { state: 'in progress', overrides: {}, padding: '48px 32px' },
+    { state: 'failed', overrides: { isError: true }, padding: '32px' },
+    { state: 'complete', overrides: { isSuccess: true }, padding: '32px' },
+  ])(
+    'rows 158a, 159a, 160a: $state modal is 460 wide with $padding padding',
+    ({ overrides, padding }) => {
+      setUpHookMocks(overrides);
+      render(<PartialWithdrawScreen onBack={onBack} />);
+
+      const inputs = screen.getAllByRole('spinbutton');
+      fireEvent.change(inputs[1], { target: { value: '5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+
+      const modal = screen.getByTestId('withdraw-state-modal');
+      expect(modal).toHaveAttribute('data-width', '460');
+      expect(modal).toHaveStyle({ padding });
+    },
+  );
 
   it('renders InsufficientSignerGasModal when error is INSUFFICIENT_SIGNER_GAS and routes Fund Agent to FUND_AGENT step', () => {
     setUpHookMocks({ isError: true, error: makeInsufficientGasError() });

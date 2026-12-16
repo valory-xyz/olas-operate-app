@@ -1,4 +1,4 @@
-import { Button, Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Modal, ModalProps, Typography } from 'antd';
 import { useCallback, useState } from 'react';
 
 import {
@@ -18,6 +18,13 @@ import { useWithdrawFunds } from './useWithdrawFunds';
 
 const { Title, Text } = Typography;
 
+/** Content padding of the withdrawal result modal for the given state. */
+export const getWithdrawalModalStyles = (
+  isInProgress: boolean,
+): ModalProps['styles'] => ({
+  content: { padding: isInProgress ? '48px 32px' : 32 },
+});
+
 type WithdrawalInProgressProps = {
   title?: string;
   subtitle?: string;
@@ -35,7 +42,7 @@ export const WithdrawalInProgress = ({
       <Title level={5} className="m-0">
         {title}
       </Title>
-      <Text className="text-neutral-tertiary">{subtitle}</Text>
+      <Text type="secondary">{subtitle}</Text>
     </Flex>
   </Flex>
 );
@@ -52,17 +59,10 @@ export const WithdrawalComplete = () => {
         <Title level={5} className="m-0">
           Withdrawal Complete!
         </Title>
-        <Text className="text-neutral-tertiary">
-          Funds transferred to the Pearl wallet.
-        </Text>
+        <Text type="secondary">Funds transferred to the Pearl wallet.</Text>
       </Flex>
 
-      <Button
-        onClick={() => goto(PAGES.PearlWallet)}
-        type="primary"
-        block
-        size="large"
-      >
+      <Button onClick={() => goto(PAGES.PearlWallet)} type="primary" block>
         Go to Pearl Wallet
       </Button>
     </Flex>
@@ -87,17 +87,17 @@ export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
         <Title level={5} className="m-0">
           Withdrawal Failed
         </Title>
-        <Text className="text-neutral-tertiary">
+        <Text type="secondary">
           Something went wrong with your withdrawal. Please try again or contact
           Valory support.
         </Text>
       </Flex>
 
-      <Flex gap={16} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block size="large">
+      <Flex gap={12} vertical className="text-center">
+        <Button onClick={onTryAgain} type="primary" block>
           Try Again
         </Button>
-        <Button onClick={openSupportModal} type="default" block size="large">
+        <Button onClick={openSupportModal} type="default" block>
           Contact Support
         </Button>
       </Flex>
@@ -169,9 +169,10 @@ export const Withdraw = ({ onBack }: EnterWithdrawalAddressProps) => {
             closable={!isLoading}
             centered
             open
-            width={436}
+            width={460}
             title={null}
             footer={null}
+            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
           >
             {isError ? (
               <WithdrawalFailed onTryAgain={handleWithdrawFunds} />

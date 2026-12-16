@@ -28,6 +28,7 @@ import { asEvmChainId, parseUnits } from '@/utils';
 import { useAgentWallet } from '../AgentWalletProvider';
 import { STEPS } from '../types';
 import {
+  getWithdrawalModalStyles,
   WithdrawalComplete,
   WithdrawalFailed,
   WithdrawalInProgress,
@@ -357,9 +358,10 @@ export const PartialWithdrawScreen = ({
             closable={!isMutating}
             centered
             open
-            width={436}
+            width={460}
             title={null}
             footer={null}
+            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
           >
             {isError ? (
               <WithdrawalFailed
