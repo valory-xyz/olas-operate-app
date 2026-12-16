@@ -3,6 +3,7 @@ export * from './AgentSetupCompleteModal';
 export * from './Alert';
 export * from './animations';
 export * from './BackButton';
+export * from './BackupWalletPasswordModal';
 export * from './BetaTag';
 export * from './CardFlex';
 export * from './CardSection';

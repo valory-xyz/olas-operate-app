@@ -1,6 +1,7 @@
 import { MiddlewareChain } from '@/constants/chains';
 
 import { Address } from './Address';
+import { BackupOwnerErrorCode } from './BackupWallet';
 
 /**
  * Mirrors the run object returned by every `/api/funding_run` route
@@ -76,6 +77,8 @@ export type FundingRun = {
   };
   /** The service an onboarding run funds; `null` in other modes. */
   service_config_id: string | null;
+  /** The backup wallet the run creates the Pearl Safe with; `null` when it creates none. */
+  backup_owner: Address | null;
   /** `null` until the first quote lands. */
   quote: FundingRunQuote | null;
   /** Why the last quote failed; set on `QUOTE_FAILED`. */
@@ -90,7 +93,12 @@ export type FundingRun = {
   error: FundingRunError | null;
 };
 
-export type FundingRunError = { step_id: string; message: string };
+export type FundingRunError = {
+  step_id: string;
+  message: string;
+  /** The backup wallet `error_code` from the Safe step, if any. */
+  error_code?: BackupOwnerErrorCode;
+};
 
 /** A service's latest `COMPLETED` onboard run (`GET /funding_run/completed_onboard`). */
 export type CompletedOnboardRun = {

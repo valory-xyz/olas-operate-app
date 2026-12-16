@@ -6,6 +6,7 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
   PAGES,
   SETUP_SCREEN,
 } from '@/constants';
@@ -15,12 +16,17 @@ import { useMessageApi } from '@/context/MessageProvider';
 import { useBackupSignerState } from '@/hooks/useBackupSigner';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { usePageState } from '@/hooks/usePageState';
+import { useSendToLinkBackupWallet } from '@/hooks/useSendToLinkBackupWallet';
 import { useServices } from '@/hooks/useServices';
 import { useSetup } from '@/hooks/useSetup';
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { WalletService } from '@/service/Wallet';
 import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
+import {
+  isBackupWalletCheckFailure,
+  isBackupWalletRefusal,
+} from '@/utils/error';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
 
@@ -36,7 +42,8 @@ export const useMasterSafeCreationAndTransfer = (
   const liveSigner = useBackupSignerState({ forSafeCreation: true });
   const backupSigner = latchedSigner ?? liveSigner;
   const { goto: gotoSetup } = useSetup();
-  const { goto: gotoPage } = usePageState();
+  const { goto: gotoPage, pageState } = usePageState();
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
   const { selectedAgentConfig } = useServices();
   const { refetch } = useBalanceAndRefillRequirementsContext();
   const message = useMessageApi();
@@ -152,6 +159,14 @@ export const useMasterSafeCreationAndTransfer = (
           gotoSetup(SETUP_SCREEN.SetupBackupSigner);
           gotoPage(PAGES.Setup);
         }
+        return;
+      }
+      if (isBackupWalletRefusal(error)) {
+        sendToLinkBackupWallet(pageState === PAGES.Setup);
+        return;
+      }
+      if (isBackupWalletCheckFailure(error)) {
+        message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
         return;
       }
       message.error('Failed to create master safe.');

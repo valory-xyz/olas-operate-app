@@ -1,4 +1,9 @@
+import type { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
+
 export type BackupWalletType = 'web3auth' | 'manual';
+
+export type BackupOwnerErrorCode =
+  (typeof BACKUP_OWNER_ERROR_CODE)[keyof typeof BACKUP_OWNER_ERROR_CODE];
 
 /** Response of `WEB3AUTH_STATUS_URL` */
 export type Web3AuthStatusResponse = {

@@ -8,6 +8,8 @@ import {
   BACKUP_SIGNER_CHECKING_MESSAGE,
   BACKUP_SIGNER_NOT_SET_MESSAGE,
   BACKUP_SIGNER_UNAVAILABLE_MESSAGE,
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+  CONFIRM_BACKUP_WALLET_MESSAGE,
 } from '../../constants/backupWallet';
 import { MiddlewareChainMap } from '../../constants/chains';
 import { PAGES } from '../../constants/pages';
@@ -17,7 +19,9 @@ import { useBackupSignerState } from '../../hooks/useBackupSigner';
 import { useMasterSafeCreationAndTransfer } from '../../hooks/useMasterSafeCreationAndTransfer';
 import { useServices } from '../../hooks/useServices';
 import { WalletService } from '../../service/Wallet';
+import { BackupOwnerErrorCode } from '../../types/BackupWallet';
 import { SafeCreationResponse } from '../../types/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
   BACKUP_SIGNER_ADDRESS,
   MOCK_TX_HASH_1,
@@ -52,8 +56,9 @@ jest.mock('../../hooks/useSetup', () => ({
 }));
 
 const mockGotoPage = jest.fn();
+let mockPageState = 'Main';
 jest.mock('../../hooks/usePageState', () => ({
-  usePageState: () => ({ goto: mockGotoPage }),
+  usePageState: () => ({ goto: mockGotoPage, pageState: mockPageState }),
 }));
 
 jest.mock('../../hooks/useServices', () => ({
@@ -190,6 +195,68 @@ describe('useMasterSafeCreationAndTransfer', () => {
       'Safe creation refused, backup signer unavailable: Failed to read Safe owners on chain 100: rpc down',
     );
     consoleSpy.mockRestore();
+  });
+
+  describe('maps backup owner error codes', () => {
+    const createRefused = async (code: BackupOwnerErrorCode) => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      mockCreateSafe.mockRejectedValue(new SafeCreationError('refused', code));
+      const { result } = renderHook(
+        () => useMasterSafeCreationAndTransfer([TokenSymbolMap.XDAI]),
+        { wrapper: createWrapper() },
+      );
+      await act(async () => {
+        await result.current.mutateAsync().catch(() => undefined);
+      });
+      await waitFor(() => expect(mockMessageError).toHaveBeenCalled());
+      consoleSpy.mockRestore();
+    };
+
+    afterEach(() => {
+      mockPageState = 'Main';
+    });
+
+    it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+      'Complete Setup: %s shows an error and opens Settings',
+      async (code) => {
+        await createRefused(code);
+
+        expect(mockMessageError).toHaveBeenCalledWith(
+          CONFIRM_BACKUP_WALLET_MESSAGE,
+        );
+        expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Settings);
+        expect(mockGotoSetup).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['BACKUP_OWNER_NOT_LINKED', 'BACKUP_OWNER_INVALID'] as const)(
+      'onboarding: %s returns to the backup step',
+      async (code) => {
+        mockPageState = PAGES.Setup;
+        await createRefused(code);
+
+        expect(mockMessageError).toHaveBeenCalledWith(
+          CONFIRM_BACKUP_WALLET_MESSAGE,
+        );
+        expect(mockGotoSetup).toHaveBeenCalledWith(
+          SETUP_SCREEN.SetupBackupSigner,
+        );
+        expect(mockGotoPage).not.toHaveBeenCalled();
+      },
+    );
+
+    it('an owner check failure shows the temporary check-failed error', async () => {
+      await createRefused('BACKUP_OWNER_CHECK_FAILED');
+
+      expect(mockMessageError).toHaveBeenCalledWith(
+        BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+      );
+      expect(mockMessageError).not.toHaveBeenCalledWith(
+        'Failed to create master safe.',
+      );
+      expect(mockGotoPage).not.toHaveBeenCalled();
+      expect(mockGotoSetup).not.toHaveBeenCalled();
+    });
   });
 
   it.each(['pending', 'error'])(

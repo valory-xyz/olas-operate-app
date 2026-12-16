@@ -157,7 +157,7 @@ describe('useHookUnderTest', () => {
 
 ### Assertion precision
 - **Use `toBe` over `toContain`/`toMatch` for exact value checks.** `expect(result).not.toContain('e')` is loose and could pass incorrectly.
-- **Assert all relevant return properties**, not just the primary ones. When a function returns an object (e.g., `{ status, canProceed, shouldCreateSafe }`), test every business-relevant field, not just the "main" one.
+- **Assert all relevant return properties**, not just the primary ones. When a function returns an object (e.g., `{ status, backupOwner }`), test every business-relevant field, not just the "main" one.
 
 ### Coverage completeness
 - **Test ALL variants, not just one.** When testing a mapping/conversion function (e.g., chain ID conversions), test ALL supported values (all chains). A test checking only Gnosis is incomplete.

@@ -78,6 +78,7 @@ jest.mock('../../../../../components/ui', () => ({
 }));
 
 jest.mock('../../../../../utils', () => ({
+  ...jest.requireActual('../../../../../utils'),
   copyToClipboard: jest.fn().mockResolvedValue(undefined),
 }));
 
