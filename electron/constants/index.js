@@ -3,7 +3,12 @@ const path = require('path');
 require('dotenv').config();
 
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
+const IPV6_LOOPBACK = '::1';
+/** What binding `IPV6_LOOPBACK` fails with on a host that has none. */
+const IPV6_UNAVAILABLE_CODES = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 const ERROR_ADDRESS_IN_USE = 'EADDRINUSE';
+/** Bind errors for a port the OS reserves or another process holds exclusively. */
+const PORT_REFUSED_CODES = ['EACCES', 'EPERM'];
 
 // OS specific constants
 const isWindows = process.platform === 'win32';
@@ -62,15 +67,26 @@ const CONNECT_SETTINGS_TIMEOUT_MS = 5000;
 /** Must exceed Connect's wait for OCB's install, which a launch can include. */
 const CONNECT_SESSION_TIMEOUT_MS = 300000;
 
-// URLs allowed to open as pop-ups from the agent UI
-const popupAllowedUrls = [
-  `${AGENT_SERVER_URL}/privy-login`,
-  'http://localhost:8716/privy-login',
-];
+/** A hung lookup (lsof on a stale mount, a stalled netstat) rejects instead of holding start-up. */
+const PORT_LOOKUP_TIMEOUT_MS = 10000;
+
+/** In-memory session partitions, one per kind of popup window. */
+const POPUP_PARTITIONS = {
+  ONRAMP: 'onramp',
+  WEB3AUTH: 'web3auth',
+  WEB3AUTH_SWAP_OWNER: 'web3auth-swap-owner',
+  TERMS: 'terms',
+};
+
+/** The agent UI's session; it persists so its HTTP cache survives restarts. */
+const AGENT_UI_PARTITION = 'persist:agent-ui';
 
 module.exports = {
   PORT_RANGE,
+  IPV6_LOOPBACK,
+  IPV6_UNAVAILABLE_CODES,
   ERROR_ADDRESS_IN_USE,
+  PORT_REFUSED_CODES,
   isWindows,
   isMac,
   isLinux,
@@ -78,8 +94,10 @@ module.exports = {
   isDev,
   publishOptions,
   paths,
-  popupAllowedUrls,
+  POPUP_PARTITIONS,
+  AGENT_UI_PARTITION,
   AGENT_SERVER_URL,
   CONNECT_SETTINGS_TIMEOUT_MS,
   CONNECT_SESSION_TIMEOUT_MS,
+  PORT_LOOKUP_TIMEOUT_MS,
 };

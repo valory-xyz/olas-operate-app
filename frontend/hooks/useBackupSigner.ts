@@ -121,12 +121,14 @@ export const useBackupSignerState = ({
     if (pick?.address) {
       return { state: 'ready', backupSignerAddress: pick.address as Address };
     }
-    const unsettled = forSafeCreation
-      ? (walletsUnsettled() ?? ownersUnsettled())
-      : null;
-    return (
-      unsettled ?? { state: 'ready', backupSignerAddress: onChainBackupAddress }
-    );
+    if (forSafeCreation) {
+      const unsettled = walletsUnsettled() ?? ownersUnsettled();
+      if (unsettled) return unsettled;
+      if (createsSafe && !onChainBackupAddress) {
+        return { state: 'needsNewBackup' };
+      }
+    }
+    return { state: 'ready', backupSignerAddress: onChainBackupAddress };
   }
 
   if (status === 'loading') return { state: 'pending' };

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { useRouter } from 'next/router';
 
+import { logOnce } from '../../utils/logOnce';
+
 jest.mock('next/router', () => ({
   useRouter: jest.fn(),
 }));
@@ -10,20 +12,27 @@ jest.mock('../../components/OnRampIframe/OnRampIframe', () => ({
     usdAmountToPay,
     networkName,
     cryptoCurrencyCode,
+    walletAddress,
   }: {
     usdAmountToPay: number;
     networkName?: string;
     cryptoCurrencyCode?: string;
+    walletAddress?: string;
   }) => (
     <div data-testid="onramp-iframe">
       <span data-testid="amount">{usdAmountToPay}</span>
       <span data-testid="network">{networkName}</span>
       <span data-testid="crypto">{cryptoCurrencyCode}</span>
+      <span data-testid="wallet">{walletAddress}</span>
     </div>
   ),
 }));
 
+jest.mock('../../utils/logOnce', () => ({ logOnce: jest.fn() }));
+
 const mockUseRouter = useRouter as jest.MockedFunction<typeof useRouter>;
+
+const WALLET = '0x1111111111111111111111111111111111111111';
 
 // Must import after mocks are set up
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -109,17 +118,56 @@ describe('OnRamp page', () => {
     expect(container.innerHTML).toBe('');
   });
 
+  it.each([
+    ['missing', undefined],
+    ['an array', [WALLET, WALLET]],
+    ['an empty string', ''],
+    ['not an address', '0xnot-an-address'],
+  ])('returns null when walletAddress is %s', (_case, walletAddress) => {
+    mockUseRouter.mockReturnValue({
+      query: {
+        amount: '50.5',
+        networkName: 'ethereum',
+        cryptoCurrencyCode: 'USDC',
+        walletAddress,
+      },
+    } as unknown as ReturnType<typeof useRouter>);
+
+    const { container } = render(<OnRamp />);
+    expect(container.innerHTML).toBe('');
+    expect(logOnce).toHaveBeenCalledWith(
+      '[onramp] No valid walletAddress in the on-ramp URL',
+    );
+  });
+
+  it('passes a checksummed address when the query has one without 0x', () => {
+    const checksummed = '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4';
+    mockUseRouter.mockReturnValue({
+      query: {
+        amount: '50.5',
+        networkName: 'ethereum',
+        cryptoCurrencyCode: 'USDC',
+        walletAddress: checksummed.slice(2).toLowerCase(),
+      },
+    } as unknown as ReturnType<typeof useRouter>);
+
+    render(<OnRamp />);
+    expect(screen.getByTestId('wallet')).toHaveTextContent(checksummed);
+  });
+
   it('renders OnRampIframe with correct props when all params present', () => {
     mockUseRouter.mockReturnValue({
       query: {
         amount: '50.5',
         networkName: 'ethereum',
         cryptoCurrencyCode: 'USDC',
+        walletAddress: WALLET,
       },
     } as unknown as ReturnType<typeof useRouter>);
 
     render(<OnRamp />);
     expect(screen.getByTestId('onramp-iframe')).toBeInTheDocument();
+    expect(screen.getByTestId('wallet')).toHaveTextContent(WALLET);
     expect(screen.getByTestId('amount')).toHaveTextContent('50.5');
     expect(screen.getByTestId('network')).toHaveTextContent('ethereum');
     expect(screen.getByTestId('crypto')).toHaveTextContent('USDC');
@@ -131,6 +179,7 @@ describe('OnRamp page', () => {
         amount: '123.45',
         networkName: 'gnosis',
         cryptoCurrencyCode: 'XDAI',
+        walletAddress: WALLET,
       },
     } as unknown as ReturnType<typeof useRouter>);
 

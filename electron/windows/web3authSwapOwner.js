@@ -1,8 +1,12 @@
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, shell } = require('electron');
 const path = require('path');
 
 const { logger } = require('../logger');
+const { broadcast } = require('../utils/broadcast');
+const { urlForLog } = require('../utils/url');
 const { WIDTH, HEIGHT } = require('../constants/size');
+const { POPUP_PARTITIONS } = require('../constants');
+const { guardNavigation, isolatePopups } = require('../utils/navigation');
 
 /** @type {Electron.BrowserWindow | null} */
 let web3AuthSwapOwnerWindow = null;
@@ -35,15 +39,27 @@ const createWeb3AuthSwapOwnerWindow = async (baseUrl, params) => {
         nodeIntegration: false,
         contextIsolation: true,
         preload: path.join(__dirname, '../preload.js'),
+        partition: POPUP_PARTITIONS.WEB3AUTH_SWAP_OWNER,
       },
     });
+    isolatePopups(
+      web3AuthSwapOwnerWindow.webContents,
+      shell,
+      logger,
+      POPUP_PARTITIONS.WEB3AUTH_SWAP_OWNER,
+    );
+    guardNavigation(
+      web3AuthSwapOwnerWindow.webContents,
+      logger,
+      new URL(baseUrl).origin,
+    );
 
     const queryParams = new URLSearchParams(params).toString();
     const web3AuthUrl = `${baseUrl}/web3auth-swap-owner?${queryParams}`;
 
     web3AuthSwapOwnerWindow.loadURL(web3AuthUrl).then(() => {
       logger.electron(
-        `Open Web3Auth Swap Owner window: ${web3AuthSwapOwnerWindow.url}`,
+        `Open Web3Auth Swap Owner window: ${urlForLog(web3AuthUrl)}`,
       );
     });
   } else {
@@ -71,7 +87,9 @@ const handleWeb3AuthSwapOwnerWindowShow = (baseUrl, params) => {
     // If window exists, reload it with new params
     const queryParams = new URLSearchParams(params).toString();
     const web3AuthUrl = `${baseUrl}/web3auth-swap-owner?${queryParams}`;
-    logger.electron(`Reloading Web3Auth Swap Owner URL: ${web3AuthUrl}`);
+    logger.electron(
+      `Reloading Web3Auth Swap Owner URL: ${urlForLog(web3AuthUrl)}`,
+    );
     getWeb3AuthOwnerSwapWindow()?.loadURL(web3AuthUrl);
     getWeb3AuthOwnerSwapWindow()?.show();
   }
@@ -89,11 +107,7 @@ const handleWeb3AuthWindowSwapOwnerClose = () => {
 
   getWeb3AuthOwnerSwapWindow()?.destroy();
 
-  // Notify all windows that the swap owner window has been closed
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`web3auth-swap-owner-window-closed to ${win.id}`);
-    win.webContents.send('web3auth-swap-owner-window-closed');
-  });
+  broadcast('web3auth-swap-owner-window-closed');
 };
 
 const handleWeb3AuthSwapOwnerSuccess = (mainWindow, result) => {
