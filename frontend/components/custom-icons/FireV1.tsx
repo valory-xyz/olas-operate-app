@@ -51,7 +51,7 @@ export const FireV1 = ({ isActive = false, isBare = false }: FireV1Props) => {
     <svg
       width={size}
       height={size}
-      // The bare flame's box is cropped to the flame, which spans 14.5 units.
+      // The bare flame's box is cropped to the flame.
       viewBox={isBare ? '4.8 5 14.5 14.5' : '0 0 24 24'}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"

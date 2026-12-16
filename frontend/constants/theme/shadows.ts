@@ -26,7 +26,6 @@ export const SHADOW = {
   MODAL_RING: '0 0 0 3px rgba(255, 255, 255, 0.25)',
 } as const;
 
-/** Body style of the app's elevated popovers. */
 export const POPOVER_BODY_STYLE = {
   borderRadius: POPOVER_RADIUS,
   boxShadow: SHADOW.POPOVER_EDGED,

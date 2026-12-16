@@ -15,7 +15,6 @@ export const RecoveryMethodCard = styled(CardFlex)<{ width?: number }>`
   }
 `;
 
-/** The border sits inside the tile. */
 export const RecoveryMethodIcon = styled(IconContainer).attrs({
   $size: 48,
   $isBorderInside: true,

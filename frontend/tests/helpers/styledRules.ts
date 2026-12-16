@@ -15,7 +15,6 @@ export const styledRulesOf = (element: Element) => {
 // styled-components and the design space commas differently, so compare without those spaces.
 const withoutCommaSpaces = (value: string) => value.replace(/,\s+/g, ',');
 
-// Every box-shadow value styled-components wrote for an element.
 export const boxShadowsOf = (element: Element) =>
   Array.from(styledRulesOf(element).matchAll(/box-shadow:([^;}]*)/g), (match) =>
     withoutCommaSpaces(match[1]),

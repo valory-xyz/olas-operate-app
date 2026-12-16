@@ -1,4 +1,4 @@
-// jsdom renders no antd styles, so these tests pin the theme tokens instead.
+// Most antd component styles apply only in context, so these tests pin the theme tokens.
 
 import { mainTheme } from '../../../constants/theme/theme';
 

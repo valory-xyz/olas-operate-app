@@ -81,10 +81,7 @@ const EmptyStateArea = styled(Flex)`
 
 type DayGroup = { key: string; day: string; items: FeedItem[] };
 
-/**
- * A sticky day tag sits below the top of its group while it floats, and also
- * once its group has scrolled past (pushed to the group's bottom).
- */
+/** A sticky tag is below its group's top while floating, or once pushed past its group. */
 const isFloating = (tag: HTMLElement) =>
   tag.getBoundingClientRect().top >
   (tag.parentElement?.getBoundingClientRect().top ?? 0) + 0.5;
@@ -124,10 +121,7 @@ type DayItemsProps = {
   onDismiss: (clientId: string) => void;
 };
 
-/**
- * The connector joins a day's first event or reply to its last one, and passes
- * the user messages in between.
- */
+/** The connector joins a day's first and last agent items, past the user messages between. */
 const DayItems = ({ items, onRetry, onDismiss }: DayItemsProps) => {
   const kinds = items.map(kindOf);
   const isAgentSide = kinds.map((kind) => kind !== 'user');

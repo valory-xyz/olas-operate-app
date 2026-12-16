@@ -9,7 +9,6 @@ const overlayInnerStyle: CSSProperties = {
   borderRadius: TOOLTIP_RADIUS.DEFAULT,
 };
 
-/** A tooltip whose text fits on one line takes the smaller corner radius and doesn't wrap. */
 export const SINGLE_LINE_TOOLTIP_STYLE: CSSProperties = {
   borderRadius: TOOLTIP_RADIUS.SINGLE_LINE,
   whiteSpace: 'nowrap',
