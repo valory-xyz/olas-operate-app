@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 
 import { useAgentWallet } from '../../../../components/AgentWallet/AgentWalletProvider';
@@ -187,10 +187,13 @@ describe('PartialWithdrawScreen', () => {
     expect(
       screen.getByText(/Couldn't load withdrawable balance/i),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const retryButton = screen.getByRole('button', { name: 'Retry' });
+    fireEvent.click(retryButton);
     expect(refetch).toHaveBeenCalledTimes(1);
-    // The page's back control is also named Back; the error state's comes last.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
+    // The page's back control is also named Back, so look beside Retry.
+    fireEvent.click(
+      within(retryButton.parentElement!).getByRole('button', { name: 'Back' }),
+    );
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
