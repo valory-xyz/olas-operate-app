@@ -79,7 +79,7 @@ const Content = ({ title, desc, helper }: OnboardingStep) => (
           {title}
         </Title>
       )}
-      <Text>{desc}</Text>
+      <Text className="text-neutral-secondary">{desc}</Text>
       {helper && (
         <Text type="secondary" className="text-sm">
           {helper}
@@ -134,13 +134,18 @@ export const IntroductionStep = ({
   );
 
   const contentText = isFundingDetailsStep ? null : (
-    <div style={{ padding: descPadding ?? '0px 20px', overflow: 'hidden' }}>
+    <div style={{ padding: descPadding ?? '0px 24px', overflow: 'hidden' }}>
       <Content title={title} desc={desc} helper={helper} />
     </div>
   );
 
   const navAndSelection = (
-    <Flex vertical gap={24} align="center" style={{ padding: '0px 24px' }}>
+    <Flex
+      vertical
+      gap={isFundingDetailsStep ? 24 : 16}
+      align="center"
+      style={{ padding: '0px 24px' }}
+    >
       <Flex gap={16} align="center">
         <Button
           onClick={onPrev}
@@ -188,9 +193,9 @@ export const IntroductionStep = ({
           }}
         >
           {media}
-          {contentText && <div style={{ paddingTop: 12 }}>{contentText}</div>}
+          {contentText && <div style={{ paddingTop: 24 }}>{contentText}</div>}
         </div>
-        <div style={{ padding: '12px 0px 20px 0px', flexShrink: 0 }}>
+        <div style={{ padding: '16px 0px 24px 0px', flexShrink: 0 }}>
           {navAndSelection}
         </div>
       </div>
