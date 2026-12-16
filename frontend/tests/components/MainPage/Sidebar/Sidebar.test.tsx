@@ -29,6 +29,19 @@ jest.mock(
   () => require('../../../mocks/styledComponents').styledComponentsMock,
 );
 /* eslint-enable @typescript-eslint/no-var-requires */
+// Marks the shared CompactTag, which the mocked styled-components can't style here.
+jest.mock('../../../../components/ui/CompactTag', () => {
+  const { CompactTag } = jest.requireActual(
+    '../../../../components/ui/CompactTag',
+  );
+  return {
+    CompactTag: (props: Record<string, unknown>) => (
+      <span data-testid="compact-tag">
+        <CompactTag {...props} />
+      </span>
+    ),
+  };
+});
 jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../config/providers', () => ({}));
 
@@ -382,6 +395,14 @@ describe('Sidebar', () => {
     expect(screen.getByText('Low').closest('.ant-tag')).toHaveClass(
       'ant-tag-error',
     );
+  });
+
+  it('uses the compact tag for Low, inset 6 px from its edge (row 67b)', () => {
+    mockIsPearlWalletRefillRequired.mockReturnValue(true);
+    render(<Sidebar />);
+    expect(
+      screen.getByText('Low').closest('[data-testid="compact-tag"]'),
+    ).not.toBeNull();
   });
 
   it('shows the Pearl Wallet label at 14 / 20 with the Low tag 12 px after it (rows 94b, 94e)', () => {

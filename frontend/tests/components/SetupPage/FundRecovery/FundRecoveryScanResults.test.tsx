@@ -22,8 +22,17 @@ jest.mock('next/image', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
-  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
-    .CompactTag,
+  // Marked, as the mocked styled-components can't give it its padding here.
+  CompactTag: (props: Record<string, unknown>) => {
+    const { CompactTag } = jest.requireActual(
+      '../../../../components/ui/CompactTag',
+    );
+    return (
+      <span data-testid="compact-tag">
+        <CompactTag {...props} />
+      </span>
+    );
+  },
   Alert: ({
     message,
     description,
@@ -200,6 +209,15 @@ describe('FundRecoveryChainBalances', () => {
     it('renders the title "Withdraw Funds"', () => {
       render(<FundRecoveryChainBalances {...defaultChainBalancesProps} />);
       expect(screen.getByText('Withdraw Funds')).toBeInTheDocument();
+    });
+
+    it('shows each token in the compact tag, inset 6 px from its edge (row 67b)', () => {
+      render(<FundRecoveryChainBalances {...defaultChainBalancesProps} />);
+      const tags = document.querySelectorAll('.ant-tag');
+      expect(tags.length).toBeGreaterThan(0);
+      tags.forEach((tag) =>
+        expect(tag.closest('[data-testid="compact-tag"]')).not.toBeNull(),
+      );
     });
   });
 

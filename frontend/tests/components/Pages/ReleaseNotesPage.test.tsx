@@ -127,6 +127,26 @@ describe('ReleaseNotesPage', () => {
     expect(tag).not.toHaveClass('ant-tag-purple');
   });
 
+  it('insets the version tag 6 px from its edge (row 67b)', async () => {
+    render(<ReleaseNotesPage />);
+    const tag = (await screen.findByText(`v${APP_VERSION}`)).closest(
+      '.ant-tag',
+    ) as HTMLElement;
+
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('');
+    // jsdom ignores specificity, so read the tag's rules instead of the computed padding.
+    const rules = Array.from(tag.classList)
+      .filter((className) => !/^(ant|css)-/.test(className))
+      .flatMap(
+        (className) =>
+          css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+      )
+      .join('\n');
+    expect(rules).toContain('padding:1px 5px');
+  });
+
   it('renders an agent and an agent-UI badge for every configured agent', async () => {
     mockServices = EXPECTED_AGENTS.map((a) => a.service);
 
