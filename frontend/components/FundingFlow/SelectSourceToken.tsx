@@ -8,7 +8,7 @@ import {
   SELECT_TOKEN_FOOTER,
   SELECT_TOKEN_LABEL,
 } from './constants';
-import { CardRow, OptionButton } from './styles';
+import { CardRow, OptionButton, SectionRow } from './styles';
 import { getTokenImage, getTokenMeta } from './utils';
 
 const { Text } = Typography;
@@ -30,7 +30,7 @@ export const SelectSourceToken = ({
   onOther,
 }: SelectSourceTokenProps) => (
   <>
-    <CardRow vertical gap={12}>
+    <SectionRow vertical gap={12}>
       <Text>{SELECT_TOKEN_LABEL}</Text>
       {disabledReason && (
         <Text className="text-neutral-tertiary">{disabledReason}</Text>
@@ -54,7 +54,7 @@ export const SelectSourceToken = ({
           onClick={onOther}
         />
       </Flex>
-    </CardRow>
+    </SectionRow>
     <CardRow justify="center">
       <Text className="text-neutral-tertiary">{SELECT_TOKEN_FOOTER}</Text>
     </CardRow>

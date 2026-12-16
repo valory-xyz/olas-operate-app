@@ -6,6 +6,7 @@ import {
   FundingFlowProps,
 } from '../../../components/FundingFlow/FundingFlow';
 import { EvmChainIdMap } from '../../../constants/chains';
+import { COLOR } from '../../../constants/colors';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
@@ -17,6 +18,7 @@ import {
   makeFundingRun,
   makeFundingRunStep,
 } from '../../helpers/factories';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -2027,5 +2029,74 @@ describe('FundingFlow — Back', () => {
     back();
     expect(mockCancel).not.toHaveBeenCalled();
     expect(ONBOARD_PROPS.onBack).toHaveBeenCalled();
+  });
+});
+
+describe('FundingFlow — select source chain and token look', () => {
+  const sectionOf = (text: string) => screen.getByText(text).parentElement!;
+
+  it('pads the chain list row 24 px and leaves the footer row as it was (row 196a)', () => {
+    renderFlow();
+    expect(
+      styledRulesOf(
+        sectionOf('Select the preferred chain to send funds from:'),
+      ),
+    ).toContain('{padding:24px;}');
+    expect(
+      styledRulesOf(
+        screen.getByText('Select the preferred chain to send funds from:')
+          .parentElement!.nextElementSibling!,
+      ),
+    ).not.toContain('{padding:24px;}');
+  });
+
+  it('pads the token list row 24 px (row 196a)', () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: /Base/ }));
+    expect(styledRulesOf(sectionOf('Select the token:'))).toContain(
+      '{padding:24px;}',
+    );
+  });
+
+  it('draws the option chips as flat tags in every state (row 196b)', () => {
+    renderFlow();
+    const rules = styledRulesOf(screen.getByRole('button', { name: /Base/ }));
+    [
+      'height:40px',
+      'padding:8px 16px 8px 12px',
+      'gap:6px',
+      `border:1px solid ${COLOR.GRAY_3}`,
+      'border-radius:10px',
+      `background:${COLOR.WHITE}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+    const hover = rules.match(/:not\(:disabled\):hover[^{]*\{([^}]*)\}/)![1];
+    expect(hover).toContain(`border:1px solid ${COLOR.TEXT_NEUTRAL_DISABLED}`);
+    expect(hover).toContain(`background:${COLOR.BACKGROUND}!important`);
+    expect(hover).toContain('box-shadow:none');
+    expect(rules).toMatch(
+      /:not\(:disabled\):active[^{]*\{[^}]*box-shadow:none/,
+    );
+  });
+
+  it('shows a still skeleton while the chains load (row 196c)', () => {
+    mockHookState = { activeRun: null, sourcesLoading: true };
+    const { container } = renderFlow();
+    expect(container.querySelector('.ant-skeleton')).not.toHaveClass(
+      'ant-skeleton-active',
+    );
+  });
+
+  it('pads the request section 24 px with 24 px above the input and 12 px below it (rows 196d, 196e, 196g)', () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: 'Other chain' }));
+    const inputGroup =
+      screen.getByPlaceholderText('Enter chain').parentElement!;
+    const section = inputGroup.parentElement!;
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    expect(section).toHaveStyle({ gap: '24px' });
+    expect(inputGroup).toHaveStyle({ gap: '12px' });
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }).parentElement,
+    ).toHaveStyle({ gap: '12px' });
   });
 });

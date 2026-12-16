@@ -17,6 +17,13 @@ export const CardRow = styled(Flex)`
   }
 `;
 
+/** A CardRow for the sections that hold a choice or an input. */
+export const SectionRow = styled(CardRow)`
+  && {
+    padding: 24px;
+  }
+`;
+
 type BannerTone = 'info' | 'progress' | 'success' | 'error';
 
 const BANNER_COLORS: Record<
@@ -92,7 +99,33 @@ export const TokenIcon = ({
   size?: number;
 }) => (src ? <Image src={src} alt={alt} width={size} height={size} /> : null);
 
-/** A pill button for a chain or token choice. */
+// Outranks the global default-button states, which add a bevel and their own fills.
+const OptionChip = styled(Button)`
+  &&&& {
+    height: 40px;
+    padding: 8px 16px 8px 12px;
+    gap: 6px;
+    border: 1px solid ${COLOR.GRAY_3};
+    border-radius: 10px;
+    background: ${COLOR.WHITE};
+    box-shadow: none;
+  }
+
+  &&&&:not(:disabled):hover,
+  &&&&:not(:disabled):focus-visible,
+  &&&&:not(:disabled):active {
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY} !important;
+    border: 1px solid ${COLOR.TEXT_NEUTRAL_DISABLED};
+    background: ${COLOR.BACKGROUND} !important;
+    box-shadow: none;
+  }
+
+  &&&&:not(:disabled):active > * {
+    transform: none;
+  }
+`;
+
+/** A tag-like button for a chain or token choice. */
 export const OptionButton = ({
   icon,
   label,
@@ -104,14 +137,14 @@ export const OptionButton = ({
   onClick: () => void;
   disabled?: boolean;
 }) => (
-  <Button
+  <OptionChip
     size="large"
     onClick={onClick}
     disabled={disabled}
     icon={icon ? <TokenIcon src={icon} alt={label} /> : undefined}
   >
     {label}
-  </Button>
+  </OptionChip>
 );
 
 /** "Chain: <icon> Base [Change]" */
