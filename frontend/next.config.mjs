@@ -1,3 +1,26 @@
+import { readFileSync } from 'fs';
+import { createRequire } from 'module';
+import { parseEnv } from 'util';
+
+const require = createRequire(import.meta.url);
+const {
+  buildEnvFilePath,
+  rpcOverrides,
+} = require('../electron/utils/childProcessEnv');
+
+/** The repo-root `.env`'s RPC overrides, which the build packages for the middleware; never the shell's. */
+const readRpcOverrides = () => {
+  try {
+    return rpcOverrides(
+      parseEnv(readFileSync(buildEnvFilePath(false), 'utf8')),
+    );
+  } catch (error) {
+    if (error.code === 'ENOENT') return {};
+    throw error;
+  }
+};
+const RPC = readRpcOverrides();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   compiler: {
@@ -44,15 +67,15 @@ const nextConfig = {
     return config;
   },
   env: {
-    GNOSIS_RPC: process.env.GNOSIS_RPC,
-    OPTIMISM_RPC: process.env.OPTIMISM_RPC,
-    BASE_RPC: process.env.BASE_RPC,
-    ETHEREUM_RPC: process.env.ETHEREUM_RPC,
-    MODE_RPC: process.env.MODE_RPC,
-    CELO_RPC: process.env.CELO_RPC,
-    POLYGON_RPC: process.env.POLYGON_RPC,
-    ROBINHOOD_RPC: process.env.ROBINHOOD_RPC,
-    ARBITRUM_ONE_RPC: process.env.ARBITRUM_ONE_RPC,
+    GNOSIS_RPC: RPC.GNOSIS_RPC,
+    OPTIMISM_RPC: RPC.OPTIMISM_RPC,
+    BASE_RPC: RPC.BASE_RPC,
+    ETHEREUM_RPC: RPC.ETHEREUM_RPC,
+    MODE_RPC: RPC.MODE_RPC,
+    CELO_RPC: RPC.CELO_RPC,
+    POLYGON_RPC: RPC.POLYGON_RPC,
+    ROBINHOOD_RPC: RPC.ROBINHOOD_RPC,
+    ARBITRUM_ONE_RPC: RPC.ARBITRUM_ONE_RPC,
   },
 };
 

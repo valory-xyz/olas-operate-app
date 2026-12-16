@@ -14,10 +14,14 @@ const buildEnvFilePath = (isPackaged, resourcesPath) =>
     ? path.join(resourcesPath, '.env')
     : path.resolve(__dirname, '../../.env');
 
-/** RPC overrides reach Pearl's child processes only from the build's env file; a blank one is left unset, so the default applies. */
+/** The build env file's non-blank `*_RPC` values: the only RPC overrides the middleware and the frontend build take. */
+const rpcOverrides = (buildEnv) =>
+  pick(buildEnv, (name) => RPC_VARIABLE.test(name) && buildEnv[name] !== '');
+
+/** RPC overrides reach Pearl's child processes only from the build's env file. */
 const buildChildProcessEnv = (env, buildEnv) => ({
   ...withoutRpcVariables(env),
-  ...pick(buildEnv, (name) => RPC_VARIABLE.test(name) && buildEnv[name] !== ''),
+  ...rpcOverrides(buildEnv),
 });
 
 /**
@@ -35,5 +39,6 @@ module.exports = {
   buildChildProcessEnv,
   childProcessEnvFrom,
   buildEnvFilePath,
+  rpcOverrides,
   withoutRpcVariables,
 };

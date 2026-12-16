@@ -4,6 +4,7 @@ import {
   buildChildProcessEnv,
   buildEnvFilePath,
   childProcessEnvFrom,
+  rpcOverrides,
 } from '../../../electron/utils/childProcessEnv';
 
 describe('buildChildProcessEnv', () => {
@@ -47,6 +48,18 @@ describe('buildChildProcessEnv', () => {
         { X_RPC_URL: 'https://build' },
       ),
     ).toEqual({ GNOSIS_RPC_TIMEOUT: '5' });
+  });
+});
+
+describe('rpcOverrides', () => {
+  it("keeps only the build file's non-blank *_RPC values", () => {
+    expect(
+      rpcOverrides({
+        GNOSIS_RPC: 'https://build',
+        BASE_RPC: '',
+        NODE_ENV: 'production',
+      }),
+    ).toEqual({ GNOSIS_RPC: 'https://build' });
   });
 });
 
