@@ -12,6 +12,14 @@ type CardFlexProps = {
   $newStyles?: boolean;
 };
 
+// antd's clearfix pseudo-elements would be flex items, adding a gap at each end.
+const HIDDEN_BODY_CLEARFIX = `
+  && .ant-card-body::before,
+  && .ant-card-body::after {
+    display: none;
+  }
+`;
+
 export const CardFlex = styled(Card)<CardFlexProps>`
   ${(props) => !!props.$noBorder && 'border: none;'}
 
@@ -19,6 +27,8 @@ export const CardFlex = styled(Card)<CardFlexProps>`
   
   border-radius: 16px;
   box-shadow: ${SHADOW.CARD_LARGE};
+
+  ${({ $gap }) => !!$gap && HIDDEN_BODY_CLEARFIX}
 
   .ant-card-body {
     ${(props) => {

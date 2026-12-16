@@ -1,15 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
-/* eslint-disable @typescript-eslint/no-var-requires */
-jest.mock(
-  'styled-components',
-  () => require('../../mocks/styledComponents').styledComponentsMock,
-);
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { CardFlex } =
-  require('../../../components/ui/CardFlex') as typeof import('../../../components/ui/CardFlex');
-/* eslint-enable @typescript-eslint/no-var-requires */
+import { CardFlex } from '../../../components/ui/CardFlex';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 describe('CardFlex', () => {
   it('renders children', () => {
@@ -90,5 +82,22 @@ describe('CardFlex', () => {
   it('renders with no optional props at all', () => {
     render(<CardFlex>Minimal</CardFlex>);
     expect(screen.getByText('Minimal')).toBeInTheDocument();
+  });
+
+  it('hides the body clearfix when the body has a gap (row 187a)', () => {
+    const { container } = render(<CardFlex $gap={24}>Gap</CardFlex>);
+    expect(styledRulesOf(container.firstElementChild as Element)).toMatch(
+      /\.ant-card-body::after\{display:none;\}/,
+    );
+  });
+
+  it('keeps the body clearfix without a gap (row 187a)', () => {
+    const { container } = render(<CardFlex>No gap</CardFlex>);
+    expect(styledRulesOf(container.firstElementChild as Element)).toMatch(
+      /\.ant-card-body\{/,
+    );
+    expect(styledRulesOf(container.firstElementChild as Element)).not.toMatch(
+      /::after/,
+    );
   });
 });
