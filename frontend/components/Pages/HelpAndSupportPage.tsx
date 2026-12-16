@@ -1,7 +1,9 @@
 import { Button, Card, Flex, Typography } from 'antd';
 import { useMemo } from 'react';
 import { FiArrowUpRight, FiExternalLink } from 'react-icons/fi';
+import styled from 'styled-components';
 
+import { SHADOW } from '@/constants';
 import { COLOR } from '@/constants/colors';
 import { PAGES } from '@/constants/pages';
 import { FAQ_URL, SUPPORT_URL } from '@/constants/urls';
@@ -12,6 +14,12 @@ import { ExportLogsButton } from '../ExportLogsButton';
 import { CardSection, cardStyles } from '../ui';
 
 const { Title, Paragraph } = Typography;
+
+const HelpCard = styled(Card)`
+  && {
+    box-shadow: ${SHADOW.CARD_LARGE};
+  }
+`;
 
 type HelpItem = {
   label: string;
@@ -56,7 +64,7 @@ export const HelpAndSupport = () => {
       <Title level={3} className="m-0 mb-16">
         Help Center
       </Title>
-      <Card styles={{ body: { paddingTop: 8, paddingBottom: 8 } }}>
+      <HelpCard styles={{ body: { paddingTop: 8, paddingBottom: 8 } }}>
         {helpItems.map(
           ({ label, href, onClick, isExternal, hideIcon }, index) => (
             <CardSection
@@ -86,11 +94,11 @@ export const HelpAndSupport = () => {
             </CardSection>
           ),
         )}
-      </Card>
+      </HelpCard>
 
-      <Card styles={{ body: { padding: 16 } }}>
+      <HelpCard styles={{ body: { padding: '12px 12px 12px 24px' } }}>
         <Flex justify="space-between" align="center">
-          <Paragraph type="secondary" className="mb-0 text-sm">
+          <Paragraph className="mb-0 text-sm">
             Ask for help or export logs for troubleshooting
           </Paragraph>
           <Flex gap={8}>
@@ -100,7 +108,7 @@ export const HelpAndSupport = () => {
             <ExportLogsButton />
           </Flex>
         </Flex>
-      </Card>
+      </HelpCard>
     </Flex>
   );
 };
