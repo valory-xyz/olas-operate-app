@@ -164,6 +164,7 @@ export const mainTheme: ThemeConfig = {
       fontSizeLG: 16,
       colorIcon: COLOR.TEXT_NEUTRAL_PRIMARY,
       borderRadiusSM: 8,
+      borderRadiusLG: 12,
     },
     Layout: {
       bodyBg: COLOR.BACKGROUND,

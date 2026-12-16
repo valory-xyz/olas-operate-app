@@ -55,11 +55,23 @@ jest.mock('antd', () => {
     Modal: ({
       children,
       open,
+      width,
+      styles,
     }: {
       children: React.ReactNode;
       open: boolean;
+      width?: number;
+      styles?: { content?: React.CSSProperties };
     }) =>
-      open ? <div data-testid="transfer-state-modal">{children}</div> : null,
+      open ? (
+        <div
+          data-testid="transfer-state-modal"
+          data-width={width}
+          style={styles?.content}
+        >
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -218,6 +230,56 @@ describe('ConfirmTransfer (Case 3 — Fund Agent)', () => {
         screen.getByRole('heading', { level: 5, name: 'Transfer Complete!' }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('rows 151b, 151c: result modal is 460 wide with 32 px padding', async () => {
+    mockFundAgent.mockReturnValue(new Promise(() => {}));
+
+    renderComponent();
+    await clickConfirm();
+
+    const modal = await screen.findByTestId('transfer-state-modal');
+    expect(modal).toHaveAttribute('data-width', '460');
+    expect(modal).toHaveStyle({ padding: '32px' });
+  });
+
+  it('row 151d: result description uses the secondary text colour', async () => {
+    mockFundAgent.mockResolvedValue(undefined);
+
+    renderComponent();
+    await clickConfirm();
+
+    const description = await screen.findByText(
+      'Funds transferred to the Agent wallet.',
+    );
+    expect(description).toHaveClass('ant-typography-secondary');
+    expect(description).not.toHaveClass('text-neutral-tertiary');
+  });
+
+  it('rows 156a, 157a: failed actions are middle size, 12 px apart', async () => {
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    mockFundAgent.mockRejectedValue(new Error('Network timeout'));
+
+    renderComponent();
+    await clickConfirm();
+
+    const tryAgain = await screen.findByRole('button', { name: 'Try Again' });
+    const support = screen.getByRole('button', { name: 'Contact Support' });
+    expect(tryAgain).not.toHaveClass('ant-btn-lg');
+    expect(support).not.toHaveClass('ant-btn-lg');
+    expect(tryAgain.parentElement).toHaveStyle({ gap: '12px' });
+    consoleSpy.mockRestore();
+  });
+
+  it('row 156a: Close on the complete state is middle size', async () => {
+    mockFundAgent.mockResolvedValue(undefined);
+
+    renderComponent();
+    await clickConfirm();
+
+    expect(
+      await screen.findByRole('button', { name: 'Close' }),
+    ).not.toHaveClass('ant-btn-lg');
   });
 
   it('navigates to FundPearlWallet with the gas-error chain when Fund CTA is clicked', async () => {

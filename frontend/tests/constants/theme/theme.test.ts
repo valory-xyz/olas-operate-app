@@ -209,6 +209,10 @@ describe('mainTheme component tokens', () => {
     );
   });
 
+  it('row 151a: modal content radius is 12', () => {
+    expect(components.Modal?.borderRadiusLG).toBe(12);
+  });
+
   it('row 40c: error step icon', () => {
     expect(components.Steps?.colorError).toBe('#FF4D5B');
   });
