@@ -86,6 +86,21 @@ describe('EnterSecretRecoveryPhrase', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps 32px between the header and the word inputs without an alert (row 187d)', () => {
+    render(<EnterSecretRecoveryPhrase />);
+    expect(
+      screen.getByTestId('back-btn').parentElement?.parentElement,
+    ).toHaveStyle({ gap: '32px' });
+  });
+
+  it('keeps 16px around the invalid phrase alert (rows 187b, 187c)', () => {
+    mockContextValue = { ...mockContextValue, srpError: 'Invalid phrase.' };
+    render(<EnterSecretRecoveryPhrase />);
+    expect(screen.getByTestId('alert-error').parentElement).toHaveStyle({
+      gap: '16px',
+    });
+  });
+
   it('renders 12 word inputs', () => {
     render(<EnterSecretRecoveryPhrase />);
     const inputs = screen.getAllByRole('textbox');

@@ -10,6 +10,7 @@ import {
 import styled from 'styled-components';
 
 import { Alert, BackButton, CardFlex } from '@/components/ui';
+import { COLOR } from '@/constants';
 
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
 
@@ -30,6 +31,13 @@ const WordGrid = styled.div`
   grid-template-rows: repeat(${ROW_COUNT}, auto);
   grid-auto-flow: column;
   gap: 16px;
+`;
+
+const WordNumber = styled(Text)`
+  && {
+    font-size: 16px;
+    color: ${COLOR.NEUTRAL_4};
+  }
 `;
 
 const emptyWords = () => Array.from({ length: WORD_COUNT }, () => '');
@@ -111,63 +119,61 @@ export const EnterSecretRecoveryPhrase = () => {
 
   return (
     <FormCard>
-      <CardFlex $gap={24} $padding="32px" $noBorder>
-        <Flex vertical gap={16}>
-          <BackButton onPrev={onPrev} />
-          <Flex vertical gap={12}>
-            <Title level={3} className="m-0">
-              Enter Secret Recovery Phrase
-            </Title>
-            <Text className="text-neutral-secondary">
-              Enter the 12-word recovery phrase of your Pearl account to reset
-              password. Pearl neither stores nor has access to your secret
-              recovery phrase.
-            </Text>
+      <CardFlex $gap={32} $padding="32px" $noBorder>
+        <Flex vertical gap={showInvalidAlert ? 16 : 32}>
+          <Flex vertical gap={16}>
+            <BackButton onPrev={onPrev} />
+            <Flex vertical gap={12}>
+              <Title level={3} className="m-0">
+                Enter Secret Recovery Phrase
+              </Title>
+              <Text className="text-neutral-secondary">
+                Enter the 12-word recovery phrase of your Pearl account to reset
+                password. Pearl neither stores nor has access to your secret
+                recovery phrase.
+              </Text>
+            </Flex>
           </Flex>
-        </Flex>
 
-        {showInvalidAlert && (
-          <Alert
-            wide
-            type="error"
-            showIcon
-            message={
-              <Flex vertical gap={4}>
-                <Text className="text-sm font-weight-500">
-                  Invalid Secret Recovery Phrase
-                </Text>
-                <Text className="text-sm">
-                  {srpError ?? 'Please review your input and try again.'}
-                </Text>
-              </Flex>
-            }
-          />
-        )}
-
-        <WordGrid>
-          {words.map((value, wordIndex) => (
-            <Input
-              key={wordIndex}
-              ref={(el) => {
-                inputRefs.current[wordIndex] = el;
-              }}
-              value={value}
-              size="large"
-              prefix={
-                <Text type="secondary" style={{ fontSize: 16 }}>
-                  {wordIndex + 1}.
-                </Text>
+          {showInvalidAlert && (
+            <Alert
+              wide
+              type="error"
+              showIcon
+              message={
+                <Flex vertical gap={4}>
+                  <Text className="text-sm font-weight-500">
+                    Invalid Secret Recovery Phrase
+                  </Text>
+                  <Text className="text-sm">
+                    {srpError ?? 'Please review your input and try again.'}
+                  </Text>
+                </Flex>
               }
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                handleWordChange(wordIndex, e.target.value)
-              }
-              onPaste={(e) => handlePaste(wordIndex, e)}
-              onKeyDown={(e) => handleKeyDown(wordIndex, e)}
-              autoComplete="off"
-              spellCheck={false}
             />
-          ))}
-        </WordGrid>
+          )}
+
+          <WordGrid>
+            {words.map((value, wordIndex) => (
+              <Input
+                key={wordIndex}
+                ref={(el) => {
+                  inputRefs.current[wordIndex] = el;
+                }}
+                value={value}
+                size="large"
+                prefix={<WordNumber>{wordIndex + 1}.</WordNumber>}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  handleWordChange(wordIndex, e.target.value)
+                }
+                onPaste={(e) => handlePaste(wordIndex, e)}
+                onKeyDown={(e) => handleKeyDown(wordIndex, e)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            ))}
+          </WordGrid>
+        </Flex>
 
         <Button
           type="primary"
