@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { TbAdjustmentsHorizontal } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { COLOR, CONNECT_HARNESS_LABELS } from '@/constants';
+import { COLOR, CONNECT_HARNESS_LABELS, POPOVER_BODY_STYLE } from '@/constants';
 import { useConnectSettings } from '@/hooks';
 
 import { CHAT_COPY } from './constants';
@@ -111,6 +111,7 @@ export const ConnectSettingsButton = ({
       trigger="click"
       placement="topRight"
       arrow={false}
+      styles={{ body: POPOVER_BODY_STYLE }}
       content={content}
     >
       <ToolButton
