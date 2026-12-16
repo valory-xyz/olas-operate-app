@@ -111,10 +111,15 @@ export const AboutAgent = ({ isCompact }: AboutAgentProps) => {
           footer={null}
           width={460}
           style={{ top: 40 }}
+          // No side padding: the illustration runs edge to edge.
+          styles={{
+            content: { padding: '32px 0 24px' },
+            header: { padding: '0 32px', marginBottom: 24 },
+          }}
         >
           <AgentIntroduction
             agentType={selectedAgentType}
-            styles={{ imageHeight: 360, descPadding: '0px' }}
+            styles={{ imageHeight: 'none', descPadding: '0 32px' }}
           />
         </Modal>
       )}

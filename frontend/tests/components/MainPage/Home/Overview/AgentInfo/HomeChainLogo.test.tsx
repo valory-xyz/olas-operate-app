@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
   AboutAgent,
@@ -6,15 +6,18 @@ import {
   CompactIconButton,
   HomeChainLogo,
 } from '../../../../../../components/MainPage/Home/Overview/AgentInfo';
+import { AgentMap, AgentType } from '../../../../../../constants/agent';
 import { EvmChainId, EvmChainIdMap } from '../../../../../../constants/chains';
 
 jest.mock('../../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../../../config/providers', () => ({ providers: [] }));
 
 let mockHomeChainId: EvmChainId = EvmChainIdMap.Polygon;
+let mockAgentType: AgentType | undefined;
 jest.mock('../../../../../../hooks', () => ({
   ...jest.requireActual('../../../../../../hooks'),
   useServices: () => ({
+    selectedAgentType: mockAgentType,
     selectedAgentConfig: {
       displayName: 'Connect',
       evmHomeChainId: mockHomeChainId,
@@ -75,5 +78,70 @@ describe('AboutAgent', () => {
     expect(
       getComputedStyle(container.firstElementChild as Element).padding,
     ).toBe('8px');
+  });
+
+  describe('About Agent modal', () => {
+    beforeEach(() => {
+      mockAgentType = AgentMap.PettAi;
+    });
+    afterEach(() => {
+      mockAgentType = undefined;
+    });
+
+    const openModal = () => {
+      const { container } = render(<AboutAgent />);
+      fireEvent.click(container.firstElementChild as Element);
+    };
+
+    it('rows 155a, 155b: 32 px top, no side inset, 24 px under the title', () => {
+      openModal();
+
+      const content = document.querySelector('.ant-modal-content');
+      expect(content).toHaveStyle({
+        paddingTop: '32px',
+        paddingLeft: '0px',
+        paddingRight: '0px',
+        paddingBottom: '24px',
+      });
+      expect(document.querySelector('.ant-modal-header')).toHaveStyle({
+        paddingLeft: '32px',
+        paddingRight: '32px',
+        marginBottom: '24px',
+      });
+    });
+
+    it("row 155b: the illustration keeps its own ratio, past a step's height limit", () => {
+      openModal();
+
+      const image = screen.getByAltText('Your Autonomous AI Friend');
+      expect(image).toHaveStyle({ width: '100%', maxHeight: 'none' });
+    });
+
+    it('rows 155c, 155e: 24 px between illustration and text, none under the nav', () => {
+      openModal();
+
+      const image = screen.getByAltText('Your Autonomous AI Friend');
+      expect(image).toHaveStyle({ display: 'block' });
+      // The block under the illustration holds the step text and the nav.
+      const textBlock = image.closest('.ant-modal-body > div')
+        ?.lastElementChild as HTMLElement;
+      expect(textBlock).toHaveTextContent('Your Autonomous AI Friend');
+      expect(textBlock.getAttribute('style')).toBe('padding-top: 24px;');
+    });
+
+    it('row 155d: middle-size arrow buttons with 20 px tabler chevrons', () => {
+      openModal();
+
+      const navButtons = document.querySelectorAll(
+        '.ant-modal-body .ant-btn-icon-only',
+      );
+      expect(navButtons).toHaveLength(2);
+      navButtons.forEach((button) => {
+        expect(button).not.toHaveClass('ant-btn-lg');
+        expect(button).not.toHaveAttribute('style');
+        expect(button.querySelector('svg')).toHaveAttribute('width', '20');
+        expect(button.querySelector('.anticon')).toBeNull();
+      });
+    });
   });
 });

@@ -125,7 +125,8 @@ export const AgentIntroduction = ({
         ))
       }
       renderAgentSelection={renderAgentSelection}
-      styles={{ ...(styles || {}), ...(steps[onboardingStep]?.styles || {}) }}
+      // The caller's styles win, so a container can lift a step's own limits.
+      styles={{ ...(steps[onboardingStep]?.styles || {}), ...(styles || {}) }}
     />
   );
 };

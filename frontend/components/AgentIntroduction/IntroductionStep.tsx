@@ -1,15 +1,16 @@
-import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { ReactNode } from 'react';
+import { TbChevronLeft, TbChevronRight } from 'react-icons/tb';
 
 import { IntroductionAnimatedContainer } from './IntroductionAnimatedContainer';
 
 const { Title, Text } = Typography;
 
 export type IntroductionStepStyles = {
-  imageHeight?: number;
+  /** Caps the image height; 'none' lets it follow the picture's own ratio. */
+  imageHeight?: number | 'none';
   descPadding?: string;
 };
 
@@ -21,11 +22,18 @@ export type OnboardingStep = {
   styles?: IntroductionStepStyles;
 };
 
-type AnimatedImageProps = { imgSrc: string; alt: string } & Pick<
-  IntroductionStepStyles,
-  'imageHeight'
->;
-const AnimatedImage = ({ imgSrc, alt, imageHeight }: AnimatedImageProps) => (
+type AnimatedImageProps = {
+  imgSrc: string;
+  alt: string;
+  /** Drops the inline image's baseline gap so the space below it is exact. */
+  isBlock?: boolean;
+} & Pick<IntroductionStepStyles, 'imageHeight'>;
+const AnimatedImage = ({
+  imgSrc,
+  alt,
+  imageHeight,
+  isBlock,
+}: AnimatedImageProps) => (
   <AnimatePresence mode="wait">
     <motion.div
       key={imgSrc}
@@ -52,6 +60,7 @@ const AnimatedImage = ({ imgSrc, alt, imageHeight }: AnimatedImageProps) => (
         // caps the height on wide containers; `contain` only letterboxes if that
         // cap engages.
         style={{
+          display: isBlock ? 'block' : undefined,
           width: '100%',
           height: 'auto',
           maxHeight: imageHeight ?? 416,
@@ -120,6 +129,7 @@ export const IntroductionStep = ({
       imgSrc={`/${imgSrc}.png`}
       alt={title ?? ''}
       imageHeight={imageHeight}
+      isBlock={!fillHeight}
     />
   );
 
@@ -135,9 +145,7 @@ export const IntroductionStep = ({
         <Button
           onClick={onPrev}
           disabled={!onPrev}
-          size="large"
-          style={{ minWidth: 40 }}
-          icon={<LeftOutlined />}
+          icon={<TbChevronLeft size={20} />}
         />
         {renderDot && (
           <Flex gap={8} align="center">
@@ -147,9 +155,7 @@ export const IntroductionStep = ({
         <Button
           onClick={onNext}
           disabled={!onNext}
-          size="large"
-          style={{ minWidth: 40 }}
-          icon={<RightOutlined />}
+          icon={<TbChevronRight size={20} />}
         />
       </Flex>
 
@@ -193,7 +199,7 @@ export const IntroductionStep = ({
     <div style={{ overflow: 'hidden' }}>
       {media}
 
-      <div style={{ padding: '12px 0px 20px 0px' }}>
+      <div style={{ paddingTop: 24 }}>
         <Flex vertical gap={24}>
           {contentText}
           {navAndSelection}
