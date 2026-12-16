@@ -26,8 +26,7 @@ import { CHAT_COPY } from './constants';
 
 const { Text } = Typography;
 
-// Fits the longest line, the target hint, on one line.
-const BADGES_TOOLTIP_WIDTH = 360;
+const BADGES_TOOLTIP_WIDTH = 348;
 
 type Tone = 'active' | 'still';
 
@@ -43,7 +42,8 @@ const ActivityDots = styled.span<{ $tone: Tone }>`
   height: 20px;
   background-image: radial-gradient(
     circle,
-    ${({ $tone }) => ($tone === 'active' ? COLOR.PURPLE : COLOR.NEUTRAL_4)}
+    ${({ $tone }) =>
+        $tone === 'active' ? COLOR.PURPLE : COLOR.TEXT_NEUTRAL_DISABLED}
       1.4px,
     transparent 1.6px
   );
@@ -55,17 +55,55 @@ const ActivityDots = styled.span<{ $tone: Tone }>`
     `}
 `;
 
-const Row = styled(Flex)<{ $isClickable: boolean }>`
-  padding: 8px 24px;
-  cursor: ${({ $isClickable }) => ($isClickable ? 'pointer' : 'default')};
-`;
-
 const RowText = styled(Text)<{ $tone: Tone }>`
   color: ${({ $tone }) =>
     $tone === 'active' ? COLOR.PURPLE : COLOR.TEXT_NEUTRAL_TERTIARY};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+`;
+
+/** Holds the dots and the label; the hover frame of a clickable row. */
+const Status = styled(Flex)<{ $isClickable: boolean }>`
+  && {
+    min-width: 0;
+    height: 28px;
+    padding: ${({ $isClickable }) => ($isClickable ? '0 4px 0 8px' : 0)};
+    border-radius: 8px;
+  }
+`;
+
+const Row = styled(Flex)<{ $isClickable: boolean }>`
+  && {
+    height: 28px;
+    margin: 16px 0;
+    padding: 0 18px 0 ${({ $isClickable }) => ($isClickable ? 16 : 24)}px;
+    cursor: ${({ $isClickable }) => ($isClickable ? 'pointer' : 'default')};
+  }
+
+  ${({ $isClickable }) =>
+    $isClickable &&
+    css`
+      &:hover ${RowText} {
+        color: ${COLOR.PURPLE_DEEP};
+      }
+    `}
+`;
+
+const BadgesFrame = styled(Flex)`
+  && {
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 8px;
+  }
+`;
+
+const StatusLabel = styled.span`
+  color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+`;
+
+const StatusValue = styled.span`
+  font-weight: 500;
 `;
 
 const Badge = ({ isDone }: { isDone: boolean }) =>
@@ -100,27 +138,34 @@ const RewardBadges = () => {
       placement="topRight"
       styles={{ body: { width: BADGES_TOOLTIP_WIDTH } }}
       title={
-        <Flex vertical gap={4} className="text-sm">
-          <span>
-            {CHAT_COPY.activityRewards}:{' '}
-            <strong>
-              {isRewardsEarned ? CHAT_COPY.earned : CHAT_COPY.notEarned}
-            </strong>
-          </span>
-          <span>
-            {CHAT_COPY.dailyActivityTarget}:{' '}
-            <strong>
-              {isTargetReached ? CHAT_COPY.reached : CHAT_COPY.notReached}
-            </strong>
-          </span>
+        <Flex vertical gap={8} className="text-sm">
+          <Flex vertical gap={4}>
+            <Flex justify="space-between" gap={16}>
+              <StatusLabel>{CHAT_COPY.activityRewards}:</StatusLabel>
+              <StatusValue>
+                {isRewardsEarned ? CHAT_COPY.earned : CHAT_COPY.notEarned}
+              </StatusValue>
+            </Flex>
+            <Flex justify="space-between" gap={16}>
+              <StatusLabel>{CHAT_COPY.dailyActivityTarget}:</StatusLabel>
+              <StatusValue>
+                {isTargetReached ? CHAT_COPY.reached : CHAT_COPY.notReached}
+              </StatusValue>
+            </Flex>
+          </Flex>
           <span>{CHAT_COPY.targetHint}</span>
         </Flex>
       }
     >
-      <Flex gap={4} align="center" className="flex-none">
+      <BadgesFrame
+        gap={2}
+        align="center"
+        className="flex-none"
+        data-testid="reward-badges"
+      >
         <Badge isDone={isRewardsEarned} />
         <Badge isDone={isTargetReached} />
-      </Flex>
+      </BadgesFrame>
     </Tooltip>
   );
 };
@@ -236,16 +281,24 @@ export const LoaderRow = ({
         onClick={isClickable ? openModal : undefined}
         data-testid="loader-row"
       >
-        <ActivityDots $tone={state.tone} />
-        <RowText $tone={state.tone} className="flex-auto">
-          {state.tooltip ? (
-            <Tooltip title={state.tooltip}>
-              <span>{state.text}</span>
-            </Tooltip>
-          ) : (
-            state.text
-          )}
-        </RowText>
+        <Status
+          align="center"
+          gap={16}
+          flex="auto"
+          $isClickable={isClickable}
+          data-testid="loader-status"
+        >
+          <ActivityDots $tone={state.tone} />
+          <RowText $tone={state.tone} className="flex-auto text-sm">
+            {state.tooltip ? (
+              <Tooltip title={state.tooltip}>
+                <span>{state.text}</span>
+              </Tooltip>
+            ) : (
+              state.text
+            )}
+          </RowText>
+        </Status>
         {!isMessagesOnly && selectedAgentConfig.hasStaking && <RewardBadges />}
       </Row>
       <AgentActivityModal
