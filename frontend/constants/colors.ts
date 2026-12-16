@@ -12,6 +12,7 @@ export const COLOR = {
   BLUE: '#1677FF',
   ORANGE: '#FAAD14',
   WHITE: '#ffffff',
+  WHITE_A75: 'rgba(255, 255, 255, 0.75)',
   BLACK: '#000000',
   BORDER_LIGHT: '#f0f0f0',
   BROWN: '#873800',

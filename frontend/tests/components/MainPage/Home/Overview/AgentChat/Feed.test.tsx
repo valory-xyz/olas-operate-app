@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { Feed } from '../../../../../../components/MainPage/Home/Overview/AgentChat/Feed';
+import { COLOR, SHADOW } from '../../../../../../constants';
 import { useServices } from '../../../../../../hooks';
 import { FeedItem } from '../../../../../../utils/agentChat';
 import { ONE_DAY_IN_S } from '../../../../../../utils/time';
@@ -211,6 +212,41 @@ describe('Feed', () => {
     expect(screen.getByText('Skipped market 1')).toBeInTheDocument();
   });
 
+  it('stacks the empty state from the top, padded 8/0/16 (row 145b)', () => {
+    renderFeed({ items: [] });
+
+    const area = screen.getByText('empty').parentElement as HTMLElement;
+    expect(getComputedStyle(area).padding).toBe('8px 0px 16px');
+    expect(area).not.toHaveClass('ant-flex-justify-center');
+  });
+
+  it('pads the feed 24/24/0/24 (row 150a)', () => {
+    renderFeed({});
+
+    expect(getComputedStyle(screen.getByTestId('feed')).padding).toBe(
+      '24px 24px 0px 24px',
+    );
+  });
+
+  it('gives the history spinner a 20 px row (row 147a)', () => {
+    renderFeed({ isFetchingOlder: true });
+
+    expect(
+      screen.getByRole('status', { name: 'Loading' }).parentElement,
+    ).toHaveClass('py-2');
+  });
+
+  it('draws the day tag in the feed padded 4/10 at radius 8, 12/16 (rows 142a-142c)', () => {
+    renderFeed({});
+
+    const style = getComputedStyle(screen.getByText(/\d{4}/));
+    expect(style.padding).toBe('4px 10px');
+    expect(style.borderRadius).toBe('8px');
+    expect(style.lineHeight).toBe('16px');
+    expect(style.border).toContain(COLOR.GRAY_3.toLowerCase());
+    expect(style.boxShadow).toBe('');
+  });
+
   describe('when Messages only hides every loaded entry', () => {
     it('keeps loading older entries instead of showing the empty state', () => {
       const { fetchOlder } = renderFeed({ items: [], hasOlder: true });
@@ -353,6 +389,58 @@ describe('Feed scroll position', () => {
     );
 
     expect(feedElement().scrollTop).toBe(800);
+  });
+
+  it('draws the jump button as a 32 px square, not a circle, with a 20 px chevron and the card shadow (rows 146a-146c)', () => {
+    render(<Feed {...makeProps({})} />);
+    scrollFeedTo(200);
+
+    const button = screen.getByRole('button', { name: 'Jump to latest' });
+    expect(button).not.toHaveClass('ant-btn-circle');
+    const style = getComputedStyle(button);
+    expect(style.width).toBe('32px');
+    expect(style.height).toBe('32px');
+    const strip = (value: string) => value.replace(/\s/g, '');
+    expect(strip(style.boxShadow)).toBe(
+      strip(`var(--bevel-neutral-default), ${SHADOW.CARD_NEAR}`),
+    );
+    expect(button.querySelector('svg')).toHaveAttribute('width', '20');
+  });
+
+  describe('day tag', () => {
+    const tag = () => screen.getByText(/\d{4}/);
+    const placeTag = (tagTop: number) => {
+      jest
+        .spyOn(tag(), 'getBoundingClientRect')
+        .mockReturnValue({ top: tagTop } as DOMRect);
+      jest
+        .spyOn(tag().parentElement as HTMLElement, 'getBoundingClientRect')
+        .mockReturnValue({ top: -100 } as DOMRect);
+    };
+
+    it('turns translucent white with a blur, a shadow and dark text while it floats (rows 143a-143c)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(0);
+      scrollFeedTo(300);
+
+      const style = getComputedStyle(tag());
+      expect(style.background).toBe(COLOR.WHITE_A75);
+      expect(style.boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(tag()).toHaveStyle({ color: COLOR.TEXT_NEUTRAL_SECONDARY });
+    });
+
+    it('keeps the feed look while it sits at the top of its day (rows 142a, 143a)', () => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(-100);
+      scrollFeedTo(300);
+
+      const style = getComputedStyle(tag());
+      expect(tag()).toHaveStyle({
+        background: COLOR.BACKGROUND,
+        color: COLOR.TEXT_NEUTRAL_TERTIARY,
+      });
+      expect(style.boxShadow).toBe('');
+    });
   });
 
   it('loads older entries when scrolled near the top', () => {
