@@ -5,6 +5,7 @@ import { SetupCard } from '../../../../../components/ui/SetupCard';
 import { SETUP_SCREEN } from '../../../../../constants/setupScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
 import { BACKUP_SIGNER_ADDRESS } from '../../../../helpers/factories';
+import { styledRulesOf } from '../../../../helpers/styledRules';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -384,14 +385,11 @@ describe('SetupBackupSigner', () => {
       const layoutClass = Array.from(layout.classList).find(
         (name) => !/^(sc|ant|css)-/.test(name),
       );
-      const setupCardId = Array.from(layout.parentElement!.classList).find(
-        (name) => name.startsWith('sc-'),
-      );
-      const css = Array.from(document.querySelectorAll('style'))
-        .map((style) => style.textContent ?? '')
-        .join('');
-      expect(css).toContain(
-        `.${setupCardId}:has(> .${layoutClass}){background:transparent;box-shadow:none;}`,
+      expect(styledRulesOf(layout.parentElement!)).toMatch(
+        new RegExp(
+          `^\\.sc-[\\w-]+:has\\(> \\.${layoutClass}\\)\\{background:transparent;box-shadow:none;\\}$`,
+          'm',
+        ),
       );
     });
   });

@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
-import { Web3AuthCaption } from '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletWeb3Auth';
+import {
+  BackupWalletWeb3Auth,
+  Web3AuthCaption,
+} from '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletWeb3Auth';
 import { COLOR } from '../../../../../constants/colors';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
@@ -72,5 +75,24 @@ describe('Web3AuthCaption', () => {
         expect(icon).toHaveAttribute('fill', COLOR.GRAY_2);
       });
     });
+  });
+});
+
+describe('BackupWalletWeb3Auth caption (row 210c)', () => {
+  const captionText = /authentication service is provided by Web3Auth/;
+
+  it('leaves the caption out when the screen shows it below the card', () => {
+    render(
+      <BackupWalletWeb3Auth
+        onSetUpManuallyClick={jest.fn()}
+        hasCaption={false}
+      />,
+    );
+    expect(screen.queryByText(captionText)).not.toBeInTheDocument();
+  });
+
+  it('keeps the caption by default for the Settings backup wallet screens', () => {
+    render(<BackupWalletWeb3Auth onSetUpManuallyClick={jest.fn()} />);
+    expect(screen.getByText(captionText)).toBeInTheDocument();
   });
 });
