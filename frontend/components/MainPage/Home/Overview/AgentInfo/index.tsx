@@ -84,7 +84,11 @@ export const AboutAgent = ({ isCompact }: AboutAgentProps) => {
   return (
     <>
       {isCompact ? (
-        <CompactIconButton icon={<LuInfo size={16} />} onClick={openModal} />
+        <CompactIconButton
+          aria-label="About agent"
+          icon={<LuInfo size={16} />}
+          onClick={openModal}
+        />
       ) : (
         <IconButton align="center" justify="center" onClick={openModal}>
           <InfoCircleOutlined style={{ fontSize: 20 }} />

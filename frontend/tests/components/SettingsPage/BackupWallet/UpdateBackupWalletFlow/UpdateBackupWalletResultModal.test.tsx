@@ -13,7 +13,9 @@ jest.mock('../../../../../context/SupportModalProvider', () => ({
 }));
 
 jest.mock('../../../../../components/custom-icons', () => ({
-  LoadingOutlined: () => <div data-testid="loading-icon" />,
+  LoadingOutlined: jest.requireActual(
+    '../../../../../components/custom-icons/LoadingOutlined',
+  ).LoadingOutlined,
   SuccessOutlined: () => <div data-testid="success-icon" />,
   WarningOutlined: () => <div data-testid="warning-icon" />,
 }));
@@ -66,7 +68,7 @@ describe('UpdateBackupWalletResultModal', () => {
         onRetry={onRetry}
       />,
     );
-    expect(screen.getByTestId('loading-icon')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(screen.getByTestId('modal-title')).toHaveTextContent(
       'Backup Wallet Update in Progress',
     );

@@ -145,6 +145,7 @@ export const IntroductionStep = ({
         <Button
           onClick={onPrev}
           disabled={!onPrev}
+          aria-label="Previous"
           icon={<TbChevronLeft size={20} />}
         />
         {renderDot && (
@@ -155,6 +156,7 @@ export const IntroductionStep = ({
         <Button
           onClick={onNext}
           disabled={!onNext}
+          aria-label="Next"
           icon={<TbChevronRight size={20} />}
         />
       </Flex>

@@ -48,7 +48,7 @@ export const UpdateBackupWalletResultModal = ({
         open
         size="medium"
         closable={false}
-        header={<LoadingOutlined />}
+        header={<LoadingOutlined role="status" aria-label="Loading" />}
         title="Backup Wallet Update in Progress"
         description="Updating backup wallet across all chains. Please keep the app open until the update is done."
       />

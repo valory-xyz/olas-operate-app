@@ -73,6 +73,14 @@ describe('AboutAgent', () => {
     );
   });
 
+  it('names the compact info button (row 133g)', () => {
+    render(<AboutAgent isCompact />);
+
+    expect(
+      screen.getByRole('button', { name: 'About agent' }),
+    ).toBeInTheDocument();
+  });
+
   it('keeps the old header its 20 px antd info icon and padding', () => {
     const { container } = render(<AboutAgent />);
 
