@@ -98,7 +98,7 @@ export const ArchivedAgentsList = ({
             alt={`${item.name} icon`}
             width={32}
             height={32}
-            style={{ borderRadius: 6 }}
+            className="rounded-6"
           />
           <Text>{item.name}</Text>
         </AgentSelectionContainer>

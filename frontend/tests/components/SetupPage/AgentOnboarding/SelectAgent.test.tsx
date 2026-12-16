@@ -16,12 +16,22 @@ jest.mock('next/image', () => ({
     width,
     height,
     style,
+    className,
   }: {
     alt: string;
     width?: number;
     height?: number;
     style?: React.CSSProperties;
-  }) => <img alt={alt} width={width} height={height} style={style} />,
+    className?: string;
+  }) => (
+    <img
+      alt={alt}
+      width={width}
+      height={height}
+      style={style}
+      className={className}
+    />
+  ),
 }));
 
 const mockUseServices = jest.fn();
@@ -208,7 +218,7 @@ describe('SelectAgent', () => {
     const thumbnail = screen.getByAltText('Omenstrat icon');
     expect(thumbnail).toHaveAttribute('width', '40');
     expect(thumbnail).toHaveAttribute('height', '40');
-    expect(thumbnail.style.borderRadius).toBe('8px');
+    expect(thumbnail).toHaveClass('rounded-8');
     expect(thumbnail.style.border).toBe('');
   });
 

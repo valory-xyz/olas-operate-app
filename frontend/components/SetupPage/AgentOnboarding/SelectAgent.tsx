@@ -119,7 +119,7 @@ const SelectYourAgentList = ({
               alt={`${agentConfig.displayName} icon`}
               width={40}
               height={40}
-              style={{ borderRadius: 8 }}
+              className="rounded-8"
             />
             <Flex align="center" gap={12} style={{ flex: 1 }}>
               <Text>{agentConfig.displayName}</Text>

@@ -34,6 +34,11 @@ const ChainRow = styled(Flex)`
   border-radius: 6px;
 `;
 
+const TokenTag = styled(CompactTag)`
+  background-color: ${COLOR.WHITE};
+  border: 1px solid ${COLOR.GRAY_3};
+`;
+
 type TokenBalance = { symbol: string; amount: string; icon?: string };
 
 type ChainBalance = {
@@ -153,13 +158,7 @@ const ChainBalanceRow = ({ chain }: ChainBalanceRowProps) => (
 
     <Flex wrap="wrap" gap={6}>
       {chain.tokens.map((token) => (
-        <CompactTag
-          key={token.symbol}
-          style={{
-            backgroundColor: COLOR.WHITE,
-            border: `1px solid ${COLOR.GRAY_3}`,
-          }}
-        >
+        <TokenTag key={token.symbol}>
           {token.icon && (
             <Image
               src={token.icon}
@@ -170,7 +169,7 @@ const ChainBalanceRow = ({ chain }: ChainBalanceRowProps) => (
             />
           )}
           {token.amount} {token.symbol}
-        </CompactTag>
+        </TokenTag>
       ))}
     </Flex>
 

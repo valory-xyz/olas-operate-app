@@ -22,12 +22,22 @@ jest.mock('next/image', () => ({
     width,
     height,
     style,
+    className,
   }: {
     alt: string;
     width?: number;
     height?: number;
     style?: React.CSSProperties;
-  }) => <img alt={alt} width={width} height={height} style={style} />,
+    className?: string;
+  }) => (
+    <img
+      alt={alt}
+      width={width}
+      height={height}
+      style={style}
+      className={className}
+    />
+  ),
 }));
 
 const mockUseArchivedAgents = jest.fn();
@@ -185,7 +195,7 @@ describe('ArchivedAgentsList', () => {
     const icon = screen.getByAltText('My Agents.fun icon');
     expect(icon).toHaveAttribute('width', '32');
     expect(icon).toHaveAttribute('height', '32');
-    expect(icon.style.borderRadius).toBe('6px');
+    expect(icon).toHaveClass('rounded-6');
     expect(icon.style.border).toBe('');
   });
 

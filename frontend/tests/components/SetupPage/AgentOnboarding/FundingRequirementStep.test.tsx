@@ -143,7 +143,7 @@ describe('FundingRequirementStep — look', () => {
     const icon = screen.getByAltText(name);
     expect(icon).toHaveAttribute('width', '40');
     expect(icon).toHaveAttribute('height', '40');
-    expect(icon).toHaveStyle({ borderRadius: '8px' });
+    expect(icon).toHaveClass('rounded-8');
     expect(getComputedStyle(icon).border).toBe('');
     expect(icon.parentElement).toHaveStyle({ gap: '12px' });
   });

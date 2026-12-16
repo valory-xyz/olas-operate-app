@@ -293,9 +293,7 @@ describe('AgentTreeMenu', () => {
     const instanceColumn = screen
       .getByText('Omenstrat #1')
       .closest('[style*="flex: 1"]') as HTMLElement;
-    expect(instanceColumn.parentElement).toHaveStyle({
-      padding: '4px 0px 4px 8px',
-    });
+    expect(instanceColumn.parentElement).toHaveClass('py-4', 'pl-8');
   });
 
   it('spaces chain logo, name and status dot 10 px apart (row 93c)', () => {

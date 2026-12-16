@@ -118,10 +118,6 @@ const CategoryTag = styled(CompactTag)`
   }
 `;
 
-const AgentIcon = styled(Image)`
-  border-radius: 8px;
-`;
-
 type HeaderProps = {
   agentType: AgentType;
   agentName: string;
@@ -132,11 +128,12 @@ const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
   <Flex vertical gap={16}>
     <Flex justify="space-between" align="center">
       <Flex align="center" gap={12}>
-        <AgentIcon
+        <Image
           src={`/agent-${agentType}-icon.png`}
           width={40}
           height={40}
           alt={agentName}
+          className="rounded-8"
         />
         <Title level={5} className="m-0">
           {agentName}

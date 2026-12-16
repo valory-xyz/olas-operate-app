@@ -207,7 +207,7 @@ export const AgentTreeMenu = ({
             </GroupHeader>
 
             {isExpanded && (
-              <Flex style={{ padding: '4px 0 4px 8px' }} gap={10}>
+              <Flex className="py-4 pl-8" gap={10}>
                 <NavTreeLine />
                 <Flex vertical style={{ flex: 1, minWidth: 0 }}>
                   {group.instances.map((instance) => {
