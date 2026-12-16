@@ -19,7 +19,7 @@ import { CHAT_COPY, SUGGESTED_QUESTIONS } from './constants';
 import { DotField } from './DotField';
 import { Feed } from './Feed';
 import { AgentChatHeader } from './Header';
-import { LoaderRow } from './LoaderRow';
+import { isLoaderRowShown, LoaderRow } from './LoaderRow';
 
 const { Title, Text } = Typography;
 
@@ -135,6 +135,11 @@ export const AgentChat = ({ openProfile }: AgentChatProps) => {
             }
             onRetry={chat.retry}
             onDismiss={chat.dismiss}
+            hasLoaderRow={isLoaderRowShown({
+              isStopped,
+              isPending: chat.isPending,
+              isMessagesOnly: chat.isMessagesOnly,
+            })}
           />
           <LoaderRow
             isPending={chat.isPending}

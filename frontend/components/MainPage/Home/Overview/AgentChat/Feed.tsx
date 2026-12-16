@@ -22,11 +22,11 @@ const FeedContainer = styled.div`
   min-height: 0;
 `;
 
-const ScrollArea = styled.div`
+const ScrollArea = styled.div<{ $hasLoaderRow: boolean }>`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 24px 0 24px;
+  padding: 24px 24px ${({ $hasLoaderRow }) => ($hasLoaderRow ? 0 : 16)}px 24px;
 `;
 
 const DayTag = styled.div<{ $isFloating: boolean }>`
@@ -131,6 +131,8 @@ type FeedProps = {
   emptyState: ReactNode;
   onRetry: (clientId: string) => void;
   onDismiss: (clientId: string) => void;
+  /** The loader row follows and spaces the feed's end, so the feed adds none. */
+  hasLoaderRow: boolean;
 };
 
 /**
@@ -150,6 +152,7 @@ export const Feed = ({
   emptyState,
   onRetry,
   onDismiss,
+  hasLoaderRow,
 }: FeedProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
@@ -268,7 +271,12 @@ export const Feed = ({
 
   return (
     <FeedContainer>
-      <ScrollArea ref={scrollRef} onScroll={handleScroll} data-testid="feed">
+      <ScrollArea
+        ref={scrollRef}
+        onScroll={handleScroll}
+        $hasLoaderRow={hasLoaderRow}
+        data-testid="feed"
+      >
         <Flex vertical gap={24}>
           {isFetchingOlder && (
             <Flex justify="center" className="py-2">

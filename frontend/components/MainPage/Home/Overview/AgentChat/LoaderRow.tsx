@@ -170,6 +170,19 @@ const RewardBadges = () => {
   );
 };
 
+type LoaderRowShownArgs = {
+  isStopped: boolean;
+  isPending: boolean;
+  isMessagesOnly: boolean;
+};
+
+/** Whether LoaderRow renders anything, for the feed above it to space its end. */
+export const isLoaderRowShown = ({
+  isStopped,
+  isPending,
+  isMessagesOnly,
+}: LoaderRowShownArgs) => !isStopped && (isPending || !isMessagesOnly);
+
 type LoaderRowProps = {
   isPending: boolean;
   isStillThinking: boolean;
@@ -267,7 +280,10 @@ export const LoaderRow = ({
     workStatus,
   ]);
 
-  if (!isActiveDeploymentStatus(selectedService?.deploymentStatus)) return null;
+  const isStopped = !isActiveDeploymentStatus(
+    selectedService?.deploymentStatus,
+  );
+  if (!isLoaderRowShown({ isStopped, isPending, isMessagesOnly })) return null;
   if (!state) return null;
 
   const isClickable = canOpenModal && !isPending;

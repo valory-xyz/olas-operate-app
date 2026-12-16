@@ -50,6 +50,7 @@ const makeProps = (overrides: Partial<FeedProps>): FeedProps => ({
   emptyState: <div>empty</div>,
   onRetry: jest.fn(),
   onDismiss: jest.fn(),
+  hasLoaderRow: true,
   ...overrides,
 });
 
@@ -234,11 +235,19 @@ describe('Feed', () => {
     expect(area).not.toHaveClass('ant-flex-justify-center');
   });
 
-  it('pads the feed 24/24/0/24 (row 150a)', () => {
-    renderFeed({});
+  it('pads the feed 24/24/0/24 above the loader row (row 150a)', () => {
+    renderFeed({ hasLoaderRow: true });
 
     expect(getComputedStyle(screen.getByTestId('feed')).padding).toBe(
       '24px 24px 0px 24px',
+    );
+  });
+
+  it('keeps 16 px under the feed when no loader row follows', () => {
+    renderFeed({ hasLoaderRow: false });
+
+    expect(getComputedStyle(screen.getByTestId('feed')).padding).toBe(
+      '24px 24px 16px 24px',
     );
   });
 

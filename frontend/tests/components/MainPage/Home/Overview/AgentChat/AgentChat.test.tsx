@@ -41,7 +41,12 @@ jest.mock(
 );
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
-  () => ({ LoaderRow: () => null }),
+  () => ({
+    ...jest.requireActual(
+      '../../../../../../components/MainPage/Home/Overview/AgentChat/LoaderRow',
+    ),
+    LoaderRow: () => null,
+  }),
 );
 jest.mock(
   '../../../../../../components/MainPage/Home/Overview/AgentChat/ConnectSettingsButton',
@@ -176,6 +181,30 @@ describe('AgentChat', () => {
 
       expect(screen.queryByText('Placed a trade')).toBeNull();
       expect(screen.getByText('I trade small.')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['the loader row shows', {}, '0px'],
+      [
+        'Messages only waits for a reply',
+        { isMessagesOnly: true, isPending: true },
+        '0px',
+      ],
+      ['Messages only hides the loader row', { isMessagesOnly: true }, '16px'],
+    ])('spaces the end of the feed when %s', (_, chatOverrides, bottom) => {
+      renderChat({ chatOverrides });
+
+      expect(getComputedStyle(screen.getByTestId('feed')).paddingBottom).toBe(
+        bottom,
+      );
+    });
+
+    it('keeps 16 px under the feed when the agent is stopped', () => {
+      renderChat({ deploymentStatus: MiddlewareDeploymentStatusMap.STOPPED });
+
+      expect(getComputedStyle(screen.getByTestId('feed')).paddingBottom).toBe(
+        '16px',
+      );
     });
 
     it('shows a failed reply with Try again and Dismiss', () => {
