@@ -51,7 +51,6 @@ const columns: TableColumnsType<StakedAssetRow> = [
         },
       };
     },
-    width: '40%',
   },
   {
     title: 'Token',
@@ -76,7 +75,7 @@ const columns: TableColumnsType<StakedAssetRow> = [
         },
       };
     },
-    width: '35%',
+    width: 140,
   },
   {
     title: 'Amount',
@@ -95,7 +94,7 @@ const columns: TableColumnsType<StakedAssetRow> = [
         },
       };
     },
-    width: '25%',
+    width: 200,
     align: 'right',
   },
 ];
@@ -121,7 +120,6 @@ export const StakedAssetsTable = () => {
       pagination={false}
       rowHoverable={false}
       locale={{ emptyText: 'No available assets' }}
-      className="mb-8"
     />
   );
 };

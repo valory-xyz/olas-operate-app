@@ -38,7 +38,7 @@ const AvailableAssets = () => (
       </Title>
       <AvailableAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="24px 24px 16px">
       <AvailableAssetsTable />
     </CardFlex>
   </Flex>

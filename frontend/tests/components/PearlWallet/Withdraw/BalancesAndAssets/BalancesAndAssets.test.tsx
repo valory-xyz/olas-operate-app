@@ -37,11 +37,15 @@ jest.mock('../../../../../components/ui', () => {
   const { ChainLogo } = jest.requireActual(
     '../../../../../components/ui/ChainLogo',
   );
-  const Passthrough = ({ children }: { children?: React.ReactNode }) => (
-    <div>{children}</div>
-  );
+  const CardFlex = ({
+    children,
+    $padding,
+  }: {
+    children?: React.ReactNode;
+    $padding?: string;
+  }) => <div data-padding={$padding}>{children}</div>;
   return {
-    CardFlex: Passthrough,
+    CardFlex,
     ChainLogo,
     InfoTooltip: () => null,
     Segmented,
@@ -373,6 +377,27 @@ describe('BalancesAndAssets chain tabs', () => {
     fireEvent.click(within(visibleTabs(container)[1]).getByRole('radio'));
 
     expect(onWalletChainChange).toHaveBeenCalledWith(EvmChainIdMap.Celo);
+  });
+});
+
+describe('BalancesAndAssets asset cards', () => {
+  const cardOf = (title: string) =>
+    screen.getByText(title).closest('h5')!.parentElement!.nextElementSibling;
+
+  it('pads the Available Assets card 24 px with 16 px at the bottom (row 193a)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    expect(cardOf('Available Assets')).toHaveAttribute(
+      'data-padding',
+      '24px 24px 16px',
+    );
+  });
+
+  it('pads the Staked Assets card 16 px top and bottom, 24 px at the sides (row 194a)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    expect(cardOf('Staked Assets')).toHaveAttribute(
+      'data-padding',
+      '16px 24px',
+    );
   });
 });
 

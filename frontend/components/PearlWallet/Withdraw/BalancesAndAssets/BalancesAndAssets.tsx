@@ -67,7 +67,7 @@ const AvailableAssets = ({ chainName }: { chainName?: string }) => (
       </Title>
       <AvailableAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="24px 24px 16px">
       <AvailableAssetsTable />
     </CardFlex>
   </Flex>
@@ -81,7 +81,7 @@ const StakedAssets = () => (
       </Title>
       <StakedAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="16px 24px">
       <StakedAssetsTable />
     </CardFlex>
   </Flex>
