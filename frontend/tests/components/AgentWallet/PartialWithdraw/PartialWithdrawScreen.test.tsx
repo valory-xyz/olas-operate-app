@@ -8,6 +8,7 @@ import { useSafeWithdrawableBalance } from '../../../../components/AgentWallet/P
 import { STEPS } from '../../../../components/AgentWallet/types';
 import { TransferDirectionRow } from '../../../../components/ui/WalletTransferDirection';
 import { MiddlewareChainMap } from '../../../../constants/chains';
+import { COLOR } from '../../../../constants/colors';
 import { useAvailableAgentAssets, useServices } from '../../../../hooks';
 import { makeInsufficientGasError } from '../../../helpers/factories';
 
@@ -195,6 +196,45 @@ describe('PartialWithdrawScreen', () => {
       within(retryButton.parentElement!).getByRole('button', { name: 'Back' }),
     );
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the error state with a 24 px triangle-alert and a secondary title (rows 216c, 216d)', () => {
+    mockUseSafeWithdrawableBalance.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch: jest.fn(),
+    });
+
+    render(<PartialWithdrawScreen onBack={onBack} />);
+
+    const title = screen.getByText(/Couldn't load withdrawable balance/i);
+    expect(title).toHaveClass('text-neutral-secondary');
+    expect(screen.queryByTestId('warning-icon')).toBeNull();
+    const icon = title.parentElement!.previousElementSibling!;
+    expect(icon.tagName).toBe('svg');
+    expect(icon).toHaveAttribute('width', '24');
+    expect(icon).toHaveAttribute('color', COLOR.TEXT_NEUTRAL_PRIMARY);
+  });
+
+  it('sets the subtitle and the wallet names in secondary text (rows 216a, 216b)', () => {
+    mockUseAgentWallet.mockReturnValue({
+      agentName: 'Agent X',
+      setFundInitialValues,
+      setFundEntrySource,
+      updateStep,
+    });
+    render(<PartialWithdrawScreen onBack={onBack} />);
+
+    expect(screen.getByText(/Enter the token amounts/)).toHaveClass(
+      'text-neutral-secondary',
+    );
+    ['Agent X', 'Pearl Wallet'].forEach((name) =>
+      expect(screen.getByText(name)).toHaveClass(
+        'font-weight-500',
+        'text-neutral-secondary',
+      ),
+    );
   });
 
   it('sets the page title as a level-3 heading, 24 / 32 like other page titles (row 46q)', () => {

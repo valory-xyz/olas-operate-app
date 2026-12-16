@@ -4,8 +4,8 @@ import { ethers } from 'ethers';
 import { floor, isNil } from 'lodash';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuTriangleAlert } from 'react-icons/lu';
 
-import { WarningOutlined } from '@/components/custom-icons';
 import {
   BackButton,
   CardFlex,
@@ -17,7 +17,7 @@ import {
   WithdrawalFailed,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
-import { AddressZero } from '@/constants';
+import { AddressZero, COLOR } from '@/constants';
 import {
   useAvailableAgentAssets,
   useInsufficientGasModal,
@@ -45,7 +45,7 @@ const PartialWithdrawTitle = () => (
     <Title level={3} className="m-0">
       Withdraw from Agent Wallet
     </Title>
-    <Text className="text-neutral-tertiary">
+    <Text className="text-neutral-secondary">
       Enter the token amounts you want to withdraw from the agent to your Pearl
       Wallet.
     </Text>
@@ -67,12 +67,16 @@ const AgentWalletToPearlWallet = () => {
           {agentImgSrc && (
             <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
           )}
-          <Text className="font-weight-500">{agentName}</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            {agentName}
+          </Text>
         </Flex>
         <ArrowRightOutlined style={{ fontSize: 12 }} />
         <Text>
           <Text type="secondary">To</Text>{' '}
-          <Text className="font-weight-500">Pearl Wallet</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            Pearl Wallet
+          </Text>
         </Text>
       </TransferDirectionRow>
       <Divider className="m-0" />
@@ -156,9 +160,9 @@ const WithdrawableBalanceError = ({
   onBack,
 }: WithdrawableBalanceErrorProps) => (
   <Flex gap={16} vertical align="center" className="w-full text-center">
-    <WarningOutlined />
+    <LuTriangleAlert size={24} color={COLOR.TEXT_NEUTRAL_PRIMARY} />
     <Flex gap={8} vertical>
-      <Text className="font-weight-500">
+      <Text className="font-weight-500 text-neutral-secondary">
         Couldn&apos;t load withdrawable balance
       </Text>
       <Text className="text-neutral-tertiary">
