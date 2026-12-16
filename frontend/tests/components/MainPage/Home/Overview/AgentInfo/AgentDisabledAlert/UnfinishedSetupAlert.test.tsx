@@ -7,9 +7,7 @@ import { UnfinishedSetupAlert } from '../../../../../../../components/MainPage/H
 // Mock UI components
 // ---------------------------------------------------------------------------
 jest.mock('../../../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
-  ),
+  Alert: jest.requireActual('../../../../../../helpers/alertMock').alertMock,
 }));
 
 // ---------------------------------------------------------------------------
@@ -53,5 +51,9 @@ describe('UnfinishedSetupAlert', () => {
     render(<UnfinishedSetupAlert {...makeProps()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Complete Setup' }));
     expect(mockHandleCompleteSetup).toHaveBeenCalledTimes(1);
+  });
+  it('takes the roomier padding of an alert with a title (row 44)', () => {
+    render(<UnfinishedSetupAlert {...makeProps()} />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 });

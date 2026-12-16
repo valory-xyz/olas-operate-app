@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { Feed } from '../../../../../../components/MainPage/Home/Overview/AgentChat/Feed';
-import { COLOR, SHADOW } from '../../../../../../constants';
+import { COLOR } from '../../../../../../constants';
 import { useServices } from '../../../../../../hooks';
 import { FeedItem } from '../../../../../../utils/agentChat';
 import { ONE_DAY_IN_S } from '../../../../../../utils/time';
@@ -36,6 +36,12 @@ const titlesIn = (group: HTMLElement) =>
   Array.from(group.textContent?.matchAll(/Skipped market (\d)/g) ?? []).map(
     ([, id]) => Number(id),
   );
+
+// The design values themselves, so a slip in SHADOW or COLOR fails these tests.
+const CARD_NEAR_SHADOW =
+  '0 13px 8px 0 rgba(170, 193, 203, 0.05), 0 6px 6px 0 rgba(170, 193, 203, 0.09), 0 1px 3px 0 rgba(170, 193, 203, 0.1)';
+const FLOATING_TAG_SHADOW = '0 4px 12px 0 rgba(170, 193, 203, 0.18)';
+const FLOATING_TAG_BACKGROUND = 'rgba(255, 255, 255, 0.75)';
 
 type FeedProps = React.ComponentProps<typeof Feed>;
 
@@ -479,7 +485,7 @@ describe('Feed scroll position', () => {
     expect(style.height).toBe('32px');
     const strip = (value: string) => value.replace(/\s/g, '');
     expect(strip(style.boxShadow)).toBe(
-      strip(`var(--bevel-neutral-default), ${SHADOW.CARD_NEAR}`),
+      strip(`var(--bevel-neutral-default), ${CARD_NEAR_SHADOW}`),
     );
     expect(button.querySelector('svg')).toHaveAttribute('width', '20');
   });
@@ -501,8 +507,8 @@ describe('Feed scroll position', () => {
       scrollFeedTo(300);
 
       const style = getComputedStyle(tag());
-      expect(style.background).toBe(COLOR.WHITE_A75);
-      expect(style.boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(style.background).toBe(FLOATING_TAG_BACKGROUND);
+      expect(style.boxShadow).toBe(FLOATING_TAG_SHADOW);
       expect(tag()).toHaveStyle({ color: COLOR.TEXT_NEUTRAL_SECONDARY });
     });
 
@@ -521,7 +527,7 @@ describe('Feed scroll position', () => {
 
     it.each([
       ['keeps the feed look', 0.3, ''],
-      ['floats', 1, SHADOW.FLOATING_TAG],
+      ['floats', 1, FLOATING_TAG_SHADOW],
     ])('%s %s px below the top of its day', (_, offset, shadow) => {
       render(<Feed {...makeProps({})} />);
       placeTag(-100 + offset);
@@ -560,7 +566,7 @@ describe('Feed scroll position', () => {
       place(stuckTag.parentElement as HTMLElement, -100);
       scrollFeedTo(300);
 
-      expect(getComputedStyle(stuckTag).boxShadow).toBe(SHADOW.FLOATING_TAG);
+      expect(getComputedStyle(stuckTag).boxShadow).toBe(FLOATING_TAG_SHADOW);
       expect(getComputedStyle(pastTag).boxShadow).toBe('');
     });
   });

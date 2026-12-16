@@ -15,9 +15,7 @@ jest.mock('../../../../../../../constants/providers', () => ({
 }));
 
 jest.mock('../../../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
-  ),
+  Alert: jest.requireActual('../../../../../../helpers/alertMock').alertMock,
 }));
 
 const mockGoto = jest.fn();
@@ -58,5 +56,9 @@ describe('MasterEoaLowBalanceAlert', () => {
     expect(mockGoto).toHaveBeenCalledWith(PAGES.FundPearlWallet, {
       chain: 'polygon',
     });
+  });
+  it('takes the roomier padding of an alert with a title (row 44)', () => {
+    render(<MasterEoaLowBalanceAlert />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 });

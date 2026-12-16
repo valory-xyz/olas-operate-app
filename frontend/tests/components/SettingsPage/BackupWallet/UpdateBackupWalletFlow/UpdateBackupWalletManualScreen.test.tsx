@@ -47,11 +47,7 @@ jest.mock(
 );
 
 jest.mock('../../../../../components/ui', () => ({
-  Alert: (props: { type: string; message: React.ReactNode }) => (
-    <div data-testid="alert" data-type={props.type}>
-      {props.message}
-    </div>
-  ),
+  Alert: jest.requireActual('../../../../helpers/alertMock').alertMock,
   BackButton: (props: { onPrev: () => void }) => (
     <button type="button" data-testid="back" onClick={props.onPrev}>
       Back
@@ -169,6 +165,12 @@ describe('UpdateBackupWalletManualScreen', () => {
     render(<UpdateBackupWalletManualScreen />);
     expect(screen.getByTestId('alert')).toHaveAttribute('data-type', 'error');
     expect(screen.getByText('Wallet Already Linked')).toBeInTheDocument();
+  });
+
+  it('gives the Wallet Already Linked alert the wide padding of a titled alert (row 44)', () => {
+    mockSameAddressError = true;
+    render(<UpdateBackupWalletManualScreen />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('sets the screen title as a level-3 heading (row 46k)', () => {

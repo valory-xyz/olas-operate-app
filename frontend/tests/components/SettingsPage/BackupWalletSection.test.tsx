@@ -73,20 +73,7 @@ jest.mock('../../../components/ui', () => ({
   AddressLink: ({ address }: { address: string }) => (
     <span data-testid="address-link">{address}</span>
   ),
-  Alert: ({
-    message,
-    type,
-    className,
-  }: {
-    message: React.ReactNode;
-    type: string;
-    showIcon?: boolean;
-    className?: string;
-  }) => (
-    <div data-testid="alert" data-type={type} className={className}>
-      {message}
-    </div>
-  ),
+  Alert: jest.requireActual('../../helpers/alertMock').alertMock,
   CardSection: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="card-section">{children}</div>
   ),
@@ -340,6 +327,26 @@ describe('BackupWalletSection', () => {
       expect(screen.getByTestId('alert')).toHaveClass('mt-4');
       expect(buttonOf('Update Backup Wallet')).not.toHaveClass('mt-4');
     });
+
+    it.each([
+      ['no backup wallet', null, true, false],
+      ['out of sync', address, false, false],
+      ['update recommended', address, true, true],
+    ])(
+      'gives the %s warning the wide padding of a titled alert (row 44)',
+      (_, canonicalBackupOwner, allChainsSynced, isUpdatePromptVisible) => {
+        mockIsUpdatePromptVisible = isUpdatePromptVisible;
+        mockBackupOwnerStatus = makeStatus({
+          canonical_backup_owner: canonicalBackupOwner,
+          all_chains_synced: allChainsSynced,
+        });
+        render(<BackupWalletSection />);
+        expect(screen.getByTestId('alert')).toHaveAttribute(
+          'data-wide',
+          'true',
+        );
+      },
+    );
 
     it('renders every button small (row 199d)', () => {
       mockIsError = true;

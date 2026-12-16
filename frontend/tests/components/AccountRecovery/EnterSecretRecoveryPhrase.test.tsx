@@ -24,18 +24,7 @@ jest.mock(
 );
 
 jest.mock('../../../components/ui', () => ({
-  Alert: ({
-    message,
-    type,
-  }: {
-    message: React.ReactNode;
-    type: string;
-    showIcon?: boolean;
-  }) => (
-    <div data-testid={`alert-${type}`} role="alert">
-      {message}
-    </div>
-  ),
+  Alert: jest.requireActual('../../helpers/alertMock').alertMock,
   BackButton: ({ onPrev }: { onPrev: () => void }) => (
     <button data-testid="back-btn" onClick={onPrev}>
       Back
@@ -96,7 +85,7 @@ describe('EnterSecretRecoveryPhrase', () => {
   it('keeps 16px around the invalid phrase alert (rows 187b, 187c)', () => {
     mockContextValue = { ...mockContextValue, srpError: 'Invalid phrase.' };
     render(<EnterSecretRecoveryPhrase />);
-    expect(screen.getByTestId('alert-error').parentElement).toHaveStyle({
+    expect(screen.getByTestId('alert').parentElement).toHaveStyle({
       gap: '16px',
     });
   });
@@ -156,6 +145,20 @@ describe('EnterSecretRecoveryPhrase', () => {
     expect(
       screen.getByText('Please review your input and try again.'),
     ).toBeInTheDocument();
+  });
+
+  it('gives the srpError alert the wide padding of a titled alert (row 44)', () => {
+    mockContextValue = { ...mockContextValue, srpError: 'Invalid phrase.' };
+    render(<EnterSecretRecoveryPhrase />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
+  });
+
+  it('gives the invalid mnemonic alert the wide padding of a titled alert (row 44)', () => {
+    render(<EnterSecretRecoveryPhrase />);
+    screen.getAllByRole('textbox').forEach((input) => {
+      fireEvent.change(input, { target: { value: 'invalid' } });
+    });
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('clears srpError when a word input changes', () => {

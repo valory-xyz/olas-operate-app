@@ -95,6 +95,11 @@ describe('ConnectSessionAlert', () => {
     );
   });
 
+  it('gives the "Claude isn\'t installed" alert the roomier padding of a titled alert (row 44)', () => {
+    setup({ errorKind: 'not-installed' });
+    expect(screen.getByRole('alert')).toHaveClass('custom-alert--wide');
+  });
+
   it('falls back to the CLI-first description when the server sent no message', () => {
     setup({ errorKind: 'not-installed' });
     expect(

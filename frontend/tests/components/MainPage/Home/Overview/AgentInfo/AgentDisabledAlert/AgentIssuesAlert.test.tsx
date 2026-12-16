@@ -5,11 +5,7 @@ import { AgentIssuesAlert } from '../../../../../../../components/MainPage/Home/
 import { makeAgentIssue } from '../../../../../../helpers/factories';
 
 jest.mock('../../../../../../../components/ui', () => ({
-  Alert: ({ message, type }: { message: React.ReactNode; type: string }) => (
-    <div data-testid="alert" data-type={type}>
-      {message}
-    </div>
-  ),
+  Alert: jest.requireActual('../../../../../../helpers/alertMock').alertMock,
 }));
 
 describe('AgentIssuesAlert', () => {
@@ -33,5 +29,9 @@ describe('AgentIssuesAlert', () => {
     expect(screen.getByText('First text.')).toBeInTheDocument();
     expect(screen.getByText('Another problem')).toBeInTheDocument();
     expect(screen.getByText('Second text.')).toBeInTheDocument();
+  });
+  it('takes the roomier padding of an alert with a title (row 44)', () => {
+    render(<AgentIssuesAlert issues={[makeAgentIssue()]} />);
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 });

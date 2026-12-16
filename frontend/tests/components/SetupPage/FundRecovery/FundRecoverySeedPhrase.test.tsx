@@ -10,20 +10,7 @@ jest.mock(
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 jest.mock('../../../../components/ui', () => ({
-  Alert: ({
-    message,
-    description,
-    type,
-  }: {
-    message?: string;
-    description?: string;
-    type?: string;
-  }) => (
-    <div data-testid="alert" data-type={type}>
-      {message && <span>{message}</span>}
-      {description && <span>{description}</span>}
-    </div>
-  ),
+  Alert: jest.requireActual('../../../helpers/alertMock').alertMock,
 }));
 
 jest.mock('ethers', () => ({
@@ -126,6 +113,11 @@ describe('FundRecoverySeedPhrase', () => {
       const title = screen.getByText(/Invalid Secret Recovery Phrase/i);
       expect(title).toHaveClass('text-sm', 'font-weight-500');
       expect(title.parentElement).toHaveStyle({ gap: '4px' });
+    });
+
+    it('gives the titled error alert the wide padding (row 44)', () => {
+      render(<FundRecoverySeedPhrase {...defaultProps} scanError={true} />);
+      expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
     });
   });
 

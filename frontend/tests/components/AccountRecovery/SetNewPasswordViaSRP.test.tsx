@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 import { SetNewPasswordViaSRP } from '../../../components/AccountRecovery/components/SetNewPasswordViaSRP';
 import { SETUP_SCREEN } from '../../../constants';
@@ -48,15 +54,15 @@ jest.mock('../../../service/Account', () => ({
 
 jest.mock('../../../components/ui', () => ({
   Alert: ({
-    message,
     type,
+    ...props
   }: {
-    message: React.ReactNode;
     type: string;
-    showIcon?: boolean;
+    message: React.ReactNode;
+    wide?: boolean;
   }) => (
     <div data-testid={`alert-${type}`} role="alert">
-      <div>{message}</div>
+      {jest.requireActual('../../helpers/alertMock').alertMock(props)}
     </div>
   ),
   BackButton: ({ onPrev }: { onPrev: () => void }) => (
@@ -460,6 +466,13 @@ describe('SetNewPasswordViaSRP', () => {
     const title = screen.getByText('Full agent recovery may take up to 3 days');
     expect(title).toHaveClass('text-sm', 'font-weight-500');
     expect(title.parentElement).toHaveStyle({ gap: '4px' });
+  });
+
+  it('gives the cooldown warning the wide padding of a titled alert (row 44)', () => {
+    renderComponent();
+    expect(
+      within(screen.getByTestId('alert-warning')).getByTestId('alert'),
+    ).toHaveAttribute('data-wide', 'true');
   });
 
   it('renders both the password requirements alert and the recovery cooldown warning', () => {

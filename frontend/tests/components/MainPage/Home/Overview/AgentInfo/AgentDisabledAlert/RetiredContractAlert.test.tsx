@@ -5,9 +5,7 @@ import { RetiredContractAlert } from '../../../../../../../components/MainPage/H
 import { PAGES } from '../../../../../../../constants';
 
 jest.mock('../../../../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
-  ),
+  Alert: jest.requireActual('../../../../../../helpers/alertMock').alertMock,
 }));
 
 const mockGoto = jest.fn();
@@ -151,5 +149,14 @@ describe('RetiredContractAlert', () => {
     render(<RetiredContractAlert state={{ kind: 'withdrawalOnly' }} />);
 
     expect(alertText()).toMatch(/^Staking contract is deprecatedThis agent/);
+  });
+  it('takes the roomier padding of an alert with a title (row 44)', () => {
+    render(
+      <RetiredContractAlert
+        stakingProgramName="Polystrat IV"
+        state={{ kind: 'switch' }}
+      />,
+    );
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 });

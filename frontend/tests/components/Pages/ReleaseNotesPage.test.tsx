@@ -140,6 +140,17 @@ describe('ReleaseNotesPage', () => {
     expect(tag).not.toHaveClass('ant-tag-purple');
   });
 
+  it('draws the version tag in brand purple on the lightest purple (row 30d)', async () => {
+    render(<ReleaseNotesPage />);
+    const tag = (await screen.findByText(`v${APP_VERSION}`)).closest(
+      '.ant-tag',
+    ) as HTMLElement;
+
+    // jsdom lets antd's own tag colours win, so read the rules the page wrote.
+    expect(styledRulesOf(tag)).toContain('background:#F5EDFC;');
+    expect(styledRulesOf(tag)).toContain('color:#7E22CE;');
+  });
+
   it('insets the version tag 6 px from its edge (row 67b)', async () => {
     render(<ReleaseNotesPage />);
     const tag = (await screen.findByText(`v${APP_VERSION}`)).closest(

@@ -35,8 +35,7 @@ jest.mock('../../../../utils', () => ({
 const tokenInputHandlers: Record<string, (value: number | null) => void> = {};
 
 jest.mock('../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) =>
-    createElement('div', { 'data-testid': 'alert' }, message),
+  Alert: jest.requireActual('../../../helpers/alertMock').alertMock,
   BackButton: ({ onPrev }: { onPrev: () => void }) =>
     createElement('button', { onClick: onPrev }, 'Back'),
   CardFlex: ({ children }: { children: React.ReactNode }) =>
@@ -229,6 +228,17 @@ describe('Deposit', () => {
     expect(mockTokenBalancesToSentence).toHaveBeenCalledWith({
       ETH: { amount: 1 },
     });
+  });
+
+  it('gives the titled low balance alert the wide padding (row 44)', () => {
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('hides the low balance alert when no chain is selected', () => {

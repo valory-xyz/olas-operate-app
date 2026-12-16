@@ -53,19 +53,7 @@ let fundingDescriptionProps: Record<string, unknown> | null = null;
 let depositForBridgingProps: Record<string, unknown> | null = null;
 
 jest.mock('../../../../components/ui', () => ({
-  Alert: ({
-    message,
-    description,
-  }: {
-    message: React.ReactNode;
-    description?: React.ReactNode;
-  }) =>
-    createElement(
-      'div',
-      { 'data-testid': 'alert' },
-      createElement('div', null, message),
-      description ? createElement('div', null, description) : null,
-    ),
+  Alert: jest.requireActual('../../../helpers/alertMock').alertMock,
   BackButton: ({ onPrev }: { onPrev: () => void }) =>
     createElement('button', { onClick: onPrev }, 'Back'),
   CardFlex: ({ children }: { children: React.ReactNode }) =>
@@ -140,6 +128,11 @@ describe('BridgeOnEvm', () => {
       chainImage: '/chains/ethereum-chain.png',
       isMainnet: true,
     });
+  });
+
+  it('gives the agent custody alert the wide padding of a titled alert (row 44)', () => {
+    render(createElement(BridgeOnEvm, defaultProps));
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('forwards the bridge orchestration props to DepositForBridging', () => {

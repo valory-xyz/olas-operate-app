@@ -27,9 +27,7 @@ jest.mock('../../../../components/AgentIntroduction', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
-  Alert: ({ message }: { message: React.ReactNode }) => (
-    <div data-testid="alert">{message}</div>
-  ),
+  Alert: jest.requireActual('../../../helpers/alertMock').alertMock,
   CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
     .CompactTag,
   SelectChevron: () => <span data-testid="select-chevron" />,
@@ -71,6 +69,24 @@ describe('FundingRequirementStep — maintenance alert copy', () => {
     expect(
       screen.getByText(/Existing agents continue to run as usual/),
     ).toBeInTheDocument();
+  });
+
+  it('gives the titled maintenance alert the wide padding (row 44)', () => {
+    render(<FundingRequirementStep agentType={AgentMap.AgentsFun} />);
+
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
+  });
+
+  it('gives the titled under-development alert the wide padding (row 44)', () => {
+    jest.replaceProperty(
+      AGENT_CONFIG[AgentMap.Modius],
+      'isUnderConstruction',
+      true,
+    );
+    render(<FundingRequirementStep agentType={AgentMap.Modius} />);
+
+    expect(screen.getByText('Agent Under Development')).toBeInTheDocument();
+    expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
   it('shows no maintenance alert for Optimus', () => {

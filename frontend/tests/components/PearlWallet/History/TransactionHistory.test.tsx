@@ -217,7 +217,7 @@ describe('TransactionHistory section', () => {
     expect(styledRulesOf(block)).toContain('{padding:24px 8px;}');
   });
 
-  it('renders rows when the query succeeds', () => {
+  it('renders rows and the wide data-delay banner when the query succeeds (row 44)', () => {
     const movement = makeFundsMovement({
       category: 'MASTER_FUNDING_IN',
       amount: '10000000000000000000', // 10 native
@@ -257,6 +257,7 @@ describe('TransactionHistory section', () => {
       screen.getByText('Recent transactions may not appear yet'),
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveClass('mb-12');
+    expect(screen.getByRole('alert')).toHaveClass('custom-alert--wide');
   });
 
   it.each([
