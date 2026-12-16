@@ -35,12 +35,14 @@ jest.mock('antd', () => {
         loading,
         onClick,
         disabled,
+        className,
       }: {
         children?: React.ReactNode;
         htmlType?: string;
         loading?: boolean;
         onClick?: () => void;
         disabled?: boolean;
+        className?: string;
       },
       ref: React.Ref<HTMLButtonElement>,
     ) =>
@@ -48,6 +50,7 @@ jest.mock('antd', () => {
         'button',
         {
           ref,
+          className,
           type: htmlType || 'button',
           onClick,
           disabled: loading || disabled,
@@ -112,12 +115,30 @@ jest.mock('antd', () => {
       children?: React.ReactNode;
       level?: number;
     }) => R.createElement(`h${level ?? 1}`, null, children),
-    Text: ({ children, type }: { children?: React.ReactNode; type?: string }) =>
-      R.createElement('span', { 'data-text-type': type }, children),
+    Text: ({
+      children,
+      type,
+      className,
+    }: {
+      children?: React.ReactNode;
+      type?: string;
+      className?: string;
+    }) =>
+      R.createElement('span', { 'data-text-type': type, className }, children),
   };
 
-  const Card = ({ children }: { children?: React.ReactNode }) =>
-    R.createElement('div', null, children);
+  const Card = ({
+    children,
+    styles,
+  }: {
+    children?: React.ReactNode;
+    styles?: { body?: React.CSSProperties };
+  }) =>
+    R.createElement(
+      'div',
+      { 'data-testid': 'welcome-card', style: styles?.body },
+      children,
+    );
 
   return { Button, Input, Form, Flex, Typography, Card };
 });
@@ -396,6 +417,18 @@ describe('SetupWelcomeLogin', () => {
     jest.clearAllMocks();
     setupHooksApplicationNotReady();
     mockGetRecoverySeedPhrase.mockResolvedValue(undefined);
+  });
+
+  it('sets the whole recovery line as 16/24 brand text (row 208j)', () => {
+    renderSetupWelcomeLogin();
+
+    expect(screen.getByText("Can't sign in?")).toHaveClass(
+      'text-primary',
+      'leading-24',
+    );
+    expect(
+      screen.getByRole('button', { name: 'View recovery options' }),
+    ).toHaveClass('btn-text-link', 'text-base', 'leading-24');
   });
 
   describe('error path — login failure', () => {
@@ -787,5 +820,19 @@ describe('SetupWelcome', () => {
     render(<SetupWelcome />);
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+  });
+
+  it('pads the card 32px on every side outside the create state (row 208a)', () => {
+    render(<SetupWelcome />);
+
+    expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
+  });
+
+  it('draws the Pearl robot at 56 x 56 (row 208b)', () => {
+    render(<SetupWelcome />);
+
+    const robot = screen.getByAltText('Onboarding Pearl');
+    expect(robot).toHaveAttribute('width', '56');
+    expect(robot).toHaveAttribute('height', '56');
   });
 });
