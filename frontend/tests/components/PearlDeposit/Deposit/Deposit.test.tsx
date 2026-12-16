@@ -135,8 +135,13 @@ jest.mock('antd', () => ({
   Typography: {
     Title: ({ children }: { children: React.ReactNode }) =>
       createElement('h1', null, children),
-    Text: ({ children }: { children: React.ReactNode }) =>
-      createElement('span', null, children),
+    Text: ({
+      children,
+      className,
+    }: {
+      children: React.ReactNode;
+      className?: string;
+    }) => createElement('span', { className }, children),
   },
 }));
 
@@ -367,6 +372,19 @@ describe('Deposit', () => {
     expect(
       screen.getByText('Enter the token amounts you want to deposit.'),
     ).toBeInTheDocument();
+  });
+
+  it('sets the subtitle in secondary text (row 213a)', () => {
+    render(
+      createElement(Deposit, {
+        onBack: mockOnBack,
+        onContinue: mockOnContinue,
+      }),
+    );
+
+    expect(
+      screen.getByText('Enter the token amounts you want to deposit.'),
+    ).toHaveClass('text-neutral-secondary');
   });
 
   it('allows continue when the wallet already holds more than the entered amounts', () => {

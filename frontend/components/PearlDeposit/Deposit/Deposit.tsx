@@ -35,7 +35,7 @@ const DepositTitle = () => (
     <Title level={3} className="m-0">
       Deposit to Pearl Wallet
     </Title>
-    <Text>{DEPOSIT_SUBTITLE}</Text>
+    <Text className="text-neutral-secondary">{DEPOSIT_SUBTITLE}</Text>
   </Flex>
 );
 
