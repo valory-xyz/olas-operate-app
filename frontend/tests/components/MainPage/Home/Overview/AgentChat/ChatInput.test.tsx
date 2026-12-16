@@ -3,6 +3,7 @@ import React from 'react';
 
 import { ChatInput } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ChatInput';
 import { COLOR, SHADOW } from '../../../../../../constants';
+import { styledRulesOf } from '../../../../../helpers/styledRules';
 
 type ChatInputProps = React.ComponentProps<typeof ChatInput>;
 
@@ -197,21 +198,6 @@ describe('ChatInput look', () => {
   describe('Messages only chip', () => {
     const chip = () => screen.getByRole('button', { name: /Messages only/ });
 
-    // jsdom has no :hover, so read the rules styled-components wrote, not antd's.
-    const rulesOf = (element: Element) => {
-      const css = Array.from(document.querySelectorAll('style'))
-        .map((style) => style.textContent ?? '')
-        .join('');
-      return Array.from(element.classList)
-        .filter((className) => !/^(ant|css)-/.test(className))
-        .flatMap(
-          (className) =>
-            css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
-        )
-        .join('\n')
-        .toLowerCase();
-    };
-
     it('rounds the chip 10 px with a 16 px chat icon (rows 144b, 144c)', () => {
       renderInput();
 
@@ -229,7 +215,8 @@ describe('ChatInput look', () => {
     it('keeps the On label purple at rest (row 144d)', () => {
       renderInput({ isMessagesOnly: true });
 
-      const restingRules = rulesOf(chip())
+      const restingRules = styledRulesOf(chip())
+        .toLowerCase()
         .split('\n')
         .filter((rule) => !rule.includes(':hover'));
       expect(restingRules.join('\n')).toContain(
@@ -240,7 +227,7 @@ describe('ChatInput look', () => {
     it('has no fill when on, and a light purple hover with no bevel (row 144d)', () => {
       renderInput({ isMessagesOnly: true });
 
-      const rules = rulesOf(chip());
+      const rules = styledRulesOf(chip()).toLowerCase();
       expect(rules).not.toContain(COLOR.PURPLE_LIGHT_3.toLowerCase());
       const hoverRule = rules
         .split('\n')
@@ -255,7 +242,7 @@ describe('ChatInput look', () => {
     it('leaves the off state to the ghost button styles (row 144d)', () => {
       renderInput();
 
-      const rules = rulesOf(chip());
+      const rules = styledRulesOf(chip()).toLowerCase();
       expect(rules).not.toContain(':hover');
       expect(rules).not.toContain('background');
     });

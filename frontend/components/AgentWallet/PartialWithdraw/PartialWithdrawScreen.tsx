@@ -14,6 +14,7 @@ import {
   InsufficientSignerGasModal,
   TokenAmountInput,
   TransferDirectionRow,
+  WithdrawalFailed,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero } from '@/constants';
@@ -30,7 +31,6 @@ import { STEPS } from '../types';
 import {
   getWithdrawalModalStyles,
   WithdrawalComplete,
-  WithdrawalFailed,
   WithdrawalInProgress,
 } from '../Withdraw/Withdraw';
 import { usePartialWithdraw } from './usePartialWithdraw';

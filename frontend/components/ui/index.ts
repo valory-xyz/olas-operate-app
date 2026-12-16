@@ -43,3 +43,4 @@ export * from './TransactionSteps';
 export * from './TransferCompletedModal';
 export * from './Typography';
 export * from './WalletTransferDirection';
+export * from './WithdrawalFailed';

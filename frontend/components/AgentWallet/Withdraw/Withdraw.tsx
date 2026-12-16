@@ -1,14 +1,13 @@
 import { Button, Flex, Modal, ModalProps, Typography } from 'antd';
 import { useCallback, useState } from 'react';
 
+import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
 import {
-  LoadingOutlined,
-  SuccessOutlined,
-  WarningOutlined,
-} from '@/components/custom-icons';
-import { cardStyles, InsufficientSignerGasModal } from '@/components/ui';
+  cardStyles,
+  InsufficientSignerGasModal,
+  WithdrawalFailed,
+} from '@/components/ui';
 import { AddressZero, PAGES } from '@/constants';
-import { useSupportModal } from '@/context/SupportModalProvider';
 import { useInsufficientGasModal, usePageState } from '@/hooks';
 
 import { useAgentWallet } from '../AgentWalletProvider';
@@ -64,42 +63,6 @@ export const WithdrawalComplete = () => {
       <Button onClick={() => goto(PAGES.PearlWallet)} type="primary" block>
         Go to Pearl Wallet
       </Button>
-    </Flex>
-  );
-};
-
-type WithdrawalFailedProps = { onTryAgain: () => void };
-export const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
-  const { toggleSupportModal } = useSupportModal();
-
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <WarningOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={5} className="m-0">
-          Withdrawal Failed
-        </Title>
-        <Text type="secondary">
-          Something went wrong with your withdrawal. Please try again or contact
-          Valory support.
-        </Text>
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block>
-          Try Again
-        </Button>
-        <Button onClick={openSupportModal} type="default" block>
-          Contact Support
-        </Button>
-      </Flex>
     </Flex>
   );
 };

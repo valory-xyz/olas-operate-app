@@ -71,6 +71,9 @@ jest.mock('../../../../components/ui', () => {
   return {
     cardStyles: {},
     InsufficientSignerGasModal: insufficientGasModalMock,
+    WithdrawalFailed: jest.requireActual(
+      '../../../../components/ui/WithdrawalFailed',
+    ).WithdrawalFailed,
   };
 });
 /* eslint-enable @typescript-eslint/no-var-requires */

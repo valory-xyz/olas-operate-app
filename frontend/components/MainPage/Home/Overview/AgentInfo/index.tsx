@@ -41,7 +41,7 @@ export const IconButton = styled(Flex)`
   }
 `;
 
-/** The library's small neutral button; the old home header keeps IconButton. */
+/** The library's small neutral button. */
 export const CompactIconButton = styled(Button).attrs({ size: 'small' })`
   /* Three classes, to beat antd's icon-only padding reset. */
   &&& {

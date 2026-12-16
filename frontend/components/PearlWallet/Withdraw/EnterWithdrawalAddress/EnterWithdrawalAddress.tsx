@@ -2,12 +2,12 @@ import { Button, Flex, Input, Modal, Typography } from 'antd';
 import { isAddress } from 'ethers/lib/utils';
 import { useCallback, useState } from 'react';
 
-import { WithdrawalFailed } from '@/components/AgentWallet/Withdraw/Withdraw';
 import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
 import {
   CardFlex,
   cardStyles,
   InsufficientSignerGasModal,
+  WithdrawalFailed,
 } from '@/components/ui';
 import { PAGES } from '@/constants';
 import { UNICODE_SYMBOLS } from '@/constants/symbols';

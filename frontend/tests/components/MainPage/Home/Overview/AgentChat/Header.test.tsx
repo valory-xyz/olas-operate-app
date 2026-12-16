@@ -12,6 +12,7 @@ import {
   useService,
   useServices,
 } from '../../../../../../hooks';
+import { styledRulesOf } from '../../../../../helpers/styledRules';
 
 const mockGoto = jest.fn();
 const mockUseContentTransitionValue = jest.fn(<T,>(value: T) => value);
@@ -57,28 +58,9 @@ jest.mock(
     HomeChainLogo: () => <span>chain logo</span>,
     AutoRunAlert: () => null,
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
-    CompactIconButton: ({
-      children,
-      icon,
-      onClick,
-      className,
-      ...rest
-    }: {
-      children?: React.ReactNode;
-      icon?: React.ReactNode;
-      onClick?: () => void;
-      className?: string;
-      'aria-label'?: string;
-    }) => (
-      <button
-        aria-label={rest['aria-label']}
-        className={className}
-        onClick={onClick}
-      >
-        {icon}
-        {children}
-      </button>
-    ),
+    CompactIconButton: jest.requireActual(
+      '../../../../../../components/MainPage/Home/Overview/AgentInfo',
+    ).CompactIconButton,
     IconButton: ({
       children,
       onClick,
@@ -305,10 +287,13 @@ describe('AgentChatHeader', () => {
   it('pads the streak button 4 px by 8 px (row 133h)', () => {
     renderHeader();
 
-    expect(
-      getComputedStyle(screen.getByRole('button', { name: 'Manage Staking' }))
-        .padding,
-    ).toBe('4px 8px');
+    // Three classes, to tie CompactIconButton's 6 px rule and win as the later one.
+    const streakRule = styledRulesOf(
+      screen.getByRole('button', { name: 'Manage Staking' }),
+    )
+      .split('\n')
+      .find((rule) => rule.includes('padding:4px 8px'));
+    expect(streakRule).toMatch(/^\.([\w-]+)\.\1\.\1\{/);
   });
 
   it('sets the metric values in semibold, without a strong element (row 133j)', () => {

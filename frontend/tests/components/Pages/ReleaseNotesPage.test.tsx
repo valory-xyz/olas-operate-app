@@ -15,6 +15,7 @@ import {
 } from '@/constants/serviceTemplates';
 
 import { makeService } from '../../helpers/factories';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 const mockGoto = jest.fn();
 const mockGetAppVersion = jest.fn();
@@ -133,18 +134,7 @@ describe('ReleaseNotesPage', () => {
       '.ant-tag',
     ) as HTMLElement;
 
-    const css = Array.from(document.querySelectorAll('style'))
-      .map((style) => style.textContent ?? '')
-      .join('');
-    // jsdom ignores specificity, so read the tag's rules instead of the computed padding.
-    const rules = Array.from(tag.classList)
-      .filter((className) => !/^(ant|css)-/.test(className))
-      .flatMap(
-        (className) =>
-          css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
-      )
-      .join('\n');
-    expect(rules).toContain('padding:1px 5px');
+    expect(styledRulesOf(tag)).toContain('padding:1px 5px');
   });
 
   it('renders an agent and an agent-UI badge for every configured agent', async () => {
@@ -269,15 +259,9 @@ describe('ReleaseNotesPage', () => {
     render(<ReleaseNotesPage />);
     const label = await screen.findByText('Agent hash');
 
-    const anchorClass = (label.closest('a') as HTMLElement).classList[1];
-    const css = Array.from(document.querySelectorAll('style'))
-      .map((style) => style.textContent ?? '')
-      .join('');
-
     expect(label.style.color).toBe('');
-    // jsdom ignores specificity, so read the rule instead of the computed colour.
-    expect(css).toMatch(
-      new RegExp(`\\.${anchorClass}[^{]*\\.ant-typography\\{color:inherit;`),
+    expect(styledRulesOf(label.closest('a') as HTMLElement)).toMatch(
+      /\.ant-typography\{color:inherit;/,
     );
   });
 

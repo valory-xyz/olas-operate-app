@@ -11,11 +11,12 @@ const spin = keyframes`
 
 const Spinner = styled.span`
   display: inline-flex;
+  /* Centred, so the icon turns on its centre in a larger box antd gives a Spin indicator. */
   align-items: center;
   justify-content: center;
   animation: ${spin} 1s linear infinite;
 
-  /* Centred, so the icon turns on its centre in a larger box antd gives a Spin indicator. */
+  /* Removes the inline baseline gap under the icon. */
   svg {
     display: block;
   }

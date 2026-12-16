@@ -8,6 +8,7 @@ import {
 } from '../../../../../../components/MainPage/Home/Overview/AgentInfo';
 import { AgentMap, AgentType } from '../../../../../../constants/agent';
 import { EvmChainId, EvmChainIdMap } from '../../../../../../constants/chains';
+import { styledRulesOf } from '../../../../../helpers/styledRules';
 
 jest.mock('../../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../../../../config/providers', () => ({ providers: [] }));
@@ -47,20 +48,6 @@ describe.each([
   });
 });
 
-// jsdom ignores specificity, so read the styled rule instead of the computed padding.
-const styledRulesOf = (element: Element) => {
-  const css = Array.from(document.querySelectorAll('style'))
-    .map((style) => style.textContent ?? '')
-    .join('');
-  return Array.from(element.classList)
-    .filter((className) => !/^(ant|css)-/.test(className))
-    .flatMap(
-      (className) =>
-        css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
-    )
-    .join('\n');
-};
-
 describe('CompactIconButton', () => {
   it('is the small neutral button with 6 px padding and radius 8 (rows 133c-133e)', () => {
     render(<CompactIconButton>icon</CompactIconButton>);
@@ -68,7 +55,8 @@ describe('CompactIconButton', () => {
     const button = screen.getByRole('button', { name: 'icon' });
     expect(button).toHaveClass('ant-btn-default', 'ant-btn-sm');
     const rules = styledRulesOf(button);
-    expect(rules).toContain('padding:6px');
+    // The class three times over, to beat antd's icon-only padding reset.
+    expect(rules).toMatch(/\.([\w-]+)\.\1\.\1\{[^}]*padding:6px/);
     expect(rules).toContain('border-radius:8px');
   });
 });

@@ -209,13 +209,16 @@ describe('BalancesAndAssets chain tabs', () => {
     ).toHaveAttribute('width', '20');
   });
 
-  it('sets the icon-only logo in a 24 px line, so the tab stays 40 px high (row 72c)', () => {
+  it('centres the icon-only logo in a 24 px line, so the tab stays 40 px high (row 72c)', () => {
     layout.namedWidth = 900;
     const { container } = renderWith(ALL_CHAINS.slice(0, 2));
 
     const box = within(visibleTabs(container)[1]).getByAltText('Celo')
       .parentElement as HTMLElement;
-    expect(getComputedStyle(box).height).toBe('24px');
+    const style = getComputedStyle(box);
+    expect(style.display).toBe('flex');
+    expect(style.alignItems).toBe('center');
+    expect(style.height).toBe('24px');
   });
 
   it('shows every tab as an icon when the named tabs are wider than the row', () => {
