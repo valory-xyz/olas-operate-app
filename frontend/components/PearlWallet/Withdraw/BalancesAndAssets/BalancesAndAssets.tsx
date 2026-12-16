@@ -111,6 +111,7 @@ const CHAIN_LOGO_SIZE = 20;
 
 // The label's 24px line keeps icon-only tabs as tall as the named ones.
 const IconChainLogoBox = styled.div`
+  display: flex;
   height: 24px;
   align-items: center;
 `;
