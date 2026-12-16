@@ -1,3 +1,4 @@
+import { withoutRpcVariables } from '../../../electron/utils/childProcessEnv';
 import {
   AllowlistEntry,
   buildServiceAllowlist,
@@ -237,6 +238,25 @@ describe('diffServiceAllowlists', () => {
     ).toEqual([`${entry.hash}: missing from the middleware`]);
   });
 
+  it('names a template env variable the middleware does not list', () => {
+    const [name, ...kept] = Object.keys(entry.env_variables);
+    const changed = {
+      version: 1 as const,
+      services: [
+        {
+          ...entry,
+          env_variables: Object.fromEntries(
+            kept.map((key) => [key, entry.env_variables[key]]),
+          ),
+        },
+      ],
+    };
+
+    expect(diffServiceAllowlists(allowlist, changed)).toEqual([
+      `${entry.hash}: env variable ${name} differs`,
+    ]);
+  });
+
   it('names a release that differs under the same hash', () => {
     const changed = {
       version: 1 as const,
@@ -270,11 +290,15 @@ describe('compareRpcDefaults', () => {
     ).toEqual(['gnosis: Pearl https://a != middleware https://b']);
   });
 
+  it('names a Pearl chain the middleware has no default for', () => {
+    expect(compareRpcDefaults({ celo: 'https://c' }, {})).toEqual([
+      'celo: Pearl https://c != middleware (none)',
+    ]);
+  });
+
   it('covers every chain Pearl configures, with defaults when no override is set', () => {
-    const original = { ...process.env };
-    for (const name of Object.keys(process.env)) {
-      if (/_RPC$/i.test(name)) delete process.env[name];
-    }
+    const original = process.env;
+    process.env = withoutRpcVariables(original) as NodeJS.ProcessEnv;
     let defaults: Record<string, string> = {};
     let chains: string[] = [];
     try {
@@ -354,6 +378,7 @@ describe('parseMiddlewareAllowlistOutput', () => {
     ...[
       { hash: 'h', agent_release: null, env_variables: {} },
       { hash: 'h', agent_release: {}, env_variables: [] },
+      { agent_release: {}, env_variables: {} },
     ].map((entry) => [
       `an entry has ${JSON.stringify(entry)}`,
       output({ allowlist: JSON.stringify({ version: 1, services: [entry] }) }),

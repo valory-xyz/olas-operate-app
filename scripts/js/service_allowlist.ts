@@ -167,7 +167,7 @@ export const compareRpcDefaults = (
         `${chain}: Pearl ${app[chain]} != middleware ${middleware[chain] ?? '(none)'}`,
     );
 
-/** What `print_middleware_service_allowlist.py` prints for the pinned middleware. */
+/** The print script's output for the pinned middleware, with its allowlist text parsed. */
 export type MiddlewareAllowlistOutput = {
   allowlist: string;
   parsedAllowlist: ServiceAllowlist;
