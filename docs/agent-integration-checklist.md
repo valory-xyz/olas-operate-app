@@ -230,8 +230,12 @@ Open a PR on [olas-operate-middleware](https://github.com/valory-xyz/olas-operat
 
 - [ ] Add the staking contract to [`operate/ledger/profiles.py`](https://github.com/valory-xyz/olas-operate-middleware/blob/df4e440fccff4364321ffec6b97f6939792c14f6/operate/ledger/profiles.py#L62) — use the same name that will be used in the Pearl frontend
 - [ ] (Optional) Add to [`operate/quickstart/run_service.py`](https://github.com/valory-xyz/olas-operate-middleware/blob/df4e440fccff4364321ffec6b97f6939792c14f6/operate/quickstart/run_service.py#L74) if the agent should be available via quickstart
+- [ ] Regenerate `operate/data/service_allowlist.json` from the Pearl branch's templates once the service template exists (Phase 5, step 5):
+  ```bash
+  cd frontend && npx tsx ../scripts/js/check_service_allowlist.ts --write ../../olas-operate-middleware/operate/data/service_allowlist.json
+  ```
 
-Once the PR is merged, **note the commit hash** — it is required for Phase 5, step 11.
+**Note the PR's head commit hash** — Phase 5, step 11 pins it while the PR is still open. The PR is merged only at the end of the release; see [Agent Releases](#agent-releases) for the pin and merge order.
 
 ---
 
