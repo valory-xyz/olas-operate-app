@@ -54,6 +54,9 @@ export const COLOR = {
     INFO: {
       DEFAULT: '#EBEDFF',
     },
+    BRAND: {
+      ACTIVE: '#E2CAF6',
+    },
   },
   BORDER_COLOR: {
     SUCCESS: {

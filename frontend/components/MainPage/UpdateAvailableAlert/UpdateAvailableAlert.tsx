@@ -27,7 +27,7 @@ const CardButton = styled.button`
   }
 
   &:active {
-    background: ${COLOR.BORDER_COLOR.HOVER.DEFAULT};
+    background: ${COLOR.BG.BRAND.ACTIVE};
   }
 `;
 
