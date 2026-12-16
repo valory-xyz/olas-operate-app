@@ -36,7 +36,7 @@ const WordGrid = styled.div`
 const WordNumber = styled(Text)`
   && {
     font-size: 16px;
-    color: ${COLOR.NEUTRAL_4};
+    color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
   }
 `;
 
