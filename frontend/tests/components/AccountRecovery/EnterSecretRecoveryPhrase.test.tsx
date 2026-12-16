@@ -135,9 +135,9 @@ describe('EnterSecretRecoveryPhrase', () => {
       srpError: 'Please review your input and try again.',
     };
     render(<EnterSecretRecoveryPhrase />);
-    expect(
-      screen.getByText('Invalid Secret Recovery Phrase'),
-    ).toBeInTheDocument();
+    const title = screen.getByText('Invalid Secret Recovery Phrase');
+    expect(title).toHaveClass('text-sm', 'font-weight-500');
+    expect(title.parentElement).toHaveStyle({ gap: '4px' });
     expect(
       screen.getByText('Please review your input and try again.'),
     ).toBeInTheDocument();

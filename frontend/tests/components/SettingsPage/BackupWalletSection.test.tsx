@@ -147,7 +147,10 @@ describe('BackupWalletSection', () => {
         'data-type',
         'warning',
       );
-      expect(screen.getByText('Your funds are at risk!')).toBeInTheDocument();
+      expect(screen.getByText('Your funds are at risk!')).toHaveClass(
+        'text-sm',
+        'font-weight-500',
+      );
       expect(screen.getByText('Add Backup Wallet')).toBeInTheDocument();
     });
 
@@ -232,9 +235,10 @@ describe('BackupWalletSection', () => {
         'data-type',
         'warning',
       );
-      expect(
-        screen.getByText('Backup Wallet Update Recommended'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Backup Wallet Update Recommended')).toHaveClass(
+        'text-sm',
+        'font-weight-500',
+      );
       expect(
         screen.getByText(
           'We recommend a hardware wallet or a wallet with its own seed phrase as your backup, so you keep full control of recovery.',
