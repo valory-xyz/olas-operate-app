@@ -5,6 +5,9 @@ import { COLOR } from '@/constants';
 import { ValueOf } from '@/types';
 
 const ICON_ONLY_ITEM_WIDTH = 52;
+const ICON_ONLY_PADDING_BLOCK = 8;
+// The named labels' line, so icon-only items are as tall as named ones.
+const ICON_ONLY_LINE_HEIGHT = 24;
 
 const iconOnlyStyles = css`
   .ant-segmented-item {
@@ -16,9 +19,12 @@ const iconOnlyStyles = css`
       /* The label's content carries the padding, so a tooltip around it covers the whole item. */
       > * {
         display: flex;
+        align-items: center;
         justify-content: center;
+        box-sizing: border-box;
         width: 100%;
-        padding: 8px 0;
+        height: ${ICON_ONLY_LINE_HEIGHT + 2 * ICON_ONLY_PADDING_BLOCK}px;
+        padding: ${ICON_ONLY_PADDING_BLOCK}px 0;
       }
     }
   }

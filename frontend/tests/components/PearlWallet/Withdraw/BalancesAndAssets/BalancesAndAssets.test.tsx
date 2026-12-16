@@ -213,7 +213,7 @@ describe('BalancesAndAssets chain tabs', () => {
     ).toHaveAttribute('width', '20');
   });
 
-  it('centres the icon-only logo in a 24 px line, so the tab stays 40 px high (row 72c)', () => {
+  it('centres the icon-only logo in a 40 px box, so the tab is as high as a named one (row 72c)', () => {
     layout.namedWidth = 900;
     const { container } = renderWith(ALL_CHAINS.slice(0, 2));
 

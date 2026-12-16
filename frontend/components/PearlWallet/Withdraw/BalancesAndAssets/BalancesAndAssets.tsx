@@ -109,16 +109,6 @@ const HiddenNamedTabs = styled.div`
 
 const CHAIN_LOGO_SIZE = 20;
 
-// Segmented's icon-only label pads this box 8px top and bottom. The 40px
-// includes that padding, so the logo sits centred on a 24px line and the
-// icon-only tabs are as tall as the named ones.
-const IconChainLogoBox = styled.div`
-  display: flex;
-  box-sizing: border-box;
-  height: 40px;
-  align-items: center;
-`;
-
 const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
   <Flex gap={8} align="center">
     <ChainLogo
@@ -132,13 +122,13 @@ const NamedChainLabel = ({ chain }: { chain: WalletChain }) => (
 
 const IconChainLabel = ({ chain }: { chain: WalletChain }) => (
   <Tooltip title={chain.chainName} isSingleLine>
-    <IconChainLogoBox>
+    <div>
       <ChainLogo
         chainId={chain.chainId}
         alt={chain.chainName}
         size={CHAIN_LOGO_SIZE}
       />
-    </IconChainLogoBox>
+    </div>
   </Tooltip>
 );
 
