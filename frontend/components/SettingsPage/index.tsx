@@ -49,7 +49,7 @@ const DefaultSettingsSection = ({ openDrawer }: { openDrawer: () => void }) => (
         <Text strong className="my-6">
           Default Settings
         </Text>
-        <Text type="secondary" className="text-sm mb-16">
+        <Text type="secondary" className="text-sm mt-6 mb-16">
           Predefined system values, for reference only.
         </Text>
         <Button className="w-max text-sm" onClick={openDrawer}>
@@ -76,7 +76,7 @@ const SecretRecoveryPhraseSetting = () => {
     <>
       <CardSection $padding="24px" $borderTop vertical gap={8}>
         <Flex gap={16}>
-          <SettingsIconContainer $borderWidth={2}>
+          <SettingsIconContainer>
             <TbShieldHalfFilled
               size={20}
               fontSize={30}
@@ -84,7 +84,9 @@ const SecretRecoveryPhraseSetting = () => {
             />
           </SettingsIconContainer>
           <Flex vertical gap={12}>
-            <Text strong>Secret Recovery Phrase</Text>
+            <div className="my-6">
+              <Text strong>Secret Recovery Phrase</Text>
+            </div>
             <Flex vertical gap={16}>
               <Text className="text-sm text-neutral-secondary">
                 Back up your Secret Recovery Phrase so you never lose access to
@@ -128,13 +130,15 @@ const KeepDeviceAwakeSetting = () => {
           <TbSunHigh size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
         </SettingsIconContainer>
         <Flex vertical gap={12}>
-          <Text strong>Keep Device Awake</Text>
+          <div className="my-6">
+            <Text strong>Keep Device Awake</Text>
+          </div>
           <Text className="text-sm text-neutral-secondary">
             Your device stays awake while auto-run is active. On laptops,
             closing the lid may still trigger sleep, and battery use may be
             higher.
           </Text>
-          <Flex align="center" gap={12}>
+          <Flex align="center" gap={12} className="mt-4">
             <Switch
               checked={keepDeviceAwake}
               onChange={(checked) => store?.set?.('keepDeviceAwake', checked)}
@@ -172,9 +176,10 @@ const SettingsMain = () => {
                 Password
               </Paragraph>
             </div>
-            <Text style={{ lineHeight: 1 }}>••••••••••••••••••••</Text>
+            <Text className="text-sm">••••••••••••••••••••</Text>
             <Button
-              className="text-sm w-fit mt-12"
+              size="small"
+              className="text-sm w-fit mt-10"
               onClick={() => goto(SettingsScreenMap.UpdatePassword)}
             >
               Update Password
