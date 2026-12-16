@@ -2,7 +2,7 @@ import { Button, Flex, Input, Popover, Typography } from 'antd';
 import { KeyboardEvent, ReactNode } from 'react';
 import { LuMessageCircleMore } from 'react-icons/lu';
 import { TbArrowUp, TbX } from 'react-icons/tb';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 import { COLOR, POPOVER_BODY_STYLE } from '@/constants';
 
@@ -40,10 +40,26 @@ const InputBar = styled(Flex)`
   }
 `;
 
+// Off takes the app's ghost button states; antd's state selectors need the repeated class.
 const MessagesOnlyToggle = styled(Button)<{ $isOn: boolean }>`
-  padding: 0 8px;
-  color: ${({ $isOn }) => ($isOn ? COLOR.PURPLE : COLOR.TEXT_NEUTRAL_TERTIARY)};
-  background: ${({ $isOn }) => ($isOn ? COLOR.PURPLE_LIGHT_3 : 'transparent')};
+  && {
+    padding: 0 8px;
+    border-radius: 10px;
+  }
+
+  ${({ $isOn }) =>
+    $isOn &&
+    css`
+      &&&& {
+        color: ${COLOR.PURPLE};
+      }
+
+      &&&&:not(:disabled):not(.ant-btn-disabled):hover {
+        color: ${COLOR.PURPLE};
+        background: ${COLOR.PURPLE_LIGHT_4};
+        box-shadow: none;
+      }
+    `}
 `;
 
 const PopoverContent = styled(Flex)`
@@ -117,12 +133,12 @@ export const ChatInput = ({
           type="text"
           size="small"
           $isOn={isMessagesOnly}
-          icon={<LuMessageCircleMore />}
+          icon={<LuMessageCircleMore size={16} />}
           aria-pressed={isMessagesOnly}
           onClick={() => onMessagesOnlyChange(!isMessagesOnly)}
         >
           {CHAT_COPY.messagesOnly}
-          {isMessagesOnly && <TbX />}
+          {isMessagesOnly && <TbX size={12} />}
         </MessagesOnlyToggle>
         <Flex align="center" gap={8}>
           {extraAction}

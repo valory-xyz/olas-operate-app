@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { ChatInput } from '../../../../../../components/MainPage/Home/Overview/AgentChat/ChatInput';
-import { SHADOW } from '../../../../../../constants';
+import { COLOR, SHADOW } from '../../../../../../constants';
 
 type ChatInputProps = React.ComponentProps<typeof ChatInput>;
 
@@ -190,6 +190,62 @@ describe('ChatInput look', () => {
     expect(document.querySelector('.ant-popover-inner')).toHaveStyle({
       borderRadius: '12px',
       boxShadow: SHADOW.POPOVER_EDGED,
+    });
+  });
+
+  describe('Messages only chip', () => {
+    const chip = () => screen.getByRole('button', { name: /Messages only/ });
+
+    // jsdom has no :hover, so read the rules styled-components wrote, not antd's.
+    const rulesOf = (element: Element) => {
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('');
+      return Array.from(element.classList)
+        .filter((className) => !/^(ant|css)-/.test(className))
+        .flatMap(
+          (className) =>
+            css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+        )
+        .join('\n')
+        .toLowerCase();
+    };
+
+    it('rounds the chip 10 px with a 16 px chat icon (rows 144b, 144c)', () => {
+      renderInput();
+
+      expect(getComputedStyle(chip()).borderRadius).toBe('10px');
+      expect(chip().querySelector('svg')).toHaveAttribute('width', '16');
+    });
+
+    it('shows a 12 px x when on (row 144e)', () => {
+      renderInput({ isMessagesOnly: true });
+
+      const icons = chip().querySelectorAll('svg');
+      expect(icons[icons.length - 1]).toHaveAttribute('width', '12');
+    });
+
+    it('has no fill when on, and a light purple hover with no bevel (row 144d)', () => {
+      renderInput({ isMessagesOnly: true });
+
+      const rules = rulesOf(chip());
+      expect(rules).not.toContain(COLOR.PURPLE_LIGHT_3.toLowerCase());
+      const hoverRule = rules
+        .split('\n')
+        .find((rule) => rule.includes(':hover'));
+      expect(hoverRule).toContain(
+        `background:${COLOR.PURPLE_LIGHT_4.toLowerCase()}`,
+      );
+      expect(hoverRule).toContain(`color:${COLOR.PURPLE.toLowerCase()}`);
+      expect(hoverRule).toContain('box-shadow:none');
+    });
+
+    it('leaves the off state to the ghost button styles (row 144d)', () => {
+      renderInput();
+
+      const rules = rulesOf(chip());
+      expect(rules).not.toContain(':hover');
+      expect(rules).not.toContain('background');
     });
   });
 });
