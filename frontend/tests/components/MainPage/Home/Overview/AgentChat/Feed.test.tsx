@@ -132,6 +132,14 @@ describe('Feed', () => {
     expect(beforeRule(rowOf(2))).toBeUndefined();
   });
 
+  it('ends each day without a connector into the next day (rows 136b, 137d)', () => {
+    renderFeed({ items: [makeItemOnDay(1, 0), makeItemOnDay(2, 1)] });
+
+    const row = screen.getByText('Skipped market 1').parentElement
+      ?.parentElement?.parentElement as Element;
+    expect(beforeRule(row)).toBeUndefined();
+  });
+
   it('runs the connector through the 24 px gap from an event to a message (row 137h)', () => {
     renderFeed({
       items: [makeItem(1), { key: 'entry-2', entry: makeFeedAgentMessage(2) }],
@@ -463,6 +471,17 @@ describe('Feed scroll position', () => {
         color: COLOR.TEXT_NEUTRAL_TERTIARY,
       });
       expect(style.boxShadow).toBe('');
+    });
+
+    it.each([
+      ['keeps the feed look', 0.3, ''],
+      ['floats', 1, SHADOW.FLOATING_TAG],
+    ])('%s %s px below the top of its day', (_, offset, shadow) => {
+      render(<Feed {...makeProps({})} />);
+      placeTag(-100 + offset);
+      scrollFeedTo(300);
+
+      expect(getComputedStyle(tag()).boxShadow).toBe(shadow);
     });
 
     it('returns to the feed look once it is back at the top of its day (row 143a)', () => {

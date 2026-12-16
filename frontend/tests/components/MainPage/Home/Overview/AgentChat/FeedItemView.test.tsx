@@ -275,12 +275,15 @@ describe('FeedItemView layout', () => {
   });
 
   describe('user message', () => {
-    const renderMessage = (failure?: 'failed') =>
-      renderItem({
-        key: 'entry-1',
-        entry: makeFeedUserMessage(1),
-        ...(failure && { failure }),
-      });
+    const renderMessage = (failure?: 'failed', next?: FeedItemNext) =>
+      renderItem(
+        {
+          key: 'entry-1',
+          entry: makeFeedUserMessage(1),
+          ...(failure && { failure }),
+        },
+        next,
+      );
     const bubbleOf = () =>
       screen.getByText('message 1').parentElement?.parentElement as Element;
 
@@ -318,6 +321,20 @@ describe('FeedItemView layout', () => {
       );
       expect(getComputedStyle(timeOf(1_760_000_001)).marginLeft).toBe('auto');
     });
+
+    it.each([
+      ['an item follows', 'event' as const, '24px'],
+      ['it ends the feed', undefined, '0px'],
+    ])(
+      'spaces the message 24 px from the next item when %s',
+      (_, next, gap) => {
+        renderMessage(undefined, next);
+
+        expect(
+          getComputedStyle(bubbleOf().parentElement as Element).marginBottom,
+        ).toBe(gap);
+      },
+    );
 
     it('keeps 8 px between a failed bubble and its note (row 135e)', () => {
       renderMessage('failed');

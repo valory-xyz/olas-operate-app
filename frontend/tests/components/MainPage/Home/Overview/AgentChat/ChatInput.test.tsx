@@ -180,7 +180,8 @@ describe('ChatInput look', () => {
   it('keeps the disabled box fully opaque (row 138g)', () => {
     renderInput({ availability: 'starting' });
 
-    expect(getComputedStyle(boxOf()).opacity).not.toBe('0.6');
+    // Unset, so the box stays at opacity 1.
+    expect(getComputedStyle(boxOf()).opacity).toBe('');
   });
 
   it('shows the busy notice without an arrow, at radius 12 with the white rim (rows 138h, 138j, 138k)', () => {
@@ -223,6 +224,17 @@ describe('ChatInput look', () => {
 
       const icons = chip().querySelectorAll('svg');
       expect(icons[icons.length - 1]).toHaveAttribute('width', '12');
+    });
+
+    it('keeps the On label purple at rest (row 144d)', () => {
+      renderInput({ isMessagesOnly: true });
+
+      const restingRules = rulesOf(chip())
+        .split('\n')
+        .filter((rule) => !rule.includes(':hover'));
+      expect(restingRules.join('\n')).toContain(
+        `color:${COLOR.PURPLE.toLowerCase()}`,
+      );
     });
 
     it('has no fill when on, and a light purple hover with no bevel (row 144d)', () => {
