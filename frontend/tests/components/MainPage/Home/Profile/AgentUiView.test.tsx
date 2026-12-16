@@ -118,16 +118,18 @@ describe('AgentUiView', () => {
   });
 
   describe('inside a scrolling container', () => {
-    /** Renders the view in an `overflow: auto` container placed at the Profile area. */
-    const renderInScroller = () => {
+    const renderInScroller = (
+      overflow = 'auto',
+      scrollerRect = PROFILE_AREA,
+    ) => {
       const { container } = render(
-        <div style={{ overflow: 'auto' }}>
+        <div style={{ overflow }}>
           <AgentUiView />
         </div>,
       );
       const scroller = container.firstElementChild as HTMLElement;
       const area = scroller.firstElementChild as HTMLElement;
-      placeAt(scroller, PROFILE_AREA);
+      placeAt(scroller, scrollerRect);
       const scroll = (to: Rect) => {
         placeAt(area, to);
         act(() => {
@@ -139,19 +141,107 @@ describe('AgentUiView', () => {
     };
 
     it('follows a scroll that moves the area without resizing it', () => {
-      const { scroll } = renderInScroller();
+      const { scroll } = renderInScroller('auto', {
+        ...PROFILE_AREA,
+        y: 0,
+        height: 1000,
+      });
       const moved = { ...PROFILE_AREA, y: PROFILE_AREA.y + 0.5 };
       scroll(moved);
       expect(setBounds).toHaveBeenLastCalledWith(moved);
     });
 
-    it('hides the view while part of the area is scrolled out, and shows it again', () => {
+    it.each([
+      [
+        'top',
+        { ...PROFILE_AREA, y: PROFILE_AREA.y - 80 },
+        { ...PROFILE_AREA, height: PROFILE_AREA.height - 80 },
+      ],
+      [
+        'bottom',
+        { ...PROFILE_AREA, y: PROFILE_AREA.y + 80 },
+        {
+          ...PROFILE_AREA,
+          y: PROFILE_AREA.y + 80,
+          height: PROFILE_AREA.height - 80,
+        },
+      ],
+      [
+        'left',
+        { ...PROFILE_AREA, x: PROFILE_AREA.x - 80 },
+        { ...PROFILE_AREA, width: PROFILE_AREA.width - 80 },
+      ],
+      [
+        'right',
+        { ...PROFILE_AREA, x: PROFILE_AREA.x + 80 },
+        {
+          ...PROFILE_AREA,
+          x: PROFILE_AREA.x + 80,
+          width: PROFILE_AREA.width - 80,
+        },
+      ],
+    ])(
+      'shrinks the view to the visible part when the area passes the %s edge, and restores it',
+      (_edge, scrolled, visible) => {
+        const { scroll } = renderInScroller();
+        scroll(scrolled);
+        expect(setBounds).toHaveBeenLastCalledWith(visible);
+
+        scroll(PROFILE_AREA);
+        expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+      },
+    );
+
+    it.each(['auto', 'scroll', 'hidden', 'clip'])(
+      'treats overflow: %s as clipping',
+      (overflow) => {
+        const { scroll } = renderInScroller(overflow);
+        scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - 80 });
+        expect(setBounds).toHaveBeenLastCalledWith({
+          ...PROFILE_AREA,
+          height: PROFILE_AREA.height - 80,
+        });
+      },
+    );
+
+    it('ignores an ancestor that does not clip', () => {
+      const { scroll } = renderInScroller('visible');
+      const moved = { ...PROFILE_AREA, y: PROFILE_AREA.y - 80 };
+      scroll(moved);
+      expect(setBounds).toHaveBeenLastCalledWith(moved);
+    });
+
+    it('shows the visible part of an area taller than its container', () => {
       const { scroll } = renderInScroller();
-      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - 80 });
+      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - 100, height: 2000 });
+      expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+    });
+
+    it('hides the view when less than the minimum is visible, and shows it again', () => {
+      const { scroll } = renderInScroller();
+      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - PROFILE_AREA.height + 47 });
       expect(setBounds).toHaveBeenLastCalledWith(null);
 
-      scroll(PROFILE_AREA);
-      expect(setBounds).toHaveBeenLastCalledWith(PROFILE_AREA);
+      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - PROFILE_AREA.height + 48 });
+      expect(setBounds).toHaveBeenLastCalledWith({
+        ...PROFILE_AREA,
+        height: 48,
+      });
+    });
+
+    it('keeps the view when an overlay covers only the scrolled-out part', async () => {
+      const { scroll } = renderInScroller();
+      scroll({ ...PROFILE_AREA, y: PROFILE_AREA.y - 200 });
+      await openOverlay('ant-dropdown', {
+        x: PROFILE_AREA.x,
+        y: PROFILE_AREA.y - 200,
+        width: 200,
+        height: 150,
+      });
+      expect(setBounds).toHaveBeenLastCalledWith({
+        ...PROFILE_AREA,
+        height: PROFILE_AREA.height - 200,
+      });
     });
   });
 
