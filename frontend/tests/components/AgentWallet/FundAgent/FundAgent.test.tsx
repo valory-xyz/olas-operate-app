@@ -36,9 +36,8 @@ jest.mock(
   }),
 );
 
-/* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock('../../../../components/ui', () => ({
-  Alert: require('../../../helpers/alertMock').alertMock,
+  Alert: jest.requireActual('../../../helpers/alertMock').alertMock,
   BackButton: () => <button>Back</button>,
   CardFlex: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="inputs-card">{children}</div>
@@ -50,7 +49,6 @@ jest.mock('../../../../components/ui', () => ({
     <div>{children}</div>
   ),
 }));
-/* eslint-enable @typescript-eslint/no-var-requires */
 
 const mockUseServices = useServices as jest.Mock;
 
