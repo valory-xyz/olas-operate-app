@@ -220,18 +220,24 @@ export const LoaderRow = ({
   const roundsInfo = deploymentDetails?.healthcheck?.rounds_info;
   const canOpenModal = !isConnect && isAgentActive && rounds.length > 0;
 
+  const isStopped = !isActiveDeploymentStatus(
+    selectedService?.deploymentStatus,
+  );
+
   const state = useMemo((): {
     text: string;
     tone: Tone;
     tooltip?: string;
   } | null => {
+    if (!isLoaderRowShown({ isStopped, isPending, isMessagesOnly })) {
+      return null;
+    }
     if (isPending) {
       return {
         text: isStillThinking ? CHAT_COPY.stillThinking : CHAT_COPY.thinking,
         tone: 'active',
       };
     }
-    if (isMessagesOnly) return null;
     if (isServiceDeploying) return { text: CHAT_COPY.loading, tone: 'active' };
     if (!isAgentActive) return { text: CHAT_COPY.notRunning, tone: 'still' };
     if (isAgentStarting) return { text: CHAT_COPY.loading, tone: 'active' };
@@ -274,16 +280,13 @@ export const LoaderRow = ({
     isPending,
     isServiceDeploying,
     isStillThinking,
+    isStopped,
     rounds,
     roundsInfo,
     sessionHarness,
     workStatus,
   ]);
 
-  const isStopped = !isActiveDeploymentStatus(
-    selectedService?.deploymentStatus,
-  );
-  if (!isLoaderRowShown({ isStopped, isPending, isMessagesOnly })) return null;
   if (!state) return null;
 
   const isClickable = canOpenModal && !isPending;
