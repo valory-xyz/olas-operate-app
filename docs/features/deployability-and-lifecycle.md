@@ -102,6 +102,8 @@ When starting a service, `updateServiceIfNeeded` compares the existing service a
 
 Skips the API call entirely if no changes detected (`isEmpty(partialServiceTemplate)`).
 
+When the service holds env vars the template no longer has, a `PUT` follows with the template's full set (keeping USER values), since a `PATCH` cannot remove keys. The `PATCH` then leaves env vars out, unless it also changes the hash: the middleware checks the fixed values a hash change keeps against the new package, so they go with it.
+
 ## Runtime behavior
 
 ### Deployability decision tree (`useDeployability`)

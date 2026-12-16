@@ -184,9 +184,13 @@ export const updateServiceIfNeeded = async (
     (key) => !(key in serviceTemplate.env_variables),
   );
 
-  // When a PUT replacement is needed, skip env_variables in the PATCH body —
-  // the PUT below sends the full template set, which subsumes additions/updates.
-  if (!isEmpty(envVariablesToUpdate) && !hasStaleEnvVariables) {
+  // A PATCH that moves to a new hash must carry the new package's fixed
+  // values: the middleware checks the env the service ends up with against
+  // that package. Otherwise, when a PUT follows, it sends the full set.
+  if (
+    !isEmpty(envVariablesToUpdate) &&
+    (!hasStaleEnvVariables || partialServiceTemplate.hash !== undefined)
+  ) {
     partialServiceTemplate.env_variables = envVariablesToUpdate;
   }
 

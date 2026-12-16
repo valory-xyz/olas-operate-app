@@ -614,7 +614,7 @@ describe('updateServiceIfNeeded', () => {
     });
   });
 
-  it('omits env_variables from the PATCH body when stale keys exist alongside other changes', async () => {
+  it('sends the changed fixed values with a new hash even when stale keys exist, then PUTs the full set', async () => {
     const service = createService({
       hash: 'bafybeiold000000000000000000000000000000000000000000000000000',
       env_variables: {
@@ -629,7 +629,44 @@ describe('updateServiceIfNeeded', () => {
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
-      partialServiceTemplate: { hash: TEMPLATE_HASH },
+      partialServiceTemplate: {
+        hash: TEMPLATE_HASH,
+        env_variables: {
+          RESET_PAUSE_DURATION: {
+            name: 'Reset pause duration',
+            description: '',
+            value: '300',
+            provision_type: 'fixed',
+          },
+        },
+      },
+    });
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits env_variables from the PATCH body when stale keys exist and the hash is unchanged', async () => {
+    const service = createService({
+      env_variables: {
+        RESET_PAUSE_DURATION: { value: '60' },
+        STORE_PATH: { value: 'persistent_data/' },
+        PERSONA: { value: '' },
+        REMOVED_VARIABLE: { value: 'legacy' },
+      },
+      agent_release: {
+        is_aea: true,
+        repository: {
+          owner: 'valory-xyz',
+          name: 'meme-ooorr',
+          version: 'v2.0.0',
+        },
+      },
+    });
+
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+    expect(mockUpdateService).toHaveBeenCalledWith({
+      serviceConfigId: SERVICE_CONFIG_ID,
+      partialServiceTemplate: { agent_release: TEMPLATE_AGENT_RELEASE },
     });
     expect(mockPutService).toHaveBeenCalledTimes(1);
   });
