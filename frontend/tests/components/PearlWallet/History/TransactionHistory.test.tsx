@@ -8,6 +8,7 @@ import {
   makeFundsMovement,
   MOCK_TX_HASH_1,
 } from '../../../helpers/factories';
+import { styledRulesOf } from '../../../helpers/styledRules';
 
 const mockUsePearlWallet = jest.fn();
 jest.mock('../../../../context/PearlWalletProvider', () => ({
@@ -200,6 +201,22 @@ describe('TransactionHistory section', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('pads the error block 24 px 8 px inside the 16 px card (row 195a)', () => {
+    mockUseTransactionHistory.mockReturnValue({
+      rows: [],
+      meta: null,
+      isSuccess: false,
+      isLoading: false,
+      isError: true,
+    });
+
+    render(<TransactionHistory />);
+    const block = screen.getByText(
+      'Error loading transaction history.',
+    ).parentElement!;
+    expect(styledRulesOf(block)).toContain('{padding:24px 8px;}');
+  });
+
   it('renders rows when the query succeeds', () => {
     const movement = makeFundsMovement({
       category: 'MASTER_FUNDING_IN',
@@ -239,6 +256,7 @@ describe('TransactionHistory section', () => {
     expect(
       screen.getByText('Recent transactions may not appear yet'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveClass('mb-12');
   });
 
   it.each([

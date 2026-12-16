@@ -58,6 +58,12 @@ const CenteredPad = styled(Flex).attrs({
   padding: 32px 24px;
 `;
 
+const ErrorPad = styled(CenteredPad)`
+  && {
+    padding: 24px 8px;
+  }
+`;
+
 const DataDelayAlert = styled(Alert)`
   && .ant-alert-message {
     margin-bottom: 4px;
@@ -150,7 +156,7 @@ export const TransactionHistoryView = ({
             showIcon
             message="Recent transactions may not appear yet"
             description="Wallet operations work normally. This usually resolves on its own."
-            className="mb-16"
+            className="mb-12"
           />
         ) : null}
 
@@ -167,11 +173,11 @@ export const TransactionHistoryView = ({
         ) : null}
 
         {isError ? (
-          <CenteredPad>
+          <ErrorPad>
             <Text className="text-neutral-tertiary">
               Error loading transaction history.
             </Text>
-          </CenteredPad>
+          </ErrorPad>
         ) : null}
 
         {isSuccess && rows.length === 0 ? (
