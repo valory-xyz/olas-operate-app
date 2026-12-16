@@ -5,7 +5,6 @@ const { spawnSync } = require('child_process');
 const { logger } = require('./logger');
 const { paths } = require('./constants');
 
-const path = require('path');
 const { app } = require('electron');
 
 const dotenv = require('dotenv');
