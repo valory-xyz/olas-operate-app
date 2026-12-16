@@ -31,6 +31,15 @@ describe('buildChildProcessEnv', () => {
     ).toEqual({});
   });
 
+  it("leaves a blank build *_RPC unset, so the middleware's default applies", () => {
+    expect(
+      buildChildProcessEnv(
+        { GNOSIS_RPC: 'https://user', HOME: '/h' },
+        { GNOSIS_RPC: '', BASE_RPC: 'https://build' },
+      ),
+    ).toEqual({ BASE_RPC: 'https://build', HOME: '/h' });
+  });
+
   it('matches only names that end in _RPC', () => {
     expect(
       buildChildProcessEnv(
