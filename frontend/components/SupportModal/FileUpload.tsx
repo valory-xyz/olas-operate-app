@@ -1,6 +1,7 @@
 import { Button, Flex, message, Typography, Upload, UploadFile } from 'antd';
 import { RcFile, UploadChangeParam } from 'antd/es/upload';
 import { TbCloudUpload, TbPaperclip, TbTrash } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { COLOR } from '@/constants/colors';
 
@@ -47,14 +48,20 @@ const beforeUpload = (
 // A CSS dashed border can't set its dash length, so the outline is drawn as an SVG.
 const DASHED_OUTLINE = `<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><rect width='100%' height='100%' fill='none' rx='10' ry='10' stroke='${COLOR.GRAY_3}' stroke-width='2' stroke-dasharray='6 4'/></svg>`;
 
-const DRAGGER_STYLES: React.CSSProperties = {
-  backgroundColor: COLOR.BACKGROUND,
-  backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(DASHED_OUTLINE)}")`,
-  backgroundOrigin: 'border-box',
-  padding: 8,
-  border: '1px solid transparent',
-  borderRadius: 10,
-};
+// Double quotes: the SVG uses single ones, which encodeURIComponent keeps.
+const DASHED_OUTLINE_IMAGE = `url("data:image/svg+xml,${encodeURIComponent(DASHED_OUTLINE)}")`;
+
+const DashedDragger = styled(Upload.Dragger)`
+  /* Four classes, to beat antd's hover and drag-over border colour. */
+  &&&& .ant-upload-drag {
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background-color: ${COLOR.BACKGROUND};
+    background-image: ${DASHED_OUTLINE_IMAGE};
+    background-origin: border-box;
+  }
+`;
 
 type FileUploadProps = {
   onChange?: (info: UploadChangeParam<UploadFile>) => void;
@@ -62,7 +69,7 @@ type FileUploadProps = {
 };
 const FileUpload = ({ onChange, fileList }: FileUploadProps) => {
   return (
-    <Upload.Dragger
+    <DashedDragger
       name="files"
       multiple
       accept={ACCEPTED_FILE_TYPES}
@@ -72,7 +79,6 @@ const FileUpload = ({ onChange, fileList }: FileUploadProps) => {
       showUploadList={false}
       onChange={onChange}
       fileList={fileList}
-      style={DRAGGER_STYLES}
     >
       <Flex vertical gap={8} align="center" justify="center">
         <TbCloudUpload size={32} color={COLOR.PRIMARY} />
@@ -83,7 +89,7 @@ const FileUpload = ({ onChange, fileList }: FileUploadProps) => {
           Max {MAX_FILES} files, {MAX_FILE_SIZE_MB}MB each.
         </Text>
       </Flex>
-    </Upload.Dragger>
+    </DashedDragger>
   );
 };
 

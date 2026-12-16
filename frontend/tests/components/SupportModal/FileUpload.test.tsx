@@ -32,7 +32,11 @@ jest.mock('antd', () => {
           props.beforeUpload as typeof capturedBeforeUpload;
         capturedDraggerProps = props;
         return (
-          <div data-testid="upload-dragger" data-accept={props.accept}>
+          <div
+            data-testid="upload-dragger"
+            data-accept={props.accept}
+            className={props.className as string}
+          >
             {props.children as React.ReactNode}
           </div>
         );
@@ -211,13 +215,24 @@ describe('FileUpload component', () => {
 
   it('draws the drop zone outline as a 6/4 dashed SVG with 10px corners (row 128a)', () => {
     render(<FileUploadWithList />);
-    const style = capturedDraggerProps.style as React.CSSProperties;
-    expect(style.borderRadius).toBe(10);
-    expect(style.border).toBe('1px solid transparent');
-    const svg = decodeURIComponent(String(style.backgroundImage));
-    expect(svg).toContain("stroke-dasharray='6 4'");
-    expect(svg).toContain("rx='10'");
-    expect(svg).toContain("stroke='#DFE6EC'");
+    const draggerClass =
+      screen.getByTestId('upload-dragger').classList[1] ?? 'missing';
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('');
+    const rule = decodeURIComponent(
+      css.match(
+        new RegExp(`\\.${draggerClass}[^{]*\\.ant-upload-drag\\{[^}]*\\}`),
+      )?.[0] ?? '',
+    );
+
+    expect(capturedDraggerProps.style).toBeUndefined();
+    expect(rule).toContain('border-radius:10px');
+    expect(rule).toContain('border:1px solid transparent');
+    expect(rule).toContain('background-image:url("data:image/svg+xml,');
+    expect(rule).toContain("stroke-dasharray='6 4'");
+    expect(rule).toContain("rx='10'");
+    expect(rule).toContain("stroke='#DFE6EC'");
   });
 
   it('keeps 8px between the drop zone and the attachment list (row 128b)', () => {
