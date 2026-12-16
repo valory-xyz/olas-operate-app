@@ -2115,7 +2115,9 @@ describe('FundingFlow — select source chain and token look', () => {
       `background:${COLOR.WHITE}`,
     ].forEach((fragment) => expect(rules).toContain(fragment));
     const hover = rules.match(/:not\(:disabled\):hover[^{]*\{([^}]*)\}/)![1];
-    expect(hover).toContain(`border:1px solid ${COLOR.TEXT_NEUTRAL_DISABLED}`);
+    expect(hover).toContain(
+      `border:1px solid ${COLOR.BORDER_COLOR.NEUTRAL.DEFAULT}`,
+    );
     expect(hover).toContain(`background:${COLOR.BACKGROUND}!important`);
     expect(hover).toContain('box-shadow:none');
     expect(rules).toMatch(

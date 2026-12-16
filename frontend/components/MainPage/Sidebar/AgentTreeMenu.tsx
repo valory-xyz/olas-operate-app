@@ -37,7 +37,7 @@ const GroupHeader = styled(Flex)`
 const NavTreeLine = styled(TreeLine)`
   &&::after {
     width: 1px;
-    background: ${COLOR.TEXT_NEUTRAL_DISABLED};
+    background: ${COLOR.BORDER_COLOR.NEUTRAL.DEFAULT};
     border-radius: 0;
   }
 `;

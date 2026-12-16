@@ -425,18 +425,18 @@ describe('LoaderRow', () => {
   });
 
   it.each([
-    ['grey', { isAgentActive: false }, COLOR.TEXT_NEUTRAL_DISABLED],
+    ['grey', { isAgentActive: false }, COLOR.ICON_COLOR.NEUTRAL],
     ['purple', {}, COLOR.PURPLE],
     ['purple starting', { isAgentStarting: true }, COLOR.PURPLE],
     [
       'grey no-markets standby',
       { workStatus: 'no-markets-standby' },
-      COLOR.TEXT_NEUTRAL_DISABLED,
+      COLOR.ICON_COLOR.NEUTRAL,
     ],
     [
       'grey Connect ready',
       { connect: { isConnect: true, hasSessionThisRun: false } },
-      COLOR.TEXT_NEUTRAL_DISABLED,
+      COLOR.ICON_COLOR.NEUTRAL,
     ],
     [
       'purple Connect working',

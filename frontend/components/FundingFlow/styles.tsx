@@ -120,7 +120,7 @@ const OptionChip = styled(Button)`
   &&&&:not(:disabled):focus-visible,
   &&&&:not(:disabled):active {
     color: ${COLOR.TEXT_NEUTRAL_PRIMARY} !important;
-    border: 1px solid ${COLOR.TEXT_NEUTRAL_DISABLED};
+    border: 1px solid ${COLOR.BORDER_COLOR.NEUTRAL.DEFAULT};
     background: ${COLOR.BACKGROUND} !important;
     box-shadow: none;
   }

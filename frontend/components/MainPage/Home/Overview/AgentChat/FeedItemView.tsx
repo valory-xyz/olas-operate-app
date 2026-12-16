@@ -49,7 +49,7 @@ const connectorLine = (top: number, bottom: number) => css`
     bottom: ${bottom}px;
     left: ${LEAD_COLUMN_WIDTH / 2 - 0.5}px;
     width: 1px;
-    background: ${COLOR.TEXT_NEUTRAL_DISABLED};
+    background: ${COLOR.BORDER_COLOR.NEUTRAL.DEFAULT};
   }
 `;
 

@@ -20,7 +20,8 @@ const Container = styled.div<{ $hasError?: boolean }>`
   width: 100%;
   border-radius: 16px;
   border: 1px solid
-    ${({ $hasError }) => ($hasError ? COLOR.ICON_COLOR.DANGER : COLOR.GRAY_4)};
+    ${({ $hasError }) =>
+      $hasError ? COLOR.BORDER_COLOR.ERROR.STRONG : COLOR.GRAY_4};
   background-color: ${COLOR.BACKGROUND};
   .input-wrapper {
     padding: 24px 20px;

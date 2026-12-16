@@ -19,7 +19,7 @@ const TokenWrapper = styled(Flex)`
 
 const TokenLogo = styled(Image)`
   border-radius: 50%;
-  outline: 1px solid ${COLOR.TEXT_NEUTRAL_DISABLED};
+  outline: 1px solid ${COLOR.BORDER_COLOR.NEUTRAL.DEFAULT};
   outline-offset: -1px;
 `;
 

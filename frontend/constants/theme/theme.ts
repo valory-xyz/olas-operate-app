@@ -101,7 +101,7 @@ export const mainTheme: ThemeConfig = {
       borderRadiusLG: 16,
     },
     Checkbox: {
-      colorBorder: COLOR.TEXT_NEUTRAL_DISABLED,
+      colorBorder: COLOR.BORDER_COLOR.NEUTRAL.DEFAULT,
       lineWidth: 1.5,
       colorPrimaryHover: COLOR.PURPLE_HOVER,
     },

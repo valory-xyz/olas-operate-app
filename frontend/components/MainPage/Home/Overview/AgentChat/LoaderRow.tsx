@@ -42,7 +42,7 @@ const ActivityDots = styled.span<{ $tone: Tone }>`
   background-image: radial-gradient(
     circle,
     ${({ $tone }) =>
-        $tone === 'active' ? COLOR.PURPLE : COLOR.TEXT_NEUTRAL_DISABLED}
+        $tone === 'active' ? COLOR.PURPLE : COLOR.ICON_COLOR.NEUTRAL}
       1.4px,
     transparent 1.6px
   );

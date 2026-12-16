@@ -18,7 +18,8 @@ const InputBox = styled(Flex)<{ $hasText: boolean }>`
 
   border-radius: 12px;
   border: 1px solid
-    ${({ $hasText }) => ($hasText ? COLOR.TEXT_NEUTRAL_DISABLED : COLOR.GRAY_3)};
+    ${({ $hasText }) =>
+      $hasText ? COLOR.BORDER_COLOR.NEUTRAL.DEFAULT : COLOR.GRAY_3};
   background: ${COLOR.BACKGROUND};
 
   &:focus-within {

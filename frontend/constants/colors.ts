@@ -70,6 +70,10 @@ export const COLOR = {
     },
     ERROR: {
       DEFAULT: '#FFD6DA',
+      STRONG: '#FF4D5B',
+    },
+    NEUTRAL: {
+      DEFAULT: '#C3CFDF',
     },
     HOVER: {
       DEFAULT: '#E2CAF6',
@@ -81,6 +85,7 @@ export const COLOR = {
   ICON_COLOR: {
     WARNING: '#9E9E00',
     DANGER: '#FF4D5B',
+    NEUTRAL: '#C3CFDF',
     INFO: '#4D63FF',
     ORANGE: '#FF8F1F',
     YELLOW: '#FFB636',
