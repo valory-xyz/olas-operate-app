@@ -67,8 +67,23 @@ const QrTile = styled.div`
   width: 124px;
   height: 124px;
   border: 1px solid ${COLOR.GRAY_3};
+  box-sizing: border-box;
   border-radius: 12px;
   background: ${COLOR.WHITE};
+`;
+
+// Lets the countdown drop to its own line instead of breaking the amount.
+const AmountRow = styled(Flex)`
+  && {
+    row-gap: 16px;
+  }
+`;
+
+const AmountAndSymbol = styled(Flex)`
+  && {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 `;
 
 const AmountTitle = styled(Title)`
@@ -224,19 +239,19 @@ export const QuoteAndDeposit = ({
       <ReceiptBanner run={run} />
       <SectionRow vertical gap={24}>
         <Flex vertical gap={16}>
-          <Flex justify="space-between" align="center">
+          <AmountRow justify="space-between" align="center" wrap>
             <Flex gap={8} align="center">
               <TokenIcon
                 src={getTokenImage(source.symbol)}
                 alt={source.symbol}
                 size={28}
               />
-              <Flex gap={4} align="baseline">
+              <AmountAndSymbol gap={4} align="baseline">
                 <AmountTitle level={3} className="m-0">
                   {formatBaseUnits(quote.outstanding_amount, source.decimals)}
                 </AmountTitle>
                 <Text className="text-lg">{source.symbol}</Text>
-              </Flex>
+              </AmountAndSymbol>
               {!quote.exact && (
                 <InfoTooltip placement="top">
                   {LEFTOVER_TOOLTIP(
@@ -252,7 +267,7 @@ export const QuoteAndDeposit = ({
                 isRefreshing={isRefreshing}
               />
             )}
-          </Flex>
+          </AmountRow>
           <Text className="text-sm text-neutral-tertiary">
             {DEPOSIT_INSTRUCTION(chainName)}
           </Text>

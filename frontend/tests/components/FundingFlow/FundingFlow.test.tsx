@@ -2140,6 +2140,17 @@ describe('FundingFlow — quote and deposit look', () => {
     expect(amountAndSymbol.parentElement).toHaveStyle({ gap: '8px' });
   });
 
+  it('keeps the amount and symbol unbroken and wraps the countdown to the next line (row 197m)', () => {
+    renderQuote();
+    const amountAndSymbol = screen.getByText('15.00').parentElement!;
+    expect(styledRulesOf(amountAndSymbol)).toContain(
+      '{white-space:nowrap;flex-shrink:0;}',
+    );
+    const amountRow = amountAndSymbol.parentElement!.parentElement!;
+    expect(amountRow).toHaveClass('ant-flex-wrap-wrap');
+    expect(styledRulesOf(amountRow)).toContain('{row-gap:16px;}');
+  });
+
   it('draws the countdown chip with 6 px radius, 2px 6px padding and a 6 px icon gap (row 197e)', () => {
     renderQuote();
     const rules = styledRulesOf(
@@ -2207,6 +2218,7 @@ describe('FundingFlow — quote and deposit look', () => {
     const tile = getComputedStyle(qrCode.parentElement!);
     expect(tile.width).toBe('124px');
     expect(tile.height).toBe('124px');
+    expect(tile.boxSizing).toBe('border-box');
     expect(tile.borderRadius).toBe('12px');
     expect(tile.border).toBe(`1px solid ${COLOR.GRAY_3.toLowerCase()}`);
     expect(qrCode.parentElement).toHaveStyle({ background: COLOR.WHITE });
