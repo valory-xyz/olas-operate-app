@@ -53,6 +53,8 @@ jest.mock('../../../../../components/ui', () => ({
   CardFlex: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  SetupCard: jest.requireActual('../../../../../components/ui/SetupCard')
+    .SetupCard,
 }));
 /* eslint-enable @typescript-eslint/no-var-requires */
 jest.mock(

@@ -23,6 +23,13 @@ const walletFieldRules: FormItemProps['rules'] = [
   },
 ];
 
+export const BackupWalletManualCaption = () => (
+  <Text className="text-sm text-neutral-tertiary">
+    Keep your backup wallet secure. If you lose both your password and backup
+    wallet, you&apos;ll lose access to Pearl — permanently.
+  </Text>
+);
+
 type BackupWalletManualProps = {
   onFinish: (address: Address) => void | Promise<void>;
   onWeb3AuthFinish?: (address: Address) => void | Promise<void>;
@@ -101,6 +108,7 @@ export const BackupWalletManual = ({
           size="large"
           onClick={openWeb3AuthModel}
           disabled={isSubmitting}
+          className="mt-8"
         >
           <Flex justify="center" align="center">
             Set Up Wallet with&nbsp;
@@ -110,11 +118,6 @@ export const BackupWalletManual = ({
           </Flex>
         </Button>
       )}
-
-      <Text type="secondary" className="text-sm mt-16">
-        Keep your backup wallet secure. If you lose both your password and
-        backup wallet, you&apos;ll lose access to Pearl — permanently.
-      </Text>
     </>
   );
 };

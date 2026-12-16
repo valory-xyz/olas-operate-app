@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { getAddress } from 'ethers/lib/utils';
 
-import { BackupWalletManual } from '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletManual';
+import {
+  BackupWalletManual,
+  BackupWalletManualCaption,
+} from '../../../../../components/SetupPage/Create/SetupBackupSigner/BackupWalletManual';
 
 jest.mock('../../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -164,5 +167,22 @@ describe('BackupWalletManual (setup)', () => {
     expect(
       screen.getByRole('button', { name: /Continue/i }),
     ).toBeInTheDocument();
+  });
+
+  it('sets the Google/Apple link 24px under Continue (row 210e)', () => {
+    render(<BackupWalletManual onFinish={jest.fn()} isWeb3AuthEnabled />);
+    expect(
+      screen.getByRole('button', { name: /Set Up Wallet with/i }),
+    ).toHaveClass('mt-8');
+  });
+});
+
+describe('BackupWalletManualCaption', () => {
+  it('sets the caption in the tertiary text colour (row 210d)', () => {
+    render(<BackupWalletManualCaption />);
+    expect(screen.getByText(/Keep your backup wallet secure/)).toHaveClass(
+      'text-sm',
+      'text-neutral-tertiary',
+    );
   });
 });
