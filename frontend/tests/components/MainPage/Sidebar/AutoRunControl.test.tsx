@@ -75,6 +75,7 @@ jest.mock('../../../../config/agents', () => ({
 
 // Mock the ui barrel's Tooltip so its title is rendered inline and assertable.
 jest.mock('../../../../components/ui', () => ({
+  Divider: jest.requireActual('../../../../components/ui/Divider').Divider,
   Tooltip: ({
     title,
     children,

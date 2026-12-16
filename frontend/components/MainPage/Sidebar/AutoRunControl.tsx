@@ -1,9 +1,9 @@
-import { Button, Divider, Flex, Popover, Switch, Typography } from 'antd';
+import { Button, Flex, Popover, Switch, Typography } from 'antd';
 import { useMemo } from 'react';
 import { LuCircleMinus, LuCirclePlus, LuRefreshCcw } from 'react-icons/lu';
 import styled from 'styled-components';
 
-import { Tooltip } from '@/components/ui';
+import { Divider, Tooltip } from '@/components/ui';
 import { AgentGroup, AgentTreeInstance } from '@/components/ui/AgentTree';
 import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
 import { AgentType, COLOR, POPOVER_BODY_STYLE } from '@/constants';
@@ -38,12 +38,6 @@ const PopoverHeader = styled(PopoverSection)`
 const IncludedListSection = styled(PopoverSection)`
   && {
     padding-top: 0;
-  }
-`;
-
-const ExcludedDivider = styled(Divider)`
-  && {
-    border-color: ${COLOR.GRAY_3};
   }
 `;
 
@@ -225,7 +219,7 @@ export const AutoRunControl = () => {
                   Excluded from auto-run
                 </Text>
               </PopoverSection>
-              <ExcludedDivider className="m-0" />
+              <Divider />
               <PopoverSection>
                 <Flex vertical gap={8} className="w-full">
                   {excludedGroups.map((group) => (
