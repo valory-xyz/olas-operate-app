@@ -109,10 +109,13 @@ const HiddenNamedTabs = styled.div`
 
 const CHAIN_LOGO_SIZE = 20;
 
-// The label's 24px line keeps icon-only tabs as tall as the named ones.
+// Segmented's icon-only label pads this box 8px top and bottom. The 40px
+// includes that padding, so the logo sits centred on a 24px line and the
+// icon-only tabs are as tall as the named ones.
 const IconChainLogoBox = styled.div`
   display: flex;
-  height: 24px;
+  box-sizing: border-box;
+  height: 40px;
   align-items: center;
 `;
 

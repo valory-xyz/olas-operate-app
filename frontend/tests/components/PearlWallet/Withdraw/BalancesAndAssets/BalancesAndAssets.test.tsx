@@ -220,9 +220,14 @@ describe('BalancesAndAssets chain tabs', () => {
     const box = within(visibleTabs(container)[1]).getByAltText('Celo')
       .parentElement as HTMLElement;
     const style = getComputedStyle(box);
-    expect(style.display).toBe('flex');
-    expect(style.alignItems).toBe('center');
-    expect(style.height).toBe('24px');
+    expect(style).toMatchObject({
+      display: 'flex',
+      alignItems: 'center',
+      boxSizing: 'border-box',
+      height: '40px',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+    });
   });
 
   it('shows every tab as an icon when the named tabs are wider than the row', () => {
