@@ -2231,3 +2231,47 @@ describe('FundingFlow — quote and deposit look', () => {
     expect(section.querySelector('.ant-skeleton')).toBeNull();
   });
 });
+
+describe('FundingFlow — column and notes look', () => {
+  const header = () => screen.getByRole('heading').parentElement!;
+
+  it('keeps 32 px between the header and the card, 16 px below it (row 212a)', () => {
+    renderFlow();
+    expect(header()).toHaveClass('mb-16');
+    expect(header().parentElement).toHaveStyle({ gap: '16px' });
+  });
+
+  it('sets the column 516 px wide (row 212b)', () => {
+    renderFlow();
+    expect(header().parentElement).toHaveStyle({ width: '516px' });
+  });
+
+  it('gives the selection label 50 px, 12 px before the value and 6 px between icon and name (row 212c)', () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    renderFlow();
+    const label = screen.getByText('Chain:');
+    expect(styledRulesOf(label)).toContain('width:50px');
+    expect(label.parentElement).toHaveStyle({ gap: '12px' });
+    expect(label.nextElementSibling).toHaveStyle({ gap: '6px' });
+  });
+
+  it('pads the funding status error block 24 px (row 212d)', () => {
+    mockHookState = { activeRun: null, activeRunError: true };
+    renderFlow();
+    expect(
+      styledRulesOf(
+        screen.getByText("Couldn't check your funding status.").parentElement!,
+      ),
+    ).toContain('{padding:24px;}');
+  });
+
+  it('sets the other-run note in small tertiary text in a 24 px padded row (rows 212e, 212f)', () => {
+    mockHookState = { activeRun: partlyFundedRun({ mode: 'deposit' }) };
+    renderFlow();
+    const note = screen.getByText(
+      'Another transfer is in progress. Finish it before starting a new one.',
+    );
+    expect(note).toHaveClass('text-sm', 'text-neutral-tertiary');
+    expect(styledRulesOf(note.parentElement!)).toContain('{padding:24px;}');
+  });
+});

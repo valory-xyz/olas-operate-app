@@ -42,7 +42,7 @@ import { QuoteAndDeposit } from './QuoteAndDeposit';
 import { RequestChainOrToken } from './RequestChainOrToken';
 import { SelectSourceChain } from './SelectSourceChain';
 import { SelectSourceToken } from './SelectSourceToken';
-import { Banner, CardRow, SelectionRow } from './styles';
+import { Banner, SectionRow, SelectionRow } from './styles';
 import { ToReceiveItem, ToReceiveSummary } from './ToReceiveSummary';
 import {
   acknowledgeRun,
@@ -63,6 +63,8 @@ import {
 } from './utils';
 
 const { Text, Title } = Typography;
+
+const COLUMN_STYLE = { ...cardStyles, width: 516 };
 
 type Selection = { chain: MiddlewareChain; token: Address };
 
@@ -417,13 +419,13 @@ export const FundingFlow = (props: FundingFlowProps) => {
               isRefreshing={refreshQuoteMutation.isPending}
             />
             {run && !isRunForHost(run, host) && (
-              <CardRow>
-                <Text>
+              <SectionRow>
+                <Text className="text-sm text-neutral-tertiary">
                   {mode === 'onboard' && isRunForAnotherTarget(run, host)
                     ? OTHER_RUN_IN_PROGRESS.agent
                     : OTHER_RUN_IN_PROGRESS.other}
                 </Text>
-              </CardRow>
+              </SectionRow>
             )}
           </>
         )}
@@ -477,12 +479,12 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const renderBody = () => {
     if (isActiveRunError && !activeRun) {
       return (
-        <CardRow vertical gap={8} align="flex-start">
+        <SectionRow vertical gap={8} align="flex-start">
           <Text>{ACTIVE_RUN_ERROR}</Text>
           <Button size="small" onClick={() => refetchActiveRun()}>
             Retry
           </Button>
-        </CardRow>
+        </SectionRow>
       );
     }
     if (!isActiveRunFetched) {
@@ -500,8 +502,8 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const isShowingStaleRun = isActiveRunError && !!activeRun;
 
   return (
-    <Flex vertical gap={16} style={cardStyles}>
-      <Flex vertical gap={12}>
+    <Flex vertical gap={16} style={COLUMN_STYLE}>
+      <Flex vertical gap={12} className="mb-16">
         {canGoBack && <BackButton onPrev={handleBack} />}
         <Title level={3} className="m-0">
           {getTitle(run, mode)}

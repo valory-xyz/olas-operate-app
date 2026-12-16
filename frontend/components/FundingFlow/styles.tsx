@@ -17,7 +17,7 @@ export const CardRow = styled(Flex)`
   }
 `;
 
-/** A CardRow for the sections that hold a choice or an input. */
+/** A CardRow for the sections that hold a choice, an input or a note. */
 export const SectionRow = styled(CardRow)`
   && {
     padding: 24px;
@@ -147,6 +147,10 @@ export const OptionButton = ({
   </OptionChip>
 );
 
+const SelectionLabel = styled(Text)`
+  width: 50px;
+`;
+
 /** "Chain: <icon> Base [Change]" */
 export const SelectionRow = ({
   label,
@@ -160,10 +164,14 @@ export const SelectionRow = ({
   onChange?: () => void;
 }) => (
   <CardRow justify="space-between" align="center">
-    <Flex gap={8} align="center">
-      <Text className="text-neutral-tertiary">{label}:</Text>
-      <TokenIcon src={icon} alt={value} />
-      <Text>{value}</Text>
+    <Flex gap={12} align="center">
+      <SelectionLabel className="text-neutral-tertiary">
+        {label}:
+      </SelectionLabel>
+      <Flex gap={6} align="center">
+        <TokenIcon src={icon} alt={value} />
+        <Text>{value}</Text>
+      </Flex>
     </Flex>
     {onChange && (
       <Button size="small" onClick={onChange}>
