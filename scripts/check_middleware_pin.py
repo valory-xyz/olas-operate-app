@@ -44,11 +44,11 @@ def non_release_sources(pyproject: Dict[str, Any], lock: Dict[str, Any]) -> List
     return found
 
 
-def main() -> None:
+def main(repo_root: Path = REPO_ROOT) -> None:
     """Exit 1, naming each source, unless the middleware is a released version."""
     found = non_release_sources(
-        tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")),
-        tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8")),
+        tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8")),
+        tomllib.loads((repo_root / "uv.lock").read_text(encoding="utf-8")),
     )
     if found:
         print(
