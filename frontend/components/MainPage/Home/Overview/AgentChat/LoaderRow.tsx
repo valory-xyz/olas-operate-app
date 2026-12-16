@@ -199,7 +199,7 @@ export const LoaderRow = ({
   isStillThinking,
   isMessagesOnly,
 }: LoaderRowProps) => {
-  const { selectedService, selectedAgentConfig } = useServices();
+  const { selectedAgentConfig } = useServices();
   const {
     deploymentDetails,
     isAgentActive,
