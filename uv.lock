@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.14.*"
 
 [[package]]
@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc97"
+version = "1.11.3rc98"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
@@ -1056,11 +1056,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.68" },
+    { name = "olas-operate-middleware", specifier = "==0.15.69" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
-    { name = "open-autonomy", extras = ["cli", "docker"], specifier = "==0.21.30" },
+    { name = "open-autonomy", extras = ["cli", "docker"], specifier = "==0.21.31" },
 ]
 
 [package.metadata.requires-dev]
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.68"
+version = "0.15.69"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6c/8a/18e809e5af687aa30f414f37079d0b1cc3d46066ee5b7421dc0109160361/olas_operate_middleware-0.15.68.tar.gz", hash = "sha256:f79fe675756845eca5e71762e9c5fd740acdd16ac2096ddd9a851c7c5feb8a7e", size = 380132, upload-time = "2026-12-16T19:51:08.587Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e6/c1/c76d002c8cb28b3db6fa6daf28c78947c3e665a55e38b4aab8592c84e534/olas_operate_middleware-0.15.69.tar.gz", hash = "sha256:b2cd325f713e0c34d8f0d8ce811c683063d0bde816b489dba29f2e3d6fbbb501", size = 380121, upload-time = "2026-12-16T20:40:25.855Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/d5/70bd1599869510952f4ce1750e4785d620278be3c6c19401240d17031292/olas_operate_middleware-0.15.68-py3-none-any.whl", hash = "sha256:1dbb415ab8149a63d8a623e49ad347c2a922263d62afc6898fad380489fb1a16", size = 438849, upload-time = "2026-12-16T19:51:06.607Z" },
+    { url = "https://files.pythonhosted.org/packages/90/4d/7f53bbe0c33ab15e050fe16857dcd53fe434615b3c836685362707e3ecdc/olas_operate_middleware-0.15.69-py3-none-any.whl", hash = "sha256:e8f6444feec46c3363a8243f41aee30e1778980cfd8dd688ed9da7930e231f37", size = 438848, upload-time = "2026-12-16T20:40:24.28Z" },
 ]
 
 [[package]]
@@ -1163,7 +1163,7 @@ wheels = [
 
 [[package]]
 name = "open-autonomy"
-version = "0.21.30"
+version = "0.21.31"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1180,9 +1180,9 @@ dependencies = [
     { name = "requests" },
     { name = "web3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6f/45/b7c26e596ea0292fee939276ca4eb558358e0f8bd3d5b4c5af80d2943b79/open_autonomy-0.21.30.tar.gz", hash = "sha256:dabe161302dbc5ab190d5e394d10e05a1f4cb8dd48355a8d4f144d7e2ed08e06", size = 1165695, upload-time = "2026-10-26T09:59:01.386Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/62/48/b69b4eaaecfb4faaa5ff1e360eb1f2f501bc0055c73bec34252604d0b055/open_autonomy-0.21.31.tar.gz", hash = "sha256:b3f5428c7b583cf236f2275ec3ea835c19b0e68a8c1aa32a11f67490c1eeab58", size = 1123057, upload-time = "2026-11-18T16:25:47.124Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bf/1a/7fd50d6961cfadc10cf282ed165ba1daa03f595952ccb56cb12c8dec61d9/open_autonomy-0.21.30-py3-none-any.whl", hash = "sha256:d84260a3f55d059be1a0dd23c9b492b38f493ccc3e903c92e784347cd925820e", size = 1675378, upload-time = "2026-10-26T09:58:59.982Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/f8/412eec26a82cdcba5aa789ec3f8ac5e20e712739501a9cb242fffddf417e/open_autonomy-0.21.31-py3-none-any.whl", hash = "sha256:0a582c4f48c1eb9f4b494b2dd8e418dd681186f014de9fecdc3a939675b24b25", size = 1634677, upload-time = "2026-11-18T16:25:45.781Z" },
 ]
 
 [package.optional-dependencies]
