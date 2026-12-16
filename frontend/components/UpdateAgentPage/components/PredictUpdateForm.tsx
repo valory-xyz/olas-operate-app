@@ -1,6 +1,7 @@
 import { Button, Form, Input } from 'antd';
 import { get, isEqual, isUndefined, omitBy } from 'lodash';
 import { useCallback, useContext, useMemo } from 'react';
+import styled from 'styled-components';
 
 import { RequiredMark } from '@/components/ui';
 import { PAGES } from '@/constants';
@@ -21,6 +22,13 @@ import {
 import { usePredictFormValidate } from '../../SetupPage/SetupYourAgent/PredictAgentForm/usePredictFormValidate';
 import { RenderForm } from '../../SetupPage/SetupYourAgent/useDisplayAgentForm';
 import { UpdateAgentContext } from '../context/UpdateAgentProvider';
+
+// The Save button below adds 12 px of its own, so the error keeps the other 12 of the 24 px gap.
+const GeminiApiKeyItem = styled(Form.Item)`
+  &&&& .ant-form-item-explain .ant-form-item-explain-error:last-child {
+    margin-bottom: 12px;
+  }
+`;
 
 type PredictFormValues = {
   env_variables: {
@@ -74,7 +82,7 @@ const PredictUpdateForm = ({ initialFormValues }: PredictUpdateFormProps) => {
       requiredMark={RequiredMark}
     >
       <GeminiApiKeySubHeader name="Prediction" />
-      <Form.Item
+      <GeminiApiKeyItem
         label={<GeminiApiKeyLabel />}
         name={['env_variables', 'GENAI_API_KEY']}
         {...optionalFieldProps}
@@ -82,7 +90,7 @@ const PredictUpdateForm = ({ initialFormValues }: PredictUpdateFormProps) => {
         className="mb-8"
       >
         <Input.Password />
-      </Form.Item>
+      </GeminiApiKeyItem>
       {geminiApiKeyValidationStatus === 'invalid' && (
         <InvalidGeminiApiCredentials />
       )}
