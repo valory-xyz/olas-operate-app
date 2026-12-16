@@ -237,9 +237,9 @@ describe('diffServiceAllowlists', () => {
     ).toEqual([`${entry.hash}: missing from the middleware`]);
   });
 
-  it('names a release that differs under the same hash, and the version', () => {
+  it('names a release that differs under the same hash', () => {
     const changed = {
-      version: 2 as unknown as 1,
+      version: 1 as const,
       services: [
         {
           ...entry,
@@ -255,7 +255,6 @@ describe('diffServiceAllowlists', () => {
     };
 
     expect(diffServiceAllowlists(allowlist, changed)).toEqual([
-      'version: 1 != 2',
       `${entry.hash}: agent_release differs`,
     ]);
   });
@@ -340,6 +339,11 @@ describe('parseMiddlewareAllowlistOutput', () => {
     [
       'allowlist without services',
       output({ allowlist: JSON.stringify({ version: 1 }) }),
+      'is not version 1 with a services list',
+    ],
+    [
+      'allowlist is null',
+      output({ allowlist: 'null' }),
       'is not version 1 with a services list',
     ],
     [

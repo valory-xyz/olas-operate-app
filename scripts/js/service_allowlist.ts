@@ -110,15 +110,12 @@ export const buildServiceAllowlist = (
 export const serializeServiceAllowlist = (allowlist: ServiceAllowlist) =>
   `${JSON.stringify(sortKeys(allowlist), null, 2)}\n`;
 
-/** One line per difference: version, missing or extra hash, agent release, or env variable. */
+/** One line per difference: missing or extra hash, agent release, or env variable. */
 export const diffServiceAllowlists = (
   expected: ServiceAllowlist,
   actual: ServiceAllowlist,
 ): string[] => {
   const differences: string[] = [];
-  if (expected.version !== actual.version) {
-    differences.push(`version: ${expected.version} != ${actual.version}`);
-  }
   const actualByHash = new Map(actual.services.map((e) => [e.hash, e]));
   const expectedHashes = new Set(expected.services.map((e) => e.hash));
   for (const entry of expected.services) {
