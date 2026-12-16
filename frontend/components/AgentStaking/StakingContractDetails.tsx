@@ -109,7 +109,7 @@ export const StakingContractDetails = () => {
           <Title level={5} className="m-0">
             {currentStakingProgramMeta?.name}
           </Title>
-          <InfoTooltip iconColor={COLOR.BLACK} iconSize={18}>
+          <InfoTooltip iconColor={COLOR.BLACK} iconSize={20}>
             This is the staking contract your agent is currently joined to. The
             contract sets the rules for earning staking rewards — required
             behavior, reward rate, and required staking deposit. An agent can
@@ -149,14 +149,18 @@ export const StakingContractDetails = () => {
         <Divider />
 
         {currentEpochLifetime && (
-          <Flex align="center" justify="center" gap={4} className="mt-16 mb-16">
-            <Text type="secondary">Current Epoch {epochCounter} ends in </Text>
-            <Timer
-              type="countdown"
-              value={currentEpochLifetime}
-              valueStyle={COUNTDOWN_VALUE_STYLE}
-            />
-            <InfoTooltip>
+          <Flex align="center" justify="center" gap={8} className="mt-16 mb-16">
+            <Flex align="center" gap={4}>
+              <Text type="secondary">
+                Current Epoch {epochCounter} ends in{' '}
+              </Text>
+              <Timer
+                type="countdown"
+                value={currentEpochLifetime}
+                valueStyle={COUNTDOWN_VALUE_STYLE}
+              />
+            </Flex>
+            <InfoTooltip iconColor={COLOR.TEXT_NEUTRAL_SECONDARY}>
               An epoch is the contract&apos;s reward cycle, roughly{' '}
               {livenessPeriod ? secondsToHours(livenessPeriod) : `${NA}`}. Your
               agent must meet the staking criteria within this cycle to earn
