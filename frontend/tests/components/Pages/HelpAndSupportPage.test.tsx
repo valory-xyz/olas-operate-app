@@ -2,8 +2,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { HelpAndSupport } from '../../../components/Pages/HelpAndSupportPage';
-import { SHADOW } from '../../../constants/theme/shadows';
-import { styledRulesOf } from '../../helpers/styledRules';
+import { boxShadowsOf, CARD_LARGE_SHADOW } from '../../helpers/styledRules';
 
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -29,9 +28,6 @@ jest.mock('../../../components/ui', () => ({
     .ElevatedCard,
 }));
 
-// styled-components drops the space after the commas between shadow layers.
-const CARD_LARGE_RULE = `box-shadow:${SHADOW.CARD_LARGE.replace(/\), /g, '),')}`;
-
 const troubleshootingText = () =>
   screen.getByText('Ask for help or export logs for troubleshooting');
 
@@ -42,7 +38,7 @@ describe('HelpAndSupport', () => {
     const cards = Array.from(container.querySelectorAll('.ant-card'));
     expect(cards).toHaveLength(2);
     cards.forEach((card) =>
-      expect(styledRulesOf(card)).toContain(CARD_LARGE_RULE),
+      expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW),
     );
   });
 
