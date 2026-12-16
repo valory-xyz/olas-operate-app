@@ -119,6 +119,14 @@ describe('PasswordForm', () => {
     expect(screen.getByText('Set Password')).toBeInTheDocument();
   });
 
+  it('pads the card 32px on all sides (row 187i)', () => {
+    render(<PasswordFormWrapper />);
+    expect(screen.getByTestId('card-flex')).toHaveAttribute(
+      'data-padding',
+      '32px',
+    );
+  });
+
   it('renders a custom title', () => {
     render(<PasswordFormWrapper title="Reset Password" />);
     expect(screen.getByText('Reset Password')).toBeInTheDocument();
@@ -204,6 +212,16 @@ describe('PasswordForm', () => {
     });
   });
 
+  it('sets the strength caption at 14 / 20 (row 21a)', async () => {
+    render(<PasswordFormWrapper isPasswordValid={true} />);
+    fireEvent.change(screen.getByLabelText('Enter password'), {
+      target: { value: 'MyPassword123!' },
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Password strength:/)).toHaveClass('text-sm');
+    });
+  });
+
   it('does not show password strength when password is empty', () => {
     render(<PasswordFormWrapper isPasswordValid={true} />);
     expect(screen.queryByText(/Password strength:/)).not.toBeInTheDocument();
@@ -249,10 +267,10 @@ describe('PasswordForm', () => {
 
   describe('password strength colors', () => {
     const strengthColors = [
-      { score: 0, color: COLOR.RED },
-      { score: 1, color: COLOR.WARNING },
-      { score: 2, color: COLOR.SUCCESS },
-      { score: 3, color: COLOR.SUCCESS },
+      { score: 0, color: COLOR.TEXT_COLOR.ERROR.DEFAULT },
+      { score: 1, color: COLOR.TEXT_COLOR.WARNING.DEFAULT },
+      { score: 2, color: COLOR.TEXT_COLOR.SUCCESS.DEFAULT },
+      { score: 3, color: COLOR.TEXT_COLOR.SUCCESS.DEFAULT },
       { score: 4, color: COLOR.PURPLE },
     ];
 

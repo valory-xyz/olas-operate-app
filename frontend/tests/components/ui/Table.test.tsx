@@ -123,4 +123,58 @@ describe('Table', () => {
     );
     expect(container).toBeTruthy();
   });
+
+  it('shows the Pearl spinner while loading when opted in (row 78b)', () => {
+    const { container } = render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        loading
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(container.querySelector('.ant-spin-dot-item')).toBeNull();
+  });
+
+  it("keeps antd's spinner for tables that don't opt in", () => {
+    const { container } = render(
+      <Table<TestRow> columns={columns} dataSource={dataSource} loading />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+    expect(container.querySelector('.ant-spin-dot-item')).not.toBeNull();
+  });
+
+  it('rejects an object loading alongside the Pearl spinner', () => {
+    type PearlSpinnerProps = Parameters<typeof Table<TestRow>>[0];
+    // @ts-expect-error an object loading's spinning and delay would be lost to the Pearl spinner
+    const objectLoading: PearlSpinnerProps = {
+      hasPearlSpinner: true,
+      loading: { spinning: true, delay: 300 },
+    };
+    expect(objectLoading).toBeDefined();
+  });
+
+  it('shows no spinner with the Pearl spinner on and no loading prop', () => {
+    render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+  });
+
+  it('shows no spinner once loaded', () => {
+    render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        loading={false}
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
+  });
 });

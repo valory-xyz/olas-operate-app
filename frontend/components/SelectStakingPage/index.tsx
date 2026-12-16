@@ -1,4 +1,4 @@
-import { Flex, Spin } from 'antd';
+import { Flex } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 
 import { PAGES } from '@/constants';
@@ -9,7 +9,7 @@ import {
   useStakingProgram,
 } from '@/hooks';
 
-import { Alert } from '../ui';
+import { Alert, LoadingSpinner } from '../ui';
 import { BackButton } from '../ui/BackButton';
 import { ConfigureActivityRewards } from './components/ConfigureActivityRewards';
 import { SelectActivityRewardsConfiguration } from './components/SelectActivityRewardsConfiguration';
@@ -170,7 +170,7 @@ export const SelectStakingPage = ({ mode }: SelectStakingProps) => {
 
   return viewState === ViewState.LOADING ? (
     <Flex justify="center" align="center" className="w-full py-32">
-      <Spin tip="Loading..." />
+      <LoadingSpinner />
     </Flex>
   ) : isConfigurationView ? (
     <ConfigureActivityRewards

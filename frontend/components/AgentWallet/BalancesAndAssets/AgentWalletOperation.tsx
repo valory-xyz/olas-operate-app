@@ -69,12 +69,15 @@ export const AgentWalletOperation = ({
               Withdraw
             </Button>
           ) : (
-            <Tooltip title="Available soon!">
+            <Tooltip title="Available soon!" isSingleLine>
               <Button disabled>Withdraw</Button>
             </Tooltip>
           )}
 
-          <Tooltip title={serviceEoa ? null : 'Run agent to enable'}>
+          <Tooltip
+            title={serviceEoa ? null : 'Run agent to enable'}
+            isSingleLine
+          >
             <Button type="primary" onClick={onFundAgent} disabled={!serviceEoa}>
               Fund Agent
             </Button>

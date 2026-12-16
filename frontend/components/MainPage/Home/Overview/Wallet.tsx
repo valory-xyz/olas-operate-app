@@ -12,9 +12,15 @@ const { Text, Title } = Typography;
 const TokenWrapper = styled(Flex)`
   display: inline-flex;
   width: fit-content;
-  padding: 4px 10px 4px 6px;
+  padding: 3px 9px 3px 5px;
   border-radius: 8px;
   border: 1px solid ${COLOR.GRAY_3};
+`;
+
+const TokenLogo = styled(Image)`
+  border-radius: 50%;
+  outline: 1px solid ${COLOR.TEXT_NEUTRAL_DISABLED};
+  outline-offset: -1px;
 `;
 
 /**
@@ -51,7 +57,7 @@ export const Wallet = () => {
                 {availableAssetsExceptOlas.length > 0
                   ? availableAssetsExceptOlas.map(({ symbol }) => (
                       <TokenWrapper key={symbol} gap={6} align="center">
-                        <Image
+                        <TokenLogo
                           src={TokenSymbolConfigMap[symbol].image}
                           alt={`${symbol} icon`}
                           width={20}

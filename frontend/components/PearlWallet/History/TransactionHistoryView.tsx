@@ -1,9 +1,17 @@
-import { HistoryOutlined } from '@ant-design/icons';
-import { Button, Flex, Spin, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useEffect, useState } from 'react';
+import { IconType } from 'react-icons';
+import { LuInbox } from 'react-icons/lu';
+import { TbHistory } from 'react-icons/tb';
 import styled from 'styled-components';
 
-import { Alert, CardFlex, InfoTooltip } from '@/components/ui';
+import {
+  Alert,
+  CardFlex,
+  EmptyIconTile,
+  InfoTooltip,
+  LoadingSpinner,
+} from '@/components/ui';
 import { COLOR } from '@/constants';
 import { EvmChainId } from '@/constants/chains';
 import {
@@ -19,11 +27,29 @@ const EmptyState = styled(Flex).attrs({
   vertical: true,
   align: 'center',
   justify: 'center',
-  gap: 8,
+  gap: 24,
 })`
-  padding: 48px 24px;
-  color: ${COLOR.TEXT_LIGHT};
+  /* Doubled so it beats antd Flex's own padding: 0 at equal specificity. */
+  && {
+    padding: 24px 8px;
+  }
+  color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
 `;
+
+const EmptyMessage = ({
+  icon: Icon,
+  children,
+}: {
+  icon: IconType;
+  children: ReactNode;
+}) => (
+  <EmptyState>
+    <EmptyIconTile>
+      <Icon size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
+    </EmptyIconTile>
+    <Text className="text-neutral-tertiary">{children}</Text>
+  </EmptyState>
+);
 
 const CenteredPad = styled(Flex).attrs({
   justify: 'center',
@@ -32,13 +58,20 @@ const CenteredPad = styled(Flex).attrs({
   padding: 32px 24px;
 `;
 
+const ErrorPad = styled(CenteredPad)`
+  && {
+    padding: 24px 8px;
+  }
+`;
+
 const DataDelayAlert = styled(Alert)`
-  .ant-alert-message {
+  && .ant-alert-message {
+    margin-bottom: 4px;
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
   }
-  .ant-alert-description {
+  && .ant-alert-description {
     font-size: 14px;
     font-weight: 400;
     line-height: 20px;
@@ -59,8 +92,6 @@ type TransactionHistoryViewProps = {
   isDataDelayed: boolean;
   // Tooltip body next to the "Transaction History" heading.
   tooltip: ReactNode;
-  // Icon for the "no records yet" empty state (default: history clock).
-  emptyIcon?: ReactNode;
   // Changing this resets client-side paging (wallet chain / safe switched).
   resetKey?: string;
   // Per-row presentation overrides (see TransactionHistoryRow). The agent
@@ -89,7 +120,6 @@ export const TransactionHistoryView = ({
   isUnavailable,
   isDataDelayed,
   tooltip,
-  emptyIcon = <HistoryOutlined style={{ fontSize: 24 }} />,
   resetKey,
   getRowLabel,
   getRowIconCategory,
@@ -106,15 +136,10 @@ export const TransactionHistoryView = ({
   return (
     <Flex vertical gap={12}>
       <Flex align="center" gap={8}>
-        <Title level={5} className="m-0 text-lg">
+        <Title level={5} className="m-0">
           Transaction History
         </Title>
-        <InfoTooltip
-          size="medium"
-          styles={{ body: { padding: 12 } }}
-          iconSize={18}
-          iconColor={COLOR.BLACK}
-        >
+        <InfoTooltip size="medium" iconSize={18} iconColor={COLOR.BLACK}>
           {tooltip}
         </InfoTooltip>
       </Flex>
@@ -127,39 +152,38 @@ export const TransactionHistoryView = ({
         {rows.length > 0 && isDataDelayed ? (
           <DataDelayAlert
             type="warning"
+            wide
             showIcon
             message="Recent transactions may not appear yet"
             description="Wallet operations work normally. This usually resolves on its own."
-            className="mb-16"
+            className="mb-12"
           />
         ) : null}
 
         {isLoading ? (
           <CenteredPad>
-            <Spin />
+            <LoadingSpinner />
           </CenteredPad>
         ) : null}
 
         {isUnavailable ? (
-          <EmptyState>
-            <HistoryOutlined style={{ fontSize: 24 }} />
-            <Text type="secondary">
-              Transaction history is not available on this network yet.
-            </Text>
-          </EmptyState>
+          <EmptyMessage icon={TbHistory}>
+            Transaction history is not available on this network yet.
+          </EmptyMessage>
         ) : null}
 
         {isError ? (
-          <CenteredPad>
-            <Text type="secondary">Error loading transaction history.</Text>
-          </CenteredPad>
+          <ErrorPad>
+            <Text className="text-neutral-tertiary">
+              Error loading transaction history.
+            </Text>
+          </ErrorPad>
         ) : null}
 
         {isSuccess && rows.length === 0 ? (
-          <EmptyState>
-            {emptyIcon}
-            <Text type="secondary">There are no transaction records yet.</Text>
-          </EmptyState>
+          <EmptyMessage icon={LuInbox}>
+            There are no transaction records yet.
+          </EmptyMessage>
         ) : null}
 
         {rows.length > 0 ? (

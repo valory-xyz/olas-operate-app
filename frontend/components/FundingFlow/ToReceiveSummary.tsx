@@ -1,8 +1,9 @@
 import { Flex, Typography } from 'antd';
 import { Fragment } from 'react';
+import styled from 'styled-components';
 
 import { CardFlex } from '@/components/ui';
-import { MiddlewareChain } from '@/constants';
+import { COLOR, MiddlewareChain } from '@/constants';
 import { Address } from '@/types/Address';
 import { FundingRunTokenAmount } from '@/types/FundingRun';
 
@@ -18,6 +19,19 @@ import {
 } from './utils';
 
 const { Text } = Typography;
+
+const SummaryCard = styled(CardFlex)`
+  && {
+    border-radius: 12px;
+  }
+`;
+
+const TokenSeparator = styled.span`
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+`;
 
 export type ToReceiveItem = {
   symbol: string;
@@ -69,8 +83,8 @@ export const ToReceiveSummary = ({
   );
 
   return (
-    <CardFlex $noBorder $padding="16px 24px">
-      <Flex vertical gap={4}>
+    <SummaryCard $noBorder $padding="16px 24px">
+      <Flex gap={12} align="center" wrap>
         <Flex gap={8} align="center">
           <Text className="text-neutral-tertiary">{TO_RECEIVE_ON}</Text>
           <Flex gap={6} align="center">
@@ -85,7 +99,7 @@ export const ToReceiveSummary = ({
           <Flex gap={8} align="center" wrap>
             {items.map(({ key, symbol, amount }, index) => (
               <Fragment key={key}>
-                {index > 0 && <Text className="text-neutral-tertiary">•</Text>}
+                {index > 0 && <TokenSeparator aria-hidden />}
                 <Flex gap={6} align="center">
                   <TokenIcon src={getTokenImage(symbol)} alt={symbol} />
                   <Text>{`${amount} ${symbol}`}</Text>
@@ -95,6 +109,6 @@ export const ToReceiveSummary = ({
           </Flex>
         )}
       </Flex>
-    </CardFlex>
+    </SummaryCard>
   );
 };

@@ -1,5 +1,5 @@
 import { Button, Flex, Typography } from 'antd';
-import { TbSquareXFilled } from 'react-icons/tb';
+import { TbSquareRoundedXFilled } from 'react-icons/tb';
 
 import { COLOR } from '@/constants';
 import { useSupportModal } from '@/context/SupportModalProvider';
@@ -28,9 +28,9 @@ export const FailureDetails = ({
   const { toggleSupportModal } = useSupportModal();
 
   return (
-    <Flex gap={10} className="w-full">
-      <TbSquareXFilled size={20} color={COLOR.ICON_COLOR.DANGER} />
-      <Flex vertical gap={8} flex={1}>
+    <Flex gap={8} className="w-full">
+      <TbSquareRoundedXFilled size={24} color={COLOR.ICON_COLOR.DANGER} />
+      <Flex vertical gap={4} flex={1}>
         <Flex justify="space-between">
           <Text>{title}</Text>
           {extra && (
@@ -44,7 +44,7 @@ export const FailureDetails = ({
             </Text>
           ))}
         </Flex>
-        <Flex gap={8}>
+        <Flex gap={8} className="mt-8">
           <Button
             type="primary"
             size="small"

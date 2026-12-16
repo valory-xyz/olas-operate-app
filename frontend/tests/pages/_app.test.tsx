@@ -1,6 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { message } from 'antd';
+import NextApp from 'next/app';
 import { act } from 'react';
+import { useIsClient } from 'usehooks-ts';
 
+import { useCspViolationLogger } from '../../hooks/useCspViolationLogger';
 import { useElectronApi } from '../../hooks/useElectronApi';
 import { useGlobalErrorHandlers } from '../../hooks/useGlobalErrorHandlers';
 
@@ -14,10 +18,17 @@ jest.mock('../../hooks/useElectronApi', () => ({
 jest.mock('../../hooks/useGlobalErrorHandlers', () => ({
   useGlobalErrorHandlers: jest.fn(),
 }));
+jest.mock('../../hooks/useCspViolationLogger', () => ({
+  useCspViolationLogger: jest.fn(),
+}));
+jest.mock('usehooks-ts', () => ({
+  ...jest.requireActual('usehooks-ts'),
+  useIsClient: jest.fn(() => true),
+}));
 
-// Mock constants
 jest.mock('../../constants', () => ({
-  mainTheme: {},
+  mainTheme: jest.requireActual('../../constants/theme/theme').mainTheme,
+  isPopupRoute: jest.requireActual('../../constants/pages').isPopupRoute,
 }));
 
 // Mock ErrorBoundary
@@ -168,6 +179,12 @@ const mockUseElectronApi = useElectronApi as jest.MockedFunction<
 const mockUseGlobalErrorHandlers =
   useGlobalErrorHandlers as jest.MockedFunction<typeof useGlobalErrorHandlers>;
 
+// _app reads the document's CSP nonce when it loads, as `_document` renders it.
+const CSP_NONCE = 'document-nonce';
+document.head.innerHTML = `<meta property="csp-nonce" content="${CSP_NONCE}">`;
+const globalWithNonce = globalThis as { __webpack_nonce__?: string };
+globalWithNonce.__webpack_nonce__ = undefined;
+
 // Must import after mocks are set up
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { default: AppRoot } = require('../../pages/_app');
@@ -212,6 +229,41 @@ describe('AppRoot (_app)', () => {
     });
   });
 
+  it('gives static message calls the app theme (rows 34, 30b, 69a-69d)', async () => {
+    act(() => {
+      message.success('Saved');
+    });
+
+    const content = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(
+        '.ant-message-notice-content',
+      );
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const holder = document.querySelector<HTMLElement>('.ant-message');
+    const icon = document.querySelector<HTMLElement>(
+      '.ant-message-success > .anticon',
+    );
+
+    expect(getComputedStyle(holder as HTMLElement)).toMatchObject({
+      fontFamily: 'Inter',
+      fontSize: '14px',
+    });
+    expect(getComputedStyle(content).padding).toBe('9px 12px');
+    expect(getComputedStyle(content).boxShadow).toContain(
+      '0 3px 6px 0 rgba(115, 132, 156, 0.15)',
+    );
+    expect(getComputedStyle(icon as HTMLElement)).toMatchObject({
+      color: 'rgb(40, 184, 88)',
+      fontSize: '16px',
+    });
+
+    act(() => {
+      message.destroy();
+    });
+  });
+
   it('renders child Component after mount', async () => {
     await act(async () => {
       render(<AppRoot {...defaultAppProps} />);
@@ -221,25 +273,24 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByText('Page Content')).toBeInTheDocument();
   });
 
-  it('gates child rendering on isMounted (useEffect must fire)', async () => {
-    // The App component uses useState(false) + useEffect(() => setIsMounted(true)).
-    // React Testing Library's render() flushes effects via act(), so the child
-    // appears immediately. We verify the mount gate works by confirming the child
-    // Component is rendered inside Layout only after the full render cycle.
-    let renderCount = 0;
-    const TrackingComponent = () => {
-      renderCount++;
-      return <div data-testid="tracking">tracked</div>;
-    };
+  it('renders no page content until it runs in the browser', async () => {
+    (useIsClient as jest.Mock).mockReturnValueOnce(false);
 
     await act(async () => {
-      render(<AppRoot {...defaultAppProps} Component={TrackingComponent} />);
+      render(<AppRoot {...defaultAppProps} />);
     });
 
-    // After act, the mount effect has fired and the child is rendered
-    expect(screen.getByTestId('tracking')).toBeInTheDocument();
-    // The child rendered at least once (after isMounted became true)
-    expect(renderCount).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('page-component')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('layout')).not.toBeInTheDocument();
+    expect(screen.getByTestId('electron-api-provider')).toBeInTheDocument();
+  });
+
+  it('logs report-only CSP violations', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    expect(useCspViolationLogger).toHaveBeenCalled();
   });
 
   it('mounts CompleteSetupFromFundingRuns at the root, outside the page', async () => {
@@ -375,5 +426,105 @@ describe('AppRoot (_app)', () => {
 
     expect(mockUseGlobalErrorHandlers).toHaveBeenCalledWith(undefined);
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
+  });
+
+  describe.each(['/onramp', '/web3auth', '/web3auth-swap-owner'])(
+    'popup route %s',
+    (pathname) => {
+      const popupProps = {
+        ...defaultAppProps,
+        router: { ...createMockRouter(), route: pathname, pathname },
+      };
+
+      it('renders the page inside Layout', async () => {
+        await act(async () => {
+          render(<AppRoot {...popupProps} />);
+        });
+
+        expect(screen.getByTestId('layout')).toContainElement(
+          screen.getByTestId('page-component'),
+        );
+        expect(screen.getByTestId('error-boundary')).toHaveAttribute(
+          'data-has-logger',
+          'true',
+        );
+      });
+
+      it('mounts no daemon-backed provider or background writer', async () => {
+        await act(async () => {
+          render(<AppRoot {...popupProps} />);
+        });
+
+        [
+          'store-provider',
+          'services-provider',
+          'master-wallet-provider',
+          'staking-program-provider',
+          'staking-contract-details-provider',
+          'reward-provider',
+          'balance-provider',
+          'balances-and-refill-requirements-provider',
+          'auto-run-provider',
+          'settings-provider',
+          'shared-provider',
+          'on-ramp-provider',
+          'pearl-wallet-provider',
+          'support-modal-provider',
+          'complete-setup-from-funding-runs',
+          'end-stopped-connect-runs',
+        ].forEach((testId) => {
+          expect(screen.queryByTestId(testId)).not.toBeInTheDocument();
+        });
+      });
+    },
+  );
+});
+
+describe('AppRoot (_app) under the CSP', () => {
+  beforeEach(() => {
+    mockUseElectronApi.mockReturnValue({ nextLogError: jest.fn() });
+  });
+
+  it('style tags carry the nonce', async () => {
+    /* eslint-disable @typescript-eslint/no-var-requires */
+    const { Button } = require('antd');
+    const styled = require('styled-components').default;
+    /* eslint-enable @typescript-eslint/no-var-requires */
+    const Panel = styled.div`
+      padding: 8px;
+    `;
+    const StyledPage = () => (
+      <Panel>
+        <Button type="primary">Continue</Button>
+      </Panel>
+    );
+
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} Component={StyledPage} />);
+    });
+
+    const styleTags = Array.from(document.querySelectorAll('style'));
+    expect(styleTags.length).toBeGreaterThan(1);
+    styleTags.forEach((styleTag) => {
+      expect(styleTag.getAttribute('nonce')).toBe(CSP_NONCE);
+    });
+  });
+
+  it('hands the nonce to webpack for the scripts it loads', () => {
+    expect(globalWithNonce.__webpack_nonce__).toBe(CSP_NONCE);
+  });
+
+  it('renders every page per request, so each document gets its own nonce', async () => {
+    const appInitialProps = { pageProps: { from: 'page' } };
+    const getInitialProps = jest
+      .spyOn(NextApp, 'getInitialProps')
+      .mockResolvedValue(appInitialProps);
+    const context = { Component: MockComponent, ctx: {} };
+
+    await expect(AppRoot.getInitialProps(context)).resolves.toBe(
+      appInitialProps,
+    );
+    expect(getInitialProps).toHaveBeenCalledWith(context);
+    getInitialProps.mockRestore();
   });
 });

@@ -2,12 +2,13 @@ const { contextBridge, ipcRenderer } = require('electron/renderer');
 
 /** IPC methods for transak window */
 const onRampWindow = {
-  show: (amountToPay, networkName, cryptoCurrencyCode) =>
+  show: (amountToPay, networkName, cryptoCurrencyCode, walletAddress) =>
     ipcRenderer.invoke(
       'onramp-window-show',
       amountToPay,
       networkName,
       cryptoCurrencyCode,
+      walletAddress,
     ),
   close: () => ipcRenderer.invoke('onramp-window-close'),
   transactionSuccess: () => ipcRenderer.invoke('onramp-transaction-success'),
@@ -36,6 +37,12 @@ const web3AuthSwapOwnerWindow = {
 /** IPC methods for terms window */
 const termsAndConditionsWindow = {
   show: (hash) => ipcRenderer.invoke('terms-window-show', hash),
+};
+
+/** The agent UI view over the Profile area. */
+const agentUi = {
+  setBounds: (bounds) => ipcRenderer.invoke('agent-ui-set-bounds', bounds),
+  close: () => ipcRenderer.invoke('agent-ui-close'),
 };
 
 /** IPC methods for OS wake-lock — keeps the device awake during auto-run. */
@@ -122,6 +129,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   web3AuthWindow,
   web3AuthSwapOwnerWindow,
   termsAndConditionsWindow,
+  agentUi,
   wakeLock,
   connect,
   logEvent: (message) => ipcRenderer.invoke('log-event', message),

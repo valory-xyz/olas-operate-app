@@ -112,11 +112,12 @@ export const FundRecoverySeedPhrase = ({
 
       {scanError && (
         <Alert
+          wide
           type="error"
           showIcon
           message={
-            <Flex vertical gap={2}>
-              <Text className="text-sm font-weight-600">
+            <Flex vertical gap={4}>
+              <Text className="text-sm font-weight-500">
                 Invalid Secret Recovery Phrase
               </Text>
               <Text className="text-sm">

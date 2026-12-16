@@ -49,7 +49,9 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: (props: { children?: React.ReactNode }) => (
     <div>{props.children}</div>
   ),
-  cardStyles: {},
+  narrowCardStyles: jest.requireActual(
+    '../../../../components/ui/styles/cardStyles',
+  ).narrowCardStyles,
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
   ),
@@ -117,6 +119,14 @@ describe('UpdatePasswordScreen', () => {
       screen.getByText('Change the password you use to unlock Pearl.'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('alert')).toHaveAttribute('data-type', 'info');
+  });
+
+  it('sets the column in the shared 516px narrow card width (row 203a)', () => {
+    const { container } = render(<UpdatePasswordScreen />);
+    expect(container.firstElementChild).toHaveStyle({
+      width: '516px',
+      margin: '0 auto',
+    });
   });
 
   describe('CTA disabled states', () => {

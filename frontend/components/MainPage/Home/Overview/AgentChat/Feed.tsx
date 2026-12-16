@@ -1,13 +1,14 @@
-import { Button, Flex, Spin, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TbChevronDown } from 'react-icons/tb';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-import { COLOR } from '@/constants';
+import { LoadingSpinner } from '@/components/ui';
+import { COLOR, SHADOW } from '@/constants';
 import { FeedItem, formatFeedDay } from '@/utils/agentChat';
 
 import { CHAT_COPY } from './constants';
-import { FeedItemView } from './FeedItemView';
+import { FeedItemNext, FeedItemView } from './FeedItemView';
 
 const { Text } = Typography;
 
@@ -21,24 +22,33 @@ const FeedContainer = styled.div`
   min-height: 0;
 `;
 
-const ScrollArea = styled.div`
+const ScrollArea = styled.div<{ $hasLoaderRow: boolean }>`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 24px;
+  padding: 24px 24px ${({ $hasLoaderRow }) => ($hasLoaderRow ? 0 : 16)}px 24px;
 `;
 
-const DayTag = styled.div`
+const DayTag = styled.div<{ $isFloating: boolean }>`
   position: sticky;
   top: 0;
   z-index: 1;
   align-self: center;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid ${COLOR.GRAY_3};
   background: ${COLOR.BACKGROUND};
   font-size: 12px;
+  line-height: 16px;
   color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+  ${({ $isFloating }) =>
+    $isFloating &&
+    css`
+      background: ${COLOR.WHITE_A75};
+      backdrop-filter: blur(10px);
+      box-shadow: ${SHADOW.FLOATING_TAG};
+      color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
+    `}
 `;
 
 const JumpToLatestButton = styled(Button)`
@@ -46,9 +56,43 @@ const JumpToLatestButton = styled(Button)`
   right: 24px;
   bottom: 8px;
   z-index: 2;
+
+  &&& {
+    width: 32px;
+    height: 32px;
+    box-shadow: var(--bevel-neutral-default), ${SHADOW.CARD_NEAR};
+  }
+
+  &&&:not(:disabled):not(.ant-btn-disabled):hover {
+    box-shadow: var(--bevel-neutral-hover), ${SHADOW.CARD_NEAR};
+  }
+
+  &&&:not(:disabled):not(.ant-btn-disabled):focus-visible,
+  &&&:not(:disabled):not(.ant-btn-disabled):active {
+    box-shadow: var(--bevel-neutral-active), ${SHADOW.CARD_NEAR};
+  }
+`;
+
+const EmptyStateArea = styled(Flex)`
+  && {
+    padding: 32px 0 16px;
+  }
 `;
 
 type DayGroup = { key: string; day: string; items: FeedItem[] };
+
+/**
+ * A sticky day tag sits below the top of its group while it floats, and also
+ * once its group has scrolled past (pushed to the group's bottom).
+ */
+const isFloating = (tag: HTMLElement) =>
+  tag.getBoundingClientRect().top >
+  (tag.parentElement?.getBoundingClientRect().top ?? 0) + 0.5;
+
+const kindOf = ({ entry }: FeedItem): FeedItemNext => {
+  if (entry.kind === 'event') return 'event';
+  return entry.role === 'agent' ? 'reply' : 'user';
+};
 
 /** Runs of same-day items: each day's sticky tag is bounded by its own group. */
 const groupByDay = (items: FeedItem[]): DayGroup[] => {
@@ -74,6 +118,34 @@ const groupByDay = (items: FeedItem[]): DayGroup[] => {
   return groups;
 };
 
+type DayItemsProps = {
+  items: FeedItem[];
+  onRetry: (clientId: string) => void;
+  onDismiss: (clientId: string) => void;
+};
+
+/**
+ * The connector joins a day's first event or reply to its last one, and passes
+ * the user messages in between.
+ */
+const DayItems = ({ items, onRetry, onDismiss }: DayItemsProps) => {
+  const kinds = items.map(kindOf);
+  const isAgentSide = kinds.map((kind) => kind !== 'user');
+  const first = isAgentSide.indexOf(true);
+  const last = isAgentSide.lastIndexOf(true);
+
+  return items.map((item, index) => (
+    <FeedItemView
+      key={item.key}
+      item={item}
+      next={kinds[index + 1]}
+      hasConnector={index >= first && index < last}
+      onRetry={onRetry}
+      onDismiss={onDismiss}
+    />
+  ));
+};
+
 type FeedProps = {
   items: FeedItem[];
   isLoading: boolean;
@@ -89,6 +161,8 @@ type FeedProps = {
   emptyState: ReactNode;
   onRetry: (clientId: string) => void;
   onDismiss: (clientId: string) => void;
+  /** The loader row follows and spaces the feed's end, so the feed adds none. */
+  hasLoaderRow: boolean;
 };
 
 /**
@@ -108,6 +182,7 @@ export const Feed = ({
   emptyState,
   onRetry,
   onDismiss,
+  hasLoaderRow,
 }: FeedProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
@@ -115,6 +190,7 @@ export const Feed = ({
     scrollHeight: 0,
   });
   const [isJumpVisible, setIsJumpVisible] = useState(false);
+  const [floatingDayKey, setFloatingDayKey] = useState<string>();
 
   const scrollToLatest = () => {
     const element = scrollRef.current;
@@ -148,6 +224,13 @@ export const Feed = ({
       element.scrollHeight - element.scrollTop - element.clientHeight;
     isAtBottomRef.current = distanceFromBottom <= EDGE_THRESHOLD;
     setIsJumpVisible(!isAtBottomRef.current);
+    // Only the last tag off its group's top is the one stuck at the top.
+    const floatingTag = Array.from(
+      element.querySelectorAll<HTMLElement>('[data-day-key]'),
+    )
+      .filter(isFloating)
+      .pop();
+    setFloatingDayKey(floatingTag?.dataset.dayKey);
     const canFetchOlder = hasOlder && !isFetchingOlder && !isFetchOlderError;
     if (element.scrollTop <= EDGE_THRESHOLD && canFetchOlder) fetchOlder();
   };
@@ -180,7 +263,7 @@ export const Feed = ({
   if (isLoading) {
     return (
       <Flex flex={1} justify="center" align="center">
-        <Spin />
+        <LoadingSpinner />
       </Flex>
     );
   }
@@ -204,39 +287,49 @@ export const Feed = ({
     if (hasOlder) {
       return (
         <Flex flex={1} justify="center" align="center">
-          <Spin />
+          <LoadingSpinner />
         </Flex>
       );
     }
     return (
-      <Flex vertical flex={1} className="pb-24">
+      <EmptyStateArea vertical flex={1} justify="center">
         {emptyState}
         {pollError}
-      </Flex>
+      </EmptyStateArea>
     );
   }
 
   return (
     <FeedContainer>
-      <ScrollArea ref={scrollRef} onScroll={handleScroll} data-testid="feed">
+      <ScrollArea
+        ref={scrollRef}
+        onScroll={handleScroll}
+        $hasLoaderRow={hasLoaderRow}
+        data-testid="feed"
+      >
         <Flex vertical gap={24}>
           {isFetchingOlder && (
-            <Flex justify="center">
-              <Spin size="small" />
+            <Flex justify="center" className="py-2">
+              <LoadingSpinner size={16} />
             </Flex>
           )}
           {isFetchOlderError && !isFetchingOlder && olderError}
           {groupByDay(items).map((group) => (
             <Flex key={group.key} vertical gap={24}>
-              <DayTag>{group.day}</DayTag>
-              {group.items.map((item) => (
-                <FeedItemView
-                  key={item.key}
-                  item={item}
+              <DayTag
+                data-day-key={group.key}
+                $isFloating={group.key === floatingDayKey}
+              >
+                {group.day}
+              </DayTag>
+              {/* Items space themselves, so the connectors can run through the gaps. */}
+              <Flex vertical>
+                <DayItems
+                  items={group.items}
                   onRetry={onRetry}
                   onDismiss={onDismiss}
                 />
-              ))}
+              </Flex>
             </Flex>
           ))}
           {pollError}
@@ -244,8 +337,7 @@ export const Feed = ({
       </ScrollArea>
       {isJumpVisible && (
         <JumpToLatestButton
-          shape="circle"
-          icon={<TbChevronDown />}
+          icon={<TbChevronDown size={20} />}
           aria-label="Jump to latest"
           onClick={scrollToLatest}
         />

@@ -2,8 +2,10 @@ import { Flex, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { RiRobot3Line } from 'react-icons/ri';
 import { TbId } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { ContentTransition, Segmented } from '@/components/ui';
+import { COLOR } from '@/constants';
 import { useConnectSession, useOnboardingSurvey, useService } from '@/hooks';
 import { useServices } from '@/hooks/useServices';
 
@@ -19,9 +21,30 @@ type SwitcherProps = {
   onChange: (value: View) => void;
 };
 
+/** Unlike the shared tabs, Home draws a grey track with a flat white selected tab. */
+const SwitcherSegmented = styled(Segmented<View>)`
+  && .ant-segmented {
+    background-color: ${COLOR.GRAY_1};
+  }
+
+  && .ant-segmented .ant-segmented-thumb,
+  && .ant-segmented-item.ant-segmented-item-selected {
+    background-color: ${COLOR.WHITE};
+    box-shadow: none;
+  }
+
+  && .ant-segmented-item {
+    width: 130px;
+  }
+
+  && .ant-segmented-item-label {
+    justify-content: center;
+  }
+`;
+
 const Switcher = ({ value, onChange }: SwitcherProps) => {
   return (
-    <Segmented<View>
+    <SwitcherSegmented
       value={value}
       onChange={onChange}
       size="large"
@@ -30,12 +53,12 @@ const Switcher = ({ value, onChange }: SwitcherProps) => {
       options={[
         {
           value: 'overview',
-          icon: <TbId fontSize={16} />,
+          icon: <TbId fontSize={20} />,
           label: 'Overview',
         },
         {
           value: 'profile',
-          icon: <RiRobot3Line fontSize={16} />,
+          icon: <RiRobot3Line fontSize={20} />,
           label: 'Profile',
         },
       ]}

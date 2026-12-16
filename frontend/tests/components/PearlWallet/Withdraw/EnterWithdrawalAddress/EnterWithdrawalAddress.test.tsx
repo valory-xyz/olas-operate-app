@@ -62,10 +62,27 @@ jest.mock('antd', () => {
     Modal: ({
       children,
       open,
+      width,
+      styles,
     }: {
       children: React.ReactNode;
       open: boolean;
-    }) => (open ? <div data-testid="password-modal">{children}</div> : null),
+      width?: number;
+      styles?: {
+        content?: React.CSSProperties;
+        header?: React.CSSProperties;
+      };
+    }) =>
+      open ? (
+        <div
+          data-testid="password-modal"
+          data-width={width}
+          data-header-margin-bottom={styles?.header?.marginBottom}
+          style={styles?.content}
+        >
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -80,6 +97,9 @@ jest.mock('../../../../../components/ui', () => {
     ),
     cardStyles: {},
     InsufficientSignerGasModal: insufficientGasModalMock,
+    WithdrawalFailed: jest.requireActual(
+      '../../../../../components/ui/WithdrawalFailed',
+    ).WithdrawalFailed,
   };
 });
 /* eslint-enable @typescript-eslint/no-var-requires */
@@ -200,5 +220,169 @@ describe('EnterWithdrawalAddress', () => {
       screen.queryByTestId('insufficient-gas-modal'),
     ).not.toBeInTheDocument();
     expect(mockGoto).not.toHaveBeenCalled();
+  });
+
+  it('sets the in-progress title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: true,
+      isError: false,
+      isSuccess: false,
+      error: null,
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', {
+        level: 5,
+        name: 'Withdrawal in Progress',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the complete title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      error: null,
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Withdrawal Complete!' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sets the failed title as a level-5 modal title (row 46m)', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error('Bad password'),
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(
+      screen.getByRole('heading', { level: 5, name: 'Withdrawal Failed' }),
+    ).toBeInTheDocument();
+  });
+
+  it('rows 215c, 215f: label and helper caption in secondary text', () => {
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+
+    expect(screen.getByText(/^Withdrawal address/)).toHaveClass(
+      'text-neutral-secondary',
+    );
+    expect(screen.getByText(/Ensure this is an EVM-compatible/)).toHaveClass(
+      'text-neutral-secondary',
+    );
+  });
+
+  it('row 215e: address input is the default size with no padding override', () => {
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+
+    const input = screen.getByPlaceholderText('0x...');
+    expect(input).not.toHaveClass('ant-input-sm');
+    expect(input.style.padding).toBe('');
+  });
+
+  it('rows 162a-162c: password step is 400 wide, 24 px padding, 24 px under the title', () => {
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    const modal = screen.getByTestId('password-modal');
+    expect(modal).toHaveAttribute('data-width', '400');
+    expect(modal).toHaveStyle({ padding: '24px' });
+    expect(modal).toHaveAttribute('data-header-margin-bottom', '24');
+  });
+
+  it.each([
+    {
+      state: 'in progress',
+      status: { isLoading: true, isError: false, isSuccess: false },
+      description: /It usually takes a few minutes/,
+    },
+    {
+      state: 'complete',
+      status: { isLoading: false, isError: false, isSuccess: true },
+      description: 'Funds transferred to your external wallet.',
+    },
+    {
+      state: 'failed',
+      status: { isLoading: false, isError: true, isSuccess: false },
+      description: /Something went wrong with your withdrawal/,
+    },
+  ])(
+    'rows 163a, 163b: $state modal is 460 wide with a secondary description',
+    ({ status, description }) => {
+      mockUseWithdrawFunds.mockReturnValue({
+        ...status,
+        error: status.isError ? new Error('Bad password') : null,
+        txnHashes: [],
+        onAuthorizeWithdrawal: jest.fn(),
+      });
+
+      render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+      openPasswordModal();
+
+      expect(screen.getByTestId('password-modal')).toHaveAttribute(
+        'data-width',
+        '460',
+      );
+      expect(screen.getByText(description)).toHaveClass(
+        'ant-typography-secondary',
+      );
+    },
+  );
+
+  it('rows 164a, 165a: failed actions are middle size, 12 px apart', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      isSuccess: false,
+      error: new Error('Bad password'),
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    const tryAgain = screen.getByRole('button', { name: 'Try Again' });
+    expect(tryAgain).not.toHaveClass('ant-btn-lg');
+    expect(
+      screen.getByRole('button', { name: 'Contact Support' }),
+    ).not.toHaveClass('ant-btn-lg');
+    expect(tryAgain.parentElement).toHaveStyle({ gap: '12px' });
+  });
+
+  it('row 164a: Close on the complete state is middle size', () => {
+    mockUseWithdrawFunds.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      error: null,
+      txnHashes: [],
+      onAuthorizeWithdrawal: jest.fn(),
+    });
+
+    render(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    openPasswordModal();
+
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveClass(
+      'ant-btn-lg',
+    );
   });
 });

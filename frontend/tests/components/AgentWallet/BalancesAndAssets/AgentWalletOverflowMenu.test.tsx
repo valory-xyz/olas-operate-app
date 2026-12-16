@@ -53,4 +53,16 @@ describe('AgentWalletOverflowMenu', () => {
       await screen.findByText('Decommissioning Unavailable'),
     ).toBeInTheDocument();
   });
+
+  it('is a default antd icon-only button, so it takes the neutral button look (row 192a)', () => {
+    renderMenu({});
+    const button = screen.getByRole('button', { name: 'More actions' });
+    expect(button.tagName).toBe('BUTTON');
+    expect(button).toHaveClass(
+      'ant-btn-default',
+      'ant-btn-icon-only',
+      'ant-btn-color-default',
+    );
+    expect(button).not.toHaveClass('ant-btn-lg', 'ant-btn-sm');
+  });
 });

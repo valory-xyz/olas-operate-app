@@ -1,6 +1,7 @@
 import type { CollapseProps } from 'antd';
 import { Collapse, Divider, Flex, Modal, Typography } from 'antd';
 import { useMemo } from 'react';
+import { TbChevronRight } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
@@ -31,6 +32,31 @@ const ModalCollapseItem = styled(Collapse)`
 
   .ant-collapse-item-active > .ant-collapse-header .ant-collapse-header-text {
     font-weight: 500;
+  }
+
+  && > .ant-collapse-item {
+    border-bottom: none;
+  }
+
+  && > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+    padding: 0 0 12px 28px;
+  }
+`;
+
+const ActivityModal = styled(Modal)`
+  && .ant-modal-content {
+    padding-bottom: 24px;
+  }
+
+  /* Level with the title, which sits higher than in the app's own modals. */
+  && .ant-modal-close.ant-modal-close {
+    top: 20px;
+  }
+`;
+
+const HistoryDivider = styled(Divider)`
+  && {
+    margin: 16px 0;
   }
 `;
 
@@ -75,7 +101,7 @@ export const AgentActivityModal = ({
   }, [rounds, roundsInfo]);
 
   return (
-    <Modal
+    <ActivityModal
       title="Agent Activity"
       open={open}
       onCancel={onClose}
@@ -86,16 +112,26 @@ export const AgentActivityModal = ({
     >
       <Flex vertical gap={8}>
         <Text className="text-sm">Current action</Text>
-        <CurrentActionContainer vertical>
+        <CurrentActionContainer vertical gap={2}>
           {currentActionName && <Text strong>{currentActionName}</Text>}
           {currentActionDescription && (
             <Text className="text-sm">{currentActionDescription}</Text>
           )}
         </CurrentActionContainer>
-        <Divider />
+        <HistoryDivider />
         <Text strong>History</Text>
-        <ModalCollapseItem items={previousActions} bordered={false} />
+        <ModalCollapseItem
+          items={previousActions}
+          bordered={false}
+          expandIcon={({ isActive }) => (
+            <TbChevronRight
+              size={16}
+              aria-label={isActive ? 'expanded' : 'collapsed'}
+              style={{ transform: isActive ? 'rotate(90deg)' : undefined }}
+            />
+          )}
+        />
       </Flex>
-    </Modal>
+    </ActivityModal>
   );
 };

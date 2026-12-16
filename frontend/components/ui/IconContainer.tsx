@@ -5,6 +5,8 @@ import { COLOR } from '@/constants';
 type IconContainerProps = {
   $size?: number;
   $borderWidth?: number;
+  /** Counts the border inside `$size` instead of adding it around. */
+  $isBorderInside?: boolean;
 };
 
 export const IconContainer = styled.div<IconContainerProps>`
@@ -17,4 +19,5 @@ export const IconContainer = styled.div<IconContainerProps>`
   border: ${({ $borderWidth = 1 }) => $borderWidth}px solid ${COLOR.GRAY_3};
   border-radius: 8px;
   background-image: url('/icon-bg.svg');
+  ${({ $isBorderInside }) => $isBorderInside && 'box-sizing: border-box;'}
 `;

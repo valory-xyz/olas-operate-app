@@ -39,24 +39,43 @@ const toneClassName = (tone: RatingTone) => `rating-${tone}`;
  * antd's primary colour. That is antd's radio-button group with the checked state restyled.
  */
 const RatingGroup = styled(Radio.Group)`
-  .ant-radio-button-wrapper {
+  && .ant-radio-button-wrapper {
     text-align: center;
+    font-size: 16px;
 
     > span:last-child {
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
+
+    &:first-child {
+      border-start-start-radius: 10px;
+      border-end-start-radius: 10px;
+    }
+
+    &:last-child {
+      border-start-end-radius: 10px;
+      border-end-end-radius: 10px;
+    }
   }
 
-  /* Keep the outline grey when a segment is picked; the tint below is the only highlight. */
-  .ant-radio-button-wrapper.ant-radio-button-wrapper-checked {
+  /* One grey outline in every state; the tint below is the only highlight. */
+  && .ant-radio-button-wrapper,
+  && .ant-radio-button-wrapper.ant-radio-button-wrapper-checked,
+  && .ant-radio-button-wrapper.ant-radio-button-wrapper-checked:hover,
+  && .ant-radio-button-wrapper.ant-radio-button-wrapper-checked:active {
     border-color: ${COLOR.GRAY_3};
 
     /* The divider between segments is a pseudo-element, not a border. */
     &::before {
       background-color: ${COLOR.GRAY_3};
     }
+  }
+
+  && .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked):hover {
+    background: ${COLOR.GRAY_1};
+    color: ${COLOR.BLACK};
   }
 
   ${(Object.keys(TONE_STYLES) as RatingTone[]).map(

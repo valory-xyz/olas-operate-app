@@ -71,6 +71,23 @@ describe('AgentLowBalanceAlert', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    setup();
+    expect(screen.getByRole('alert').className).toContain('custom-alert--wide');
+  });
+
+  it('shows the title as its own medium-weight block (rows 71b, 71c)', () => {
+    setup();
+    const title = screen.getByText('Low Agent Wallet Balance');
+    expect(title).toHaveClass('text-sm', 'font-weight-500');
+    expect(title.nextElementSibling).toHaveTextContent(/^Fund your agent/);
+  });
+
+  it('sets the highlighted amount in medium weight (row 192c)', () => {
+    setup();
+    expect(screen.getByText('5 XDAI')).toHaveClass('font-weight-500');
+  });
+
   it('mentions staking requirements for staking agents', () => {
     setup();
     expect(

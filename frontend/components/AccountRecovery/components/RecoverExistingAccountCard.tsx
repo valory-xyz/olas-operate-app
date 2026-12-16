@@ -4,8 +4,8 @@ import { TbFolderOpen } from 'react-icons/tb';
 import { COLOR, SETUP_SCREEN } from '@/constants';
 import { useSetup } from '@/hooks';
 
-import { CardTitle, IconContainer } from '../../ui';
-import { RecoveryMethodCard } from '../styles';
+import { CardTitle } from '../../ui';
+import { RecoveryMethodCard, RecoveryMethodIcon } from '../styles';
 
 const { Paragraph } = Typography;
 
@@ -14,25 +14,21 @@ export const RecoverExistingAccountCard = () => {
 
   return (
     <RecoveryMethodCard>
-      <IconContainer>
-        <TbFolderOpen size={20} fontSize={30} color={COLOR.PRIMARY} />
-      </IconContainer>
+      <RecoveryMethodIcon>
+        <TbFolderOpen size={24} color={COLOR.PRIMARY} />
+      </RecoveryMethodIcon>
       <div className="recovery-method-card-body">
-        <CardTitle className="mb-8 text-lg">
+        <CardTitle className="mt-24 mb-8 text-lg">
           Recover an Existing Pearl Account
         </CardTitle>
         <Paragraph
-          className="text-neutral-secondary text-center mt-16"
-          style={{ minHeight: 86 }}
+          className="text-neutral-secondary text-center mt-16 mb-32"
+          style={{ minHeight: 72 }}
         >
           Your account data is stored locally. If you have it from another
           machine, you may recover your Pearl account.
         </Paragraph>
-        <Button
-          onClick={() => goto(SETUP_SCREEN.MigrateOperateFolder)}
-          size="large"
-          block
-        >
+        <Button onClick={() => goto(SETUP_SCREEN.MigrateOperateFolder)} block>
           View Instructions
         </Button>
       </div>

@@ -65,4 +65,12 @@ describe('ForgotPasswordCard', () => {
       screen.getByText('Reset your password using the secret recovery phrase.'),
     ).toBeInTheDocument();
   });
+
+  it('sizes the Reset Password button middle (row 118e)', () => {
+    mockStatus = 'enabled';
+    render(<ForgotPasswordCard />);
+    expect(
+      screen.getByRole('button', { name: 'Reset Password' }),
+    ).not.toHaveClass('ant-btn-lg');
+  });
 });

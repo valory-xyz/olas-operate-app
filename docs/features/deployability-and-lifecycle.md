@@ -193,10 +193,15 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
 0. If withdrawalOnly and no service → throw (withdrawal-only needs an existing service)
 
 1. createSafeIfNeeded()
-   ├── getSafeEligibility() → check if safe exists on home chain
+   ├── getSafeEligibility() → check if safe exists on home chain; a new Safe takes the linked backup wallet when one is set
    ├── If HasSafe → return (no-op)
-   ├── If !canProceed → show error message, redirect to Settings, throw
-   └── If Ready → WalletService.createSafe(chain, backupOwner)
+   ├── Manual start (`useServiceDeployment`):
+   │     ├── If Loading / LinkedWalletUnreadable → show its message, throw SafeEligibilityError (no Settings; the user retries)
+   │     ├── Any other status but Ready → show error message, redirect to Settings, throw SafeEligibilityError
+   │     └── If Ready → WalletService.createSafe(chain, backupOwner)
+   │           ├── refused (BACKUP_OWNER_NOT_LINKED / INVALID) → sendToLinkBackupWallet (error + Settings), rethrow
+   │           └── BACKUP_OWNER_CHECK_FAILED → BACKUP_WALLET_CHECK_FAILED_MESSAGE, rethrow
+   └── Auto-Run (`useSafeEligibility`): no UI. Throws SafeEligibilityError(status) or rethrows; `useAutoRunStartOperations` maps a refusal to AGENT_BLOCKED, and a failed check or LinkedWalletUnreadable to INFRA_FAILED (skip this turn)
 
 2. If service exists:
    ├── updateServiceIfNeeded(service, agentType)
@@ -239,7 +244,7 @@ handleStart()
   │
   ├── startService({ ... createServiceIfMissing: true, withdrawalOnly: deployability.isWithdrawalOnlyStart })
   │     ├── On error:
-  │     │     ├── showNotification('An error occurred...') — not for gas errors (modal) or PrestartCheckFailedError (agent alert)
+  │     │     ├── showNotification('An error occurred...') — not for gas errors (modal), PrestartCheckFailedError (agent alert), SafeEligibilityError, or a backup wallet refusal / check failure (each already shown)
   │     │     ├── overrideSelectedServiceStatus(null)
   │     │     ├── resumeAllPolling()
   │     │     └── re-throw
@@ -290,8 +295,8 @@ On mount, SharedProvider queries recovery status once (via React Query with `sta
 - **useDeployability safe check** — `safeEligibility` is checked first, even before loading state. If `safeEligibility.ok` is false and not loading, deployment is blocked immediately regardless of other conditions.
 - **useDeployability slot check** — uses `!isNil(hasEnoughServiceSlots)` guard, so `null`/`undefined` slots (not yet loaded) don't trigger the "No available slots" rejection.
 - **useStartService** — throws `Error` when: service not found and `createServiceIfMissing` is false; `stakingProgramId` is missing; service template not found; staking program not found for chain.
-- **useStartService safe creation** — if safe eligibility fails (`!canProceed`), shows an `antd` error message, navigates to Settings page, and throws. The user must fix safe configuration before retrying.
-- **useServiceDeployment** — on start error: shows notification, clears status override, resumes polling, and re-throws. State refresh errors after successful start are logged but don't throw.
+- **useServiceDeployment safe creation** (its `createSafeIfNeeded`, passed to `useStartService` as a callback) — while the linked backup wallet is loading or can't be read, shows its message and throws `SafeEligibilityError` without opening Settings; the user retries. Any other status but `Ready` shows the message, opens Settings and throws. A `createSafe` refused for the backup wallet goes to `sendToLinkBackupWallet`; `BACKUP_OWNER_CHECK_FAILED` shows `BACKUP_WALLET_CHECK_FAILED_MESSAGE`.
+- **useServiceDeployment** — on start error: shows a notification unless the error already showed its own UI (gas, prestart check, `SafeEligibilityError`, backup wallet refusal or check failure), clears status override, resumes polling, and re-throws. State refresh errors after successful start are logged but don't throw.
 - **useServiceDeployment early return** — `handleStart` returns early (no-op) if `masterWallets[0]` is falsy. Throws if `selectedStakingProgramId` is missing.
 - **useServiceDeployment status override** — override is set to `DEPLOYING` immediately, then `DEPLOYED` after start succeeds, then cleared after 5 seconds. On error, override is cleared immediately.
 - **updateServiceIfNeeded** — returns early (no API call) if no template found for the agent type, or if no fields have drifted.

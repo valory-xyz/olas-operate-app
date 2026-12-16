@@ -18,6 +18,14 @@ export type OnboardingSurveyState = {
   completed?: boolean;
 };
 
+/** The Profile area's rectangle in window coordinates, or `null` to hide the agent UI. */
+export type AgentUiBounds = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} | null;
+
 type AgentSettings = {
   isInitialFunded: boolean | Record<string, boolean>;
   /** @deprecated Preserved during migration from boolean → per-service record. */

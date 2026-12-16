@@ -1,7 +1,8 @@
 import { Button, Flex, Modal as AntdModal, Typography } from 'antd';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PiCaretDownBold, PiCaretRightBold, PiX } from 'react-icons/pi';
+import { PiCaretDownBold, PiCaretRightBold } from 'react-icons/pi';
+import { TbX } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { WarningOutlined } from '@/components/custom-icons';
@@ -66,7 +67,9 @@ const AccordionHeader = styled.button`
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: 14px;
+  line-height: 20px;
   color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
   text-align: left;
 `;
@@ -82,13 +85,9 @@ const AccordionContent = styled.div`
   h3 {
     font-size: 14px;
     font-weight: 500;
-    color: ${COLOR.TEXT};
-    margin: 8px 0 4px;
-  }
-  h1:first-child,
-  h2:first-child,
-  h3:first-child {
-    margin-top: 0;
+    line-height: 20px;
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
+    margin: 0 0 4px;
   }
   p {
     font-size: 14px;
@@ -108,7 +107,7 @@ const AccordionContent = styled.div`
     margin-bottom: 4px;
   }
   li strong {
-    color: ${COLOR.TEXT};
+    color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
     font-weight: 500;
   }
 `;
@@ -120,12 +119,12 @@ const CloseButton = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: 6px;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
+  color: ${COLOR.TEXT_NEUTRAL_PRIMARY};
 
   &:hover {
     background: ${COLOR.BACKGROUND};
@@ -139,9 +138,9 @@ const ReleaseNotesAccordion = ({ releaseNotes }: { releaseNotes: string }) => {
     <AccordionContainer>
       <AccordionHeader onClick={() => setIsExpanded((prev) => !prev)}>
         {isExpanded ? (
-          <PiCaretDownBold size={14} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
+          <PiCaretDownBold size={16} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
         ) : (
-          <PiCaretRightBold size={14} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
+          <PiCaretRightBold size={16} color={COLOR.TEXT_NEUTRAL_SECONDARY} />
         )}
         What&apos;s new in this version
       </AccordionHeader>
@@ -159,7 +158,7 @@ const ReleaseNotesAccordion = ({ releaseNotes }: { releaseNotes: string }) => {
 const ProgressBarTrack = styled.div`
   width: 100%;
   height: 8px;
-  background: ${COLOR.GRAY_4};
+  background: ${COLOR.GRAY_3};
   border-radius: 2px;
   overflow: hidden;
 `;
@@ -171,7 +170,7 @@ const ProgressBarFill = styled.div<{ $percent: number }>`
   transition: width 0.3s ease;
 `;
 
-const MODAL_WIDTH = 450;
+const MODAL_WIDTH = 460;
 const MODAL_STYLES = {
   content: {
     borderRadius: 12,
@@ -263,11 +262,11 @@ export const UpdateAvailableModal = ({
         styles={{ content: MODAL_STYLES.content }}
       >
         <CloseButton onClick={onCancelDownload}>
-          <PiX size={20} />
+          <TbX size={16} />
         </CloseButton>
         <Flex vertical gap={24}>
           <Flex vertical gap={12}>
-            <Text strong style={{ fontSize: 20, color: COLOR.TEXT }}>
+            <Text strong className="text-lg">
               Downloading Update
             </Text>
             <Text
@@ -325,7 +324,7 @@ export const UpdateAvailableModal = ({
         styles={{ content: MODAL_STYLES.content }}
       >
         <CloseButton onClick={onClose}>
-          <PiX size={20} />
+          <TbX size={16} />
         </CloseButton>
         <Flex vertical align="center" gap={32}>
           <WarningOutlined />
@@ -335,7 +334,7 @@ export const UpdateAvailableModal = ({
             gap={12}
             style={{ textAlign: 'center' }}
           >
-            <Text strong style={{ fontSize: 20, color: COLOR.TEXT }}>
+            <Text strong className="text-lg">
               Download Failed
             </Text>
             <Text
@@ -350,18 +349,11 @@ export const UpdateAvailableModal = ({
             </Text>
           </Flex>
           <Flex vertical gap={16} style={{ width: '100%' }}>
-            <Button
-              block
-              size="large"
-              type="primary"
-              onClick={startDownload}
-              style={{ background: COLOR.PURPLE }}
-            >
+            <Button block type="primary" onClick={startDownload}>
               Try Again
             </Button>
             <Button
               block
-              size="large"
               onClick={() => {
                 window.open(DOWNLOAD_URL, '_blank');
               }}
@@ -384,23 +376,25 @@ export const UpdateAvailableModal = ({
       styles={{ content: MODAL_STYLES.content }}
     >
       <CloseButton onClick={onUpdateLater}>
-        <PiX size={20} />
+        <TbX size={16} />
       </CloseButton>
       <Flex vertical gap={24}>
         <Flex vertical gap={16}>
-          <Image
-            src="/pearl-with-gradient.png"
-            width={40}
-            height={40}
-            alt="Pearl"
-          />
-          <Flex vertical gap={8}>
-            <Text strong style={{ fontSize: 18 }}>
-              Update Available
-            </Text>
-            <Text type="secondary">
-              An updated version of Pearl is available.
-            </Text>
+          <Flex vertical gap={12}>
+            <Image
+              src="/pearl-with-gradient.png"
+              width={40}
+              height={40}
+              alt="Pearl"
+            />
+            <Flex vertical gap={8}>
+              <Text strong className="text-lg">
+                Update Available
+              </Text>
+              <Text type="secondary" className="text-sm">
+                An updated version of Pearl is available.
+              </Text>
+            </Flex>
           </Flex>
           {releaseNotes && (
             <ReleaseNotesAccordion releaseNotes={releaseNotes} />
@@ -408,15 +402,8 @@ export const UpdateAvailableModal = ({
         </Flex>
 
         <Flex gap={12} justify="flex-end">
-          <Button size="large" onClick={onUpdateLater}>
-            Update Later
-          </Button>
-          <Button
-            size="large"
-            type="primary"
-            onClick={startDownload}
-            style={{ background: COLOR.PURPLE }}
-          >
+          <Button onClick={onUpdateLater}>Update Later</Button>
+          <Button type="primary" onClick={startDownload}>
             Update &amp; Relaunch
           </Button>
         </Flex>

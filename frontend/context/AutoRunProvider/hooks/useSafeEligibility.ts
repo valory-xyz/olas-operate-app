@@ -2,8 +2,10 @@ import { useCallback } from 'react';
 
 import { EvmChainId } from '@/constants/chains';
 import { useMasterWalletContext } from '@/hooks';
+import { useLinkedBackupOwnerRead } from '@/hooks/useBackupOwnerStatus';
 import { useMultisigs } from '@/hooks/useMultisig';
 import { WalletService } from '@/service/Wallet';
+import { SafeEligibilityError } from '@/utils/error';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 import { BACKUP_SIGNER_STATUS, getSafeEligibility } from '@/utils/safe';
 
@@ -20,6 +22,8 @@ import { AgentMeta } from '../types';
 export const useSafeEligibility = () => {
   const { masterSafes, masterEoa } = useMasterWalletContext();
   const { masterSafesOwners } = useMultisigs(masterSafes);
+  const { linkedBackupOwner, linkedBackupOwnerReadFailed } =
+    useLinkedBackupOwnerRead();
 
   const canCreateSafeForChain = useCallback(
     (chainId: EvmChainId) => {
@@ -29,9 +33,14 @@ export const useSafeEligibility = () => {
         masterSafes,
         masterSafesOwners,
         masterEoa,
+        linkedBackupOwner,
+        linkedBackupOwnerReadFailed,
       });
 
-      const isLoading = eligibility.status === BACKUP_SIGNER_STATUS.Loading;
+      // A failed read clears once it succeeds, so it waits like a load.
+      const isLoading =
+        eligibility.status === BACKUP_SIGNER_STATUS.Loading ||
+        eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable;
 
       if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) {
         return { ok: true, isLoading: false };
@@ -47,12 +56,23 @@ export const useSafeEligibility = () => {
         if (eligibility.status === BACKUP_SIGNER_STATUS.MultipleBackupSigners) {
           return 'Multiple backup signers detected';
         }
+        if (
+          eligibility.status === BACKUP_SIGNER_STATUS.LinkedWalletUnreadable
+        ) {
+          return 'Backup wallet check failed';
+        }
         return 'Safe data loading';
       })();
 
       return { ok: false, reason, isLoading };
     },
-    [masterEoa, masterSafes, masterSafesOwners],
+    [
+      masterEoa,
+      masterSafes,
+      masterSafesOwners,
+      linkedBackupOwner,
+      linkedBackupOwnerReadFailed,
+    ],
   );
 
   // Executes safe creation only when the eligibility contract says it is required.
@@ -66,16 +86,14 @@ export const useSafeEligibility = () => {
         masterSafes,
         masterSafesOwners,
         masterEoa,
+        linkedBackupOwner,
+        linkedBackupOwnerReadFailed,
       });
 
       if (eligibility.status === BACKUP_SIGNER_STATUS.HasSafe) return;
 
-      if (
-        !eligibility.canProceed ||
-        !eligibility.shouldCreateSafe ||
-        !eligibility.backupOwner
-      ) {
-        throw new Error('Safe eligibility failed');
+      if (eligibility.status !== BACKUP_SIGNER_STATUS.Ready) {
+        throw new SafeEligibilityError(eligibility.status);
       }
 
       await WalletService.createSafe(
@@ -83,7 +101,13 @@ export const useSafeEligibility = () => {
         eligibility.backupOwner,
       );
     },
-    [masterEoa, masterSafes, masterSafesOwners],
+    [
+      masterEoa,
+      masterSafes,
+      masterSafesOwners,
+      linkedBackupOwner,
+      linkedBackupOwnerReadFailed,
+    ],
   );
 
   return { canCreateSafeForChain, createSafeIfNeeded };

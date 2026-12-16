@@ -1,8 +1,9 @@
 import { CheckSquareFilled } from '@ant-design/icons';
-import { Flex, Tag, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 import Image from 'next/image';
+import styled from 'styled-components';
 
-import { CardFlex } from '@/components/ui';
+import { CardFlex, CompactTag } from '@/components/ui';
 import { EvmChainName } from '@/constants';
 import { useServices, useStakingProgram } from '@/hooks';
 import { isNoStakingProgram } from '@/utils/stakingProgram';
@@ -10,6 +11,16 @@ import { isNoStakingProgram } from '@/utils/stakingProgram';
 import { useShouldAllowStakingContractSwitch } from '../hooks/useShouldAllowStakingContractSwitch';
 import { ConfirmSwitchButton } from './ConfirmSwitchButton';
 import { InsufficientBalanceAlert } from './InsufficientBalanceAlert';
+
+const ReadyTag = styled(CompactTag)`
+  && > .anticon {
+    font-size: 16px;
+  }
+
+  && > .anticon + span {
+    margin-inline-start: 6px;
+  }
+`;
 
 const { Text, Title } = Typography;
 
@@ -59,20 +70,20 @@ const ConfirmStakeSection = () => {
               <Image
                 src="/tokens/olas-icon.png"
                 alt="OLAS"
-                width={20}
-                height={20}
+                width={24}
+                height={24}
               />
-              <Title level={5} className="my-0">
+              <Title level={5} className="my-0 text-number-xl">
                 {totalOlas.toFixed(2)} OLAS
               </Title>
               {shouldAllowSwitch && (
-                <Tag
+                <ReadyTag
                   icon={<CheckSquareFilled />}
                   color="success"
                   className="ml-8"
                 >
                   Ready to Switch
-                </Tag>
+                </ReadyTag>
               )}
             </Flex>
           </Flex>

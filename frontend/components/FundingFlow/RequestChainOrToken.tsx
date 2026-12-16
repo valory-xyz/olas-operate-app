@@ -12,7 +12,7 @@ import {
   SELECT_CHAIN_FOOTER,
   SELECT_TOKEN_FOOTER,
 } from './constants';
-import { CardRow } from './styles';
+import { CardRow, SectionRow } from './styles';
 
 const { Text } = Typography;
 
@@ -61,30 +61,32 @@ export const RequestChainOrToken = (props: RequestChainOrTokenProps) => {
 
   return (
     <>
-      <CardRow vertical gap={16}>
+      <SectionRow vertical gap={24}>
         <Text>{copy.description}</Text>
-        <Input
-          size="large"
-          placeholder={copy.placeholder}
-          value={requestedName}
-          maxLength={MAX_REQUEST_LENGTH}
-          onChange={(event) => setRequestedName(event.target.value)}
-          onPressEnter={handleSubmit}
-        />
-        <Flex gap={8} justify="flex-end">
-          <Button onClick={onDone} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button
-            type="primary"
-            onClick={handleSubmit}
-            loading={isSubmitting}
-            disabled={!requestedName.trim()}
-          >
-            {copy.action}
-          </Button>
+        <Flex vertical gap={12}>
+          <Input
+            size="large"
+            placeholder={copy.placeholder}
+            value={requestedName}
+            maxLength={MAX_REQUEST_LENGTH}
+            onChange={(event) => setRequestedName(event.target.value)}
+            onPressEnter={handleSubmit}
+          />
+          <Flex gap={12} justify="flex-end">
+            <Button onClick={onDone} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              onClick={handleSubmit}
+              loading={isSubmitting}
+              disabled={!requestedName.trim()}
+            >
+              {copy.action}
+            </Button>
+          </Flex>
         </Flex>
-      </CardRow>
+      </SectionRow>
       <CardRow justify="center">
         <Text className="text-neutral-tertiary">
           {kind === 'chain' ? SELECT_CHAIN_FOOTER : SELECT_TOKEN_FOOTER}

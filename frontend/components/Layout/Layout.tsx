@@ -1,7 +1,7 @@
 import { message } from 'antd';
 import Image from 'next/image';
 import { PropsWithChildren, useEffect, useMemo, useRef } from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
 import {
   APP_WIDTH,
@@ -30,33 +30,15 @@ const useScrollToTop = () => {
   return bodyRef;
 };
 
-const Container = styled.div<{ $blur: boolean }>`
+const Container = styled.div`
   display: flex;
   flex-direction: column;
   height: 100vh;
   width: 100vw;
   max-width: ${APP_WIDTH}px;
   background-color: ${COLOR.GRAY_1};
-  border-radius: 8px;
-
-  ${(props) =>
-    props.$blur &&
-    css`
-      filter: blur(2px);
-      position: relative;
-      overflow: hidden;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(27, 38, 50, 0.1);
-        z-index: 1;
-      }
-    `}
+  border-radius: 16px;
+  overflow: hidden;
 `;
 
 const DraggableNavBar = styled.div<{ $isFullWidth: boolean }>`
@@ -125,7 +107,7 @@ export const Layout = ({ children }: PropsWithChildren) => {
         />
       )}
 
-      <Container $blur={!isOnline}>
+      <Container>
         <DraggableNavBar $isFullWidth={pageState === PAGES.Setup}>
           <WindowControls />
         </DraggableNavBar>

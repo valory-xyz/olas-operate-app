@@ -17,7 +17,17 @@ jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+  default: ({
+    alt,
+    width,
+    height,
+    style,
+  }: {
+    alt: string;
+    width?: number;
+    height?: number;
+    style?: React.CSSProperties;
+  }) => <img alt={alt} width={width} height={height} style={style} />,
 }));
 
 const mockUseArchivedAgents = jest.fn();
@@ -167,5 +177,23 @@ describe('ArchivedAgentsList', () => {
       'My Agents.fun icon',
       'My Modius icon',
     ]);
+  });
+
+  it('shows a 32 px icon with radius 6 and no border (rows 91a, 91d)', () => {
+    mockUseArchivedAgents.mockReturnValue({ archivedInstances: ['sc-1'] });
+    render(<ArchivedAgentsList {...defaultProps} />);
+    const icon = screen.getByAltText('My Agents.fun icon');
+    expect(icon).toHaveAttribute('width', '32');
+    expect(icon).toHaveAttribute('height', '32');
+    expect(icon.style.borderRadius).toBe('6px');
+    expect(icon.style.border).toBe('');
+  });
+
+  it('spaces the icon 16 px from the name (row 91b)', () => {
+    mockUseArchivedAgents.mockReturnValue({ archivedInstances: ['sc-1'] });
+    render(<ArchivedAgentsList {...defaultProps} />);
+    expect(screen.getByAltText('My Agents.fun icon').parentElement).toHaveStyle(
+      { gap: '16px' },
+    );
   });
 });

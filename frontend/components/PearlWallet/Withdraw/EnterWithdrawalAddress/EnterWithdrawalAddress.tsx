@@ -2,21 +2,17 @@ import { Button, Flex, Input, Modal, Typography } from 'antd';
 import { isAddress } from 'ethers/lib/utils';
 import { useCallback, useState } from 'react';
 
-import {
-  LoadingOutlined,
-  SuccessOutlined,
-  WarningOutlined,
-} from '@/components/custom-icons';
+import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
 import {
   CardFlex,
   cardStyles,
   InsufficientSignerGasModal,
+  WithdrawalFailed,
 } from '@/components/ui';
 import { PAGES } from '@/constants';
 import { UNICODE_SYMBOLS } from '@/constants/symbols';
 import { useMessageApi } from '@/context/MessageProvider';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
-import { useSupportModal } from '@/context/SupportModalProvider';
 import { useInsufficientGasModal, usePageState } from '@/hooks';
 
 import { ChainAndAmountOverview } from './ChainAndAmountOverview';
@@ -26,7 +22,7 @@ import { useWithdrawFunds } from './useWithdrawFunds';
 const { Title, Text, Link } = Typography;
 
 const WithdrawAddressLabel = () => (
-  <Text className="text-sm text-neutral-tertiary">
+  <Text className="text-sm text-neutral-secondary">
     Withdrawal address{' '}
     <Text type="danger" className="text-sm">
       *
@@ -41,10 +37,10 @@ const WithdrawalInProgress = () => (
     </Flex>
 
     <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         Withdrawal in Progress
       </Title>
-      <Text className="text-neutral-tertiary">
+      <Text type="secondary">
         It usually takes a few minutes. Please keep the app open until the
         process is complete.
       </Text>
@@ -63,12 +59,10 @@ const WithdrawalComplete = ({
     </Flex>
 
     <Flex gap={12} vertical className="text-center">
-      <Title level={4} className="m-0">
+      <Title level={5} className="m-0">
         Withdrawal Complete!
       </Title>
-      <Text className="text-neutral-tertiary">
-        Funds transferred to your external wallet.
-      </Text>
+      <Text type="secondary">Funds transferred to your external wallet.</Text>
       {transactions.map((tx) => (
         <Link key={tx} href={tx} target="_blank" rel="noreferrer">
           Review transaction {UNICODE_SYMBOLS.EXTERNAL_LINK}
@@ -76,47 +70,11 @@ const WithdrawalComplete = ({
       ))}
     </Flex>
 
-    <Button onClick={onClose} type="primary" block size="large">
+    <Button onClick={onClose} type="primary" block>
       Close
     </Button>
   </Flex>
 );
-
-type WithdrawalFailedProps = { onTryAgain: () => void };
-const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
-  const { toggleSupportModal } = useSupportModal();
-
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <WarningOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={4} className="m-0">
-          Withdrawal Failed
-        </Title>
-        <Text className="text-neutral-tertiary">
-          Something went wrong with your withdrawal. Please try again or contact
-          Valory support.
-        </Text>
-      </Flex>
-
-      <Flex gap={16} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block size="large">
-          Try Again
-        </Button>
-        <Button onClick={openSupportModal} type="default" block size="large">
-          Contact Support
-        </Button>
-      </Flex>
-    </Flex>
-  );
-};
 
 type WithdrawalAddressInputProps = {
   withdrawAddress: string;
@@ -136,11 +94,9 @@ const WithdrawalAddressInput = ({
           value={withdrawAddress}
           onChange={(e) => onWithAddressChange(e.target.value)}
           placeholder="0x..."
-          size="small"
           className="text-base"
-          style={{ padding: '6px 12px' }}
         />
-        <Text className="text-neutral-tertiary text-sm">
+        <Text className="text-neutral-secondary text-sm">
           Ensure this is an EVM-compatible address you can access on all
           relevant chains. ENS names aren’t supported.
         </Text>
@@ -233,11 +189,11 @@ export const EnterWithdrawalAddress = ({
             closable={canCloseModal}
             centered
             open
-            width={436}
+            width={hasApiNotTriggered ? 400 : 460}
             footer={null}
             styles={
               hasApiNotTriggered
-                ? { header: { marginBottom: 16 } }
+                ? { content: { padding: 24 }, header: { marginBottom: 24 } }
                 : { content: { padding: '32px' } }
             }
           >

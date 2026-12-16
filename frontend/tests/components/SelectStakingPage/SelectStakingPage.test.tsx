@@ -40,6 +40,8 @@ jest.mock('../../../components/ui/BackButton', () => ({
 
 jest.mock('../../../components/ui', () => ({
   Alert: jest.fn(),
+  LoadingSpinner: jest.requireActual('../../../components/ui/LoadingSpinner')
+    .LoadingSpinner,
 }));
 
 jest.mock('../../../hooks', () => ({
@@ -159,8 +161,10 @@ describe('SelectStakingPage', () => {
       // Neither content view is shown while loading
       expect(screen.queryByTestId('configure-view')).not.toBeInTheDocument();
       expect(screen.queryByTestId('list-view')).not.toBeInTheDocument();
-      // Ant Design Spin renders with aria-busy
-      expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+      expect(
+        screen.getByRole('status', { name: 'Loading' }),
+      ).toBeInTheDocument();
+      expect(document.querySelector('.ant-spin')).not.toBeInTheDocument();
     });
 
     it('shows configure view in onboard mode when no service exists', () => {
@@ -467,7 +471,7 @@ describe('SelectStakingPage — incompatible default contract', () => {
     render(<SelectStakingPage mode="onboard" />);
     expect(screen.queryByTestId('configure-view')).not.toBeInTheDocument();
     expect(screen.queryByTestId('list-view')).not.toBeInTheDocument();
-    expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('shows the list instead of the recommended card when the default is incompatible, even without a service', () => {

@@ -1,8 +1,9 @@
 import { Flex, Spin, Typography } from 'antd';
 import styled from 'styled-components';
 
-import { AGENT_SERVER_URL } from '@/constants';
-import { useElectronApi, useServices } from '@/hooks';
+import { useServices } from '@/hooks';
+
+import { AgentUiView } from './AgentUiView';
 
 const { Text } = Typography;
 
@@ -14,15 +15,7 @@ const Container = styled(Flex)`
   padding: 0 8px;
 `;
 
-const Iframe = styled.iframe`
-  width: 100%;
-  height: 100%;
-  border: none;
-  border-radius: 8px;
-`;
-
 export const Profile = () => {
-  const { nextLogError } = useElectronApi();
   const { deploymentDetails } = useServices();
 
   // If agent healthcheck is not accessible yet, show loader
@@ -40,20 +33,7 @@ export const Profile = () => {
   }
   return (
     <Container>
-      <Iframe
-        src={AGENT_SERVER_URL}
-        id="agent-ui"
-        allow="popups"
-        onError={(e) => {
-          const errorEvent = e.nativeEvent as ErrorEvent;
-          const error = new Error(
-            errorEvent.message || 'Agent UI iframe failed to load',
-          );
-          nextLogError?.(error, {
-            errorInfo: `[Profile] Agent UI iframe failed to load from ${AGENT_SERVER_URL}`,
-          });
-        }}
-      />
+      <AgentUiView />
     </Container>
   );
 };

@@ -158,7 +158,7 @@ describe('Optimism transaction history — v0.0.9 response replay', () => {
       );
       const queryClient = createTestQueryClient();
 
-      const { container } = render(
+      render(
         <QueryClientProvider client={queryClient}>
           <History />
         </QueryClientProvider>,
@@ -172,9 +172,9 @@ describe('Optimism transaction history — v0.0.9 response replay', () => {
         void queryClient.refetchQueries();
       });
 
-      await waitFor(() =>
-        expect(container.querySelector('.ant-spin')).toBeTruthy(),
-      );
+      expect(
+        await screen.findByRole('status', { name: 'Loading' }),
+      ).toBeInTheDocument();
       expect(
         screen.queryByText('There are no transaction records yet.'),
       ).not.toBeInTheDocument();

@@ -48,7 +48,7 @@ export const FundYourBackupWallet = () => {
     <Flex align="center" justify="center" className="w-full mt-40">
       <CardFlex
         $gap={32}
-        styles={{ body: { padding: '0px 32px' } }}
+        styles={{ body: { padding: '32px' } }}
         style={{ width: 784 }}
       >
         <Flex vertical gap={12}>
@@ -61,7 +61,7 @@ export const FundYourBackupWallet = () => {
             <Text className="text-neutral-tertiary">
               Your backup wallet address
             </Text>
-            <AddressContainer vertical gap={20}>
+            <AddressContainer vertical>
               <CopyAddress address={backupWalletAddress} />
             </AddressContainer>
           </Flex>

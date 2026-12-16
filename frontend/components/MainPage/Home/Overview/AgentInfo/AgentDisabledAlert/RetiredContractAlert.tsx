@@ -118,6 +118,7 @@ export const RetiredContractAlert = ({
 
   return (
     <Alert
+      wide
       showIcon
       className="mt-16"
       type="error"

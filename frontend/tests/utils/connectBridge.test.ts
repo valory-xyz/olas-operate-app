@@ -2,9 +2,9 @@ import {
   narrowConnectSessionResult,
   narrowConnectSettingsResult,
 } from '../../utils/connectBridge';
-import { resetLoggedErrors } from '../../utils/logOnce';
+import { resetLoggedKeys } from '../../utils/logOnce';
 
-beforeEach(() => resetLoggedErrors());
+beforeEach(() => resetLoggedKeys());
 
 const requestedOf = (requested: unknown) => {
   const result = narrowConnectSessionResult({

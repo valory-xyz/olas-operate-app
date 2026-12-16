@@ -12,22 +12,38 @@ import {
 import {
   AgentSetupCompleteModal,
   BackButton,
+  BackupWalletPasswordModal,
   CardFlex,
-  cardStyles,
+  narrowCardStyles,
   TransferCompletedModal,
 } from '@/components/ui';
-import { MiddlewareChain } from '@/constants';
-import { useMessageApi } from '@/context/MessageProvider';
-import { useBalanceAndRefillRequirementsContext } from '@/hooks/useBalanceAndRefillRequirementsContext';
-import { useFundingRun } from '@/hooks/useFundingRun';
-import { useMasterWalletContext } from '@/hooks/useWallet';
-import { Address } from '@/types/Address';
 import {
+  BACKUP_OWNER_ERROR_CODE,
+  BACKUP_SIGNER_CHECKING_MESSAGE,
+  BACKUP_WALLET_CHECK_FAILED_MESSAGE,
+  MiddlewareChain,
+} from '@/constants';
+import { useMessageApi } from '@/context/MessageProvider';
+import {
+  useBackupWalletLinkAction,
+  useBalanceAndRefillRequirementsContext,
+  useElectronApi,
+  useFundingRun,
+  useMasterWalletContext,
+  useSendToLinkBackupWallet,
+} from '@/hooks';
+import {
+  Address,
   CreateFundingRunRequest,
   FundingRun,
   FundingRunMode,
-} from '@/types/FundingRun';
-import { areAddressesEqual } from '@/utils/address';
+} from '@/types';
+import {
+  areAddressesEqual,
+  getErrorMessage,
+  isBackupWalletRefusal,
+  isBackupWalletRefusalCode,
+} from '@/utils';
 
 import {
   ACTIVE_RUN_ERROR,
@@ -42,7 +58,7 @@ import { QuoteAndDeposit } from './QuoteAndDeposit';
 import { RequestChainOrToken } from './RequestChainOrToken';
 import { SelectSourceChain } from './SelectSourceChain';
 import { SelectSourceToken } from './SelectSourceToken';
-import { Banner, CardRow, SelectionRow } from './styles';
+import { Banner, SectionRow, SelectionRow } from './styles';
 import { ToReceiveItem, ToReceiveSummary } from './ToReceiveSummary';
 import {
   acknowledgeRun,
@@ -174,6 +190,19 @@ export const FundingFlow = (props: FundingFlowProps) => {
 
   const message = useMessageApi();
   const showMutationError = (error: Error) => message.error(error.message);
+  const sendToLinkBackupWallet = useSendToLinkBackupWallet();
+  const { logEvent } = useElectronApi();
+
+  const handleCreateError = (error: Error) => {
+    if (isBackupWalletRefusal(error)) {
+      logEvent?.(
+        `Funding run create refused mode=${mode}: code=${error.code} error=${error.message}`,
+      );
+      sendToLinkBackupWallet(mode === 'onboard');
+      return;
+    }
+    showMutationError(error);
+  };
 
   const [, rerender] = useReducer((count: number) => count + 1, 0);
   const handleGoToPearlWallet = (runId: string) => {
@@ -226,6 +255,66 @@ export const FundingFlow = (props: FundingFlowProps) => {
     }
   }, [displayedRunId, isCreateError, resetCreate]);
 
+  const runBackupWallet = run?.backup_owner ?? undefined;
+  const {
+    linkAction: runLinkAction,
+    replaceAction: runReplaceAction,
+    link: linkRunBackupWallet,
+    refetchStatus: refetchBackupOwnerStatus,
+  } = useBackupWalletLinkAction(runBackupWallet);
+  // The run the password prompt was opened for; another run never inherits it.
+  const [linkingRunId, setLinkingRunId] = useState<string | null>(null);
+  useEffect(() => {
+    if (linkingRunId && displayedRunId !== linkingRunId) setLinkingRunId(null);
+  }, [linkingRunId, displayedRunId]);
+  const retryRun = (runId: string) =>
+    retryMutation.mutate(runId, { onError: showMutationError });
+  const handleRetry = (failedRun: FundingRun) => {
+    const errorCode = failedRun.error?.error_code;
+    if (!isBackupWalletRefusalCode(errorCode)) {
+      retryRun(failedRun.id);
+      return;
+    }
+    // A refused or missing run wallet is never linked: retry only once another wallet is.
+    const decision =
+      errorCode === BACKUP_OWNER_ERROR_CODE.INVALID || !failedRun.backup_owner
+        ? runReplaceAction
+        : runLinkAction;
+    switch (decision.action) {
+      case 'proceed':
+        retryRun(failedRun.id);
+        return;
+      case 'needsPassword':
+        setLinkingRunId(failedRun.id);
+        return;
+      case 'changesSafe':
+        sendToLinkBackupWallet(false);
+        return;
+      case 'pickAnother':
+        sendToLinkBackupWallet(mode === 'onboard');
+        return;
+      case 'unreadable':
+        logEvent?.(`Funding run retry run=${failedRun.id}: ${decision.reason}`);
+        refetchBackupOwnerStatus();
+        message.error(BACKUP_WALLET_CHECK_FAILED_MESSAGE);
+        return;
+      default:
+        message.error(BACKUP_SIGNER_CHECKING_MESSAGE);
+    }
+  };
+  const handleRunWalletPassword = async (password: string) => {
+    try {
+      await linkRunBackupWallet(password);
+    } catch (e) {
+      logEvent?.(
+        `Funding run retry run=${run?.id}: link failed: ${getErrorMessage(e)}`,
+      );
+      throw e;
+    }
+    setLinkingRunId(null);
+    if (run) retryRun(run.id);
+  };
+
   const cancelRun = (runId: string) =>
     cancelMutation.mutate(runId, {
       onSuccess: () => {
@@ -242,7 +331,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
     setPendingSelection(selection);
     setStep(null);
     createMutation.mutate(buildCreateRequest(props, selection), {
-      onError: showMutationError,
+      onError: handleCreateError,
     });
   };
 
@@ -395,9 +484,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
         {run && !editable ? (
           <FundingProgress
             run={run}
-            onRetry={() =>
-              retryMutation.mutate(run.id, { onError: showMutationError })
-            }
+            onRetry={() => handleRetry(run)}
             isRetrying={retryMutation.isPending}
             onCancel={() => cancelRun(run.id)}
             isCancelling={cancelMutation.isPending}
@@ -417,13 +504,13 @@ export const FundingFlow = (props: FundingFlowProps) => {
               isRefreshing={refreshQuoteMutation.isPending}
             />
             {run && !isRunForHost(run, host) && (
-              <CardRow>
-                <Text>
+              <SectionRow>
+                <Text className="text-sm text-neutral-tertiary">
                   {mode === 'onboard' && isRunForAnotherTarget(run, host)
                     ? OTHER_RUN_IN_PROGRESS.agent
                     : OTHER_RUN_IN_PROGRESS.other}
                 </Text>
-              </CardRow>
+              </SectionRow>
             )}
           </>
         )}
@@ -477,12 +564,12 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const renderBody = () => {
     if (isActiveRunError && !activeRun) {
       return (
-        <CardRow vertical gap={8} align="flex-start">
+        <SectionRow vertical gap={8} align="flex-start">
           <Text>{ACTIVE_RUN_ERROR}</Text>
           <Button size="small" onClick={() => refetchActiveRun()}>
             Retry
           </Button>
-        </CardRow>
+        </SectionRow>
       );
     }
     if (!isActiveRunFetched) {
@@ -500,8 +587,8 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const isShowingStaleRun = isActiveRunError && !!activeRun;
 
   return (
-    <Flex vertical gap={16} style={cardStyles}>
-      <Flex vertical gap={12}>
+    <Flex vertical gap={16} style={narrowCardStyles}>
+      <Flex vertical gap={12} className="mb-16">
         {canGoBack && <BackButton onPrev={handleBack} />}
         <Title level={3} className="m-0">
           {getTitle(run, mode)}
@@ -521,6 +608,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
           Back to Pearl Wallet
         </Button>
       )}
+      <BackupWalletPasswordModal
+        open={!!run && linkingRunId === run.id}
+        onValidPassword={handleRunWalletPassword}
+        onClose={() => setLinkingRunId(null)}
+      />
       {run?.status === 'COMPLETED' &&
         (run.mode === 'onboard' ? (
           <AgentSetupCompleteModal />

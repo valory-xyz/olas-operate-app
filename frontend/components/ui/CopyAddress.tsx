@@ -9,6 +9,7 @@ import {
 } from 'antd';
 import { useCallback, useState } from 'react';
 import { TbCopy, TbQrcode, TbWallet } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { COLOR } from '@/constants';
 import { Address } from '@/types';
@@ -17,8 +18,19 @@ import { copyToClipboard } from '@/utils';
 const { Title, Text } = Typography;
 
 const MODAL_STYLE: ModalProps['styles'] = {
-  content: { padding: 24, borderRadius: 24 },
+  content: { padding: 24 },
 } as const;
+
+const QrCodeFrame = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 188px;
+  height: 188px;
+  border: 2px solid ${COLOR.GRAY_3};
+  border-radius: 24px;
+`;
 
 type ScanQrCodeProps = { chainName?: string; address: Address };
 const ScanQrCode = ({ chainName, address }: ScanQrCodeProps) => {
@@ -33,7 +45,7 @@ const ScanQrCode = ({ chainName, address }: ScanQrCodeProps) => {
       <Button
         onClick={() => setIsModalOpen(true)}
         size="small"
-        icon={<TbQrcode />}
+        icon={<TbQrcode size={16} />}
       >
         Show QR Code
       </Button>
@@ -44,14 +56,21 @@ const ScanQrCode = ({ chainName, address }: ScanQrCodeProps) => {
         title="Scan QR Code"
         footer={null}
         centered
-        width={440}
+        width={400}
         styles={MODAL_STYLE}
       >
-        <Flex vertical gap={32} align="center" className="mt-32">
-          <QRCode value={address} />
+        <Flex
+          vertical
+          gap={32}
+          align="center"
+          className={chainName ? 'mt-32' : 'mt-16'}
+        >
+          <QrCodeFrame>
+            <QRCode value={address} size={140} bordered={false} />
+          </QrCodeFrame>
           <Flex vertical gap={24} align="center">
             {chainName && (
-              <Flex vertical gap={12} align="center">
+              <Flex vertical gap={8} align="center">
                 <Title className="text-lg" style={{ margin: 0 }}>
                   Pearl - {chainName} Address
                 </Title>
@@ -64,7 +83,7 @@ const ScanQrCode = ({ chainName, address }: ScanQrCodeProps) => {
             <Text className="text-neutral-secondary text-center">
               {address}
             </Text>
-            <Button onClick={handleCopyAddress} icon={<TbCopy />}>
+            <Button onClick={handleCopyAddress} icon={<TbCopy size={20} />}>
               Copy Address
             </Button>
           </Flex>
@@ -99,21 +118,25 @@ export const CopyAddress = ({
   }, [address, onCopied]);
 
   return (
-    <>
+    <Flex vertical gap={12}>
       <Flex vertical gap={8}>
-        {to && <Text className="text-neutral-tertiary">{to}</Text>}
+        {to && <Text className="text-neutral-tertiary text-sm">{to}</Text>}
         <Flex align="center" gap={8}>
           <TbWallet size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
           <Text>{address}</Text>
         </Flex>
       </Flex>
 
-      <Flex gap={8} style={{ marginTop: -8 }}>
-        <Button size="small" icon={<TbCopy />} onClick={handleCopyAddress}>
+      <Flex gap={8}>
+        <Button
+          size="small"
+          icon={<TbCopy size={16} />}
+          onClick={handleCopyAddress}
+        >
           Copy
         </Button>
         <ScanQrCode chainName={chainName} address={address} />
       </Flex>
-    </>
+    </Flex>
   );
 };

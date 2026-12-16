@@ -1,6 +1,6 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL } from '../../constants/urls';
-import { AccountService } from '../../service/Account';
+import { AccountService, LoginRejectedError } from '../../service/Account';
 
 const mockJsonResponse = (body: unknown, ok = true, status = 200) =>
   Promise.resolve({
@@ -242,9 +242,9 @@ describe('AccountService', () => {
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse(errorBody, false, 401));
 
-      await expect(AccountService.loginAccount('wrongpass')).rejects.toThrow(
-        'Invalid password',
-      );
+      const rejection = AccountService.loginAccount('wrongpass');
+      await expect(rejection).rejects.toThrow('Invalid password');
+      await expect(rejection).rejects.toBeInstanceOf(LoginRejectedError);
     });
 
     it('throws parsed API error when no account (404)', async () => {
@@ -253,9 +253,9 @@ describe('AccountService', () => {
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse(errorBody, false, 404));
 
-      await expect(AccountService.loginAccount('password')).rejects.toThrow(
-        'Account not found',
-      );
+      const refusal = AccountService.loginAccount('password');
+      await expect(refusal).rejects.toThrow('Account not found');
+      await expect(refusal).rejects.not.toBeInstanceOf(LoginRejectedError);
     });
 
     it('throws fallback message when body has no error field', async () => {
@@ -263,9 +263,9 @@ describe('AccountService', () => {
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse({}, false, 500));
 
-      await expect(AccountService.loginAccount('password')).rejects.toThrow(
-        'Failed to login',
-      );
+      const failure = AccountService.loginAccount('password');
+      await expect(failure).rejects.toThrow('Failed to login');
+      await expect(failure).rejects.not.toBeInstanceOf(LoginRejectedError);
     });
   });
 });

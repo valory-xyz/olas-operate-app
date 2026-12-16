@@ -29,6 +29,8 @@ export const TreeLine = styled.div`
 
 type AgentGroupHeaderProps = {
   agentType: AgentType;
+  /** Sidebar navigation row look: rounder thumbnail, wider name-to-tag gap. */
+  isNavItem?: boolean;
   /** Rendered after the display name (e.g. running dot). */
   children?: ReactNode;
 };
@@ -36,6 +38,7 @@ type AgentGroupHeaderProps = {
 /** Agent icon + display name. Pass children for trailing elements. */
 export const AgentGroupHeader = ({
   agentType,
+  isNavItem,
   children,
 }: AgentGroupHeaderProps) => {
   const config = AGENT_CONFIG[agentType];
@@ -46,14 +49,14 @@ export const AgentGroupHeader = ({
         alt={config.displayName}
         width={28}
         height={28}
-        style={{ borderRadius: 5.25 }}
+        style={{ borderRadius: isNavItem ? 6 : 5.25 }}
       />
       <Flex
         justify="space-between"
         align="center"
         style={{ flex: 1, minWidth: 0 }}
       >
-        <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+        <Flex align="center" gap={isNavItem ? 10 : 8} style={{ minWidth: 0 }}>
           <Text ellipsis style={{ fontSize: 14, lineHeight: '20px' }}>
             {config.displayName}
           </Text>
@@ -84,7 +87,7 @@ export const InstanceList = ({
   instances,
   renderTrailing,
 }: InstanceListProps) => (
-  <Flex style={{ padding: '4px 8px' }} gap={10}>
+  <Flex style={{ padding: '4px 0 4px 8px' }} gap={10}>
     <TreeLine />
     <Flex vertical style={{ flex: 1, minWidth: 0 }}>
       {instances.map((instance) => (

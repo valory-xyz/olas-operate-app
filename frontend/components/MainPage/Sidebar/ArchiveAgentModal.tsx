@@ -23,7 +23,7 @@ export const ArchiveAgentModal = ({
       description={`${agentName} will be removed from your active agents and you won't be able to run it while it's archived. You can restore it anytime.`}
       size="small"
       action={
-        <Flex gap={8} justify="flex-end" className="mt-24 w-full">
+        <Flex gap={12} justify="flex-end" className="mt-24 w-full">
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="primary" onClick={onConfirm}>
             Archive Agent

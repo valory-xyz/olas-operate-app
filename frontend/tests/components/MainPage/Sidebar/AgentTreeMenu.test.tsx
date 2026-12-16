@@ -280,4 +280,41 @@ describe('AgentTreeMenu', () => {
       screen.queryByLabelText(/rewards earned this cycle/i),
     ).not.toBeInTheDocument();
   });
+
+  it('shows group thumbnails as nav items (row 92c)', () => {
+    render(<AgentTreeMenu {...defaultProps} />);
+    expect(screen.getByAltText('Omenstrat')).toHaveStyle({
+      borderRadius: '6px',
+    });
+  });
+
+  it("lets instance rows reach the group's right edge (row 92d)", () => {
+    render(<AgentTreeMenu {...defaultProps} />);
+    const instanceColumn = screen
+      .getByText('Omenstrat #1')
+      .closest('[style*="flex: 1"]') as HTMLElement;
+    expect(instanceColumn.parentElement).toHaveStyle({
+      padding: '4px 0px 4px 8px',
+    });
+  });
+
+  it('spaces chain logo, name and status dot 10 px apart (row 93c)', () => {
+    render(
+      <AgentTreeMenu
+        {...defaultProps}
+        groups={[
+          makeGroup(AgentMap.Connect, [
+            {
+              serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+              name: 'Connect on Celo',
+              logoChainId: EvmChainIdMap.Celo,
+            },
+          ]),
+        ]}
+      />,
+    );
+    const label = screen.getByText('Connect on Celo').parentElement;
+    expect(label).toHaveStyle({ gap: '10px' });
+    expect(label?.parentElement).toHaveStyle({ gap: '10px' });
+  });
 });

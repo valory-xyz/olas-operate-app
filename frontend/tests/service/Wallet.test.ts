@@ -2,6 +2,7 @@ import { MiddlewareChainMap } from '../../constants/chains';
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL } from '../../constants/urls';
 import { WalletService } from '../../service/Wallet';
+import { SafeCreationError } from '../../utils/error';
 import {
   GNOSIS_SAFE_ADDRESS,
   MOCK_BACKUP_OWNER,
@@ -174,48 +175,47 @@ describe('WalletService', () => {
         WalletService.createSafe(MiddlewareChainMap.GNOSIS),
       ).rejects.toThrow('Failed to create safe');
     });
-  });
 
-  describe('updateSafeBackupOwner', () => {
-    it('sends chain and backup_owner and returns response on success', async () => {
-      const responseBody = {
-        wallet: {
-          address: SECOND_SAFE_ADDRESS,
-        },
-        chain: 'polygon',
-        backup_owner_updated: true,
-        message: 'Backup owner updated successfully.',
-      };
-      jest
-        .spyOn(global, 'fetch')
-        .mockReturnValue(mockJsonResponse(responseBody));
+    it.each([
+      ['BACKUP_OWNER_NOT_LINKED', 400],
+      ['BACKUP_OWNER_CHECK_FAILED', 503],
+      ['BACKUP_OWNER_INVALID', 400],
+    ] as const)(
+      'throws a SafeCreationError carrying %s',
+      async (errorCode, status) => {
+        jest
+          .spyOn(global, 'fetch')
+          .mockReturnValue(
+            mockJsonResponse(
+              { error: 'refused', error_code: errorCode },
+              false,
+              status,
+            ),
+          );
 
-      const result = await WalletService.updateSafeBackupOwner(
-        MiddlewareChainMap.POLYGON,
-        MOCK_BACKUP_OWNER,
-      );
-      expect(result).toEqual(responseBody);
-      expect(fetch).toHaveBeenCalledWith(`${BACKEND_URL}/wallet/safe`, {
-        method: 'PUT',
-        headers: expectedHeaders,
-        body: JSON.stringify({
-          chain: MiddlewareChainMap.POLYGON,
-          backup_owner: MOCK_BACKUP_OWNER,
-        }),
-      });
-    });
-
-    it('throws error on non-ok response', async () => {
-      jest
-        .spyOn(global, 'fetch')
-        .mockReturnValue(mockJsonResponse({}, false, 500));
-
-      await expect(
-        WalletService.updateSafeBackupOwner(
+        const error = await WalletService.createSafe(
           MiddlewareChainMap.GNOSIS,
           MOCK_BACKUP_OWNER,
-        ),
-      ).rejects.toThrow('Failed to add backup owner');
+        ).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(SafeCreationError);
+        expect(error).toMatchObject({ message: 'refused', code: errorCode });
+      },
+    );
+
+    it('leaves the code unset for an unknown error_code', async () => {
+      jest
+        .spyOn(global, 'fetch')
+        .mockReturnValue(
+          mockJsonResponse({ error: 'boom', error_code: 'OTHER' }, false, 400),
+        );
+
+      const error = await WalletService.createSafe(
+        MiddlewareChainMap.GNOSIS,
+      ).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(SafeCreationError);
+      expect((error as SafeCreationError).code).toBeUndefined();
     });
   });
 

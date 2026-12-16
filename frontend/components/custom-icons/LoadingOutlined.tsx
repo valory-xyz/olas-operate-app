@@ -1,3 +1,4 @@
+import { SVGProps } from 'react';
 import styled, { keyframes } from 'styled-components';
 
 const spinArc = keyframes`
@@ -11,8 +12,19 @@ const SpinnerArc = styled.g`
   animation: ${spinArc} 1s linear infinite;
 `;
 
-export const LoadingOutlined = () => (
+type LoadingOutlinedProps = Pick<
+  SVGProps<SVGSVGElement>,
+  'role' | 'aria-label'
+>;
+
+// Takes only the ARIA props: antd's Spin clones its indicator with a size class that would shrink the 80 px icon.
+export const LoadingOutlined = ({
+  role,
+  'aria-label': ariaLabel,
+}: LoadingOutlinedProps) => (
   <svg
+    role={role}
+    aria-label={ariaLabel}
     width="80"
     height="80"
     viewBox="0 0 80 80"

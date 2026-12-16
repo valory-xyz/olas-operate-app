@@ -9,6 +9,7 @@ import {
   BackButton,
   CardFlex,
   cardStyles,
+  SelectChevron,
   TokenAmountInput,
   Tooltip,
   WalletTransferDirection,
@@ -31,10 +32,10 @@ const FUNDING_RUN_LABEL: Record<FundingRunMode, string> = {
 
 const DepositTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Deposit to Pearl Wallet
     </Title>
-    <Text>{DEPOSIT_SUBTITLE}</Text>
+    <Text className="text-neutral-secondary">{DEPOSIT_SUBTITLE}</Text>
   </Flex>
 );
 
@@ -45,6 +46,7 @@ const LowPearlWalletBalanceAlertForCurrentChain = () => {
 
   return (
     <Alert
+      wide
       type="error"
       showIcon
       message={
@@ -72,6 +74,7 @@ const SelectChainToDeposit = () => {
         onWalletChainChange(value, { canNavigateOnReset: false })
       }
       size="large"
+      suffixIcon={<SelectChevron />}
       style={{ maxWidth: 200 }}
     >
       {chains.map((chain) => (
@@ -102,11 +105,16 @@ const getContinueTooltip = (
   masterSafeAddress: string | null,
   liveRun: FundingRun | null,
 ) => {
-  if (!masterSafeAddress) return 'Complete agent setup to enable';
-  if (liveRun) {
-    return `Your ${FUNDING_RUN_LABEL[liveRun.mode]} is still in progress. Finish it first.`;
+  if (!masterSafeAddress) {
+    return { title: 'Complete agent setup to enable', isSingleLine: true };
   }
-  return null;
+  if (liveRun) {
+    return {
+      title: `Your ${FUNDING_RUN_LABEL[liveRun.mode]} is still in progress. Finish it first.`,
+      isSingleLine: false,
+    };
+  }
+  return { title: null, isSingleLine: false };
 };
 
 export const Deposit = ({
@@ -163,7 +171,7 @@ export const Deposit = ({
           </Flex>
         </Flex>
 
-        <Tooltip title={getContinueTooltip(masterSafeAddress, liveRun)}>
+        <Tooltip {...getContinueTooltip(masterSafeAddress, liveRun)}>
           <Button
             disabled={!hasEnteredAmounts || !masterSafeAddress || !!liveRun}
             onClick={onContinue}

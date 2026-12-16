@@ -24,7 +24,7 @@ export const AccountRecoveredCompleteModal = () => {
           className="text-center"
           style={{ maxWidth: 320 }}
         >
-          <Title level={4} className="m-0">
+          <Title level={5} className="m-0">
             Pearl Account Recovered!
           </Title>
           <Text className="text-neutral-tertiary">

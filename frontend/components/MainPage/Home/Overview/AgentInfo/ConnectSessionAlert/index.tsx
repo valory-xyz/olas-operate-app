@@ -53,6 +53,7 @@ export const ConnectSessionAlert = () => {
   if (errorKind === 'not-installed') {
     return (
       <Alert
+        wide
         showIcon
         closable
         onClose={dismiss}
@@ -60,17 +61,17 @@ export const ConnectSessionAlert = () => {
         type="error"
         message={
           <>
-            <Text className="text-sm">
-              <span className="font-weight-600">
+            <Flex vertical gap={4}>
+              <Text className="text-sm font-weight-500">
                 Claude isn&apos;t installed on this machine.
-              </span>
-              <br />
-              {/* Prefer the server's message — it explains which case this is
-                  (no Claude vs. the wrong harness selected). */}
-              {errorMessage ??
-                'Connect works with the Claude Code CLI or Codex. Install one, then start the agent again.'}
-            </Text>
-            <br />
+              </Text>
+              <Text className="text-sm">
+                {/* Prefer the server's message — it explains which case this is
+                    (no Claude vs. the wrong harness selected). */}
+                {errorMessage ??
+                  'Connect works with the Claude Code CLI or Codex. Install one, then start the agent again.'}
+              </Text>
+            </Flex>
             <Button
               size="small"
               className="mt-8"

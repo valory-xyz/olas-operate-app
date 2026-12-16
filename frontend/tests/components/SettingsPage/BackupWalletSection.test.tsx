@@ -15,10 +15,15 @@ const mockCloseUpdatePassword = jest.fn();
 
 let mockBackupOwnerStatus: BackupOwnerStatus | undefined;
 let mockIsUpdatePromptVisible = false;
+let mockIsError = false;
 
 jest.mock('../../../hooks', () => ({
   useSettings: () => ({ goto: mockGoto }),
-  useBackupOwnerStatus: () => ({ backupOwnerStatus: mockBackupOwnerStatus }),
+  useBackupOwnerStatus: () => ({
+    backupOwnerStatus: mockBackupOwnerStatus,
+    isError: mockIsError,
+    refetch: jest.fn(),
+  }),
   useBackupWalletUpdatePrompt: () => ({
     isUpdatePromptVisible: mockIsUpdatePromptVisible,
   }),
@@ -71,12 +76,14 @@ jest.mock('../../../components/ui', () => ({
   Alert: ({
     message,
     type,
+    className,
   }: {
     message: React.ReactNode;
     type: string;
     showIcon?: boolean;
+    className?: string;
   }) => (
-    <div data-testid="alert" data-type={type}>
+    <div data-testid="alert" data-type={type} className={className}>
       {message}
     </div>
   ),
@@ -121,6 +128,7 @@ describe('BackupWalletSection', () => {
     mockBooleanCall = 0;
     mockBackupOwnerStatus = undefined;
     mockIsUpdatePromptVisible = false;
+    mockIsError = false;
   });
 
   describe('loading state (no data)', () => {
@@ -147,7 +155,20 @@ describe('BackupWalletSection', () => {
         'data-type',
         'warning',
       );
-      expect(screen.getByText('Your funds are at risk!')).toBeInTheDocument();
+      expect(screen.getByText('Your funds are at risk!')).toHaveClass(
+        'text-sm',
+        'font-weight-500',
+      );
+      expect(screen.getByText('Add Backup Wallet')).toBeInTheDocument();
+    });
+
+    it('treats a stored value that is not an address as none linked', () => {
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: '0x1234',
+        any_backup_missing: true,
+      });
+      render(<BackupWalletSection />);
+      expect(screen.getByText('No backup wallet added.')).toBeInTheDocument();
       expect(screen.getByText('Add Backup Wallet')).toBeInTheDocument();
     });
 
@@ -164,20 +185,20 @@ describe('BackupWalletSection', () => {
   describe('State B: backup set and in sync', () => {
     it('renders address and Update button', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
         all_chains_synced: true,
       });
       render(<BackupWalletSection />);
       expect(screen.getByText('Backup Wallet')).toBeInTheDocument();
       expect(screen.getByTestId('address-link')).toHaveTextContent(
-        '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       );
       expect(screen.getByText('Update Backup Wallet')).toBeInTheDocument();
     });
 
     it('does not render alert or Sync button', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
         all_chains_synced: true,
       });
       render(<BackupWalletSection />);
@@ -189,7 +210,7 @@ describe('BackupWalletSection', () => {
   describe('State C: backup set but out of sync', () => {
     it('renders address, out-of-sync alert with Sync Now, and Update button', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
         all_chains_synced: false,
         any_backup_missing: true,
       });
@@ -207,7 +228,7 @@ describe('BackupWalletSection', () => {
 
     it('does not render "Out of Sync" tag', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
         all_chains_synced: false,
       });
       render(<BackupWalletSection />);
@@ -222,19 +243,20 @@ describe('BackupWalletSection', () => {
 
     it('renders the address and the recommendation warning with its copy', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       });
       render(<BackupWalletSection />);
       expect(screen.getByTestId('address-link')).toHaveTextContent(
-        '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       );
       expect(screen.getByTestId('alert')).toHaveAttribute(
         'data-type',
         'warning',
       );
-      expect(
-        screen.getByText('Backup Wallet Update Recommended'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Backup Wallet Update Recommended')).toHaveClass(
+        'text-sm',
+        'font-weight-500',
+      );
       expect(
         screen.getByText(
           'We recommend a hardware wallet or a wallet with its own seed phrase as your backup, so you keep full control of recovery.',
@@ -245,7 +267,7 @@ describe('BackupWalletSection', () => {
 
     it('opens the existing Update flow from the warning button', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       });
       render(<BackupWalletSection />);
       fireEvent.click(screen.getByText('Update Backup Wallet'));
@@ -255,7 +277,7 @@ describe('BackupWalletSection', () => {
 
     it('is shown instead of the out-of-sync warning', () => {
       mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+        canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
         all_chains_synced: false,
         any_backup_missing: true,
       });
@@ -280,7 +302,7 @@ describe('BackupWalletSection', () => {
 
   it('wires "Sync Now" to the sync opener, not the update one', () => {
     mockBackupOwnerStatus = makeStatus({
-      canonical_backup_owner: '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f',
+      canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       all_chains_synced: false,
       any_backup_missing: true,
     });
@@ -288,5 +310,67 @@ describe('BackupWalletSection', () => {
     fireEvent.click(screen.getByText('Sync Now'));
     expect(mockOpenSync).toHaveBeenCalled();
     expect(mockOpenUpdatePassword).not.toHaveBeenCalled();
+  });
+
+  describe('look', () => {
+    const address = '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F';
+    const buttonOf = (label: string) =>
+      screen.getByText(label).closest('button');
+
+    it('sets "No backup wallet added." in small secondary text (rows 199a, 199b)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      render(<BackupWalletSection />);
+      expect(screen.getByText('No backup wallet added.')).toHaveClass(
+        'text-sm',
+        'text-neutral-secondary',
+      );
+    });
+
+    it('puts 16 px above the warning alert: 12 px gap plus 4 px (row 199c)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      const { unmount } = render(<BackupWalletSection />);
+      expect(screen.getByTestId('alert')).toHaveClass('mt-4');
+      unmount();
+
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: address,
+        all_chains_synced: false,
+      });
+      render(<BackupWalletSection />);
+      expect(screen.getByTestId('alert')).toHaveClass('mt-4');
+      expect(buttonOf('Update Backup Wallet')).not.toHaveClass('mt-4');
+    });
+
+    it('renders every button small (row 199d)', () => {
+      mockIsError = true;
+      const { unmount: unmountError } = render(<BackupWalletSection />);
+      expect(buttonOf('Failed to load. Retry')).toHaveClass('ant-btn-sm');
+      unmountError();
+
+      mockIsError = false;
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      const { unmount: unmountA } = render(<BackupWalletSection />);
+      expect(buttonOf('Add Backup Wallet')).toHaveClass('ant-btn-sm');
+      unmountA();
+
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: address,
+        all_chains_synced: false,
+      });
+      const { unmount: unmountC } = render(<BackupWalletSection />);
+      expect(buttonOf('Sync Now')).toHaveClass('ant-btn-sm');
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('ant-btn-sm');
+      unmountC();
+
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });
+      render(<BackupWalletSection />);
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('ant-btn-sm');
+    });
+
+    it('puts 12 px between the address and the Update button: 6 px gap plus 6 px (row 199e)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });
+      render(<BackupWalletSection />);
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('mt-6');
+    });
   });
 });

@@ -30,7 +30,6 @@ const ChainWarningAlert = ({ chainName }: { chainName: string }) => (
     type="warning"
     showIcon
     className="text-sm"
-    style={{ padding: '10px 12px' }}
   />
 );
 

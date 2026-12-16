@@ -1,11 +1,18 @@
 import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { Button, Flex, Skeleton, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { kebabCase } from 'lodash';
 import Image from 'next/image';
 import styled from 'styled-components';
 
 import { AgentNft } from '@/components/AgentNft';
-import { BackButton, CardFlex, Divider, Tooltip } from '@/components/ui';
+import {
+  BackButton,
+  CardFlex,
+  Divider,
+  SmallInputSkeleton,
+  Tooltip,
+  TransferDirectionRow,
+} from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { COLOR } from '@/constants';
@@ -22,8 +29,12 @@ const OverviewContainer = styled(Flex)`
   background-color: ${COLOR.BACKGROUND};
 `;
 
+const InfoIcon = styled(InfoCircleOutlined)`
+  font-size: 20px;
+`;
+
 const AssetsFromStakingContractTitle = () => (
-  <Flex align="center" gap={4}>
+  <Flex align="center" gap={8}>
     <Text className="text-neutral-tertiary">Assets from staking contract</Text>
     <Tooltip
       title={
@@ -36,17 +47,17 @@ const AssetsFromStakingContractTitle = () => (
       placement="right"
       style={{ fontSize: 14 }}
     >
-      <InfoCircleOutlined className="text-neutral-tertiary" />
+      <InfoIcon className="text-neutral-tertiary" />
     </Tooltip>
   </Flex>
 );
 
 const WithdrawalAddressTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Decommission Agent
     </Title>
-    <Text>
+    <Text className="text-neutral-secondary">
       Your OLAS will be unstaked and the agent’s funds will return to your Pearl
       Wallet. To run the agent again, you’ll need to fund it. Review the assets
       that will be moved to your Pearl Wallet.
@@ -59,20 +70,28 @@ const AgentWalletToPearlWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Flex gap={8} align="center">
           <Text type="secondary">From</Text>{' '}
           {agentImgSrc && (
             <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
           )}
-          <Text className="font-weight-500">{agentName}</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            {agentName}
+          </Text>
         </Flex>
         <ArrowRightOutlined style={{ fontSize: 12 }} />
         <Text>
           <Text type="secondary">To</Text>{' '}
-          <Text className="font-weight-500">Pearl Wallet</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            Pearl Wallet
+          </Text>
         </Text>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );
@@ -100,7 +119,7 @@ const AssetsFromAgentWallet = () => {
   return (
     <Flex vertical gap={8}>
       <Text className="text-neutral-tertiary">Assets from Agent Wallet</Text>
-      <OverviewContainer gap={8} vertical>
+      <OverviewContainer gap={12} vertical>
         {availableAssets.map((asset) => (
           <Flex key={asset.symbol} gap={8} align="center">
             <Image
@@ -109,8 +128,9 @@ const AssetsFromAgentWallet = () => {
               width={20}
               height={20}
             />
-            <Text>{formatNumber(asset.amount, 4)}</Text>
-            <Text>{asset.symbol}</Text>
+            <Text>
+              {formatNumber(asset.amount, 4)} {asset.symbol}
+            </Text>
           </Flex>
         ))}
       </OverviewContainer>
@@ -146,11 +166,11 @@ const AssetsFromStakingContract = () => {
               OLAS
             </Text>
           ) : (
-            <Skeleton.Input active size="small" style={{ width: 80 }} />
+            <SmallInputSkeleton />
           )}
         </Flex>
 
-        <AgentNft />
+        <AgentNft justify="flex-start" />
       </OverviewContainer>
     </Flex>
   );

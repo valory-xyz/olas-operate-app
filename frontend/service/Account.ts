@@ -2,6 +2,14 @@ import { CONTENT_TYPE_JSON_UTF8 } from '@/constants/headers';
 import { BACKEND_URL } from '@/constants/urls';
 import { parseApiError } from '@/utils/error';
 
+/** The middleware refused the password itself, as opposed to a request that failed. */
+export class LoginRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LoginRejectedError';
+  }
+}
+
 /**
  * Gets account status "is_setup"
  */
@@ -53,7 +61,13 @@ const loginAccount = (password: string) =>
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
     body: JSON.stringify({ password }),
   }).then((response) =>
-    response.ok ? response.json() : parseApiError(response, 'Failed to login'),
+    response.ok
+      ? response.json()
+      : parseApiError(response, 'Failed to login', (message) =>
+          response.status === 401
+            ? new LoginRejectedError(message)
+            : new Error(message),
+        ),
   );
 
 /**

@@ -7,7 +7,7 @@ import { useValidatePassword } from '@/hooks';
 const { Text } = Typography;
 
 const PasswordLabel = () => (
-  <Text className="text-sm text-neutral-tertiary">
+  <Text className="text-sm text-neutral-secondary">
     Enter password{' '}
     <Text type="danger" className="text-sm">
       *
@@ -56,23 +56,18 @@ export const EnterPasswordBeforeWithdrawal = ({
             value={password}
             onChange={(e) => onPasswordChange(e.target.value)}
             placeholder="Enter your password"
-            size="small"
             className="text-base"
-            style={{ padding: '6px 12px' }}
           />
         </Flex>
       </Flex>
 
-      <Flex gap={16} justify="end">
-        <Button onClick={onCancel} size="large">
-          Cancel
-        </Button>
+      <Flex gap={12} justify="end">
+        <Button onClick={onCancel}>Cancel</Button>
         <Button
           disabled={isSubmitDisabled}
           loading={isLoading}
           onClick={handleBeforeWithdrawFunds}
           type="primary"
-          size="large"
         >
           Withdraw Funds
         </Button>

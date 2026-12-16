@@ -27,6 +27,8 @@ const mockUseFundRecoveryScan = useFundRecoveryScan as jest.Mock;
 const mockUseFundRecoveryExecute = useFundRecoveryExecute as jest.Mock;
 
 jest.mock('../../../../components/ui', () => ({
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
   Alert: ({ message, type }: { message?: string; type?: string }) => (
     <div data-testid="alert" data-type={type}>
       {message && <span>{message}</span>}

@@ -1,7 +1,8 @@
 import { Flex, Skeleton, Typography } from 'antd';
 import { useCallback, useState } from 'react';
+import styled from 'styled-components';
 
-import { CardFlex } from '@/components/ui';
+import { CardFlex, SetupCard } from '@/components/ui';
 import { SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
@@ -16,10 +17,22 @@ import { BackupWalletType } from '@/types/BackupWallet';
 import { getErrorMessage } from '@/utils';
 
 import { SetupCreateHeader } from '../SetupCreateHeader';
-import { BackupWalletManual } from './BackupWalletManual';
-import { BackupWalletWeb3Auth } from './BackupWalletWeb3Auth';
+import {
+  BackupWalletManual,
+  BackupWalletManualCaption,
+} from './BackupWalletManual';
+import { BackupWalletWeb3Auth, Web3AuthCaption } from './BackupWalletWeb3Auth';
 
 const { Title, Text } = Typography;
+
+// SetupPage's SetupCard would paint its white box behind the captions under the card; listing this screen in
+// SetupPage's SCREEN_WITHOUT_CARDS is the proper fix once that file may change.
+const BackupSignerLayout = styled(Flex)`
+  ${SetupCard}:has(> &) {
+    background: transparent;
+    box-shadow: none;
+  }
+`;
 
 export const SetupBackupSigner = () => {
   const [backupWalletType, setBackupWalletType] =
@@ -75,38 +88,49 @@ export const SetupBackupSigner = () => {
     ],
   );
 
-  return (
-    <CardFlex $noBorder>
-      <SetupCreateHeader />
-      <Title level={3}>Set backup wallet</Title>
-      <Flex vertical gap={16}>
-        <Text className="mb-16">
-          To help keep your funds safe, set up a backup wallet. Alternatively,
-          you can add your existing crypto wallet as a backup if you have one.
-        </Text>
+  const isWeb3AuthShown =
+    !isWeb3AuthStatusLoading && shownBackupWalletType === 'web3auth';
+  const isManualShown =
+    !isWeb3AuthStatusLoading && shownBackupWalletType === 'manual';
 
-        {/* Wait for the status: switching views later would drop a typed address. */}
-        {isWeb3AuthStatusLoading && <Skeleton active />}
-        {!isWeb3AuthStatusLoading && shownBackupWalletType === 'web3auth' && (
-          <BackupWalletWeb3Auth
-            onSetUpManuallyClick={() => setBackupWalletType('manual')}
-            onFinish={(address) => handleBackupFinish(address, 'web3auth')}
-            // The apply happens asynchronously inside onFinish. If it fails we
-            // show an error toast; suppress the always-fires "success" toast
-            // so the user never sees a success+error pair in sequence.
-            showSuccessMessage={false}
-          />
-        )}
-        {!isWeb3AuthStatusLoading && shownBackupWalletType === 'manual' && (
-          <BackupWalletManual
-            onFinish={(address) => handleBackupFinish(address, 'manual')}
-            onWeb3AuthFinish={(address) =>
-              handleBackupFinish(address, 'web3auth')
-            }
-            isWeb3AuthEnabled={!!isWeb3AuthEnabled}
-          />
-        )}
-      </Flex>
-    </CardFlex>
+  return (
+    <BackupSignerLayout vertical gap={24}>
+      <CardFlex $noBorder $padding="32px">
+        <SetupCreateHeader />
+        <Title level={3}>Set backup wallet</Title>
+        <Flex vertical gap={16}>
+          <Text type="secondary" className="mb-16">
+            To help keep your funds safe, set up a backup wallet. Alternatively,
+            you can add your existing crypto wallet as a backup if you have one.
+          </Text>
+
+          {/* Wait for the status: switching views later would drop a typed address. */}
+          {isWeb3AuthStatusLoading && <Skeleton active />}
+          {isWeb3AuthShown && (
+            <BackupWalletWeb3Auth
+              onSetUpManuallyClick={() => setBackupWalletType('manual')}
+              onFinish={(address) => handleBackupFinish(address, 'web3auth')}
+              // The apply happens asynchronously inside onFinish. If it fails we
+              // show an error toast; suppress the always-fires "success" toast
+              // so the user never sees a success+error pair in sequence.
+              showSuccessMessage={false}
+              hasCaption={false}
+            />
+          )}
+          {isManualShown && (
+            <BackupWalletManual
+              onFinish={(address) => handleBackupFinish(address, 'manual')}
+              onWeb3AuthFinish={(address) =>
+                handleBackupFinish(address, 'web3auth')
+              }
+              isWeb3AuthEnabled={!!isWeb3AuthEnabled}
+            />
+          )}
+        </Flex>
+      </CardFlex>
+
+      {isWeb3AuthShown && <Web3AuthCaption isBelowCard />}
+      {isManualShown && <BackupWalletManualCaption />}
+    </BackupSignerLayout>
   );
 };

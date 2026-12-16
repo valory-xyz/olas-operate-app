@@ -4,8 +4,8 @@ import { ethers } from 'ethers';
 import { floor, isNil } from 'lodash';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuTriangleAlert } from 'react-icons/lu';
 
-import { WarningOutlined } from '@/components/custom-icons';
 import {
   BackButton,
   CardFlex,
@@ -13,9 +13,11 @@ import {
   Divider,
   InsufficientSignerGasModal,
   TokenAmountInput,
+  TransferDirectionRow,
+  WithdrawalFailed,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
-import { AddressZero } from '@/constants';
+import { AddressZero, COLOR } from '@/constants';
 import {
   useAvailableAgentAssets,
   useInsufficientGasModal,
@@ -27,8 +29,8 @@ import { asEvmChainId, parseUnits } from '@/utils';
 import { useAgentWallet } from '../AgentWalletProvider';
 import { STEPS } from '../types';
 import {
+  getWithdrawalModalStyles,
   WithdrawalComplete,
-  WithdrawalFailed,
   WithdrawalInProgress,
 } from '../Withdraw/Withdraw';
 import { usePartialWithdraw } from './usePartialWithdraw';
@@ -40,10 +42,10 @@ const DECIMAL_PLACES = 6;
 
 const PartialWithdrawTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
-    <Title level={4} className="m-0">
+    <Title level={3} className="m-0">
       Withdraw from Agent Wallet
     </Title>
-    <Text className="text-neutral-tertiary">
+    <Text className="text-neutral-secondary">
       Enter the token amounts you want to withdraw from the agent to your Pearl
       Wallet.
     </Text>
@@ -55,20 +57,28 @@ const AgentWalletToPearlWallet = () => {
   return (
     <Flex vertical style={{ margin: '0 -32px' }}>
       <Divider className="m-0" />
-      <Flex gap={16} style={{ padding: '12px 32px' }} align="center">
+      <TransferDirectionRow
+        gap={16}
+        style={{ padding: '12px 32px' }}
+        align="center"
+      >
         <Flex gap={8} align="center">
           <Text type="secondary">From</Text>{' '}
           {agentImgSrc && (
             <Image src={agentImgSrc} alt={agentName} width={28} height={28} />
           )}
-          <Text className="font-weight-500">{agentName}</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            {agentName}
+          </Text>
         </Flex>
         <ArrowRightOutlined style={{ fontSize: 12 }} />
         <Text>
           <Text type="secondary">To</Text>{' '}
-          <Text className="font-weight-500">Pearl Wallet</Text>
+          <Text className="font-weight-500 text-neutral-secondary">
+            Pearl Wallet
+          </Text>
         </Text>
-      </Flex>
+      </TransferDirectionRow>
       <Divider className="m-0" />
     </Flex>
   );
@@ -150,9 +160,9 @@ const WithdrawableBalanceError = ({
   onBack,
 }: WithdrawableBalanceErrorProps) => (
   <Flex gap={16} vertical align="center" className="w-full text-center">
-    <WarningOutlined />
+    <LuTriangleAlert size={24} color={COLOR.TEXT_NEUTRAL_PRIMARY} />
     <Flex gap={8} vertical>
-      <Text className="font-weight-500">
+      <Text className="font-weight-500 text-neutral-secondary">
         Couldn&apos;t load withdrawable balance
       </Text>
       <Text className="text-neutral-tertiary">
@@ -352,9 +362,10 @@ export const PartialWithdrawScreen = ({
             closable={!isMutating}
             centered
             open
-            width={436}
+            width={460}
             title={null}
             footer={null}
+            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
           >
             {isError ? (
               <WithdrawalFailed

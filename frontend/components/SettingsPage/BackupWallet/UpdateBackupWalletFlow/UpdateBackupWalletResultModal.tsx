@@ -1,8 +1,12 @@
 import { Button, Flex } from 'antd';
 import { useState } from 'react';
 
-import { SuccessOutlined, WarningOutlined } from '@/components/custom-icons';
-import { LoadingSpinner, Modal } from '@/components/ui';
+import {
+  LoadingOutlined,
+  SuccessOutlined,
+  WarningOutlined,
+} from '@/components/custom-icons';
+import { Modal } from '@/components/ui';
 import { useSupportModal } from '@/context/SupportModalProvider';
 
 type ResultStatus = 'idle' | 'in_progress' | 'success' | 'failure';
@@ -44,7 +48,7 @@ export const UpdateBackupWalletResultModal = ({
         open
         size="medium"
         closable={false}
-        header={<LoadingSpinner size={40} />}
+        header={<LoadingOutlined role="status" aria-label="Loading" />}
         title="Backup Wallet Update in Progress"
         description="Updating backup wallet across all chains. Please keep the app open until the update is done."
       />
@@ -62,13 +66,7 @@ export const UpdateBackupWalletResultModal = ({
         title="Backup Wallet Updated!"
         description="Your backup wallet has been successfully updated."
         action={
-          <Button
-            type="primary"
-            block
-            size="large"
-            onClick={handleDone}
-            className="mt-32"
-          >
+          <Button type="primary" block onClick={handleDone} className="mt-32">
             Done
           </Button>
         }
@@ -87,11 +85,11 @@ export const UpdateBackupWalletResultModal = ({
         title="Backup Wallet Update Failed"
         description="Please try again or contact the Valory support."
         action={
-          <Flex vertical gap={8} align="center" className="mt-16">
-            <Button type="primary" onClick={handleRetry}>
+          <Flex vertical gap={12} className="mt-32 w-full">
+            <Button type="primary" block onClick={handleRetry}>
               Try Again
             </Button>
-            <Button type="link" onClick={toggleSupportModal}>
+            <Button block onClick={toggleSupportModal}>
               Contact Support
             </Button>
           </Flex>

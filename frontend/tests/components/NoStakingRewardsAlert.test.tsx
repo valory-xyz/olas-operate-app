@@ -13,6 +13,11 @@ describe('NoStakingRewardsAlert', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the roomier padding of an alert with a title (row 44)', () => {
+    render(<NoStakingRewardsAlert />);
+    expect(screen.getByRole('alert').className).toContain('custom-alert--wide');
+  });
+
   it('does not render a switch button when onSwitch is omitted', () => {
     render(<NoStakingRewardsAlert />);
     expect(

@@ -6,11 +6,22 @@ import { useShouldAllowStakingContractSwitch } from '../../../../components/Conf
 import { EvmChainIdMap } from '../../../../constants/chains';
 import { useServices, useStakingProgram } from '../../../../hooks';
 
-jest.mock('next/image', () => ({ __esModule: true, default: () => null }));
+jest.mock('next/image', () => ({
+  __esModule: true,
+  default: ({ alt, width, height }: Record<string, string | number>) => (
+    <span
+      data-testid={`image-${alt}`}
+      data-width={width}
+      data-height={height}
+    />
+  ),
+}));
 jest.mock('../../../../components/ui', () => ({
   CardFlex: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  CompactTag: jest.requireActual('../../../../components/ui/CompactTag')
+    .CompactTag,
 }));
 jest.mock('../../../../hooks', () => ({
   useServices: jest.fn(),
@@ -76,5 +87,13 @@ describe('ConfirmSwitchSection', () => {
     expect(
       screen.getByRole('button', { name: 'Confirm Switch' }),
     ).toBeDisabled();
+  });
+
+  it('shows the OLAS logo at 24 x 24 before the balance (row 188a)', () => {
+    setup('connect_i', true);
+
+    const logo = screen.getByTestId('image-OLAS');
+    expect(logo).toHaveAttribute('data-width', '24');
+    expect(logo).toHaveAttribute('data-height', '24');
   });
 });

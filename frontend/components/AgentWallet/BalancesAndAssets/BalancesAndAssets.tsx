@@ -33,12 +33,12 @@ const AvailableAssetsTooltip = () => {
 const AvailableAssets = () => (
   <Flex vertical gap={12}>
     <Flex align="center" gap={8}>
-      <Title level={5} className="m-0 text-lg">
+      <Title level={5} className="m-0">
         Available Assets
       </Title>
       <AvailableAssetsTooltip />
     </Flex>
-    <CardFlex $noBorder>
+    <CardFlex $noBorder $padding="24px 24px 16px">
       <AvailableAssetsTable />
     </CardFlex>
   </Flex>
@@ -76,6 +76,7 @@ const SomeFundsMaybeLockedModal = ({
       centered
       width={400}
       closable
+      styles={{ content: { padding: 24 } }}
     >
       <Flex vertical gap={8} className="mb-32 mt-12">
         <Text>
@@ -91,18 +92,13 @@ const SomeFundsMaybeLockedModal = ({
         </Text>
       </Flex>
       <Flex vertical gap={8}>
-        <Button
-          onClick={() => goto(PAGES.Main)}
-          type="primary"
-          block
-          size="large"
-        >
+        <Button onClick={() => goto(PAGES.Main)} type="primary" block>
           Withdraw Locked Funds
         </Button>
-        <Button onClick={onNext} block size="large">
+        <Button onClick={onNext} block>
           I’ve Withdrawn Locked Funds
         </Button>
-        <Button onClick={onCancel} block size="large">
+        <Button onClick={onCancel} block>
           Cancel
         </Button>
       </Flex>

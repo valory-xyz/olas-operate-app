@@ -70,27 +70,43 @@ jest.mock('antd', () => ({
     children: React.ReactNode;
     onClick?: () => void;
   }) => createElement('button', { onClick }, children),
-  Flex: ({ children }: { children: React.ReactNode }) =>
-    createElement('div', null, children),
+  Flex: ({ children, gap }: { children: React.ReactNode; gap?: number }) =>
+    createElement('div', { style: { gap } }, children),
   Modal: ({
     children,
     title,
     footer,
     open,
+    width,
+    styles,
   }: {
     children: React.ReactNode;
     title: string;
-    footer: React.ReactNode[];
+    footer: React.ReactNode;
     open: boolean;
     onCancel: () => void;
+    width?: number;
+    styles?: {
+      content?: React.CSSProperties;
+      header?: React.CSSProperties;
+      footer?: React.CSSProperties;
+    };
   }) =>
     open
       ? createElement(
           'div',
-          { 'data-testid': 'modal' },
-          createElement('h2', null, title),
+          {
+            'data-testid': 'modal',
+            'data-width': width,
+            style: styles?.content,
+          },
+          createElement('h2', { style: styles?.header }, title),
           children,
-          createElement('div', { 'data-testid': 'modal-footer' }, ...footer),
+          createElement(
+            'div',
+            { 'data-testid': 'modal-footer', style: styles?.footer },
+            footer,
+          ),
         )
       : null,
   Spin: () => createElement('div', { 'data-testid': 'spinner' }),
@@ -211,6 +227,32 @@ describe('OnRamp', () => {
       const { getByTestId } = renderOnRamp();
       fireEvent.click(getByTestId('back-button'));
       expect(getByTestId('modal')).toBeTruthy();
+    });
+
+    it('rows 169a-169e: 400 wide, 24 px padding, 12 under the title, 32 above the 12 px apart buttons', () => {
+      setupMocks();
+      const { getByTestId, getByText } = renderOnRamp();
+      fireEvent.click(getByTestId('back-button'));
+
+      const modal = getByTestId('modal');
+      expect(modal).toHaveAttribute('data-width', '400');
+      expect(modal).toHaveStyle({ padding: '24px' });
+      expect(getByText('Do Not Leave This Page After Payment')).toHaveStyle({
+        marginBottom: '12px',
+      });
+      expect(getByTestId('modal-footer')).toHaveStyle({ marginTop: '32px' });
+      expect(getByText('Leave page').parentElement).toHaveStyle({
+        gap: '12px',
+      });
+    });
+
+    it('row 169a: wraps the title before the close button', () => {
+      setupMocks();
+      const { getByTestId, getByText } = renderOnRamp();
+      fireEvent.click(getByTestId('back-button'));
+      expect(getByText('Do Not Leave This Page After Payment')).toHaveStyle({
+        paddingInlineEnd: '40px',
+      });
     });
 
     it('calls resetOnRampState and handleBack when "Leave page" is clicked', () => {

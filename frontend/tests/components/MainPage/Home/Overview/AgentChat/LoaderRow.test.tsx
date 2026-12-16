@@ -63,6 +63,10 @@ const mockUseConnectSession = useConnectSession as jest.Mock;
 
 const TS_CHECKPOINT = 1_760_000_000;
 
+/** The value shown on the same tooltip line as the label. */
+const statusValue = (label: string) =>
+  screen.getByText(label).nextElementSibling as HTMLElement;
+
 const makeGoal = (overrides: Partial<ActivityGoal> = {}): ActivityGoal => ({
   unit: 'trades',
   target: 5,
@@ -424,18 +428,18 @@ describe('LoaderRow', () => {
   });
 
   it.each([
-    ['grey', { isAgentActive: false }, COLOR.NEUTRAL_4],
+    ['grey', { isAgentActive: false }, COLOR.TEXT_NEUTRAL_DISABLED],
     ['purple', {}, COLOR.PURPLE],
     ['purple starting', { isAgentStarting: true }, COLOR.PURPLE],
     [
       'grey no-markets standby',
       { workStatus: 'no-markets-standby' },
-      COLOR.NEUTRAL_4,
+      COLOR.TEXT_NEUTRAL_DISABLED,
     ],
     [
       'grey Connect ready',
       { connect: { isConnect: true, hasSessionThisRun: false } },
-      COLOR.NEUTRAL_4,
+      COLOR.TEXT_NEUTRAL_DISABLED,
     ],
     [
       'purple Connect working',
@@ -449,11 +453,11 @@ describe('LoaderRow', () => {
       COLOR.PURPLE,
     ],
   ] as const)(
-    'draws the %s dot icon as 5×5 whole dots',
+    'draws the %s dot icon as 5×5 whole dots (row 139d)',
     (_, setup, dotColor) => {
       renderRow(setup);
 
-      const dots = screen.getByTestId('loader-row').firstElementChild!;
+      const dots = screen.getByTestId('loader-status').firstElementChild!;
       expect(dots).toHaveStyle({
         width: '20px',
         height: '20px',
@@ -474,6 +478,67 @@ describe('LoaderRow', () => {
     },
   );
 
+  describe('look', () => {
+    const rowStyle = () => getComputedStyle(screen.getByTestId('loader-row'));
+    const statusStyle = () =>
+      getComputedStyle(screen.getByTestId('loader-status'));
+
+    it('is 28 px high, 16 px from the feed and the input, padded 0 18 0 24 (row 139a)', () => {
+      renderRow({ isPending: true });
+
+      expect(rowStyle().height).toBe('28px');
+      expect(rowStyle().margin).toBe('16px 0px');
+      expect(rowStyle().padding).toBe('0px 18px 0px 24px');
+      expect(statusStyle().padding).toBe('0px');
+    });
+
+    it('spaces the dots 16 px from 14/20 text (rows 139b, 139c)', () => {
+      renderRow();
+
+      expect(screen.getByTestId('loader-status')).toHaveStyle({
+        gap: '16px',
+      });
+      expect(screen.getByText('Sampling a trade...')).toHaveClass('text-sm');
+    });
+
+    it('frames the dots and text, still 24 px in, when a click opens the modal (row 139e)', () => {
+      renderRow();
+
+      expect(rowStyle().padding).toBe('0px 18px 0px 16px');
+      expect(statusStyle().padding).toBe('0px 4px 0px 8px');
+      expect(statusStyle().height).toBe('28px');
+      expect(statusStyle().borderRadius).toBe('8px');
+    });
+
+    // jsdom has no :hover, so read the rule styled-components wrote.
+    const hoverRules = () => {
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('');
+      return Array.from(screen.getByTestId('loader-row').classList)
+        .flatMap(
+          (className) =>
+            css.match(
+              new RegExp(`\\.${className}:hover[^{]*\\{[^}]*\\}`, 'g'),
+            ) ?? [],
+        )
+        .join('')
+        .toLowerCase();
+    };
+
+    it('turns the label deep purple on hover when a click opens the modal (row 139e)', () => {
+      renderRow();
+
+      expect(hoverRules()).toContain(COLOR.PURPLE_DEEP.toLowerCase());
+    });
+
+    it('has no hover when a click opens nothing (row 139e)', () => {
+      renderRow({ isPending: true });
+
+      expect(hoverRules()).toBe('');
+    });
+  });
+
   it('does not open the Agent Activity modal while a reply is pending', () => {
     renderRow({ isPending: true });
 
@@ -493,11 +558,11 @@ describe('LoaderRow', () => {
       renderRow();
 
       expect(screen.getAllByTestId('badge-pending')).toHaveLength(2);
-      expect(screen.getByTestId('badges-tooltip')).toHaveTextContent(
-        'Activity rewards: not earned yet',
+      expect(statusValue('Activity rewards:')).toHaveTextContent(
+        'not earned yet',
       );
-      expect(screen.getByTestId('badges-tooltip')).toHaveTextContent(
-        'Daily activity target: not reached yet',
+      expect(statusValue('Daily activity target:')).toHaveTextContent(
+        'not reached yet',
       );
     });
 
@@ -508,22 +573,51 @@ describe('LoaderRow', () => {
       });
 
       expect(screen.getAllByTestId('badge-done')).toHaveLength(2);
-      expect(screen.getByTestId('badges-tooltip')).toHaveTextContent(
-        'Activity rewards: earned',
-      );
-      expect(screen.getByTestId('badges-tooltip')).toHaveTextContent(
-        'Daily activity target: reached',
+      expect(statusValue('Activity rewards:')).toHaveTextContent(/^earned$/);
+      expect(statusValue('Daily activity target:')).toHaveTextContent(
+        /^reached$/,
       );
     });
 
-    it('show their values in bold in a tooltip wide enough not to wrap', () => {
+    it('sit 2 px apart in a 28 px frame padded 0 6 px at radius 8 (rows 140a, 140b)', () => {
+      renderRow();
+
+      const frame = screen.getByTestId('reward-badges');
+      expect(frame).toHaveStyle({ gap: '2px' });
+      const style = getComputedStyle(frame);
+      expect(style.height).toBe('28px');
+      expect(style.padding).toBe('0px 6px');
+      expect(style.borderRadius).toBe('8px');
+    });
+
+    it('list label and value apart, the label grey and the value at 500 (rows 141a-141c)', () => {
       renderRow({ isEpochTargetMet: false });
 
-      expect(screen.getByText('not earned yet').tagName).toBe('STRONG');
-      expect(screen.getByText('not reached yet').tagName).toBe('STRONG');
+      const label = screen.getByText('Activity rewards:');
+      const line = label.parentElement as HTMLElement;
+      expect(line).toHaveClass('ant-flex-justify-space-between');
+      expect(line).toHaveStyle({ gap: '16px' });
+      expect(label).toHaveStyle({ color: COLOR.TEXT_NEUTRAL_TERTIARY });
+      expect(
+        getComputedStyle(statusValue('Activity rewards:')).fontWeight,
+      ).toBe('500');
+    });
+
+    it('space the status lines 4 px apart and 8 px above the hint (row 141d)', () => {
+      renderRow();
+
+      const lines = screen.getByText('Activity rewards:').parentElement
+        ?.parentElement as HTMLElement;
+      expect(lines).toHaveStyle({ gap: '4px' });
+      expect(lines.parentElement).toHaveStyle({ gap: '8px' });
+    });
+
+    it('open a tooltip 348 px wide (row 141e)', () => {
+      renderRow();
+
       expect(screen.getByTestId('badges-tooltip')).toHaveAttribute(
         'data-width',
-        '360',
+        '348',
       );
     });
 

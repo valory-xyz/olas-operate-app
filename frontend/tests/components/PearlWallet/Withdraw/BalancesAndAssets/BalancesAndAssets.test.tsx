@@ -22,7 +22,9 @@ jest.mock('../../../../../config/providers', () => ({ providers: [] }));
 
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+  default: ({ alt, width }: { alt: string; width?: number }) => (
+    <img alt={alt} width={width} />
+  ),
 }));
 
 jest.mock('../../../../../components/ui', () => {
@@ -35,11 +37,15 @@ jest.mock('../../../../../components/ui', () => {
   const { ChainLogo } = jest.requireActual(
     '../../../../../components/ui/ChainLogo',
   );
-  const Passthrough = ({ children }: { children?: React.ReactNode }) => (
-    <div>{children}</div>
-  );
+  const CardFlex = ({
+    children,
+    $padding,
+  }: {
+    children?: React.ReactNode;
+    $padding?: string;
+  }) => <div data-padding={$padding}>{children}</div>;
   return {
-    CardFlex: Passthrough,
+    CardFlex,
     ChainLogo,
     InfoTooltip: () => null,
     Segmented,
@@ -190,6 +196,40 @@ describe('BalancesAndAssets chain tabs', () => {
     expect(within(tabs[1]).getByAltText('Celo')).toBeInTheDocument();
   });
 
+  it('takes the tab label colour for the chain name (row 72d)', () => {
+    const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+    const name = within(visibleTabs(container)[1]).getByText('Celo');
+    expect(name).not.toHaveClass('ant-typography');
+  });
+
+  it.each([
+    ['named', 100],
+    ['icon-only', 900],
+  ])('shows a 20 px chain logo in %s tabs (row 72c)', (_, namedWidth) => {
+    layout.namedWidth = namedWidth;
+    const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+    expect(
+      within(visibleTabs(container)[1]).getByAltText('Celo'),
+    ).toHaveAttribute('width', '20');
+  });
+
+  it('centres the icon-only logo in a 40 px box, so the tab is as high as a named one (row 72c)', () => {
+    layout.namedWidth = 900;
+    const { container } = renderWith(ALL_CHAINS.slice(0, 2));
+
+    const box = within(visibleTabs(container)[1]).getByAltText('Celo')
+      .parentElement as HTMLElement;
+    const style = getComputedStyle(box);
+    expect(style).toMatchObject({
+      display: 'flex',
+      alignItems: 'center',
+      boxSizing: 'border-box',
+      height: '40px',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+    });
+  });
+
   it('shows every tab as an icon when the named tabs are wider than the row', () => {
     layout.namedWidth = 900;
     const { container } = renderWith(ALL_CHAINS);
@@ -250,6 +290,22 @@ describe('BalancesAndAssets chain tabs', () => {
       expect(
         screen.getAllByRole('tooltip').map((tooltip) => tooltip.textContent),
       ).toContain('Ethereum'),
+    );
+  });
+
+  it('rounds the one-line chain-name tooltip to 10 px (row 17d)', async () => {
+    layout.namedWidth = 900;
+    const { container } = renderWith(ALL_CHAINS, EvmChainIdMap.Celo);
+
+    fireEvent.mouseEnter(
+      within(visibleTabs(container)[1]).getByAltText('Celo'),
+    );
+    await screen.findByRole('tooltip');
+    await waitFor(() =>
+      expect(
+        document.querySelector<HTMLElement>('.ant-tooltip-inner')?.style
+          .borderRadius,
+      ).toBe('10px'),
     );
   });
 
@@ -326,5 +382,36 @@ describe('BalancesAndAssets chain tabs', () => {
     fireEvent.click(within(visibleTabs(container)[1]).getByRole('radio'));
 
     expect(onWalletChainChange).toHaveBeenCalledWith(EvmChainIdMap.Celo);
+  });
+});
+
+describe('BalancesAndAssets asset cards', () => {
+  const cardOf = (title: string) =>
+    screen.getByText(title).closest('h5')!.parentElement!.nextElementSibling;
+
+  it('pads the Available Assets card 24 px with 16 px at the bottom (row 193a)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    expect(cardOf('Available Assets')).toHaveAttribute(
+      'data-padding',
+      '24px 24px 16px',
+    );
+  });
+
+  it('pads the Staked Assets card 16 px top and bottom, 24 px at the sides (row 194a)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    expect(cardOf('Staked Assets')).toHaveAttribute(
+      'data-padding',
+      '16px 24px',
+    );
+  });
+});
+
+describe('BalancesAndAssets header card', () => {
+  it('keeps at least 80 px between the title block and the buttons (row 191b)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    const buttons = screen.getByRole('button', {
+      name: 'Withdraw',
+    }).parentElement;
+    expect(buttons?.parentElement).toHaveStyle({ gap: '80px' });
   });
 });

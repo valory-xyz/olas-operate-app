@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Form, Input, Spin, Typography } from 'antd';
+import { Button, Card, Flex, Form, Input, Typography } from 'antd';
 import Image from 'next/image';
 import {
   MutableRefObject,
@@ -28,7 +28,7 @@ import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
 
-import { ContentTransition } from '../ui';
+import { ContentTransition, LoadingSpinner } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
 import { FormLabel } from '../ui/Typography';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';
@@ -199,19 +199,21 @@ const SetupLoader = () => (
     align="center"
     style={{ height: 140, marginBottom: 32 }}
   >
-    <Spin />
+    <LoadingSpinner />
   </Flex>
 );
 
 const SetupError = () => (
-  <Flex justify="center" style={{ margin: '32px 0', textAlign: 'center' }}>
-    <Text>Unable to determine the account setup status, please try again.</Text>
+  <Flex justify="center" className="mt-24 text-center">
+    <Text type="secondary">
+      Unable to determine the account setup status, please try again.
+    </Text>
   </Flex>
 );
 
 const RecoveryProcessInProgress = () => (
-  <Flex justify="center" style={{ margin: '32px 0', textAlign: 'center' }}>
-    <Text>
+  <Flex justify="center" className="mt-24 text-center">
+    <Text type="secondary">
       Account recovery was in progress but could not be completed. Please open a
       support ticket.
     </Text>
@@ -276,12 +278,11 @@ export const SetupWelcomeLogin = () => {
           label={<FormLabel>Enter password</FormLabel>}
           rules={[{ required: true, message: 'Please input your Password.' }]}
           required={false}
-          labelCol={{ style: { paddingBottom: 4 } }}
         >
           <Input.Password size="large" />
         </Form.Item>
 
-        <Flex vertical gap={10}>
+        <Flex vertical gap={16}>
           <Button
             htmlType="submit"
             type="primary"
@@ -292,13 +293,13 @@ export const SetupWelcomeLogin = () => {
           </Button>
           {isBackupSignerError && <BackupSignerUnavailableAlert />}
           <Flex justify="center" align="center" gap={4}>
-            <Text type="secondary" className="text-sm">
+            <Text className="text-neutral-tertiary leading-24">
               Can&apos;t sign in?
             </Text>
             <Button
               type="link"
               size="small"
-              style={{ padding: 0 }}
+              className="btn-text-link text-base leading-24"
               onClick={() => goto(SETUP_SCREEN.AccountRecovery)}
             >
               View recovery options
@@ -392,13 +393,21 @@ export const SetupWelcome = () => {
   }, [isSetup]);
 
   return (
-    <Card variant="borderless">
+    <Card
+      variant="borderless"
+      styles={{
+        body: {
+          padding:
+            isSetup === MiddlewareAccountIsSetup.False ? '32px 32px 24px' : 32,
+        },
+      }}
+    >
       <Flex vertical align="center">
         <Image
           src="/onboarding-robot.svg"
           alt="Onboarding Pearl"
-          width={64}
-          height={64}
+          width={56}
+          height={56}
         />
       </Flex>
       <ContentTransition animationKey={isSetup} initialY={0} exitY={0}>

@@ -26,6 +26,53 @@ describe('DecommissioningUnavailableModal', () => {
     expect(getActionCloseButton()).toBeInTheDocument();
   });
 
+  it('row 166a: is the small left-aligned modal, 400 wide with 24 px padding', () => {
+    render(
+      <DecommissioningUnavailableModal
+        open
+        onClose={jest.fn()}
+        countdownDisplay="1 day"
+      />,
+    );
+
+    expect(document.querySelector('.ant-modal')).toHaveStyle({
+      width: '400px',
+    });
+    expect(document.querySelector('.ant-modal-content')).toHaveStyle({
+      padding: '24px',
+    });
+    expect(screen.getByText('Decommissioning Unavailable')).toHaveClass(
+      'text-left',
+    );
+  });
+
+  it('row 166b: description is primary text', () => {
+    render(
+      <DecommissioningUnavailableModal
+        open
+        onClose={jest.fn()}
+        countdownDisplay="1 day"
+      />,
+    );
+
+    expect(screen.getByText(/minimum duration of staking/)).toHaveClass(
+      'text-neutral-primary',
+    );
+  });
+
+  it('rows 166c, 166d: Close is a middle-size button 32 px below the text', () => {
+    render(
+      <DecommissioningUnavailableModal
+        open
+        onClose={jest.fn()}
+        countdownDisplay="1 day"
+      />,
+    );
+
+    expect(getActionCloseButton()).toHaveClass('mt-32');
+    expect(getActionCloseButton()).not.toHaveClass('ant-btn-lg');
+  });
+
   it('calls onClose when the Close action button is clicked', () => {
     const onClose = jest.fn();
     render(

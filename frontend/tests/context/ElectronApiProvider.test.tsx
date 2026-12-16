@@ -48,8 +48,13 @@ const OVERRIDDEN_STORE_PATHS = new Set([
   'store.clear',
 ]);
 
-// Connect's bridge is optional (a Pearl without it reads Connect as unreachable).
-const OPTIONAL_PATHS = new Set(['connect.startSession', 'connect.getSettings']);
+// Optional bridges: without them Connect reads as unreachable and the agent UI view is not drawn.
+const OPTIONAL_PATHS = new Set([
+  'connect.startSession',
+  'connect.getSettings',
+  'agentUi.setBounds',
+  'agentUi.close',
+]);
 
 /** Recursively collect all dot-paths to leaf (function) values. */
 const getLeafPaths = (obj: Record<string, unknown>, prefix = ''): string[] => {
@@ -79,6 +84,23 @@ describe('ElectronApiProvider', () => {
       (window as unknown as Record<string, unknown>).electronAPI =
         originalElectronApi;
     }
+  });
+
+  it('keeps agentUi the same object across re-renders, so the agent UI view is not reloaded', () => {
+    (window as unknown as Record<string, unknown>).electronAPI =
+      buildMockElectronApi();
+    const { result, rerender } = renderHook(
+      () => useContext(ElectronApiContext),
+      {
+        wrapper: ({ children }: PropsWithChildren) =>
+          createElement(ElectronApiProvider, null, children),
+      },
+    );
+    const first = result.current.agentUi;
+
+    rerender();
+
+    expect(result.current.agentUi).toBe(first);
   });
 
   it('exposes all electronAPI functions via context when window.electronAPI is present', () => {

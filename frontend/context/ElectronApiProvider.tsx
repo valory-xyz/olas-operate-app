@@ -7,6 +7,7 @@ import {
   ConnectSettingsBridgeResult,
 } from '@/types/ConnectSession';
 import {
+  AgentUiBounds,
   ElectronStore,
   ElectronTrayIconStatus,
   OsInfo,
@@ -87,6 +88,7 @@ type ElectronApiContextProps = {
       amountToPay: number,
       networkName: string,
       cryptoCurrencyCode: string,
+      walletAddress: Address,
     ) => void;
     close?: () => void;
     /**
@@ -116,6 +118,10 @@ type ElectronApiContextProps = {
   termsAndConditionsWindow?: {
     show?: (hash?: string) => void;
     close?: () => void;
+  };
+  agentUi?: {
+    setBounds?: (bounds: AgentUiBounds) => Promise<void>;
+    close?: () => Promise<void>;
   };
   logEvent?: (message: string) => void;
   nextLogError?: (error: Error, errorInfo: unknown) => void;
@@ -196,6 +202,10 @@ export const ElectronApiContext = createContext<ElectronApiContextProps>({
     show: () => {},
     close: () => {},
   },
+  agentUi: {
+    setBounds: async () => {},
+    close: async () => {},
+  },
   logEvent: () => {},
   nextLogError: () => {},
   wakeLock: {
@@ -248,6 +258,15 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
     () => ({
       startSession: getElectronApiFunction('connect.startSession', true),
       getSettings: getElectronApiFunction('connect.getSettings', true),
+    }),
+    [],
+  );
+
+  // Stable identity: AgentUiView's effect depends on it.
+  const agentUi = useMemo<ElectronApiContextProps['agentUi']>(
+    () => ({
+      setBounds: getElectronApiFunction('agentUi.setBounds', true),
+      close: getElectronApiFunction('agentUi.close', true),
     }),
     [],
   );
@@ -423,6 +442,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
         },
         logEvent: getElectronApiFunction('logEvent'),
         nextLogError: getElectronApiFunction('nextLogError'),
+        agentUi,
         wakeLock,
         connect,
         autoUpdater,

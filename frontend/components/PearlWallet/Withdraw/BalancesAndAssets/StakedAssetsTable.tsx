@@ -13,6 +13,9 @@ type StakedAssetRow = StakedAsset & { isNftRow?: boolean };
 
 const { Text } = Typography;
 
+// Without its divider the cell takes back the pixel the shared table gives it.
+const NO_DIVIDER_CELL_STYLE = { borderBottom: 'none', paddingBottom: 12 };
+
 const columns: TableColumnsType<StakedAssetRow> = [
   {
     title: 'Agent',
@@ -40,15 +43,14 @@ const columns: TableColumnsType<StakedAssetRow> = [
                 height={28}
               />
             )}
-            <Text>{record.agentName || NA}</Text>
+            <Text type="secondary">{record.agentName || NA}</Text>
           </Flex>
         ),
         props: {
-          style: { borderBottom: 'none' },
+          style: NO_DIVIDER_CELL_STYLE,
         },
       };
     },
-    width: '40%',
   },
   {
     title: 'Token',
@@ -69,11 +71,11 @@ const columns: TableColumnsType<StakedAssetRow> = [
           </Flex>
         ),
         props: {
-          style: { borderBottom: 'none' },
+          style: NO_DIVIDER_CELL_STYLE,
         },
       };
     },
-    width: '35%',
+    width: 140,
   },
   {
     title: 'Amount',
@@ -84,15 +86,15 @@ const columns: TableColumnsType<StakedAssetRow> = [
       return {
         children: (
           <Flex vertical>
-            <Text>{record.amount}</Text>
+            <Text type="secondary">{record.amount}</Text>
           </Flex>
         ),
         props: {
-          style: { borderBottom: 'none' },
+          style: NO_DIVIDER_CELL_STYLE,
         },
       };
     },
-    width: '25%',
+    width: 200,
     align: 'right',
   },
 ];
@@ -111,13 +113,13 @@ export const StakedAssetsTable = () => {
   return (
     <Table<StakedAssetRow>
       loading={isLoading}
+      hasPearlSpinner
       dataSource={dataSource}
       columns={columns}
       rowKey={(record) => record.symbol}
       pagination={false}
       rowHoverable={false}
       locale={{ emptyText: 'No available assets' }}
-      className="mb-8"
     />
   );
 };

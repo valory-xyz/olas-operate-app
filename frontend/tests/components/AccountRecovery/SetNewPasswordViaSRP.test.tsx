@@ -457,9 +457,9 @@ describe('SetNewPasswordViaSRP', () => {
   it('renders the agent recovery cooldown warning banner', () => {
     renderComponent();
     expect(screen.getByTestId('alert-warning')).toBeInTheDocument();
-    expect(
-      screen.getByText('Full agent recovery may take up to 3 days'),
-    ).toBeInTheDocument();
+    const title = screen.getByText('Full agent recovery may take up to 3 days');
+    expect(title).toHaveClass('text-sm', 'font-weight-500');
+    expect(title.parentElement).toHaveStyle({ gap: '4px' });
   });
 
   it('renders both the password requirements alert and the recovery cooldown warning', () => {

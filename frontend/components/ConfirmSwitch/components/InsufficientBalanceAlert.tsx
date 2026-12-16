@@ -34,6 +34,7 @@ export const InsufficientBalanceAlert = ({
 
           <Tooltip
             title={masterSafeAddress ? null : 'Complete agent setup to enable'}
+            isSingleLine
           >
             <Button
               size="small"

@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { useMemo } from 'react';
 import { FiArrowUpRight, FiExternalLink } from 'react-icons/fi';
 
@@ -9,7 +9,7 @@ import { useSupportModal } from '@/context/SupportModalProvider';
 import { useElectronApi, usePageState } from '@/hooks';
 
 import { ExportLogsButton } from '../ExportLogsButton';
-import { CardSection, cardStyles } from '../ui';
+import { CardSection, cardStyles, ElevatedCard } from '../ui';
 
 const { Title, Paragraph } = Typography;
 
@@ -56,13 +56,13 @@ export const HelpAndSupport = () => {
       <Title level={3} className="m-0 mb-16">
         Help Center
       </Title>
-      <Card styles={{ body: { paddingTop: 8, paddingBottom: 8 } }}>
+      <ElevatedCard styles={{ body: { paddingTop: 8, paddingBottom: 8 } }}>
         {helpItems.map(
           ({ label, href, onClick, isExternal, hideIcon }, index) => (
             <CardSection
               key={index}
               $borderBottom={index !== helpItems.length - 1}
-              $padding="16px"
+              $padding="16px 24px"
               vertical
             >
               {href || onClick ? (
@@ -86,11 +86,11 @@ export const HelpAndSupport = () => {
             </CardSection>
           ),
         )}
-      </Card>
+      </ElevatedCard>
 
-      <Card styles={{ body: { padding: 16 } }}>
+      <ElevatedCard styles={{ body: { padding: '12px 12px 12px 24px' } }}>
         <Flex justify="space-between" align="center">
-          <Paragraph type="secondary" className="mb-0 text-sm">
+          <Paragraph className="mb-0 text-sm">
             Ask for help or export logs for troubleshooting
           </Paragraph>
           <Flex gap={8}>
@@ -100,7 +100,7 @@ export const HelpAndSupport = () => {
             <ExportLogsButton />
           </Flex>
         </Flex>
-      </Card>
+      </ElevatedCard>
     </Flex>
   );
 };

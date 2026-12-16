@@ -26,7 +26,7 @@ const modalStylesMap: Record<
     textAlignClass: 'text-left',
   },
   medium: {
-    width: 450,
+    width: 460,
     padding: 32,
     flexAlign: 'center',
     textAlignClass: 'text-center',
@@ -55,7 +55,7 @@ type ModalProps = {
   title?: string;
   description?: ReactNode;
   size?: ModalSize;
-  /** Overrides the size's default alignment, e.g. a left-aligned 450px modal. */
+  /** Overrides the size's default alignment, e.g. a left-aligned medium modal. */
   align?: ModalAlign;
   action?: ReactNode;
 };
@@ -105,7 +105,7 @@ export const Modal = ({
         {title && (
           <Title
             level={5}
-            className={`${header ? 'mt-24' : 'mt-0'} mb-12 ${sizeStyles.textAlignClass}`}
+            className={`${header ? 'mt-32' : 'mt-0'} mb-12 ${sizeStyles.textAlignClass}`}
           >
             {title}
           </Title>

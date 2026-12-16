@@ -1,12 +1,12 @@
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Button as AntdButton, Flex, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 
 import { NoStakingRewardsAlert } from '@/components/NoStakingRewardsAlert';
 import { StakingContractCard } from '@/components/StakingContractCard';
 import { Alert, MainContentContainer } from '@/components/ui';
-import { PAGES, StakingProgramId } from '@/constants';
+import { COLOR, PAGES, StakingProgramId } from '@/constants';
 import {
   usePageState,
   useStakingContractDetails,
@@ -31,15 +31,28 @@ const StakingContractsWrapper = styled.div`
   margin-top: 32px;
 `;
 
-const Button = styled(AntdButton)<{ $overrideDisabledStyle?: boolean }>`
-  &:disabled {
-    cursor: pointer !important;
+/** Says why a contract can't be picked, in place of a disabled button. */
+const StatusBox = styled(Flex)`
+  && {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: ${COLOR.GRAY_1};
+    color: ${COLOR.TEXT_NEUTRAL_TERTIARY};
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+  }
 
-    > * {
-      pointer-events: unset !important;
-    }
+  .anticon {
+    font-size: 16px;
   }
 `;
+
+const STATUS_BOX_TEXTS: MigrateButtonText[] = [
+  MigrateButtonText.AgentInCooldownPeriod,
+  MigrateButtonText.NoSlotsAvailable,
+  MigrateButtonText.CurrentlyRunning,
+];
 
 type SwitchStakingButtonProps = {
   isCurrentStakingProgram: boolean;
@@ -69,23 +82,35 @@ const SwitchStakingButton = ({
     setStakingProgramIdToMigrateTo(null);
   }, [setStakingProgramIdToMigrateTo]);
 
+  if (STATUS_BOX_TEXTS.includes(buttonText)) {
+    return (
+      <Flex className="px-24 py-24">
+        {agentInCooldownPeriod ? (
+          <CooldownContentTooltip>
+            <StatusBox justify="center" align="center" gap={8} flex={1}>
+              {buttonText}
+              <InfoCircleOutlined />
+            </StatusBox>
+          </CooldownContentTooltip>
+        ) : (
+          <StatusBox justify="center" align="center" flex={1}>
+            {buttonText}
+          </StatusBox>
+        )}
+      </Flex>
+    );
+  }
+
   return (
     <Flex className="px-24 py-24">
       <Button
-        size="large"
-        type="primary"
+        size="middle"
+        type={isCurrentStakingProgram ? 'default' : 'primary'}
         onClick={handleMigrate}
         block
         disabled={!canMigrate}
-        $overrideDisabledStyle={agentInCooldownPeriod}
       >
-        {agentInCooldownPeriod ? (
-          <CooldownContentTooltip>
-            {buttonText} <InfoCircleOutlined className="ml-2" />
-          </CooldownContentTooltip>
-        ) : (
-          buttonText
-        )}
+        {buttonText}
       </Button>
     </Flex>
   );

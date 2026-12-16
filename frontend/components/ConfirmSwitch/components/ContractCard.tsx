@@ -12,7 +12,8 @@ const CardHeader = styled(Flex)<{ $isCurrentStakingProgram: boolean }>`
   width: 342px;
   height: calc(40px + ${MARGIN_TOP}px);
   margin-bottom: -${MARGIN_TOP}px;
-  border-radius: 20px 20px 0 0;
+  box-sizing: border-box;
+  border-radius: 16px 16px 0 0;
   border: 1px solid ${COLOR.WHITE};
   background-color: ${({ $isCurrentStakingProgram }) =>
     $isCurrentStakingProgram ? COLOR.GRAY_3 : COLOR.PURPLE_LIGHT_4};

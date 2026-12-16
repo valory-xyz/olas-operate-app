@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
 import { useValidatePassword } from '../../hooks/useValidatePassword';
-import { AccountService } from '../../service/Account';
+import { AccountService, LoginRejectedError } from '../../service/Account';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -14,9 +14,15 @@ jest.mock(
 jest.mock('../../constants/providers', () => ({ PROVIDERS: {} }));
 
 jest.mock('../../service/Account', () => ({
+  ...jest.requireActual('../../service/Account'),
   AccountService: {
     loginAccount: jest.fn(),
   },
+}));
+
+const mockLogEvent = jest.fn();
+jest.mock('../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
@@ -101,5 +107,53 @@ describe('useValidatePassword', () => {
     });
 
     expect(mockLoginAccount).toHaveBeenCalledWith('p@$$w0rd!Special');
+  });
+
+  describe('checkPassword', () => {
+    it.each([
+      ['a valid password', () => Promise.resolve({}), 'valid'],
+      [
+        'a refused password',
+        () => Promise.reject(new LoginRejectedError('Password is not valid')),
+        'invalid',
+      ],
+      [
+        'a failed request',
+        () => Promise.reject(new Error('Failed to fetch')),
+        'failed',
+      ],
+    ])('reports %s as %s', async (_case, login, expected) => {
+      mockLoginAccount.mockImplementation(login);
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: createWrapper(),
+      });
+
+      let check: string | undefined;
+      await act(async () => {
+        check = await result.current.checkPassword('pass');
+      });
+
+      expect(check).toBe(expected);
+    });
+
+    it('logs a failed request, and nothing for a refused password', async () => {
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: createWrapper(),
+      });
+
+      mockLoginAccount.mockRejectedValueOnce(new LoginRejectedError('nope'));
+      await act(async () => {
+        await result.current.checkPassword('pass');
+      });
+      expect(mockLogEvent).not.toHaveBeenCalled();
+
+      mockLoginAccount.mockRejectedValueOnce(new Error('Failed to fetch'));
+      await act(async () => {
+        await result.current.checkPassword('pass');
+      });
+      expect(mockLogEvent).toHaveBeenCalledWith(
+        'Password check failed: Failed to fetch',
+      );
+    });
   });
 });

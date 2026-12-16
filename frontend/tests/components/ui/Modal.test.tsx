@@ -17,9 +17,8 @@ describe('Modal', () => {
       />,
     );
     expect(screen.getByTestId('modal-header')).toBeInTheDocument();
-    // When header is present, title should have mt-24 class
     const title = screen.getByText('With Header');
-    expect(title.className).toContain('mt-24');
+    expect(title.className).toContain('mt-32');
   });
 
   it('renders title with mt-0 when header is null (default)', () => {
@@ -61,10 +60,13 @@ describe('Modal', () => {
       expect(title.className).toContain('text-left');
     });
 
-    it('renders medium size (width=450, padding=32, center alignment)', () => {
+    it('renders medium size (width=460, padding=32, center alignment)', () => {
       render(<Modal size="medium" title="Medium" description="Medium modal" />);
       const title = screen.getByText('Medium');
       expect(title.className).toContain('text-center');
+      expect(
+        document.querySelector<HTMLElement>('.ant-modal')?.style.width,
+      ).toBe('460px');
     });
 
     it('renders large size (width=640, padding=32, flex-start alignment)', () => {

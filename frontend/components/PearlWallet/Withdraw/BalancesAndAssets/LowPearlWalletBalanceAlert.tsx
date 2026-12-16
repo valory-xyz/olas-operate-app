@@ -27,6 +27,7 @@ export const LowPearlWalletBalanceAlert = () => {
 
   return (
     <Alert
+      wide
       type="error"
       showIcon
       message={
@@ -70,7 +71,7 @@ export const LowPearlWalletBalanceAlert = () => {
           </Flex>
         </Flex>
       }
-      className="mt-24"
+      className="mt-16"
     />
   );
 };

@@ -15,17 +15,37 @@ type BackupWalletWeb3AuthProps = {
   onSetUpManuallyClick: () => void;
   onFinish?: (address: Address) => void;
   showSuccessMessage?: boolean;
+  /** Off when the screen shows the caption itself, outside its card. */
+  hasCaption?: boolean;
 };
 
-const Web3AuthCaption = () => {
+type Web3AuthCaptionProps = {
+  /** Set on the page background under the card rather than inside it. */
+  isBelowCard?: boolean;
+};
+
+export const Web3AuthCaption = ({
+  isBelowCard = false,
+}: Web3AuthCaptionProps) => {
   const { termsAndConditionsWindow } = useElectronApi();
+  const iconProps = isBelowCard
+    ? { fill: COLOR.TEXT_NEUTRAL_TERTIARY, size: 16 }
+    : { fill: COLOR.GRAY_2 };
 
   return (
-    <Text type="secondary" className="text-sm mt-16">
-      Set Up with&nbsp;
-      <RiGoogleFill fill={COLOR.GRAY_2} />
+    <Text
+      type={isBelowCard ? undefined : 'secondary'}
+      className={
+        isBelowCard ? 'text-sm text-neutral-tertiary' : 'text-sm mt-16'
+      }
+    >
+      <span className={isBelowCard ? 'font-weight-500' : undefined}>
+        Set Up with
+      </span>
+      &nbsp;
+      <RiGoogleFill {...iconProps} />
       &nbsp;/&nbsp;
-      <RiAppleFill fill={COLOR.GRAY_2} />
+      <RiAppleFill {...iconProps} />
       &nbsp; authentication service is provided by Web3Auth. For details on how
       your data is handled during authentication, please refer to the&nbsp;
       <a onClick={() => termsAndConditionsWindow?.show?.('web3auth-terms')}>
@@ -40,6 +60,7 @@ export const BackupWalletWeb3Auth = ({
   onSetUpManuallyClick,
   onFinish,
   showSuccessMessage = true,
+  hasCaption = true,
 }: BackupWalletWeb3AuthProps) => {
   const { goto } = useSetup();
 
@@ -70,7 +91,7 @@ export const BackupWalletWeb3Auth = ({
         Provide Existing Backup Wallet
       </Button>
 
-      <Web3AuthCaption />
+      {hasCaption && <Web3AuthCaption />}
     </>
   );
 };

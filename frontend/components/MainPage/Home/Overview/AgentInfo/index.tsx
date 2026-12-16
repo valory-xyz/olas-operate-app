@@ -1,5 +1,5 @@
 import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons';
-import { Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Modal, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { LuInfo } from 'react-icons/lu';
@@ -34,10 +34,23 @@ export const IconButton = styled(Flex)`
   cursor: pointer;
   border-radius: 10px;
   background: ${COLOR.WHITE};
-  border: 1px solid ${COLOR.BORDER_GRAY};
+  border: 1px solid ${COLOR.GRAY_3};
 
   &:hover {
     background: ${COLOR.GRAY_1};
+  }
+`;
+
+/** The library's small neutral button. */
+export const CompactIconButton = styled(Button).attrs({ size: 'small' })`
+  /* Three classes, to beat antd's icon-only padding reset. */
+  &&& {
+    padding: 6px;
+    border-radius: 8px;
+  }
+
+  &&& .anticon {
+    font-size: 16px;
   }
 `;
 
@@ -61,19 +74,26 @@ export const AutoRunAlert = () => (
   </Flex>
 );
 
-export const AboutAgent = () => {
+type AboutAgentProps = { isCompact?: boolean };
+
+export const AboutAgent = ({ isCompact }: AboutAgentProps) => {
   const { selectedAgentType } = useServices();
   const [isAboutAgentModalOpen, setIsAboutAgentModalOpen] = useState(false);
+  const openModal = () => setIsAboutAgentModalOpen(true);
 
   return (
     <>
-      <IconButton
-        align="center"
-        justify="center"
-        onClick={() => setIsAboutAgentModalOpen(true)}
-      >
-        <InfoCircleOutlined style={{ fontSize: 20 }} />
-      </IconButton>
+      {isCompact ? (
+        <CompactIconButton
+          aria-label="About agent"
+          icon={<LuInfo size={16} />}
+          onClick={openModal}
+        />
+      ) : (
+        <IconButton align="center" justify="center" onClick={openModal}>
+          <InfoCircleOutlined style={{ fontSize: 20 }} />
+        </IconButton>
+      )}
       {isAboutAgentModalOpen && (
         <Modal
           open
@@ -82,10 +102,15 @@ export const AboutAgent = () => {
           footer={null}
           width={460}
           style={{ top: 40 }}
+          // No side padding: the illustration runs edge to edge.
+          styles={{
+            content: { padding: '32px 0 24px' },
+            header: { padding: '0 32px', marginBottom: 24 },
+          }}
         >
           <AgentIntroduction
             agentType={selectedAgentType}
-            styles={{ imageHeight: 360, descPadding: '0px' }}
+            styles={{ imageHeight: 'none', descPadding: '0 32px' }}
           />
         </Modal>
       )}
@@ -192,7 +217,7 @@ export const AgentInfo = () => {
                   {isX402Enabled
                     ? null
                     : selectedAgentConfig.requiresSetup && (
-                        <Tooltip title="Agent settings">
+                        <Tooltip title="Agent settings" isSingleLine>
                           <IconButton
                             align="center"
                             justify="center"

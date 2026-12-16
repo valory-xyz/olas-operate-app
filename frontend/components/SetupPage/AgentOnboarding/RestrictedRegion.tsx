@@ -2,19 +2,14 @@ import { Flex, Typography } from 'antd';
 import { LuGlobeLock } from 'react-icons/lu';
 import { styled } from 'styled-components';
 
+import { EmptyIconTile } from '@/components/ui';
 import { COLOR, GEO_ELIGIBILITY_DOCS_URL } from '@/constants';
 
 const { Title, Text, Link } = Typography;
 
-const IconWrapper = styled(Flex)`
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
-  border: 1px solid ${COLOR.PURPLE_LIGHT_4};
+const IconTile = styled(EmptyIconTile)`
   background-color: ${COLOR.WHITE};
-  transition: background-color 0.2s ease-in-out;
-  background: url('/empty-icon-background.svg') no-repeat center center;
-  background-size: cover;
+  background-size: 64px 64px;
 `;
 
 export const RestrictedRegion = () => {
@@ -26,10 +21,10 @@ export const RestrictedRegion = () => {
       gap={16}
       className="p-24 text-center"
     >
-      <IconWrapper justify="center" align="center">
+      <IconTile>
         <LuGlobeLock size={32} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-      </IconWrapper>
-      <Title level={4} className="m-0">
+      </IconTile>
+      <Title level={5} className="m-0">
         Agent Unavailable
       </Title>
       <Text className="text-neutral-tertiary">

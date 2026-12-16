@@ -24,13 +24,7 @@ export const ConnectFirstRunModal = ({
     maskClosable={false}
     keyboard={false}
     action={
-      <Button
-        type="primary"
-        size="large"
-        block
-        className="mt-32"
-        onClick={onOpenProfile}
-      >
+      <Button type="primary" block className="mt-32" onClick={onOpenProfile}>
         Open Agent Profile
       </Button>
     }
