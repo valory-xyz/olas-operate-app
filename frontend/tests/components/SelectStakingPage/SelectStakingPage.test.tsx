@@ -40,6 +40,7 @@ jest.mock('../../../components/ui/BackButton', () => ({
 
 jest.mock('../../../components/ui', () => ({
   Alert: jest.fn(),
+  BackButton: jest.requireMock('../../../components/ui/BackButton').BackButton,
   LoadingSpinner: jest.requireActual('../../../components/ui/LoadingSpinner')
     .LoadingSpinner,
 }));
