@@ -44,7 +44,7 @@ const WithdrawalInProgress = () => (
       <Title level={5} className="m-0">
         Withdrawal in Progress
       </Title>
-      <Text className="text-neutral-tertiary">
+      <Text type="secondary">
         It usually takes a few minutes. Please keep the app open until the
         process is complete.
       </Text>
@@ -66,9 +66,7 @@ const WithdrawalComplete = ({
       <Title level={5} className="m-0">
         Withdrawal Complete!
       </Title>
-      <Text className="text-neutral-tertiary">
-        Funds transferred to your external wallet.
-      </Text>
+      <Text type="secondary">Funds transferred to your external wallet.</Text>
       {transactions.map((tx) => (
         <Link key={tx} href={tx} target="_blank" rel="noreferrer">
           Review transaction {UNICODE_SYMBOLS.EXTERNAL_LINK}
@@ -76,7 +74,7 @@ const WithdrawalComplete = ({
       ))}
     </Flex>
 
-    <Button onClick={onClose} type="primary" block size="large">
+    <Button onClick={onClose} type="primary" block>
       Close
     </Button>
   </Flex>
@@ -100,17 +98,17 @@ const WithdrawalFailed = ({ onTryAgain }: WithdrawalFailedProps) => {
         <Title level={5} className="m-0">
           Withdrawal Failed
         </Title>
-        <Text className="text-neutral-tertiary">
+        <Text type="secondary">
           Something went wrong with your withdrawal. Please try again or contact
           Valory support.
         </Text>
       </Flex>
 
-      <Flex gap={16} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block size="large">
+      <Flex gap={12} vertical className="text-center">
+        <Button onClick={onTryAgain} type="primary" block>
           Try Again
         </Button>
-        <Button onClick={openSupportModal} type="default" block size="large">
+        <Button onClick={openSupportModal} type="default" block>
           Contact Support
         </Button>
       </Flex>
@@ -233,11 +231,11 @@ export const EnterWithdrawalAddress = ({
             closable={canCloseModal}
             centered
             open
-            width={436}
+            width={hasApiNotTriggered ? 400 : 460}
             footer={null}
             styles={
               hasApiNotTriggered
-                ? { header: { marginBottom: 16 } }
+                ? { content: { padding: 24 }, header: { marginBottom: 24 } }
                 : { content: { padding: '32px' } }
             }
           >
