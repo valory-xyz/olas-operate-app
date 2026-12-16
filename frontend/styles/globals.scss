@@ -119,6 +119,12 @@ textarea,
   }
 }
 
+// antd's inline-flex label sits in a 24 px line box around 20 px text; as a block it is as tall as its text, so the
+// label padding is the whole gap to the field.
+.ant-form-vertical .ant-form-item .ant-form-item-label > label {
+  display: flex;
+}
+
 .ant-form-item .ant-form-item-explain-error {
   margin: 4px 0 8px;
   font-size: 14px;
