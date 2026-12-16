@@ -145,15 +145,23 @@ describe('Table', () => {
     expect(container.querySelector('.ant-spin-dot-item')).not.toBeNull();
   });
 
-  it("takes the Pearl spinner only with a boolean loading, not antd's object", () => {
+  it('shows no spinner with the Pearl spinner on and no loading prop', () => {
     type PearlSpinnerProps = Parameters<typeof Table<TestRow>>[0];
-    const objectLoading = { spinning: true, delay: 300 };
-    // @ts-expect-error the Pearl spinner would be dropped for an object loading
-    const props: PearlSpinnerProps = {
+    // @ts-expect-error an object loading's spinning and delay would be lost to the Pearl spinner
+    const objectLoading: PearlSpinnerProps = {
       hasPearlSpinner: true,
-      loading: objectLoading,
+      loading: { spinning: true, delay: 300 },
     };
-    expect(props.hasPearlSpinner).toBe(true);
+    expect(objectLoading).toBeDefined();
+
+    render(
+      <Table<TestRow>
+        columns={columns}
+        dataSource={dataSource}
+        hasPearlSpinner
+      />,
+    );
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
   });
 
   it('shows no spinner once loaded', () => {

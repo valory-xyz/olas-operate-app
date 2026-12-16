@@ -48,6 +48,10 @@ export const CompactIconButton = styled(Button).attrs({ size: 'small' })`
     padding: 6px;
     border-radius: 8px;
   }
+
+  &&& .anticon {
+    font-size: 16px;
+  }
 `;
 
 const AutoRunAlertContainer = styled(Flex)`

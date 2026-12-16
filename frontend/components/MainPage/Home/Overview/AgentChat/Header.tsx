@@ -154,7 +154,7 @@ export const AgentChatHeader = () => {
               <Tooltip title="Agent settings" isSingleLine>
                 <CompactIconButton
                   aria-label="Agent settings"
-                  icon={<SettingOutlined style={{ fontSize: 16 }} />}
+                  icon={<SettingOutlined />}
                   onClick={() => goto(PAGES.UpdateAgentTemplate)}
                 />
               </Tooltip>

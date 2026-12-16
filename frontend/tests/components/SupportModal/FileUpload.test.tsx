@@ -223,7 +223,6 @@ describe('FileUpload component', () => {
     );
 
     expect(capturedDraggerProps.style).toBeUndefined();
-    // Four classes, so antd's hover and drag-over border colour can't cover the outline.
     expect(rule).toMatch(/^\.([\w-]+)\.\1\.\1\.\1 \.ant-upload-drag\{/);
     expect(rule).toContain('border-radius:10px');
     expect(rule).toContain('border:1px solid transparent');

@@ -271,9 +271,10 @@ describe('AgentChatHeader', () => {
     const button = screen.getByRole('button', { name: 'Agent settings' });
     expect(button).toHaveClass('ant-btn-sm');
     expect(button.closest('[data-single-line="true"]')).not.toBeNull();
-    expect(
-      (button.querySelector('.anticon-setting') as HTMLElement).style.fontSize,
-    ).toBe('16px');
+    expect(button.querySelector('.anticon-setting')).not.toBeNull();
+    expect(styledRulesOf(button)).toMatch(
+      /\.([\w-]+)\.\1\.\1 \.anticon\{font-size:16px/,
+    );
   });
 
   it('opens the agent settings from the settings button', () => {
