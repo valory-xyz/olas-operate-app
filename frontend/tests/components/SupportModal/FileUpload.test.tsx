@@ -4,6 +4,7 @@ import { Upload, UploadFile } from 'antd';
 // Import after mocks
 import { FileUploadWithList } from '../../../components/SupportModal/FileUpload';
 import { formatFileSize } from '../../../components/SupportModal/utils';
+import { styledRulesOf } from '../../helpers/styledRules';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -215,18 +216,15 @@ describe('FileUpload component', () => {
 
   it('draws the drop zone outline as a 6/4 dashed SVG with 10px corners (row 128a)', () => {
     render(<FileUploadWithList />);
-    const draggerClass =
-      screen.getByTestId('upload-dragger').classList[1] ?? 'missing';
-    const css = Array.from(document.querySelectorAll('style'))
-      .map((style) => style.textContent ?? '')
-      .join('');
     const rule = decodeURIComponent(
-      css.match(
-        new RegExp(`\\.${draggerClass}[^{]*\\.ant-upload-drag\\{[^}]*\\}`),
-      )?.[0] ?? '',
+      styledRulesOf(screen.getByTestId('upload-dragger'))
+        .split('\n')
+        .find((line) => line.includes('.ant-upload-drag{')) ?? '',
     );
 
     expect(capturedDraggerProps.style).toBeUndefined();
+    // Four classes, so antd's hover and drag-over border colour can't cover the outline.
+    expect(rule).toMatch(/^\.([\w-]+)\.\1\.\1\.\1 \.ant-upload-drag\{/);
     expect(rule).toContain('border-radius:10px');
     expect(rule).toContain('border:1px solid transparent');
     expect(rule).toContain('background-image:url("data:image/svg+xml,');
