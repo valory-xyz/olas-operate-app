@@ -167,4 +167,60 @@ describe('CopyAddress', () => {
     expect(screen.getByTestId('tb-copy')).toHaveAttribute('data-size', '16');
     expect(screen.getByTestId('tb-qrcode')).toHaveAttribute('data-size', '16');
   });
+
+  it('draws the Scan QR Code modal 400px wide with the theme radius (rows 170a, 170b)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    const modal = document.querySelector('.ant-modal') as HTMLElement;
+    expect(modal).toHaveStyle({ width: '400px' });
+    const content = document.querySelector('.ant-modal-content') as HTMLElement;
+    expect(content.style.borderRadius).toBe('');
+  });
+
+  it('keeps 16px under the title without a chain name and 32px with one (row 170c)', () => {
+    const { unmount } = render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    expect(document.querySelector('.ant-modal-body > .ant-flex')).toHaveClass(
+      'mt-16',
+    );
+    unmount();
+
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} chainName="Gnosis" />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    expect(document.querySelector('.ant-modal-body > .ant-flex')).toHaveClass(
+      'mt-32',
+    );
+  });
+
+  it('frames a 140px QR code in a 188px box with a 2px border (row 171a)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    const qrCode = document.querySelector('.ant-qrcode') as HTMLElement;
+    expect(qrCode).toHaveStyle({ width: '140px', height: '140px' });
+    expect(qrCode).toHaveClass('ant-qrcode-borderless');
+    expect(getComputedStyle(qrCode.parentElement as HTMLElement)).toMatchObject(
+      {
+        width: '188px',
+        height: '188px',
+        borderRadius: '24px',
+        borderWidth: '2px',
+        boxSizing: 'border-box',
+      },
+    );
+  });
+
+  it('keeps 8px between the address heading and the description (row 171c)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} chainName="Gnosis" />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    expect(
+      screen.getByText('Pearl - Gnosis Address').parentElement,
+    ).toHaveStyle({ gap: '8px' });
+  });
+
+  it('draws the Copy Address icon at 20px (row 171d)', () => {
+    render(<CopyAddress address={DEFAULT_EOA_ADDRESS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Show QR Code/i }));
+    const icons = screen.getAllByTestId('tb-copy');
+    expect(icons[icons.length - 1]).toHaveAttribute('data-size', '20');
+  });
 });
