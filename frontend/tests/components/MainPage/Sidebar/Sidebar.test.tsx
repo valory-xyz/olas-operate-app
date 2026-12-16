@@ -382,6 +382,27 @@ describe('Sidebar', () => {
     expect(screen.getByText('Add Agent')).toBeInTheDocument();
   });
 
+  it('sets the My agents title in the medium weight (row 185d)', () => {
+    render(<Sidebar />);
+    const title = screen.getByText('My agents');
+    expect(title).toHaveClass('font-weight-500');
+    expect(title).not.toHaveClass('font-weight-600');
+  });
+
+  it('leaves only the wrapper padding under the My agents row (row 185e)', () => {
+    render(<Sidebar />);
+    expect(screen.getByText('My agents').parentElement).not.toHaveClass(
+      'mb-16',
+    );
+  });
+
+  it('renders the Add Agent button at the medium size (row 185i)', () => {
+    render(<Sidebar />);
+    expect(screen.getByText('Add Agent').closest('button')).not.toHaveClass(
+      'ant-btn-lg',
+    );
+  });
+
   it('navigates to setup on "Add Agent" click', () => {
     render(<Sidebar />);
     fireEvent.click(screen.getByText('Add Agent'));
