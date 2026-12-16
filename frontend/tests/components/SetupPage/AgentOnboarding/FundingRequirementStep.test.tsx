@@ -161,6 +161,7 @@ describe('FundingRequirementStep — look', () => {
     const chainRow = screen.getByAltText('Gnosis').parentElement;
     expect(chainRow).toHaveClass('ant-flex-align-center');
     expect(chainRow).toHaveTextContent('Gnosis');
+    expect(chainRow).toHaveStyle({ gap: '8px' });
   });
 
   it('ends the category tag on the content edge (row 207k)', () => {
