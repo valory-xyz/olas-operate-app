@@ -21,7 +21,7 @@ const buildChildProcessEnv = (env, buildEnv) => ({
 });
 
 /**
- * `env` with the RPC overrides of a `dotenv.config` result; a missing file adds none.
+ * `env` without its own `*_RPC`, plus those in a `dotenv.config` result; reports any read error but a missing file.
  * @param {Record<string, string | undefined>} env
  * @param {{ parsed?: Record<string, string>, error?: Error & { code?: string } }} result
  * @param {(error: Error) => void} reportError

@@ -184,7 +184,7 @@ export const updateServiceIfNeeded = async (
     (key) => !(key in serviceTemplate.env_variables),
   );
 
-  // A hash change carries the new package's fixed values; else the following PUT sends the full set.
+  // Stale keys defer the env to the PUT below, unless the hash changes: the new package's fixed values must ride the PATCH.
   if (
     !isEmpty(envVariablesToUpdate) &&
     (!hasStaleEnvVariables || partialServiceTemplate.hash !== undefined)
