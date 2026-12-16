@@ -568,6 +568,15 @@ describe('SupportModal', () => {
       });
     });
 
+    it('ends the fields where Submit Issue ends, with or without a scrollbar (row 177b)', () => {
+      renderModal();
+
+      expect(capturedModalStyles?.body).toMatchObject({
+        scrollbarGutter: 'stable',
+        padding: '32px 26px 0 32px',
+      });
+    });
+
     it('keeps 16px between the description and the first field (row 177c)', () => {
       renderModal();
 

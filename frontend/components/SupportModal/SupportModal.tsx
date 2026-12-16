@@ -83,7 +83,10 @@ const MODAL_STYLES: ModalProps['styles'] = {
     flex: '1 1 auto',
     minHeight: 0,
     overflowY: 'auto',
-    padding: '32px 32px 0',
+    // The always-reserved 6 px scrollbar makes up the rest of the 32 px right inset, so the fields line up with
+    // Submit Issue whether or not the body scrolls.
+    scrollbarGutter: 'stable',
+    padding: '32px 26px 0 32px',
   },
   footer: {
     margin: 0,
