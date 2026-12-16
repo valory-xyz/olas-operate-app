@@ -437,11 +437,11 @@ describe('SetupWelcomeLogin', () => {
     ).toHaveAttribute('data-gap', '16');
   });
 
-  it('sets the whole recovery line as 16/24 brand text (row 208j)', () => {
+  it('sets the recovery line at 16/24, with only the link in brand colour (row 208j)', () => {
     renderSetupWelcomeLogin();
 
     expect(screen.getByText("Can't sign in?")).toHaveClass(
-      'text-primary',
+      'text-neutral-tertiary',
       'leading-24',
     );
     expect(

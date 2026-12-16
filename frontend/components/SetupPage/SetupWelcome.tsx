@@ -293,7 +293,9 @@ export const SetupWelcomeLogin = () => {
           </Button>
           {isBackupSignerError && <BackupSignerUnavailableAlert />}
           <Flex justify="center" align="center" gap={4}>
-            <Text className="text-primary leading-24">Can&apos;t sign in?</Text>
+            <Text className="text-neutral-tertiary leading-24">
+              Can&apos;t sign in?
+            </Text>
             <Button
               type="link"
               size="small"

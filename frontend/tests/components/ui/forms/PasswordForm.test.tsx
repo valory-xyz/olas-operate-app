@@ -269,8 +269,8 @@ describe('PasswordForm', () => {
     const strengthColors = [
       { score: 0, color: COLOR.TEXT_COLOR.ERROR.DEFAULT },
       { score: 1, color: COLOR.TEXT_COLOR.WARNING.DEFAULT },
-      { score: 2, color: COLOR.SUCCESS },
-      { score: 3, color: COLOR.SUCCESS },
+      { score: 2, color: COLOR.TEXT_COLOR.SUCCESS.DEFAULT },
+      { score: 3, color: COLOR.TEXT_COLOR.SUCCESS.DEFAULT },
       { score: 4, color: COLOR.PURPLE },
     ];
 
