@@ -39,7 +39,7 @@ export const AgentLowBalanceAlert = ({ onFund }: AgentLowBalanceAlertProps) => {
             </Text>
             <Text className="text-sm">
               Fund your agent with at least{' '}
-              <span className="font-weight-600">
+              <span className="font-weight-500">
                 {agentTokenRequirementsFormatted}
               </span>{' '}
               to keep running your agent. It&apos;s needed for the agent to

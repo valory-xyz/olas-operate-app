@@ -83,6 +83,11 @@ describe('AgentLowBalanceAlert', () => {
     expect(title.nextElementSibling).toHaveTextContent(/^Fund your agent/);
   });
 
+  it('sets the highlighted amount in medium weight (row 192c)', () => {
+    setup();
+    expect(screen.getByText('5 XDAI')).toHaveClass('font-weight-500');
+  });
+
   it('mentions staking requirements for staking agents', () => {
     setup();
     expect(
