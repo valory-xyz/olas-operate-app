@@ -1107,7 +1107,7 @@ describe('FundingFlow — quote and deposit address', () => {
   const hoverBufferIcon = () => {
     const icon = screen.getByText('USDC', {
       selector: '.text-lg',
-    }).nextElementSibling!;
+    }).parentElement!.nextElementSibling!;
     expect(icon.tagName.toLowerCase()).toBe('svg');
     fireEvent.mouseEnter(icon);
   };
@@ -2098,5 +2098,136 @@ describe('FundingFlow — select source chain and token look', () => {
     expect(
       screen.getByRole('button', { name: 'Cancel' }).parentElement,
     ).toHaveStyle({ gap: '12px' });
+  });
+});
+
+describe('FundingFlow — quote and deposit look', () => {
+  const renderQuote = () => {
+    mockHookState = { activeRun: makeFundingRun() };
+    return renderFlow();
+  };
+  const depositSection = () =>
+    screen.getByText(makeFundingRun().source.deposit_address).parentElement!
+      .parentElement!;
+
+  it('pads the deposit section 24 px (row 197a)', () => {
+    renderQuote();
+    expect(styledRulesOf(depositSection())).toContain('{padding:24px;}');
+  });
+
+  it('spaces instruction, address and QR 24 px apart and keeps 16 px under the amount (row 197b)', () => {
+    renderQuote();
+    const section = depositSection();
+    expect(section).toHaveStyle({ gap: '24px' });
+    expect(section.firstElementChild).toHaveStyle({ gap: '16px' });
+  });
+
+  it('sets the amount in 32/40 semibold (row 197c)', () => {
+    renderQuote();
+    expect(styledRulesOf(screen.getByText('15.00'))).toContain(
+      '{font-size:32px;line-height:40px;font-weight:600;}',
+    );
+  });
+
+  it('puts the symbol 4 px after the amount on its baseline, 8 px after the icon (row 197d)', () => {
+    renderQuote();
+    const amountAndSymbol = screen.getByText('15.00').parentElement!;
+    expect(amountAndSymbol).toHaveStyle({ gap: '4px' });
+    expect(amountAndSymbol).toHaveClass('ant-flex-align-baseline');
+    expect(amountAndSymbol.parentElement).toHaveStyle({ gap: '8px' });
+  });
+
+  it('draws the countdown chip with 6 px radius, 2px 6px padding and a 6 px icon gap (row 197e)', () => {
+    renderQuote();
+    const rules = styledRulesOf(
+      screen.getByRole('button', { name: /Refresh quote/ }),
+    );
+    [
+      'height:24px',
+      'padding:2px 6px',
+      'gap:6px',
+      'border-radius:6px',
+      `background:${COLOR.GRAY_1}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+  });
+
+  it('colours the countdown label secondary and sizes its icon 16 (row 197f)', () => {
+    renderQuote();
+    const chip = screen.getByRole('button', { name: /Refresh quote/ });
+    expect(styledRulesOf(chip)).toContain(
+      `color:${COLOR.TEXT_NEUTRAL_SECONDARY}`,
+    );
+    expect(chip.querySelector('svg')).toHaveAttribute('width', '16');
+  });
+
+  it('rounds the address box 10 px with 8 px cell padding (row 197g)', () => {
+    renderQuote();
+    const rules = styledRulesOf(
+      screen.getByText(makeFundingRun().source.deposit_address).parentElement!,
+    );
+    expect(rules).toContain('border-radius:10px');
+    expect(rules).toMatch(/>\*\{padding:8px 12px;\}/);
+    expect(rules).toMatch(/>:first-child\{padding:8px 12px 8px 8px;\}/);
+  });
+
+  it('fills the address cell with the neutral background (row 197h)', () => {
+    renderQuote();
+    expect(
+      styledRulesOf(screen.getByText(makeFundingRun().source.deposit_address)),
+    ).toContain(`background:${COLOR.BACKGROUND}`);
+  });
+
+  it('sizes the copy icon 16 (row 197i)', () => {
+    renderQuote();
+    expect(
+      screen.getByRole('button', { name: /Copy/ }).querySelector('svg'),
+    ).toHaveAttribute('width', '16');
+  });
+
+  it('draws the QR box at 132 high with 16 px radius and 4px 24px 4px 4px padding (row 197j)', () => {
+    const { container } = renderQuote();
+    const qrBox =
+      container.querySelector('.ant-qrcode')!.parentElement!.parentElement!;
+    const rules = styledRulesOf(qrBox);
+    [
+      'height:132px',
+      'padding:4px 24px 4px 4px',
+      'border-radius:16px',
+      `background:${COLOR.BACKGROUND}`,
+    ].forEach((fragment) => expect(rules).toContain(fragment));
+  });
+
+  it('frames a 92 px QR code in a 124 px white bordered tile (row 197k)', () => {
+    const { container } = renderQuote();
+    const qrCode = container.querySelector<HTMLElement>('.ant-qrcode')!;
+    expect(qrCode).toHaveStyle({ width: '92px', height: '92px' });
+    const tile = getComputedStyle(qrCode.parentElement!);
+    expect(tile.width).toBe('124px');
+    expect(tile.height).toBe('124px');
+    expect(tile.borderRadius).toBe('12px');
+    expect(tile.border).toBe(`1px solid ${COLOR.GRAY_3.toLowerCase()}`);
+  });
+
+  it('shows still bars while the quote loads (row 197l)', () => {
+    mockHookState = { activeRun: null, createPending: true };
+    renderFlow();
+    fireEvent.click(screen.getByRole('button', { name: /Base/ }));
+    fireEvent.click(screen.getByRole('button', { name: /USDC/ }));
+
+    const section = screen.getByText('Getting a quote').closest('.ant-flex')!
+      .parentElement!.nextElementSibling!;
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    const [firstRow, longBar] = Array.from(section.children);
+    const bars = [...Array.from(firstRow.children), longBar].map((bar) => {
+      const style = getComputedStyle(bar);
+      return [style.width, style.height, style.borderRadius];
+    });
+    expect(bars).toEqual([
+      ['120px', '36px', '8px'],
+      ['150px', '16px', '4px'],
+      ['340px', '16px', '4px'],
+    ]);
+    expect(firstRow).toHaveStyle({ gap: '16px' });
+    expect(section.querySelector('.ant-skeleton')).toBeNull();
   });
 });

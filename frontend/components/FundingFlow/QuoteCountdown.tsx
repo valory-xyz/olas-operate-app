@@ -8,6 +8,14 @@ import { COLOR, ONE_SECOND_INTERVAL } from '@/constants';
 
 const Button = styled(AntdButton)`
   background: ${COLOR.GRAY_1};
+
+  &&& {
+    height: 24px;
+    padding: 2px 6px;
+    gap: 6px;
+    border-radius: 6px;
+    color: ${COLOR.TEXT_NEUTRAL_SECONDARY};
+  }
 `;
 
 const secondsUntil = (unixSeconds: number) =>
@@ -40,7 +48,7 @@ export const QuoteCountdown = ({
       type="text"
       onClick={onRefresh}
       loading={isRefreshing}
-      icon={<TbRefresh />}
+      icon={<TbRefresh size={16} />}
       iconPosition="end"
       aria-label="Refresh quote"
     >

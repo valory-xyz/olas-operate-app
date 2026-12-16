@@ -1,4 +1,4 @@
-import { Button, Flex, QRCode, Skeleton, Typography } from 'antd';
+import { Button, Flex, QRCode, Typography } from 'antd';
 import { TbCopy } from 'react-icons/tb';
 import styled from 'styled-components';
 
@@ -17,7 +17,7 @@ import {
 } from './constants';
 import { FailureDetails } from './FailureDetails';
 import { QuoteCountdown } from './QuoteCountdown';
-import { Banner, CardRow, TokenIcon } from './styles';
+import { Banner, CardRow, SectionRow, TokenIcon } from './styles';
 import {
   formatBaseUnits,
   getChainImage,
@@ -30,42 +30,76 @@ const { Text, Title } = Typography;
 
 const AddressBox = styled(Flex)`
   border: 1px solid ${COLOR.GRAY_3};
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
 
   > * {
-    padding: 6px 12px;
+    padding: 8px 12px;
+  }
+
+  > :first-child {
+    padding: 8px 12px 8px 8px;
   }
 `;
 
 const AddressText = styled(Text)`
   flex: 1;
   min-width: 0;
-  background: ${COLOR.GRAY_1};
+  background: ${COLOR.BACKGROUND};
   border-left: 1px solid ${COLOR.GRAY_3};
   border-right: 1px solid ${COLOR.GRAY_3};
 `;
 
 const QrBox = styled(Flex)`
-  background: ${COLOR.GRAY_1};
-  border-radius: 12px;
-  padding: 4px;
-
-  .ant-qrcode {
-    background: ${COLOR.WHITE};
+  && {
+    height: 132px;
+    padding: 4px 24px 4px 4px;
   }
+  background: ${COLOR.BACKGROUND};
+  border-radius: 16px;
+`;
+
+const QrTile = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 124px;
+  height: 124px;
+  border: 1px solid ${COLOR.GRAY_3};
+  border-radius: 12px;
+  background: ${COLOR.WHITE};
+`;
+
+const AmountTitle = styled(Title)`
+  && {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 600;
+  }
+`;
+
+const SkeletonBar = styled.div<{
+  $width: number;
+  $height: number;
+  $radius: number;
+}>`
+  width: ${({ $width }) => $width}px;
+  height: ${({ $height }) => $height}px;
+  border-radius: ${({ $radius }) => $radius}px;
+  background: ${COLOR.GRAY_3};
 `;
 
 const GettingQuote = () => (
   <>
     <Banner tone="progress">{QUOTE_COPY.gettingQuote}</Banner>
-    <CardRow vertical gap={16}>
+    <SectionRow vertical gap={16}>
       <Flex gap={16} align="center">
-        <Skeleton.Button active size="large" />
-        <Skeleton.Input active size="small" />
+        <SkeletonBar $width={120} $height={36} $radius={8} />
+        <SkeletonBar $width={150} $height={16} $radius={4} />
       </Flex>
-      <Skeleton.Input active size="small" block />
-    </CardRow>
+      <SkeletonBar $width={340} $height={16} $radius={4} />
+    </SectionRow>
   </>
 );
 
@@ -180,35 +214,41 @@ export const QuoteAndDeposit = ({
   return (
     <>
       <ReceiptBanner run={run} />
-      <CardRow vertical gap={16}>
-        <Flex justify="space-between" align="center">
-          <Flex gap={8} align="center">
-            <TokenIcon
-              src={getTokenImage(source.symbol)}
-              alt={source.symbol}
-              size={28}
-            />
-            <Title level={3} className="m-0">
-              {formatBaseUnits(quote.outstanding_amount, source.decimals)}
-            </Title>
-            <Text className="text-lg">{source.symbol}</Text>
+      <SectionRow vertical gap={24}>
+        <Flex vertical gap={16}>
+          <Flex justify="space-between" align="center">
+            <Flex gap={8} align="center">
+              <TokenIcon
+                src={getTokenImage(source.symbol)}
+                alt={source.symbol}
+                size={28}
+              />
+              <Flex gap={4} align="baseline">
+                <AmountTitle level={3} className="m-0">
+                  {formatBaseUnits(quote.outstanding_amount, source.decimals)}
+                </AmountTitle>
+                <Text className="text-lg">{source.symbol}</Text>
+              </Flex>
+              {!quote.exact && (
+                <InfoTooltip placement="top">
+                  {LEFTOVER_TOOLTIP(
+                    getChainNativeSymbol(run.destination.chain),
+                  )}
+                </InfoTooltip>
+              )}
+            </Flex>
             {!quote.exact && (
-              <InfoTooltip placement="top">
-                {LEFTOVER_TOOLTIP(getChainNativeSymbol(run.destination.chain))}
-              </InfoTooltip>
+              <QuoteCountdown
+                nextRefreshAt={quote.next_refresh_at}
+                onRefresh={onRefreshQuote}
+                isRefreshing={isRefreshing}
+              />
             )}
           </Flex>
-          {!quote.exact && (
-            <QuoteCountdown
-              nextRefreshAt={quote.next_refresh_at}
-              onRefresh={onRefreshQuote}
-              isRefreshing={isRefreshing}
-            />
-          )}
+          <Text className="text-sm text-neutral-tertiary">
+            {DEPOSIT_INSTRUCTION(chainName)}
+          </Text>
         </Flex>
-        <Text className="text-sm text-neutral-tertiary">
-          {DEPOSIT_INSTRUCTION(chainName)}
-        </Text>
         <AddressBox align="center">
           <Flex gap={6} align="center">
             <TokenIcon
@@ -224,14 +264,16 @@ export const QuoteAndDeposit = ({
           <Button
             type="text"
             size="small"
-            icon={<TbCopy />}
+            icon={<TbCopy size={16} />}
             onClick={handleCopy}
           >
             Copy
           </Button>
         </AddressBox>
         <QrBox gap={16} align="center">
-          <QRCode value={address} size={120} bordered={false} />
+          <QrTile>
+            <QRCode value={address} size={92} bordered={false} />
+          </QrTile>
           <Flex vertical>
             {QR_CAPTION(source.symbol, chainName).map((line) => (
               <Text key={line} className="text-sm text-neutral-tertiary">
@@ -240,7 +282,7 @@ export const QuoteAndDeposit = ({
             ))}
           </Flex>
         </QrBox>
-      </CardRow>
+      </SectionRow>
     </>
   );
 };
