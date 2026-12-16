@@ -204,7 +204,7 @@ export const BalancesAndAssets = ({
     <Flex vertical gap={32}>
       <CardFlex $noBorder>
         <Flex vertical>
-          <Flex justify="space-between" align="end" gap={40}>
+          <Flex justify="space-between" align="end" gap={80}>
             <PearlWalletTitle />
             <Flex gap={8}>
               <Button onClick={onWithdraw}>Withdraw</Button>

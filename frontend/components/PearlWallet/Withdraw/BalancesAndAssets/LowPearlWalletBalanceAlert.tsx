@@ -71,7 +71,7 @@ export const LowPearlWalletBalanceAlert = () => {
           </Flex>
         </Flex>
       }
-      className="mt-24"
+      className="mt-16"
     />
   );
 };

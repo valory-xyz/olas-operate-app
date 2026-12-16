@@ -4,11 +4,17 @@ import React from 'react';
 export const alertMock = ({
   message,
   wide,
+  className,
 }: {
   message: React.ReactNode;
   wide?: boolean;
+  className?: string;
 }) => (
-  <div data-testid="alert" data-wide={wide ? 'true' : undefined}>
+  <div
+    data-testid="alert"
+    data-wide={wide ? 'true' : undefined}
+    className={className}
+  >
     {message}
   </div>
 );

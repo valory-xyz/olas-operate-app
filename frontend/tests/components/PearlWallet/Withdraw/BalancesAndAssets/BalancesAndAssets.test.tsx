@@ -375,3 +375,13 @@ describe('BalancesAndAssets chain tabs', () => {
     expect(onWalletChainChange).toHaveBeenCalledWith(EvmChainIdMap.Celo);
   });
 });
+
+describe('BalancesAndAssets header card', () => {
+  it('keeps at least 80 px between the title block and the buttons (row 191b)', () => {
+    renderWith(ALL_CHAINS.slice(0, 1));
+    const buttons = screen.getByRole('button', {
+      name: 'Withdraw',
+    }).parentElement;
+    expect(buttons?.parentElement).toHaveStyle({ gap: '80px' });
+  });
+});

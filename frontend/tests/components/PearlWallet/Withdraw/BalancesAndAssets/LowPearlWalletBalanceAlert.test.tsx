@@ -110,6 +110,11 @@ describe('LowPearlWalletBalanceAlert', () => {
     expect(screen.getByTestId('alert')).toHaveAttribute('data-wide', 'true');
   });
 
+  it('sits 16 px below the header (row 191a)', () => {
+    render(<LowPearlWalletBalanceAlert />);
+    expect(screen.getByTestId('alert')).toHaveClass('mt-16');
+  });
+
   it('skips rendering a chain row when no master safe exists for that chain', () => {
     mockUsePearlWallet.mockReturnValue({ chains: [GNOSIS_CHAIN] });
     mockUseMasterWalletContext.mockReturnValue({
