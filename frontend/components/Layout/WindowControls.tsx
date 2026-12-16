@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useCallback } from 'react';
 import styled from 'styled-components';
 
+import { isPopupRoute, POPUP_ROUTES } from '@/constants';
 import { useElectronApi } from '@/hooks/useElectronApi';
 
 const TrafficLightIcon = styled.div`
@@ -40,10 +41,11 @@ export const WindowControls = () => {
     web3AuthWindow,
     web3AuthSwapOwnerWindow,
   } = useElectronApi();
-  const isOnRamp = router.pathname === '/onramp';
-  const isWeb3Auth = router.pathname === '/web3auth';
-  const isWeb3AuthSwapOwner = router.pathname === '/web3auth-swap-owner';
-  const isNotMain = [isOnRamp, isWeb3Auth, isWeb3AuthSwapOwner].some(Boolean);
+  const isOnRamp = router.pathname === POPUP_ROUTES.OnRamp;
+  const isWeb3Auth = router.pathname === POPUP_ROUTES.Web3Auth;
+  const isWeb3AuthSwapOwner =
+    router.pathname === POPUP_ROUTES.Web3AuthSwapOwner;
+  const isNotMain = isPopupRoute(router.pathname);
 
   const handleClose = useCallback(() => {
     if (isOnRamp) {

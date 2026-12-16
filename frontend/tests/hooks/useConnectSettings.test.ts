@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
 import { useConnectSettings } from '../../hooks/useConnectSettings';
-import { resetLoggedErrors } from '../../utils/logOnce';
+import { resetLoggedKeys } from '../../utils/logOnce';
 import { createTestQueryClient } from '../helpers/queryClient';
 
 const mockGetSettings = jest.fn();
@@ -133,7 +133,7 @@ describe('useConnectSettings', () => {
     const logEvent = jest.fn();
 
     beforeEach(() => {
-      resetLoggedErrors();
+      resetLoggedKeys();
       jest.spyOn(console, 'error').mockImplementation(() => {});
       Object.assign(window, { electronAPI: { logEvent } });
     });

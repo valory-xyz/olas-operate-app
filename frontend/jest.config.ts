@@ -14,6 +14,8 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   roots: ['<rootDir>/tests'],
   testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}'],
+  // Electron e2e tests run with `yarn test:e2e` (jest.e2e.config.ts).
+  testPathIgnorePatterns: ['<rootDir>/tests/electron/e2e/'],
   // Redirect antd's ESM build (antd/es/*) to its CommonJS build (antd/lib/*)
   // so Jest can require() them. next/jest's default transformIgnorePatterns
   // excludes node_modules, so antd/es files would otherwise hit Jest as raw ESM.
@@ -29,6 +31,7 @@ const config: Config = {
     '!node_modules/**',
     '!next.config.mjs',
     '!jest.config.ts',
+    '!jest.e2e.config.ts',
     '!jest.setup.ts',
   ],
 };

@@ -4,7 +4,7 @@ import { act } from 'react';
 import { useElectronApi } from '../../../../hooks/useElectronApi';
 import { useOnRampContext } from '../../../../hooks/useOnRampContext';
 import { useMasterWalletContext } from '../../../../hooks/useWallet';
-import { makeMasterEoa } from '../../../helpers/factories';
+import { DEFAULT_EOA_ADDRESS, makeMasterEoa } from '../../../helpers/factories';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -265,8 +265,35 @@ describe('useBuyCryptoStep', () => {
         await onClick();
       });
 
-      expect(showFn).toHaveBeenCalledWith(18.17, 'base', 'ETH');
+      expect(showFn).toHaveBeenCalledWith(
+        18.17,
+        'base',
+        'ETH',
+        DEFAULT_EOA_ADDRESS,
+      );
       expect(updateIsBuyCryptoBtnLoading).toHaveBeenCalledWith(true);
+    });
+
+    it('early-returns when the Pearl Signer address is not loaded', async () => {
+      const showFn = jest.fn();
+      const { updateIsBuyCryptoBtnLoading } = setupMocks({
+        onRampWindowShow: showFn,
+      });
+      mockUseMasterWalletContext.mockReturnValue({
+        masterEoa: undefined,
+      } as unknown as ReturnType<typeof useMasterWalletContext>);
+      const { result } = renderHook(() => useBuyCryptoStep());
+
+      const buyButtonElement = result.current.subSteps[1].description;
+      const onClick = (
+        buyButtonElement as { props: { onClick: () => Promise<void> } }
+      ).props.onClick;
+      await act(async () => {
+        await onClick();
+      });
+
+      expect(showFn).not.toHaveBeenCalled();
+      expect(updateIsBuyCryptoBtnLoading).not.toHaveBeenCalled();
     });
 
     it('early-returns when onRampWindow.show is undefined', async () => {

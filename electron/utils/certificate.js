@@ -5,36 +5,48 @@ const fs = require('fs');
 const path = require('path');
 const { paths } = require('../constants');
 const { session } = require('electron');
-const tls = require('tls');
-const { Agent, request } = require('undici');
+const { X509Certificate } = require('crypto');
+const { Agent, buildConnector, request } = require('undici');
 
 const stringifyJson = (e) =>
   JSON.stringify(e, Object.getOwnPropertyNames(e), 2);
 
-/**
- * Load the self-signed certificate for localhost HTTPS requests
- */
-const loadLocalCertificate = () => {
-  try {
-    const certPath = path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
-    if (fs.existsSync(certPath)) {
-      const cert = fs.readFileSync(certPath);
+const localCertificatePath = () =>
+  path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
 
-      // Add the certificate to Node.js's trusted CA store at runtime
-      const originalCreateSecureContext = tls.createSecureContext;
-      tls.createSecureContext = (options = {}) => {
-        const context = originalCreateSecureContext(options);
-        context.context.addCACert(cert);
-        return context;
-      };
+const certificateFingerprint = (pem) => new X509Certificate(pem).fingerprint256;
 
-      logger.electron('TLS patched to trust local certificate');
+// Chromium net error codes for setCertificateVerifyProc.
+const CERT_VERIFIED = 0;
+const CERT_REJECTED = -2;
+const CERT_USE_CHROMIUM_RESULT = -3;
+
+/** Pins localhost to `pinnedPem`, the cert.pem written at this launch. */
+const createCertificateVerifyProc = (pinnedPem) => {
+  const pinned = certificateFingerprint(pinnedPem);
+  return ({ hostname, certificate }, callback) => {
+    if (hostname !== 'localhost') {
+      callback(CERT_USE_CHROMIUM_RESULT);
+      return;
     }
-  } catch (error) {
-    logger.electron(
-      `Failed to read local certificate: ${stringifyJson(error)}`,
-    );
-  }
+
+    try {
+      const presented = certificateFingerprint(certificate.data);
+      if (presented !== pinned) {
+        logger.electron(
+          `Refusing localhost certificate ${presented}: expected ${pinned}`,
+        );
+        callback(CERT_REJECTED);
+        return;
+      }
+      callback(CERT_VERIFIED);
+    } catch (error) {
+      logger.electron(
+        `Refusing localhost certificate: ${stringifyJson(error)}`,
+      );
+      callback(CERT_REJECTED);
+    }
+  };
 };
 
 /**
@@ -56,57 +68,100 @@ const checkUrl = (url) => {
   });
 };
 
-/**
- * Configure session to handle self-signed certificates for localhost
- * This is the Electron equivalent of setting { ca: localCert } in Node.js HTTPS agent
- * @link docs: https://www.electronjs.org/docs/latest/api/session#sessetcertificateverifyprocproc
- */
-const configureSessionCertificates = () => {
-  const defaultSession = session.defaultSession;
-
-  // Configure certificate verification - this is the Electron equivalent of the CA approach
-  defaultSession.setCertificateVerifyProc((request, callback) => {
-    const { hostname } = request;
-
-    if (hostname === 'localhost') {
-      // For localhost, trust the certificate (equivalent to having it as a trusted CA)
-      // We know we control this endpoint and have generated the certificate
-      callback(0);
-      return;
-    }
-
-    // For all other hostnames, use Chromium's default certificate validation
-    callback(-3);
-  });
+/** Pins the default session's localhost certificate to `pinnedPem`'s fingerprint. */
+const configureSessionCertificates = (pinnedPem) => {
+  session.defaultSession.setCertificateVerifyProc(
+    createCertificateVerifyProc(pinnedPem),
+  );
 };
 
-const secureFetch = async (url, options = {}) => {
-  const certPath = path.join(paths.dotOperateDirectory, 'ssl', 'cert.pem');
+const readLocalCertificate = () => {
+  const certPath = localCertificatePath();
   if (!fs.existsSync(certPath)) {
     throw new Error('SSL certificate not found');
   }
+  return fs.readFileSync(certPath, 'utf-8');
+};
 
-  const cert = fs.readFileSync(certPath, 'utf-8');
-  const agent = new Agent({
-    connect: {
-      ca: cert,
-      rejectUnauthorized: false, // TODO: To figure out how to handle this properly
-    },
+/**
+ * Keeps undici's own connector, and so its connect timeout.
+ * @param {string} pinnedPem
+ * @returns {(options: Record<string, any>, callback: (error: Error | null, socket?: import('tls').TLSSocket) => void) => void}
+ */
+const createPinnedConnect = (pinnedPem) => {
+  const pinned = certificateFingerprint(pinnedPem);
+  const connect = buildConnector({
+    // Replaced by the fingerprint match below.
+    rejectUnauthorized: false,
+    // A resumed TLS session need not carry the certificate the match reads.
+    maxCachedSessions: 0,
   });
+  return (options, callback) =>
+    connect(options, (error, socket) => {
+      if (error) {
+        callback(error);
+        return;
+      }
+      const presented = socket.getPeerX509Certificate()?.fingerprint256;
+      if (presented !== pinned) {
+        socket.destroy();
+        callback(
+          Object.assign(
+            new Error(`Refusing certificate ${presented}: expected ${pinned}`),
+            { code: 'ERR_CERT_NOT_PINNED' },
+          ),
+        );
+        return;
+      }
+      callback(null, socket);
+    });
+};
 
-  const { body } = await request(url, {
-    method: options.method || 'GET',
-    dispatcher: agent,
+/**
+ * @param {string} url
+ * @param {{ pinnedPem?: string } & Record<string, any>} [options] the rest go to undici's `request`, except `dispatcher`, which is always the pinned agent
+ */
+const secureRequest = async (url, { pinnedPem, ...options } = {}) =>
+  request(url, {
     ...options,
+    method: options.method || 'GET',
+    dispatcher: new Agent({
+      connect: createPinnedConnect(pinnedPem ?? readLocalCertificate()),
+    }),
   });
 
-  return body;
+const secureFetch = async (url, options) =>
+  (await secureRequest(url, options)).body;
+
+const secureStatus = async (url, options) => {
+  const { statusCode, body } = await secureRequest(url, options);
+  await body.dump();
+  return statusCode;
+};
+
+/** Until `pin`, `fetch` and `status` trust cert.pem on disk; after, they and the default session trust only the pin. */
+const createCertificatePin = () => {
+  let pinnedPem = null;
+  return {
+    /** @param {string} pem */
+    pin: (pem) => {
+      pinnedPem = pem;
+      configureSessionCertificates(pem);
+    },
+    fetch: (url, options) =>
+      secureFetch(url, { ...options, pinnedPem: pinnedPem ?? undefined }),
+    status: (url, options) =>
+      secureStatus(url, { ...options, pinnedPem: pinnedPem ?? undefined }),
+  };
 };
 
 module.exports = {
+  createCertificatePin,
   checkUrl,
   configureSessionCertificates,
-  loadLocalCertificate,
+  createCertificateVerifyProc,
+  createPinnedConnect,
   stringifyJson,
   secureFetch,
+  secureStatus,
 };
