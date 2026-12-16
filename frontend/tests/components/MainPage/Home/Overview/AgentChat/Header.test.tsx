@@ -59,11 +59,13 @@ jest.mock(
     AgentInfoAlerts: () => <div>AgentInfo banners</div>,
     CompactIconButton: ({
       children,
+      icon,
       onClick,
       className,
       ...rest
     }: {
-      children: React.ReactNode;
+      children?: React.ReactNode;
+      icon?: React.ReactNode;
       onClick?: () => void;
       className?: string;
       'aria-label'?: string;
@@ -73,6 +75,18 @@ jest.mock(
         className={className}
         onClick={onClick}
       >
+        {icon}
+        {children}
+      </button>
+    ),
+    IconButton: ({
+      children,
+      onClick,
+    }: {
+      children: React.ReactNode;
+      onClick?: () => void;
+    }) => (
+      <button data-testid="old-icon-button" onClick={onClick}>
         {children}
       </button>
     ),
@@ -135,13 +149,14 @@ const renderHeader = ({
   canManageStaking = true,
   arePerformanceMetricsUnavailable = false,
   hasStaking = true,
+  isX402Enabled = true,
 } = {}) => {
   mockUseServices.mockReturnValue({
     selectedAgentType: agentType,
     selectedAgentNameOrFallback: 'fafon-norlo48',
     selectedService: { service_config_id: 'sc-1' },
     selectedAgentConfig: {
-      isX402Enabled: true,
+      isX402Enabled,
       requiresSetup: true,
       arePerformanceMetricsUnavailable,
       hasStaking,
@@ -277,6 +292,14 @@ describe('AgentChatHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Agent Wallet' }).querySelector('svg'),
     ).toHaveAttribute('font-size', '16');
+  });
+
+  it('keeps the Agent settings button in its old look with a 20 px icon', () => {
+    renderHeader({ isX402Enabled: false });
+
+    const icon = document.querySelector('.anticon-setting') as HTMLElement;
+    expect(icon.closest('[data-testid="old-icon-button"]')).not.toBeNull();
+    expect(icon.style.fontSize).toBe('20px');
   });
 
   it('pads the streak button 4 px by 8 px (row 133h)', () => {

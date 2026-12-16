@@ -47,15 +47,29 @@ describe.each([
   });
 });
 
-describe('CompactIconButton', () => {
-  it('is the small neutral button: 6 px padding, radius 8, bevel, no border (rows 133c-133e)', () => {
-    const { container } = render(<CompactIconButton>icon</CompactIconButton>);
+// jsdom ignores specificity, so read the styled rule instead of the computed padding.
+const styledRulesOf = (element: Element) => {
+  const css = Array.from(document.querySelectorAll('style'))
+    .map((style) => style.textContent ?? '')
+    .join('');
+  return Array.from(element.classList)
+    .filter((className) => !/^(ant|css)-/.test(className))
+    .flatMap(
+      (className) =>
+        css.match(new RegExp(`\\.${className}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+    )
+    .join('\n');
+};
 
-    const style = getComputedStyle(container.firstElementChild as Element);
-    expect(style.padding).toBe('6px');
-    expect(style.borderRadius).toBe('8px');
-    expect(style.boxShadow).toBe('var(--bevel-neutral-default)');
-    expect(style.borderStyle).toBe('');
+describe('CompactIconButton', () => {
+  it('is the small neutral button with 6 px padding and radius 8 (rows 133c-133e)', () => {
+    render(<CompactIconButton>icon</CompactIconButton>);
+
+    const button = screen.getByRole('button', { name: 'icon' });
+    expect(button).toHaveClass('ant-btn-default', 'ant-btn-sm');
+    const rules = styledRulesOf(button);
+    expect(rules).toContain('padding:6px');
+    expect(rules).toContain('border-radius:8px');
   });
 });
 
@@ -66,8 +80,8 @@ describe('AboutAgent', () => {
     expect(container.querySelector('.anticon-info-circle')).toBeNull();
     const icon = container.querySelector('svg');
     expect(icon).toHaveAttribute('width', '16');
-    expect(getComputedStyle(icon?.parentElement as Element).padding).toBe(
-      '6px',
+    expect(styledRulesOf(icon?.closest('button') as Element)).toContain(
+      'padding:6px',
     );
   });
 

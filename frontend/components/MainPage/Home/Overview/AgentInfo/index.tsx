@@ -1,5 +1,5 @@
 import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons';
-import { Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Modal, Typography } from 'antd';
 import Image from 'next/image';
 import { useState } from 'react';
 import { LuInfo } from 'react-icons/lu';
@@ -41,27 +41,12 @@ export const IconButton = styled(Flex)`
   }
 `;
 
-/** Small neutral bevel button with a 16 px icon. */
-export const CompactIconButton = styled(Flex)`
-  && {
+/** The library's small neutral button; the old home header keeps IconButton. */
+export const CompactIconButton = styled(Button).attrs({ size: 'small' })`
+  /* Three classes, to beat antd's icon-only padding reset. */
+  &&& {
     padding: 6px;
-    cursor: pointer;
     border-radius: 8px;
-    background: ${COLOR.WHITE};
-    box-shadow: var(--bevel-neutral-default);
-    transition:
-      background 0.2s ease,
-      box-shadow 0.1s ease;
-  }
-
-  &&:hover {
-    background: ${COLOR.GRAY_1};
-    box-shadow: var(--bevel-neutral-hover);
-  }
-
-  &&:active {
-    background: ${COLOR.GRAY_3};
-    box-shadow: var(--bevel-neutral-active);
   }
 `;
 
@@ -95,9 +80,7 @@ export const AboutAgent = ({ isCompact }: AboutAgentProps) => {
   return (
     <>
       {isCompact ? (
-        <CompactIconButton align="center" justify="center" onClick={openModal}>
-          <LuInfo size={16} />
-        </CompactIconButton>
+        <CompactIconButton icon={<LuInfo size={16} />} onClick={openModal} />
       ) : (
         <IconButton align="center" justify="center" onClick={openModal}>
           <InfoCircleOutlined style={{ fontSize: 20 }} />
