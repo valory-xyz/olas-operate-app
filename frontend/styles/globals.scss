@@ -184,6 +184,11 @@ textarea.ant-input {
   align-items: center;
 }
 
+// The alert's 3 px icon offset is for the alert's own icon, not for a button inside it.
+.ant-btn .ant-btn-icon .anticon {
+  margin-top: 0;
+}
+
 .ant-btn.ant-btn-lg.ant-btn-icon-only:not(.ant-btn-circle):not(.ant-btn-round) {
   border-radius: 10px;
 }
