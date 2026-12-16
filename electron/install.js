@@ -10,18 +10,22 @@ const { app } = require('electron');
 
 const dotenv = require('dotenv');
 const {
-  buildChildProcessEnv,
   buildEnvFilePath,
+  childProcessEnvFrom,
 } = require('./utils/childProcessEnv');
 
-// load env vars; `parsed` is the build's own file, `{}` when it is missing
-const buildEnv =
-  dotenv.config({
-    path: buildEnvFilePath(app.isPackaged, process.resourcesPath),
-  }).parsed ?? {};
+// load env vars
+const buildEnvPath = buildEnvFilePath(app.isPackaged, process.resourcesPath);
 
 const Env = {
-  ...buildChildProcessEnv(process.env, buildEnv),
+  ...childProcessEnvFrom(
+    process.env,
+    dotenv.config({ path: buildEnvPath }),
+    (error) =>
+      logger.electron(
+        `Could not read ${buildEnvPath}, so no RPC overrides apply: ${error.message}`,
+      ),
+  ),
   PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`,
   HOMEBREW_NO_AUTO_UPDATE: '1',
   PYTHONUTF8: '1',

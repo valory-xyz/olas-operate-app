@@ -8,7 +8,7 @@ const pick = (env, keep) =>
 const withoutRpcVariables = (env) =>
   pick(env, (name) => !RPC_VARIABLE.test(name));
 
-/** The build's env file: packaged beside the app, or the repo-root `.env` in development. */
+/** The build's env file: in the packaged resources directory, or the repo-root `.env` in development. */
 const buildEnvFilePath = (isPackaged, resourcesPath) =>
   isPackaged
     ? path.join(resourcesPath, '.env')
@@ -20,8 +20,20 @@ const buildChildProcessEnv = (env, buildEnv) => ({
   ...pick(buildEnv, (name) => RPC_VARIABLE.test(name)),
 });
 
+/**
+ * `env` with the RPC overrides of a `dotenv.config` result; a missing file adds none.
+ * @param {Record<string, string | undefined>} env
+ * @param {{ parsed?: Record<string, string>, error?: Error & { code?: string } }} result
+ * @param {(error: Error) => void} reportError
+ */
+const childProcessEnvFrom = (env, { parsed, error }, reportError) => {
+  if (error && error.code !== 'ENOENT') reportError(error);
+  return buildChildProcessEnv(env, parsed ?? {});
+};
+
 module.exports = {
   buildChildProcessEnv,
+  childProcessEnvFrom,
   buildEnvFilePath,
   withoutRpcVariables,
 };
