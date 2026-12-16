@@ -50,7 +50,11 @@ export const BackupWalletSection = () => {
               <Text strong>Backup Wallet</Text>
             </div>
             {isError ? (
-              <Button className="w-fit text-sm" onClick={() => refetch()}>
+              <Button
+                size="small"
+                className="w-fit text-sm"
+                onClick={() => refetch()}
+              >
                 Failed to load. Retry
               </Button>
             ) : (
@@ -75,7 +79,7 @@ export const BackupWalletSection = () => {
               <div className="my-6">
                 <Text strong>Backup Wallet</Text>
               </div>
-              <Text style={{ color: COLOR.TEXT_NEUTRAL_TERTIARY }}>
+              <Text className="text-sm text-neutral-secondary">
                 No backup wallet added.
               </Text>
             </Flex>
@@ -83,6 +87,7 @@ export const BackupWalletSection = () => {
           <Alert
             wide
             type="warning"
+            className="mt-4"
             showIcon
             message={
               <Flex vertical gap={4}>
@@ -94,6 +99,7 @@ export const BackupWalletSection = () => {
                   your password and seed phrase.
                 </Text>
                 <Button
+                  size="small"
                   className="w-fit text-sm mt-6"
                   onClick={openAddPassword}
                 >
@@ -146,12 +152,14 @@ export const BackupWalletSection = () => {
           <Alert
             wide
             type="warning"
+            className="mt-4"
             showIcon
             message={
               <Flex vertical gap={4}>
                 <Text className="text-sm font-weight-500">{warning.title}</Text>
                 <Text className="text-sm">{warning.body}</Text>
                 <Button
+                  size="small"
                   className="w-fit text-sm mt-6"
                   onClick={warning.onAction}
                 >
@@ -161,7 +169,11 @@ export const BackupWalletSection = () => {
             }
           />
           {!isUpdatePromptVisible && (
-            <Button className="w-fit text-sm" onClick={openUpdatePassword}>
+            <Button
+              size="small"
+              className="w-fit text-sm"
+              onClick={openUpdatePassword}
+            >
               Update Backup Wallet
             </Button>
           )}
@@ -191,7 +203,11 @@ export const BackupWalletSection = () => {
               <Text strong>Backup Wallet</Text>
             </div>
             <AddressLink address={canonicalAddress as Address} />
-            <Button className="w-fit text-sm" onClick={openUpdatePassword}>
+            <Button
+              size="small"
+              className="w-fit text-sm mt-6"
+              onClick={openUpdatePassword}
+            >
               Update Backup Wallet
             </Button>
           </Flex>

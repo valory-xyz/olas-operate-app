@@ -15,10 +15,15 @@ const mockCloseUpdatePassword = jest.fn();
 
 let mockBackupOwnerStatus: BackupOwnerStatus | undefined;
 let mockIsUpdatePromptVisible = false;
+let mockIsError = false;
 
 jest.mock('../../../hooks', () => ({
   useSettings: () => ({ goto: mockGoto }),
-  useBackupOwnerStatus: () => ({ backupOwnerStatus: mockBackupOwnerStatus }),
+  useBackupOwnerStatus: () => ({
+    backupOwnerStatus: mockBackupOwnerStatus,
+    isError: mockIsError,
+    refetch: jest.fn(),
+  }),
   useBackupWalletUpdatePrompt: () => ({
     isUpdatePromptVisible: mockIsUpdatePromptVisible,
   }),
@@ -71,12 +76,14 @@ jest.mock('../../../components/ui', () => ({
   Alert: ({
     message,
     type,
+    className,
   }: {
     message: React.ReactNode;
     type: string;
     showIcon?: boolean;
+    className?: string;
   }) => (
-    <div data-testid="alert" data-type={type}>
+    <div data-testid="alert" data-type={type} className={className}>
       {message}
     </div>
   ),
@@ -121,6 +128,7 @@ describe('BackupWalletSection', () => {
     mockBooleanCall = 0;
     mockBackupOwnerStatus = undefined;
     mockIsUpdatePromptVisible = false;
+    mockIsError = false;
   });
 
   describe('loading state (no data)', () => {
@@ -292,5 +300,67 @@ describe('BackupWalletSection', () => {
     fireEvent.click(screen.getByText('Sync Now'));
     expect(mockOpenSync).toHaveBeenCalled();
     expect(mockOpenUpdatePassword).not.toHaveBeenCalled();
+  });
+
+  describe('look', () => {
+    const address = '0xAa72b201fc49e0837648d5c8a89fCeD3eAb1364f';
+    const buttonOf = (label: string) =>
+      screen.getByText(label).closest('button');
+
+    it('sets "No backup wallet added." in small secondary text (rows 199a, 199b)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      render(<BackupWalletSection />);
+      expect(screen.getByText('No backup wallet added.')).toHaveClass(
+        'text-sm',
+        'text-neutral-secondary',
+      );
+    });
+
+    it('puts 16 px above the warning alert: 12 px gap plus 4 px (row 199c)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      const { unmount } = render(<BackupWalletSection />);
+      expect(screen.getByTestId('alert')).toHaveClass('mt-4');
+      unmount();
+
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: address,
+        all_chains_synced: false,
+      });
+      render(<BackupWalletSection />);
+      expect(screen.getByTestId('alert')).toHaveClass('mt-4');
+      expect(buttonOf('Update Backup Wallet')).not.toHaveClass('mt-4');
+    });
+
+    it('renders every button small (row 199d)', () => {
+      mockIsError = true;
+      const { unmount: unmountError } = render(<BackupWalletSection />);
+      expect(buttonOf('Failed to load. Retry')).toHaveClass('ant-btn-sm');
+      unmountError();
+
+      mockIsError = false;
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: null });
+      const { unmount: unmountA } = render(<BackupWalletSection />);
+      expect(buttonOf('Add Backup Wallet')).toHaveClass('ant-btn-sm');
+      unmountA();
+
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: address,
+        all_chains_synced: false,
+      });
+      const { unmount: unmountC } = render(<BackupWalletSection />);
+      expect(buttonOf('Sync Now')).toHaveClass('ant-btn-sm');
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('ant-btn-sm');
+      unmountC();
+
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });
+      render(<BackupWalletSection />);
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('ant-btn-sm');
+    });
+
+    it('puts 12 px between the address and the Update button: 6 px gap plus 6 px (row 199e)', () => {
+      mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });
+      render(<BackupWalletSection />);
+      expect(buttonOf('Update Backup Wallet')).toHaveClass('mt-6');
+    });
   });
 });
