@@ -2239,6 +2239,9 @@ describe('FundingFlow — quote and deposit look', () => {
     );
     expect(firstRow).toHaveStyle({ gap: '16px' });
     bars.forEach((bar) => {
+      expect(styledRulesOf(bar)).toMatch(
+        /(\.[\w-]+){3}\{display:block;line-height:0;\}/,
+      );
       expect(bar).not.toHaveClass('ant-skeleton-active');
       expect(bar.querySelector('.ant-skeleton-input')).toHaveStyle({
         background: COLOR.GRAY_3,

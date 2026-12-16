@@ -79,12 +79,17 @@ const AmountTitle = styled(Title)`
   }
 `;
 
-// Tripled class outranks antd's input skeleton size and min-width rules.
-const SkeletonBar = styled(Skeleton.Input)<{
+// Sized as ui/SmallInputSkeleton is; the block wrapper drops the text line box that would make it taller than the bar.
+const SkeletonBar = styled(Skeleton.Input).attrs({ active: false })<{
   $width: number;
   $height: number;
   $radius: number;
 }>`
+  &&& {
+    display: block;
+    line-height: 0;
+  }
+
   &&& .ant-skeleton-input {
     width: ${({ $width }) => $width}px;
     min-width: ${({ $width }) => $width}px;
@@ -98,10 +103,10 @@ const GettingQuote = () => (
     <Banner tone="progress">{QUOTE_COPY.gettingQuote}</Banner>
     <SectionRow vertical gap={16}>
       <Flex gap={16} align="center">
-        <SkeletonBar active={false} $width={120} $height={36} $radius={8} />
-        <SkeletonBar active={false} $width={150} $height={16} $radius={4} />
+        <SkeletonBar $width={120} $height={36} $radius={8} />
+        <SkeletonBar $width={150} $height={16} $radius={4} />
       </Flex>
-      <SkeletonBar active={false} $width={340} $height={16} $radius={4} />
+      <SkeletonBar $width={340} $height={16} $radius={4} />
     </SectionRow>
   </>
 );
