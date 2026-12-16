@@ -2,7 +2,13 @@ import Schema, {
   type RuleItem,
   type ValidateError,
 } from '@rc-component/async-validator';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { act } from 'react';
 
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
@@ -96,8 +102,10 @@ jest.mock('antd', () => {
         name,
         rules,
         help,
+        className,
       }: {
         children: React.ReactNode;
+        className?: string;
         label?: React.ReactNode;
         extra?: React.ReactNode;
         name?: string;
@@ -109,7 +117,7 @@ jest.mock('antd', () => {
           capturedHelp[name] = help;
         }
         return (
-          <div>
+          <div className={className}>
             {label && <div>{label}</div>}
             {children}
             {extra && <div>{extra}</div>}
@@ -534,46 +542,31 @@ describe('SupportModal', () => {
       ).toBeInTheDocument();
     });
 
-    it('puts Cancel and Submit Issue in a fixed footer that still submits the form (row 177b)', () => {
+    it('ends the scrolling form with Cancel and Submit Issue, 24px under the consent text (row 177b)', () => {
       renderModal();
 
-      const footer = screen.getByTestId('modal-footer');
       const form = screen.getByTestId('support-form');
       const submit = screen.getByRole('button', { name: 'Submit Issue' });
-      expect(footer).toContainElement(submit);
-      expect(form).not.toContainElement(submit);
+      expect(screen.queryByTestId('modal-footer')).toBeNull();
+      expect(form).toContainElement(submit);
       expect(submit).toHaveAttribute('type', 'submit');
-      expect((submit as HTMLButtonElement).form).toBe(form);
-      expect(footer).toHaveTextContent('Cancel');
+
+      const buttonRow = form.lastElementChild as HTMLElement;
+      expect(buttonRow).toHaveClass('mt-24');
+      expect(buttonRow).toContainElement(submit);
+      expect(
+        within(buttonRow).getByRole('button', { name: 'Cancel' }),
+      ).toBeInTheDocument();
+      expect(buttonRow.previousElementSibling).toHaveTextContent(
+        /By clicking “Submit Issue”/,
+      );
     });
 
-    it('scrolls only the body of a modal at most 640px high (row 177b)', () => {
+    it('scrolls the whole modal, at most 640px high with 32px padding (row 177b)', () => {
       renderModal();
 
-      expect(capturedModalStyles?.content).toMatchObject({
-        display: 'flex',
-        flexDirection: 'column',
-        maxHeight: 640,
-        padding: 0,
-        overflow: 'hidden',
-      });
-      expect(capturedModalStyles?.body).toMatchObject({
-        minHeight: 0,
-        overflowY: 'auto',
-      });
-      expect(capturedModalStyles?.footer).toMatchObject({
-        margin: 0,
-        padding: '24px 32px 32px',
-        background: '#ffffff',
-      });
-    });
-
-    it('ends the fields where Submit Issue ends, with or without a scrollbar (row 177b)', () => {
-      renderModal();
-
-      expect(capturedModalStyles?.body).toMatchObject({
-        scrollbarGutter: 'stable',
-        padding: '32px 26px 0 32px',
+      expect(capturedModalStyles).toEqual({
+        content: { maxHeight: 640, overflowY: 'auto', padding: 32 },
       });
     });
 

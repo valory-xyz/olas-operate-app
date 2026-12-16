@@ -11,7 +11,7 @@ import {
 import type { Rule } from 'antd/es/form';
 import { UploadChangeParam } from 'antd/es/upload';
 import { delay } from 'lodash';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { TbArrowUpRight, TbX } from 'react-icons/tb';
 import styled from 'styled-components';
 
@@ -70,27 +70,11 @@ const CUT_NOTE = {
   description: 'Cut to 2,000 characters.',
 } as const;
 
-// Only the body scrolls, so the footer and the close button stay in place.
 const MODAL_STYLES: ModalProps['styles'] = {
   content: {
-    display: 'flex',
-    flexDirection: 'column',
     maxHeight: 640,
-    padding: 0,
-    overflow: 'hidden',
-  },
-  body: {
-    flex: '1 1 auto',
-    minHeight: 0,
     overflowY: 'auto',
-    // 26 px plus the reserved 6 px scrollbar lines the fields up with Submit Issue.
-    scrollbarGutter: 'stable',
-    padding: '32px 26px 0 32px',
-  },
-  footer: {
-    margin: 0,
-    padding: '24px 32px 32px',
-    background: COLOR.WHITE,
+    padding: 32,
   },
 };
 
@@ -136,8 +120,6 @@ export const SupportModal = ({
   const [isError, setIsError] = useState<boolean>(false);
 
   const [form] = Form.useForm<SupportModalFormValues>();
-  // Submit Issue sits in the modal footer, outside the form it submits.
-  const formId = useId();
   const { cleanupSupportLogs, termsAndConditionsWindow } = useElectronApi();
   const { uploadFiles } = useUploadSupportFiles({ shouldUseFallbackLogs });
   const subjectCut = useCutOnPaste(SUPPORT_SUBJECT_MAX_CHARS);
@@ -266,7 +248,6 @@ export const SupportModal = ({
           </Text>
 
           <Form
-            id={formId}
             form={form}
             onFinish={handleSubmit}
             layout="vertical"
@@ -355,23 +336,19 @@ export const SupportModal = ({
               </a>
               .
             </Text>
+
+            <Form.Item className="mb-0 mt-24">
+              <Flex justify="end" gap={12}>
+                <Button onClick={handleClose} disabled={isSubmitting}>
+                  Cancel
+                </Button>
+                <Button type="primary" htmlType="submit" loading={isSubmitting}>
+                  Submit Issue
+                </Button>
+              </Flex>
+            </Form.Item>
           </Form>
         </>
-      }
-      footer={
-        <Flex justify="end" gap={12}>
-          <Button onClick={handleClose} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button
-            type="primary"
-            htmlType="submit"
-            form={formId}
-            loading={isSubmitting}
-          >
-            Submit Issue
-          </Button>
-        </Flex>
       }
     />
   );
