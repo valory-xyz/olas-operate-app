@@ -202,9 +202,9 @@ describe('AgentOnboarding', () => {
   it('keeps 12px between the list title and its subtitle (row 186b)', () => {
     render(<AgentOnboarding />);
     expect(
-      screen.getByText('Select your agent').closest(
-        '.agent-selection-left-header',
-      ),
+      screen
+        .getByText('Select your agent')
+        .closest('.agent-selection-left-header'),
     ).toHaveStyle({ gap: '12px' });
   });
 
