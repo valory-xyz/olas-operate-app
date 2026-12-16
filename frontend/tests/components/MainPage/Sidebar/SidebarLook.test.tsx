@@ -5,8 +5,7 @@ import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { COLOR, PAGES } from '../../../../constants';
 import { styledRulesOf } from '../../../helpers/styledRules';
 
-// Unlike Sidebar.test.tsx and AutoRunControl.test.tsx, this suite keeps the real
-// styled-components so the rules it writes can be read back.
+// Keeps the real styled-components so the rules it writes can be read back.
 
 beforeAll(() => {
   global.ResizeObserver = class {
