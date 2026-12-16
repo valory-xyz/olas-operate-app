@@ -43,8 +43,14 @@ jest.mock('../../../../components/ui', () => ({
       Back
     </button>
   ),
-  CardFlex: (props: { children?: React.ReactNode }) => (
-    <div>{props.children}</div>
+  CardFlex: (props: {
+    children?: React.ReactNode;
+    $gap?: number;
+    $padding?: string;
+  }) => (
+    <div data-testid="card" data-gap={props.$gap} data-padding={props.$padding}>
+      {props.children}
+    </div>
   ),
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
@@ -275,6 +281,24 @@ describe('SetupPassword', () => {
         screen.getByText('Please confirm your password.'),
       ).toBeInTheDocument();
       expect(screen.queryByText('Passwords match')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('layout', () => {
+    it('pads the card 32 px (row 209a)', () => {
+      render(<SetupPassword />);
+      expect(screen.getByTestId('card')).toHaveAttribute(
+        'data-padding',
+        '32px',
+      );
+    });
+
+    it('puts 32 px under the header and 16 px between Back and the title (row 209b)', () => {
+      render(<SetupPassword />);
+      expect(screen.getByTestId('card')).toHaveAttribute('data-gap', '32');
+      expect(screen.getByTestId('back-button').parentElement).toHaveStyle({
+        gap: '16px',
+      });
     });
   });
 
