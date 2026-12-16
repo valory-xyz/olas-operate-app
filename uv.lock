@@ -1039,7 +1039,7 @@ wheels = [
 
 [[package]]
 name = "olas-operate-app"
-version = "1.11.3rc94"
+version = "1.11.3rc96"
 source = { virtual = "." }
 dependencies = [
     { name = "olas-operate-middleware" },
@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", specifier = "==0.15.66" },
+    { name = "olas-operate-middleware", specifier = "==0.15.67" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1068,7 +1068,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 
 [[package]]
 name = "olas-operate-middleware"
-version = "0.15.66"
+version = "0.15.67"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/61/81/2dc8c672a38ace3cabe7dd68e266e402c0b06a9e794a2eaff6fff3bf5d54/olas_operate_middleware-0.15.66.tar.gz", hash = "sha256:e8d815c2e7cf56f7ada851bedee5e0963e14e91edde93a5c294a47f415225323", size = 367081, upload-time = "2026-12-16T12:40:03.673Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/54/dc3bab711308be5367c489c4a583f44de288a321cbec38e5138010f54e93/olas_operate_middleware-0.15.67.tar.gz", hash = "sha256:edc834e4f6f4ab691efb9c9447c92411c96ab0fcb570092740c2738b5fcf0f95", size = 372168, upload-time = "2026-12-16T14:41:12.055Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e8/6f/91d492ece8a1c9d2eb2a4fffd6e72cc1c906cbbd13e1cb2edbc0ddbd348b/olas_operate_middleware-0.15.66-py3-none-any.whl", hash = "sha256:4c6dbcae15365fd930509a47e61bf74ce22243d728f7c0d012fb596fe4e9ea8f", size = 423827, upload-time = "2026-12-16T12:40:01.916Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/01/b0ccce4de33d06f5081472b9e620c85beaf14293c0e8c569ffe8718d63d5/olas_operate_middleware-0.15.67-py3-none-any.whl", hash = "sha256:19a51b83e4b64daef7cbdd3ce2a24a7efece51bc12180588f93e7a2f30045efe", size = 430289, upload-time = "2026-12-16T14:41:10.56Z" },
 ]
 
 [[package]]
