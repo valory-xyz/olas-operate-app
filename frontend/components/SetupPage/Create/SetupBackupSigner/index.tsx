@@ -25,7 +25,8 @@ import { BackupWalletWeb3Auth, Web3AuthCaption } from './BackupWalletWeb3Auth';
 
 const { Title, Text } = Typography;
 
-// SetupPage's SetupCard would paint its white box behind the captions under the card.
+// SetupPage's SetupCard would paint its white box behind the captions under the card; listing this screen in
+// SetupPage's SCREEN_WITHOUT_CARDS is the proper fix once that file may change.
 const BackupSignerLayout = styled(Flex)`
   ${SetupCard}:has(> &) {
     background: transparent;
