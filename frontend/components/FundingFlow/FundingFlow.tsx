@@ -13,7 +13,7 @@ import {
   AgentSetupCompleteModal,
   BackButton,
   CardFlex,
-  cardStyles,
+  narrowCardStyles,
   TransferCompletedModal,
 } from '@/components/ui';
 import { MiddlewareChain } from '@/constants';
@@ -63,8 +63,6 @@ import {
 } from './utils';
 
 const { Text, Title } = Typography;
-
-const COLUMN_STYLE = { ...cardStyles, width: 516 };
 
 type Selection = { chain: MiddlewareChain; token: Address };
 
@@ -502,7 +500,7 @@ export const FundingFlow = (props: FundingFlowProps) => {
   const isShowingStaleRun = isActiveRunError && !!activeRun;
 
   return (
-    <Flex vertical gap={16} style={COLUMN_STYLE}>
+    <Flex vertical gap={16} style={narrowCardStyles}>
       <Flex vertical gap={12} className="mb-16">
         {canGoBack && <BackButton onPrev={handleBack} />}
         <Title level={3} className="m-0">

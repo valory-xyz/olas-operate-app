@@ -17,7 +17,6 @@ export const CardRow = styled(Flex)`
   }
 `;
 
-/** A CardRow for the sections that hold a choice, an input or a note. */
 export const SectionRow = styled(CardRow)`
   && {
     padding: 24px;

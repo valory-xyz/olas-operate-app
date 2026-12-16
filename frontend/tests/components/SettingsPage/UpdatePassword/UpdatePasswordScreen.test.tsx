@@ -49,7 +49,7 @@ jest.mock('../../../../components/ui', () => ({
   CardFlex: (props: { children?: React.ReactNode }) => (
     <div>{props.children}</div>
   ),
-  cardStyles: {},
+  narrowCardStyles: { width: 516, margin: '0 auto' },
   FormLabel: (props: { children?: React.ReactNode }) => (
     <label>{props.children}</label>
   ),

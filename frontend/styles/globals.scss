@@ -119,8 +119,7 @@ textarea,
   }
 }
 
-// antd's inline-flex label sits in a 24 px line box around 20 px text; as a block it is as tall as its text, so the
-// label padding is the whole gap to the field.
+// antd's inline-flex label sits in a taller line box; as a flex box it is only as tall as its text.
 .ant-form-vertical .ant-form-item .ant-form-item-label > label {
   display: flex;
 }
@@ -132,9 +131,7 @@ textarea,
   color: #F00014;
 }
 
-// While the error shows, antd cancels the item's own bottom margin (and only then adds the offset element), so
-// whatever ends the field keeps the gap itself: the last error, or the `extra` hint antd puts after the errors.
-// Items without their own margin take the gap from their container.
+// Where antd cancels the item's own margin while erroring, the last error or `extra` hint keeps the 24 px gap itself.
 .ant-form-item:has(> .ant-form-item-margin-offset) .ant-form-item-explain:last-child .ant-form-item-explain-error:last-child,
 .ant-form-item-with-help:has(> .ant-form-item-margin-offset) .ant-form-item-explain + .ant-form-item-extra {
   margin-bottom: 24px;

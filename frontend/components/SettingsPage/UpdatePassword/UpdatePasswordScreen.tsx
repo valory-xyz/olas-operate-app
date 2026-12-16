@@ -1,12 +1,12 @@
 import { Button, Flex, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
-import styled from 'styled-components';
 
 import {
   Alert,
   BackButton,
   CardFlex,
   FormLabel,
+  narrowCardStyles,
   RequiredMark,
 } from '@/components/ui';
 import {
@@ -23,11 +23,6 @@ import { usePageState, useSettings, useSetup } from '@/hooks';
 import { AccountService } from '@/service/Account';
 
 const { Title, Text } = Typography;
-
-const UpdatePasswordContainer = styled(Flex)`
-  width: 516px;
-  margin: 0 auto;
-`;
 
 type UpdatePasswordFormValues = PasswordSetupFieldsValues & {
   currentPassword: string;
@@ -75,7 +70,7 @@ export const UpdatePasswordScreen = () => {
   };
 
   return (
-    <UpdatePasswordContainer vertical>
+    <Flex style={narrowCardStyles} vertical>
       <CardFlex $gap={24} $padding="32px">
         <Flex vertical gap={16}>
           <BackButton onPrev={() => goto(SettingsScreenMap.Main)} />
@@ -153,6 +148,6 @@ export const UpdatePasswordScreen = () => {
           </Flex>
         </Form>
       </CardFlex>
-    </UpdatePasswordContainer>
+    </Flex>
   );
 };

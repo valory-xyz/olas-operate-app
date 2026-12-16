@@ -83,8 +83,7 @@ const MODAL_STYLES: ModalProps['styles'] = {
     flex: '1 1 auto',
     minHeight: 0,
     overflowY: 'auto',
-    // The always-reserved 6 px scrollbar makes up the rest of the 32 px right inset, so the fields line up with
-    // Submit Issue whether or not the body scrolls.
+    // 26 px plus the reserved 6 px scrollbar lines the fields up with Submit Issue.
     scrollbarGutter: 'stable',
     padding: '32px 26px 0 32px',
   },
