@@ -1,26 +1,15 @@
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-// The root dependency Electron reads the same file with, so both sides parse it alike.
+// The frontend's own `dotenv`, pinned to the version Electron reads the same file with, so both sides parse it alike.
 const dotenv = require('dotenv');
 const {
   buildEnvFilePath,
-  rpcOverrides,
+  readBuildRpcOverrides,
 } = require('../electron/utils/childProcessEnv');
 
-/** The repo-root `.env`'s RPC overrides, which the build packages for the middleware; never the shell's. */
-const readRpcOverrides = () => {
-  try {
-    return rpcOverrides(
-      dotenv.parse(readFileSync(buildEnvFilePath(false), 'utf8')),
-    );
-  } catch (error) {
-    if (error.code === 'ENOENT') return {};
-    throw error;
-  }
-};
-const RPC = readRpcOverrides();
+// The repo-root `.env`'s RPC overrides, which the build also packages for the middleware.
+const RPC = readBuildRpcOverrides(buildEnvFilePath(false), dotenv.parse);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

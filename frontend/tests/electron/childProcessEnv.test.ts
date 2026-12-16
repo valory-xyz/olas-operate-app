@@ -1,9 +1,11 @@
+import { parse } from 'dotenv';
 import path from 'path';
 
 import {
   buildChildProcessEnv,
   buildEnvFilePath,
   childProcessEnvFrom,
+  readBuildRpcOverrides,
   rpcOverrides,
 } from '../../../electron/utils/childProcessEnv';
 
@@ -120,5 +122,46 @@ describe('childProcessEnvFrom', () => {
       childProcessEnvFrom({ HOME: '/h' }, { error: denied }, reportError),
     ).toEqual({ HOME: '/h' });
     expect(reportError).toHaveBeenCalledWith(denied);
+  });
+});
+
+describe('readBuildRpcOverrides', () => {
+  const readFileError = (code: string) => () => {
+    throw Object.assign(new Error(code), { code });
+  };
+
+  it("returns the file's non-blank *_RPC values", () => {
+    const readFile = jest.fn(
+      () => 'GNOSIS_RPC=https://build\nBASE_RPC=\nNODE_ENV=production\n',
+    );
+    expect(readBuildRpcOverrides('/repo/.env', parse, readFile)).toEqual({
+      GNOSIS_RPC: 'https://build',
+    });
+    expect(readFile).toHaveBeenCalledWith('/repo/.env', 'utf8');
+  });
+
+  it("ignores a shell *_RPC the file doesn't set", () => {
+    const previous = process.env.GNOSIS_RPC;
+    process.env.GNOSIS_RPC = 'https://shell';
+    try {
+      expect(
+        readBuildRpcOverrides('/repo/.env', parse, () => 'NODE_ENV=x\n'),
+      ).toEqual({});
+    } finally {
+      if (previous === undefined) delete process.env.GNOSIS_RPC;
+      else process.env.GNOSIS_RPC = previous;
+    }
+  });
+
+  it('returns no overrides when the file is missing', () => {
+    expect(
+      readBuildRpcOverrides('/repo/.env', parse, readFileError('ENOENT')),
+    ).toEqual({});
+  });
+
+  it('throws any other read error', () => {
+    expect(() =>
+      readBuildRpcOverrides('/repo/.env', parse, readFileError('EACCES')),
+    ).toThrow('EACCES');
   });
 });
