@@ -145,6 +145,17 @@ describe('Table', () => {
     expect(container.querySelector('.ant-spin-dot-item')).not.toBeNull();
   });
 
+  it("takes the Pearl spinner only with a boolean loading, not antd's object", () => {
+    type PearlSpinnerProps = Parameters<typeof Table<TestRow>>[0];
+    const objectLoading = { spinning: true, delay: 300 };
+    // @ts-expect-error the Pearl spinner would be dropped for an object loading
+    const props: PearlSpinnerProps = {
+      hasPearlSpinner: true,
+      loading: objectLoading,
+    };
+    expect(props.hasPearlSpinner).toBe(true);
+  });
+
   it('shows no spinner once loaded', () => {
     render(
       <Table<TestRow>

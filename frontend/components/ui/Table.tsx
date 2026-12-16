@@ -69,11 +69,15 @@ const TableWrapper = styled.div<{ $noBorder?: boolean }>`
   }
 `;
 
-type CustomTableProps<T> = TableProps<T> & {
-  $noBorder?: boolean;
-  /** While a boolean `loading` is true, shows the Pearl spinner instead of antd's dots. */
-  hasPearlSpinner?: boolean;
-};
+/** The Pearl spinner replaces antd's dots, so it pairs only with a boolean `loading`. */
+type LoadingProps<T> =
+  | { hasPearlSpinner: true; loading?: boolean }
+  | { hasPearlSpinner?: false; loading?: TableProps<T>['loading'] };
+
+type CustomTableProps<T> = Omit<TableProps<T>, 'loading'> &
+  LoadingProps<T> & {
+    $noBorder?: boolean;
+  };
 
 export function Table<T extends Record<string, unknown>>({
   $noBorder = true,
@@ -85,8 +89,8 @@ export function Table<T extends Record<string, unknown>>({
     <TableWrapper $noBorder={$noBorder}>
       <AntdTable<T>
         loading={
-          hasPearlSpinner && typeof loading === 'boolean'
-            ? { spinning: loading, indicator: <LoadingSpinner /> }
+          hasPearlSpinner
+            ? { spinning: !!loading, indicator: <LoadingSpinner /> }
             : loading
         }
         {...props}
