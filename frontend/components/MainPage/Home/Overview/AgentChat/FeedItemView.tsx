@@ -18,11 +18,14 @@ const { Text } = Typography;
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 
 /** What follows in the same day; none for the last item before a day tag or the feed end. */
-export type FeedItemNext = 'event' | 'message';
+export type FeedItemNext = 'event' | 'reply' | 'user';
 
 /** The feed's gap between items; consecutive events get a tighter spacer instead. */
 const ITEM_GAP = 24;
 const EVENT_SPACER = 12;
+
+/** How far above the next avatar or dot row the connector ends. */
+const CONNECTOR_END_GAP = 8;
 
 /** The column holding the agent's avatar or an event's dot. */
 const LEAD_COLUMN_WIDTH = 20;
@@ -31,6 +34,12 @@ const AVATAR_SIZE = LEAD_COLUMN_WIDTH;
 /** An event's title line; the dot sits centred on it. */
 const TITLE_LINE_HEIGHT = 20;
 const DOT_SIZE = 4;
+
+type RowProps = { $next?: FeedItemNext; $hasConnector?: boolean };
+
+/** Crosses the gap below an item; beside a user message it runs on into that row. */
+const connectorBottom = (next?: FeedItemNext) =>
+  next === 'user' ? -ITEM_GAP : CONNECTOR_END_GAP - ITEM_GAP;
 
 const connectorLine = (top: number, bottom: number) => css`
   &::before {
@@ -44,7 +53,7 @@ const connectorLine = (top: number, bottom: number) => css`
   }
 `;
 
-const AgentRow = styled(Flex)<{ $next?: FeedItemNext }>`
+const AgentRow = styled(Flex)<RowProps>`
   position: relative;
 
   && {
@@ -52,23 +61,25 @@ const AgentRow = styled(Flex)<{ $next?: FeedItemNext }>`
     margin-bottom: ${({ $next }) => ($next ? ITEM_GAP : 0)}px;
   }
 
-  ${({ $next }) => $next && connectorLine(AVATAR_SIZE + 6, 0)}
+  ${({ $next, $hasConnector }) =>
+    $hasConnector && connectorLine(AVATAR_SIZE + 6, connectorBottom($next))}
 `;
 
-const EventRow = styled(Flex)<{ $next?: FeedItemNext }>`
+const EventRow = styled(Flex)<RowProps>`
   position: relative;
 
   && {
     padding-bottom: ${({ $next }) =>
       $next === 'event' ? 8 + EVENT_SPACER : 8}px;
-    margin-bottom: ${({ $next }) => ($next === 'message' ? ITEM_GAP : 0)}px;
+    margin-bottom: ${({ $next }) =>
+      $next && $next !== 'event' ? ITEM_GAP : 0}px;
   }
 
-  ${({ $next }) =>
-    $next &&
+  ${({ $next, $hasConnector }) =>
+    $hasConnector &&
     connectorLine(
       (TITLE_LINE_HEIGHT + DOT_SIZE) / 2,
-      $next === 'message' ? -ITEM_GAP : 0,
+      $next === 'event' ? 0 : connectorBottom($next),
     )}
 `;
 
@@ -91,10 +102,15 @@ const Dot = styled.span`
   background: ${COLOR.NEUTRAL_4};
 `;
 
-const UserMessage = styled(Flex)<{ $next?: FeedItemNext }>`
+const UserMessage = styled(Flex)<RowProps>`
+  position: relative;
+
   && {
     margin-bottom: ${({ $next }) => ($next ? ITEM_GAP : 0)}px;
   }
+
+  ${({ $next, $hasConnector }) =>
+    $hasConnector && connectorLine(0, connectorBottom($next))}
 `;
 
 const UserBubble = styled.div`
@@ -193,10 +209,14 @@ const AGENT_MARKDOWN_COMPONENTS: Components = {
   img: ({ alt }) => <>{alt}</>,
 };
 
-type EventCardProps = { entry: FeedEventEntry; next?: FeedItemNext };
+type EventCardProps = {
+  entry: FeedEventEntry;
+  next?: FeedItemNext;
+  hasConnector?: boolean;
+};
 
-const EventCard = ({ entry, next }: EventCardProps) => (
-  <EventRow gap={16} $next={next}>
+const EventCard = ({ entry, next, hasConnector }: EventCardProps) => (
+  <EventRow gap={16} $next={next} $hasConnector={hasConnector}>
     <DotColumn align="center" justify="center">
       <Dot />
     </DotColumn>
@@ -269,6 +289,8 @@ const FailureRow = ({ failure, onRetry, onDismiss }: FailureRowProps) => (
 type FeedItemViewProps = {
   item: FeedItem;
   next?: FeedItemNext;
+  /** Whether the line joining the agent's entries passes this item. */
+  hasConnector?: boolean;
   onRetry: (clientId: string) => void;
   onDismiss: (clientId: string) => void;
 };
@@ -276,16 +298,24 @@ type FeedItemViewProps = {
 export const FeedItemView = ({
   item: { entry, failure },
   next,
+  hasConnector,
   onRetry,
   onDismiss,
 }: FeedItemViewProps) => {
   const { selectedAgentType } = useServices();
 
-  if (entry.kind === 'event') return <EventCard entry={entry} next={next} />;
+  if (entry.kind === 'event') {
+    return <EventCard entry={entry} next={next} hasConnector={hasConnector} />;
+  }
 
   if (entry.role === 'agent') {
     return (
-      <AgentRow gap={16} align="flex-start" $next={next}>
+      <AgentRow
+        gap={16}
+        align="flex-start"
+        $next={next}
+        $hasConnector={hasConnector}
+      >
         <Image
           src={`/agent-${selectedAgentType}-icon.png`}
           width={AVATAR_SIZE}
@@ -311,7 +341,7 @@ export const FeedItemView = ({
   }
 
   return (
-    <UserMessage vertical gap={8} $next={next}>
+    <UserMessage vertical gap={8} $next={next} $hasConnector={hasConnector}>
       <UserBubble>
         <UserLine>
           <UserText className="can-select-text text-sm">{entry.text}</UserText>

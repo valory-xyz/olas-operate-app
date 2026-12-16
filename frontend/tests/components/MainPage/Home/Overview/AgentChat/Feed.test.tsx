@@ -10,6 +10,7 @@ import { beforeRule } from '../../../../../helpers/beforeRule';
 import {
   makeFeedAgentMessage,
   makeFeedEvent,
+  makeFeedUserMessage,
 } from '../../../../../helpers/factories';
 
 jest.mock('../../../../../../hooks', () => ({
@@ -140,15 +141,60 @@ describe('Feed', () => {
     expect(beforeRule(row)).toBeUndefined();
   });
 
-  it('runs the connector through the 24 px gap from an event to a message (row 137h)', () => {
+  it('runs the connector through the gap to 8 px above a reply (row 137h)', () => {
     renderFeed({
       items: [makeItem(1), { key: 'entry-2', entry: makeFeedAgentMessage(2) }],
     });
 
     const eventRow = screen.getByText('Skipped market 1').parentElement
       ?.parentElement?.parentElement as Element;
-    expect(beforeRule(eventRow)).toContain('bottom:-24px');
+    expect(beforeRule(eventRow)).toContain('bottom:-16px');
     expect(getComputedStyle(eventRow).marginBottom).toBe('24px');
+  });
+
+  describe('connector beside a user message (rows 136b, 137d)', () => {
+    const question = { key: 'entry-2', entry: makeFeedUserMessage(2) };
+    const reply = { key: 'entry-3', entry: makeFeedAgentMessage(3) };
+    const eventRow = () =>
+      screen.getByText('Skipped market 1').parentElement?.parentElement
+        ?.parentElement as Element;
+    const userRow = () =>
+      screen.getByText('message 2').parentElement?.parentElement
+        ?.parentElement as Element;
+
+    it('runs on past the message to the reply', () => {
+      renderFeed({ items: [makeItem(1), question, reply] });
+
+      expect(beforeRule(eventRow())).toContain('bottom:-24px');
+      expect(beforeRule(userRow())).toContain('top:0px');
+      expect(beforeRule(userRow())).toContain('bottom:-16px');
+    });
+
+    it('stops at the last event while the message has no reply', () => {
+      renderFeed({ items: [makeItem(1), question] });
+
+      expect(beforeRule(eventRow())).toBeUndefined();
+      expect(beforeRule(userRow())).toBeUndefined();
+    });
+
+    it('starts at the first reply of the day', () => {
+      renderFeed({ items: [question, reply, makeItem(4)] });
+
+      const replyRow = screen.getByAltText('trader').parentElement as Element;
+      expect(beforeRule(userRow())).toBeUndefined();
+      expect(beforeRule(replyRow)).toContain('top:26px');
+      expect(beforeRule(replyRow)).toContain('bottom:-16px');
+    });
+
+    it('runs through two messages in a row to the next event', () => {
+      const followUp = { key: 'entry-3', entry: makeFeedUserMessage(3) };
+      renderFeed({ items: [makeItem(1), question, followUp, makeItem(4)] });
+
+      const followUpRow = screen.getByText('message 3').parentElement
+        ?.parentElement?.parentElement as Element;
+      expect(beforeRule(userRow())).toContain('bottom:-24px');
+      expect(beforeRule(followUpRow)).toContain('bottom:-16px');
+    });
   });
 
   it('shows the 20 px spinner while the feed loads (row 78b)', () => {

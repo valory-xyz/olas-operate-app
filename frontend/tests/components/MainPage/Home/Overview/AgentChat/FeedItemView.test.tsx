@@ -19,11 +19,16 @@ jest.mock('../../../../../../hooks', () => ({
   useServices: jest.fn(),
 }));
 
-const renderItem = (item: FeedItem, next?: FeedItemNext) =>
+const renderItem = (
+  item: FeedItem,
+  next?: FeedItemNext,
+  hasConnector?: boolean,
+) =>
   render(
     <FeedItemView
       item={item}
       next={next}
+      hasConnector={hasConnector}
       onRetry={jest.fn()}
       onDismiss={jest.fn()}
     />,
@@ -225,8 +230,12 @@ describe('FeedItemView layout', () => {
   });
 
   describe('agent reply', () => {
-    const renderReply = (next?: FeedItemNext) =>
-      renderItem({ key: 'entry-1', entry: makeFeedAgentMessage(1) }, next);
+    const renderReply = (next?: FeedItemNext, hasConnector?: boolean) =>
+      renderItem(
+        { key: 'entry-1', entry: makeFeedAgentMessage(1) },
+        next,
+        hasConnector,
+      );
     const rowOf = () => screen.getByAltText('trader').parentElement as Element;
 
     it('sets the reply at 14/20 (row 134a)', () => {
@@ -249,12 +258,12 @@ describe('FeedItemView layout', () => {
       expect(rowOf()).toHaveStyle({ gap: '16px' });
     });
 
-    it('draws the connector under the avatar when an item follows (row 136b)', () => {
-      renderReply('message');
+    it('draws the connector from under the avatar to 8 px above the next event (row 136b)', () => {
+      renderReply('event', true);
 
       const rule = beforeRule(rowOf());
       expect(rule).toContain('top:26px');
-      expect(rule).toContain('bottom:0px');
+      expect(rule).toContain('bottom:-16px');
       expect(rule).toContain('left:9.5px');
       expect(rule).toContain('background:#C3CFDF');
     });
@@ -356,7 +365,7 @@ describe('FeedItemView layout', () => {
   });
 
   describe('event', () => {
-    const renderEvent = (next?: FeedItemNext) =>
+    const renderEvent = (next?: FeedItemNext, hasConnector?: boolean) =>
       renderItem(
         {
           key: 'entry-1',
@@ -365,6 +374,7 @@ describe('FeedItemView layout', () => {
           }),
         },
         next,
+        hasConnector,
       );
     const titleRowOf = () =>
       screen.getByText('Placed a trade').parentElement as Element;
@@ -397,7 +407,7 @@ describe('FeedItemView layout', () => {
     });
 
     it('runs the connector from the dot through the gap to the next message (row 137d)', () => {
-      renderEvent('message');
+      renderEvent('user', true);
 
       const rule = beforeRule(rowOf());
       expect(rule).toContain('top:12px');
@@ -439,7 +449,7 @@ describe('FeedItemView layout', () => {
     });
 
     it('adds the 24 px feed gap after the last event before a message (row 137h)', () => {
-      renderEvent('message');
+      renderEvent('user');
 
       const style = getComputedStyle(rowOf());
       expect(style.paddingBottom).toBe('8px');

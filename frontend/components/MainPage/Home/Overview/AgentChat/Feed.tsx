@@ -89,8 +89,10 @@ const isFloating = (tag: HTMLElement) =>
   tag.getBoundingClientRect().top >
   (tag.parentElement?.getBoundingClientRect().top ?? 0) + 0.5;
 
-const kindOf = (item?: FeedItem): FeedItemNext | undefined =>
-  item && (item.entry.kind === 'event' ? 'event' : 'message');
+const kindOf = ({ entry }: FeedItem): FeedItemNext => {
+  if (entry.kind === 'event') return 'event';
+  return entry.role === 'agent' ? 'reply' : 'user';
+};
 
 /** Runs of same-day items: each day's sticky tag is bounded by its own group. */
 const groupByDay = (items: FeedItem[]): DayGroup[] => {
@@ -114,6 +116,34 @@ const groupByDay = (items: FeedItem[]): DayGroup[] => {
     });
   });
   return groups;
+};
+
+type DayItemsProps = {
+  items: FeedItem[];
+  onRetry: (clientId: string) => void;
+  onDismiss: (clientId: string) => void;
+};
+
+/**
+ * The connector joins a day's first event or reply to its last one, and passes
+ * the user messages in between.
+ */
+const DayItems = ({ items, onRetry, onDismiss }: DayItemsProps) => {
+  const kinds = items.map(kindOf);
+  const isAgentSide = kinds.map((kind) => kind !== 'user');
+  const first = isAgentSide.indexOf(true);
+  const last = isAgentSide.lastIndexOf(true);
+
+  return items.map((item, index) => (
+    <FeedItemView
+      key={item.key}
+      item={item}
+      next={kinds[index + 1]}
+      hasConnector={index >= first && index < last}
+      onRetry={onRetry}
+      onDismiss={onDismiss}
+    />
+  ));
 };
 
 type FeedProps = {
@@ -294,15 +324,11 @@ export const Feed = ({
               </DayTag>
               {/* Items space themselves, so the connectors can run through the gaps. */}
               <Flex vertical>
-                {group.items.map((item, index) => (
-                  <FeedItemView
-                    key={item.key}
-                    item={item}
-                    next={kindOf(group.items[index + 1])}
-                    onRetry={onRetry}
-                    onDismiss={onDismiss}
-                  />
-                ))}
+                <DayItems
+                  items={group.items}
+                  onRetry={onRetry}
+                  onDismiss={onDismiss}
+                />
               </Flex>
             </Flex>
           ))}
