@@ -287,6 +287,10 @@ describe('CHAIN_CONFIG', () => {
     it('uses the env value when set', () => {
       expect(rpcWith('https://rpc.example')).toBe('https://rpc.example');
     });
+
+    it("falls back to the middleware's default when blank", () => {
+      expect(rpcWith('')).toBe(fallback);
+    });
   });
 
   describe('Robinhood (chain 4663)', () => {
