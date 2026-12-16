@@ -1,4 +1,4 @@
-import { Button, Flex, QRCode, Typography } from 'antd';
+import { Button, Flex, QRCode, Skeleton, Typography } from 'antd';
 import { TbCopy } from 'react-icons/tb';
 import styled from 'styled-components';
 
@@ -79,15 +79,18 @@ const AmountTitle = styled(Title)`
   }
 `;
 
-const SkeletonBar = styled.div<{
+// Tripled class outranks antd's input skeleton size and min-width rules.
+const SkeletonBar = styled(Skeleton.Input)<{
   $width: number;
   $height: number;
   $radius: number;
 }>`
-  width: ${({ $width }) => $width}px;
-  height: ${({ $height }) => $height}px;
-  border-radius: ${({ $radius }) => $radius}px;
-  background: ${COLOR.GRAY_3};
+  &&& .ant-skeleton-input {
+    width: ${({ $width }) => $width}px;
+    min-width: ${({ $width }) => $width}px;
+    height: ${({ $height }) => $height}px;
+    border-radius: ${({ $radius }) => $radius}px;
+  }
 `;
 
 const GettingQuote = () => (
@@ -95,10 +98,10 @@ const GettingQuote = () => (
     <Banner tone="progress">{QUOTE_COPY.gettingQuote}</Banner>
     <SectionRow vertical gap={16}>
       <Flex gap={16} align="center">
-        <SkeletonBar $width={120} $height={36} $radius={8} />
-        <SkeletonBar $width={150} $height={16} $radius={4} />
+        <SkeletonBar active={false} $width={120} $height={36} $radius={8} />
+        <SkeletonBar active={false} $width={150} $height={16} $radius={4} />
       </Flex>
-      <SkeletonBar $width={340} $height={16} $radius={4} />
+      <SkeletonBar active={false} $width={340} $height={16} $radius={4} />
     </SectionRow>
   </>
 );

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ConfigProvider } from 'antd';
 
 import { NO_VISIBLE_STEP_BANNER } from '../../../components/FundingFlow/constants';
 import {
@@ -7,6 +8,7 @@ import {
 } from '../../../components/FundingFlow/FundingFlow';
 import { EvmChainIdMap } from '../../../constants/chains';
 import { COLOR } from '../../../constants/colors';
+import { mainTheme } from '../../../constants/theme';
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
@@ -2037,17 +2039,11 @@ describe('FundingFlow — select source chain and token look', () => {
 
   it('pads the chain list row 24 px and leaves the footer row as it was (row 196a)', () => {
     renderFlow();
-    expect(
-      styledRulesOf(
-        sectionOf('Select the preferred chain to send funds from:'),
-      ),
-    ).toContain('{padding:24px;}');
-    expect(
-      styledRulesOf(
-        screen.getByText('Select the preferred chain to send funds from:')
-          .parentElement!.nextElementSibling!,
-      ),
-    ).not.toContain('{padding:24px;}');
+    const section = sectionOf('Select the preferred chain to send funds from:');
+    expect(styledRulesOf(section)).toContain('{padding:24px;}');
+    expect(styledRulesOf(section.nextElementSibling!)).not.toContain(
+      '{padding:24px;}',
+    );
   });
 
   it('pads the token list row 24 px (row 196a)', () => {
@@ -2206,11 +2202,16 @@ describe('FundingFlow — quote and deposit look', () => {
     expect(tile.height).toBe('124px');
     expect(tile.borderRadius).toBe('12px');
     expect(tile.border).toBe(`1px solid ${COLOR.GRAY_3.toLowerCase()}`);
+    expect(qrCode.parentElement).toHaveStyle({ background: COLOR.WHITE });
   });
 
-  it('shows still bars while the quote loads (row 197l)', () => {
+  it('shows still solid bars while the quote loads (row 197l)', () => {
     mockHookState = { activeRun: null, createPending: true };
-    renderFlow();
+    render(
+      <ConfigProvider theme={mainTheme}>
+        <FundingFlow {...(ONBOARD_PROPS as FundingFlowProps)} />
+      </ConfigProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: /Base/ }));
     fireEvent.click(screen.getByRole('button', { name: /USDC/ }));
 
@@ -2218,17 +2219,31 @@ describe('FundingFlow — quote and deposit look', () => {
       .parentElement!.nextElementSibling!;
     expect(styledRulesOf(section)).toContain('{padding:24px;}');
     const [firstRow, longBar] = Array.from(section.children);
-    const bars = [...Array.from(firstRow.children), longBar].map((bar) => {
-      const style = getComputedStyle(bar);
-      return [style.width, style.height, style.borderRadius];
-    });
-    expect(bars).toEqual([
-      ['120px', '36px', '8px'],
-      ['150px', '16px', '4px'],
-      ['340px', '16px', '4px'],
-    ]);
+    const bars = [...Array.from(firstRow.children), longBar];
+    expect(
+      bars.map((bar) =>
+        styledRulesOf(bar).match(
+          /(\.[\w-]+){3} \.ant-skeleton-input\{[^}]*\}/g,
+        ),
+      ),
+    ).toEqual(
+      [
+        [120, 36, 8],
+        [150, 16, 4],
+        [340, 16, 4],
+      ].map(([width, height, radius]) => [
+        expect.stringContaining(
+          `{width:${width}px;min-width:${width}px;height:${height}px;border-radius:${radius}px;}`,
+        ),
+      ]),
+    );
     expect(firstRow).toHaveStyle({ gap: '16px' });
-    expect(section.querySelector('.ant-skeleton')).toBeNull();
+    bars.forEach((bar) => {
+      expect(bar).not.toHaveClass('ant-skeleton-active');
+      expect(bar.querySelector('.ant-skeleton-input')).toHaveStyle({
+        background: COLOR.GRAY_3,
+      });
+    });
   });
 });
 
