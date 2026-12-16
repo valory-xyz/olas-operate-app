@@ -45,9 +45,7 @@ const TransferInProgress = () => (
       <Title level={5} className="m-0">
         Transfer in Progress
       </Title>
-      <Text type="secondary">
-        It usually takes 1-2 minutes.
-      </Text>
+      <Text type="secondary">It usually takes 1-2 minutes.</Text>
     </Flex>
   </Flex>
 );
@@ -62,9 +60,7 @@ const TransferComplete = ({ onClose }: { onClose: () => void }) => (
       <Title level={5} className="m-0">
         Transfer Complete!
       </Title>
-      <Text type="secondary">
-        Funds transferred to the Agent wallet.
-      </Text>
+      <Text type="secondary">Funds transferred to the Agent wallet.</Text>
     </Flex>
 
     <Button onClick={onClose} type="primary" block>
