@@ -93,11 +93,8 @@ describe('CardFlex', () => {
 
   it('keeps the body clearfix without a gap (row 187a)', () => {
     const { container } = render(<CardFlex>No gap</CardFlex>);
-    expect(styledRulesOf(container.firstElementChild as Element)).toMatch(
-      /\.ant-card-body\{/,
-    );
-    expect(styledRulesOf(container.firstElementChild as Element)).not.toMatch(
-      /::after/,
-    );
+    const rules = styledRulesOf(container.firstElementChild as Element);
+    expect(rules).toMatch(/\.ant-card-body\{/);
+    expect(rules).not.toMatch(/::after/);
   });
 });
