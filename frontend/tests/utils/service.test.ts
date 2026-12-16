@@ -39,7 +39,7 @@ jest.mock('../../config/chains', () => ({
   CHAIN_CONFIG: {
     8453: { rpc: 'https://build-rpc.example/base' },
     42220: { rpc: 'https://build-rpc.example/celo' },
-    34443: { rpc: undefined },
+    34443: { rpc: 'https://build-rpc.example/mode' },
     137: { rpc: 'https://build-rpc.example/polygon' },
     4663: { rpc: 'https://build-rpc.example/robinhood' },
   },
@@ -145,6 +145,7 @@ const SERVICE_CONFIG_ID = 'sc-aa001122-bb33-cc44-dd55-eeff66778899';
 const BUILD_RPC = {
   [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
   [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
+  [MiddlewareChainMap.MODE]: 'https://build-rpc.example/mode',
   [MiddlewareChainMap.POLYGON]: 'https://build-rpc.example/polygon',
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
 } as const;
@@ -1033,15 +1034,39 @@ describe('updateServiceIfNeeded', () => {
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
 
-    it('skips a chain whose build has no rpc', async () => {
+    it("moves an outdated saved Mode rpc to the build's", async () => {
       const service = createService({
         chain_configs: {
           ...chainConfig(MiddlewareChainMap.BASE, {
             fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
           }),
           ...makeChainConfig(MiddlewareChainMap.MODE, {
-            rpc: 'https://mainnet.mode.network',
+            rpc: 'https://outdated.example/mode',
           }),
+        },
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.MODE]: {
+              rpc: BUILD_RPC[MiddlewareChainMap.MODE],
+            },
+          },
+        },
+      });
+    });
+
+    it("sends nothing for a saved Mode rpc equal to the build's", async () => {
+      const service = createService({
+        chain_configs: {
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+          }),
+          ...chainConfig(MiddlewareChainMap.MODE),
         },
       });
 

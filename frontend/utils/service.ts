@@ -235,7 +235,7 @@ export const updateServiceIfNeeded = async (
   Object.entries(service.chain_configs).forEach(([chain, chainConfig]) => {
     if (!isSupportedMiddlewareChain(chain)) return;
     const { rpc } = CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]];
-    if (!rpc || chainConfig.ledger_config.rpc === rpc) return;
+    if (chainConfig.ledger_config.rpc === rpc) return;
     partialServiceTemplate.configurations = {
       ...partialServiceTemplate.configurations,
       [chain]: { ...partialServiceTemplate.configurations?.[chain], rpc },
