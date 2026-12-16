@@ -4,13 +4,14 @@ import {
   Flex,
   Form,
   Input,
+  ModalProps,
   Typography,
   UploadFile,
 } from 'antd';
 import type { Rule } from 'antd/es/form';
 import { UploadChangeParam } from 'antd/es/upload';
 import { delay } from 'lodash';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { TbArrowUpRight, TbX } from 'react-icons/tb';
 import styled from 'styled-components';
 
@@ -69,10 +70,26 @@ const CUT_NOTE = {
   description: 'Cut to 2,000 characters.',
 } as const;
 
-const MODAL_CONTENT_STYLES: React.CSSProperties = {
-  maxHeight: 640,
-  overflowY: 'auto',
-  padding: 32,
+// Only the body scrolls, so the footer and the close button stay in place.
+const MODAL_STYLES: ModalProps['styles'] = {
+  content: {
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: 640,
+    padding: 0,
+    overflow: 'hidden',
+  },
+  body: {
+    flex: '1 1 auto',
+    minHeight: 0,
+    overflowY: 'auto',
+    padding: '32px 32px 0',
+  },
+  footer: {
+    margin: 0,
+    padding: '24px 32px 32px',
+    background: COLOR.WHITE,
+  },
 };
 
 // Beats the global textarea padding so the text lines up with the one-line fields.
@@ -117,6 +134,8 @@ export const SupportModal = ({
   const [isError, setIsError] = useState<boolean>(false);
 
   const [form] = Form.useForm<SupportModalFormValues>();
+  // Submit Issue sits in the modal footer, outside the form it submits.
+  const formId = useId();
   const { cleanupSupportLogs, termsAndConditionsWindow } = useElectronApi();
   const { uploadFiles } = useUploadSupportFiles({ shouldUseFallbackLogs });
   const subjectCut = useCutOnPaste(SUPPORT_SUBJECT_MAX_CHARS);
@@ -212,7 +231,7 @@ export const SupportModal = ({
             href={SUPPORT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex align-center mt-32"
+            className="flex align-center mt-12"
           >
             Visit Olas community on Telegram{' '}
             <TbArrowUpRight
@@ -233,9 +252,7 @@ export const SupportModal = ({
       size="large"
       destroyOnHidden
       maskClosable={false}
-      styles={{
-        content: MODAL_CONTENT_STYLES,
-      }}
+      styles={MODAL_STYLES}
       closable
       closeIcon={<TbX size={16} />}
       title="Contact Support"
@@ -247,10 +264,11 @@ export const SupportModal = ({
           </Text>
 
           <Form
+            id={formId}
             form={form}
             onFinish={handleSubmit}
             layout="vertical"
-            className="mt-16 w-full"
+            className="mt-12 w-full"
             requiredMark={RequiredMark}
           >
             <Form.Item
@@ -335,19 +353,23 @@ export const SupportModal = ({
               </a>
               .
             </Text>
-
-            <Form.Item className="mb-0 mt-24">
-              <Flex justify="end" gap={12}>
-                <Button onClick={handleClose} disabled={isSubmitting}>
-                  Cancel
-                </Button>
-                <Button type="primary" htmlType="submit" loading={isSubmitting}>
-                  Submit Issue
-                </Button>
-              </Flex>
-            </Form.Item>
           </Form>
         </>
+      }
+      footer={
+        <Flex justify="end" gap={12}>
+          <Button onClick={handleClose} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button
+            type="primary"
+            htmlType="submit"
+            form={formId}
+            loading={isSubmitting}
+          >
+            Submit Issue
+          </Button>
+        </Flex>
       }
     />
   );

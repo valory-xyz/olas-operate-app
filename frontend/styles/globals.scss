@@ -126,6 +126,11 @@ textarea,
   color: #F00014;
 }
 
+// antd cancels the item's bottom margin while the error shows, so the last error keeps the field gap itself.
+.ant-form-item .ant-form-item-explain:last-child .ant-form-item-explain-error:last-child {
+  margin-bottom: 24px;
+}
+
 .ant-input-status-error:not(.ant-input-disabled),
 .ant-input-affix-wrapper-status-error:not(.ant-input-affix-wrapper-disabled) {
   border-color: #FFD6DA !important;

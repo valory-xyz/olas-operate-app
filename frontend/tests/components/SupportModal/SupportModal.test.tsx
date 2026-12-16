@@ -64,6 +64,7 @@ jest.mock('../../../components/custom-icons', () => ({
 let capturedOnFinish: ((values: Record<string, unknown>) => void) | null = null;
 const capturedRules: Record<string, Array<Record<string, unknown>>> = {};
 const capturedHelp: Record<string, unknown> = {};
+let capturedModalStyles: Record<string, React.CSSProperties> | undefined;
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -72,12 +73,20 @@ jest.mock('antd', () => {
     ({
       onFinish,
       children,
+      id,
+      className,
     }: {
       onFinish?: (values: Record<string, unknown>) => void;
       children: React.ReactNode;
+      id?: string;
+      className?: string;
     }) => {
       capturedOnFinish = onFinish ?? null;
-      return <form data-testid="support-form">{children}</form>;
+      return (
+        <form data-testid="support-form" id={id} className={className}>
+          {children}
+        </form>
+      );
     },
     {
       Item: ({
@@ -136,6 +145,8 @@ jest.mock('../../../components/ui', () => ({
     description,
     onCancel,
     header,
+    footer,
+    styles,
   }: {
     title?: string;
     open?: boolean;
@@ -144,8 +155,11 @@ jest.mock('../../../components/ui', () => ({
     description?: React.ReactNode;
     onCancel?: () => void;
     header?: React.ReactNode;
-  }) =>
-    open ? (
+    footer?: React.ReactNode;
+    styles?: Record<string, React.CSSProperties>;
+  }) => {
+    capturedModalStyles = styles;
+    return open ? (
       <div data-testid="modal">
         {header}
         {title && <div data-testid="modal-title">{title}</div>}
@@ -154,13 +168,15 @@ jest.mock('../../../components/ui', () => ({
         )}
         {action}
         {children}
+        {footer && <div data-testid="modal-footer">{footer}</div>}
         {onCancel && (
           <button data-testid="modal-cancel" onClick={onCancel}>
             Cancel
           </button>
         )}
       </div>
-    ) : null,
+    ) : null;
+  },
   RequiredMark: undefined,
 }));
 
@@ -518,6 +534,47 @@ describe('SupportModal', () => {
       ).toBeInTheDocument();
     });
 
+    it('puts Cancel and Submit Issue in a fixed footer that still submits the form (row 177b)', () => {
+      renderModal();
+
+      const footer = screen.getByTestId('modal-footer');
+      const form = screen.getByTestId('support-form');
+      const submit = screen.getByRole('button', { name: 'Submit Issue' });
+      expect(footer).toContainElement(submit);
+      expect(form).not.toContainElement(submit);
+      expect(submit).toHaveAttribute('type', 'submit');
+      expect((submit as HTMLButtonElement).form).toBe(form);
+      expect(footer).toHaveTextContent('Cancel');
+    });
+
+    it('scrolls only the body of a modal at most 640px high (row 177b)', () => {
+      renderModal();
+
+      expect(capturedModalStyles?.content).toMatchObject({
+        display: 'flex',
+        flexDirection: 'column',
+        maxHeight: 640,
+        padding: 0,
+        overflow: 'hidden',
+      });
+      expect(capturedModalStyles?.body).toMatchObject({
+        minHeight: 0,
+        overflowY: 'auto',
+      });
+      expect(capturedModalStyles?.footer).toMatchObject({
+        margin: 0,
+        padding: '24px 32px 32px',
+        background: '#ffffff',
+      });
+    });
+
+    it('keeps 16px between the description and the first field (row 177c)', () => {
+      renderModal();
+
+      // The description keeps the styled Text's 4px bottom margin.
+      expect(screen.getByTestId('support-form')).toHaveClass('mt-12');
+    });
+
     it('renders the checkbox label for sharing logs', () => {
       renderModal();
 
@@ -609,6 +666,23 @@ describe('SupportModal', () => {
       expect(
         screen.getByText(/Visit Olas community on Telegram/),
       ).toBeInTheDocument();
+    });
+
+    it('keeps 12px between the description and the Telegram link (row 178a)', async () => {
+      (SupportService.createTicket as jest.Mock).mockResolvedValueOnce({
+        success: false,
+        error: 'Server error',
+      });
+
+      renderModal();
+
+      await act(async () => {
+        await capturedOnFinish!(MOCK_FORM_VALUES);
+      });
+
+      const link = screen.getByRole('link');
+      expect(link).toHaveClass('mt-12');
+      expect(link).not.toHaveClass('mt-32');
     });
 
     it('marks the Telegram link with the tabler arrow-up-right icon (row 52)', async () => {
