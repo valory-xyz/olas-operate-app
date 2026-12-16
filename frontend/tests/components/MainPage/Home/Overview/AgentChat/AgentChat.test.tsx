@@ -347,10 +347,10 @@ describe('AgentChat', () => {
       expect(style.letterSpacing).toBe('-0.24px');
     });
 
-    it('stacks its content from the top (row 145b)', () => {
+    it('centres its content vertically (row 145b)', () => {
       renderChat({ entries: [] });
 
-      expect(screen.getByTestId('dot-field').parentElement).not.toHaveClass(
+      expect(screen.getByTestId('dot-field').parentElement).toHaveClass(
         'ant-flex-justify-center',
       );
     });

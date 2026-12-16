@@ -59,7 +59,7 @@ type EmptyStateProps = {
 };
 
 const EmptyState = ({ questions, onPick }: EmptyStateProps) => (
-  <Flex vertical flex={1} align="center" gap={24}>
+  <Flex vertical flex={1} justify="center" align="center" gap={24}>
     <DotField />
     <EmptyTitle level={4} className="m-0">
       {CHAT_COPY.emptyTitle}

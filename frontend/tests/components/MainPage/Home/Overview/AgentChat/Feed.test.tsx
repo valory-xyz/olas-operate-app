@@ -235,12 +235,12 @@ describe('Feed', () => {
     expect(screen.getByText('Skipped market 1')).toBeInTheDocument();
   });
 
-  it('stacks the empty state from the top, padded 8/0/16 (row 145b)', () => {
+  it('centres the empty state vertically, padded 32/0/16 (row 145b)', () => {
     renderFeed({ items: [] });
 
     const area = screen.getByText('empty').parentElement as HTMLElement;
-    expect(getComputedStyle(area).padding).toBe('8px 0px 16px');
-    expect(area).not.toHaveClass('ant-flex-justify-center');
+    expect(getComputedStyle(area).padding).toBe('32px 0px 16px');
+    expect(area).toHaveClass('ant-flex-justify-center');
   });
 
   it('pads the feed 24/24/0/24 above the loader row (row 150a)', () => {

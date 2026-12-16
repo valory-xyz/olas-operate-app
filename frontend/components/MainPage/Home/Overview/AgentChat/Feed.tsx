@@ -75,7 +75,7 @@ const JumpToLatestButton = styled(Button)`
 
 const EmptyStateArea = styled(Flex)`
   && {
-    padding: 8px 0 16px;
+    padding: 32px 0 16px;
   }
 `;
 
@@ -262,7 +262,7 @@ export const Feed = ({
       );
     }
     return (
-      <EmptyStateArea vertical flex={1}>
+      <EmptyStateArea vertical flex={1} justify="center">
         {emptyState}
         {pollError}
       </EmptyStateArea>
