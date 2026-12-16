@@ -1,10 +1,11 @@
-import { Button, Card, Flex, Form, Input, Typography } from 'antd';
+import { Button, Flex, Form, Input, Typography } from 'antd';
 import { getAddress } from 'ethers/lib/utils';
 import { useRef, useState } from 'react';
 
 import {
   BackButton,
   cardStyles,
+  ElevatedCard,
   FormLabel,
   RequiredMark,
 } from '@/components/ui';
@@ -86,7 +87,7 @@ export const AddBackupWalletManualScreen = ({
 
   return (
     <Flex style={cardStyles} vertical gap={24}>
-      <Card styles={{ body: { padding: 24 } }}>
+      <ElevatedCard styles={{ body: { padding: 24 } }}>
         <Flex vertical gap={16}>
           <BackButton onPrev={handleBack} />
           <Title level={3} className="m-0">
@@ -122,7 +123,7 @@ export const AddBackupWalletManualScreen = ({
             </Button>
           </Form>
         </Flex>
-      </Card>
+      </ElevatedCard>
       <Text type="secondary" className="text-sm text-center">
         Keep your backup wallet secure. If you lose both your password and
         backup wallet, you&apos;ll lose access to Pearl — permanently.

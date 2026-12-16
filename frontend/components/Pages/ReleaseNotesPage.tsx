@@ -1,4 +1,4 @@
-import { Card, Flex, Tooltip, Typography } from 'antd';
+import { Flex, Tooltip, Typography } from 'antd';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { FiExternalLink } from 'react-icons/fi';
@@ -9,6 +9,7 @@ import {
   BackButton,
   cardStyles,
   CompactTag,
+  ElevatedCard,
   SINGLE_LINE_TOOLTIP_STYLE,
 } from '@/components/ui';
 import { ACTIVE_AGENTS } from '@/config/agents';
@@ -245,7 +246,7 @@ export const ReleaseNotesPage = () => {
         Release Notes
       </Title>
 
-      <Card styles={{ body: { padding: 0 } }}>
+      <ElevatedCard styles={{ body: { padding: 0 } }}>
         <ReleaseNotesGrid>
           {/* Pearl row */}
           {latestTag && (
@@ -332,7 +333,7 @@ export const ReleaseNotesPage = () => {
             },
           )}
         </ReleaseNotesGrid>
-      </Card>
+      </ElevatedCard>
     </Flex>
   );
 };

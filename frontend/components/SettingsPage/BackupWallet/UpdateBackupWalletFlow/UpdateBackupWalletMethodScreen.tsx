@@ -1,7 +1,7 @@
-import { Card, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 
 import { BackupWalletWeb3Auth } from '@/components/SetupPage/Create/SetupBackupSigner/BackupWalletWeb3Auth';
-import { Alert, BackButton, cardStyles } from '@/components/ui';
+import { Alert, BackButton, cardStyles, ElevatedCard } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useBackupOwnerStatus, useSettings } from '@/hooks';
 import { Address } from '@/types/Address';
@@ -33,7 +33,7 @@ export const UpdateBackupWalletMethodScreen = () => {
 
   return (
     <Flex style={cardStyles} vertical gap={32}>
-      <Card styles={{ body: { padding: 24 } }}>
+      <ElevatedCard styles={{ body: { padding: 24 } }}>
         <Flex vertical gap={16}>
           <BackButton
             onPrev={() => {
@@ -75,7 +75,7 @@ export const UpdateBackupWalletMethodScreen = () => {
             showSuccessMessage={false}
           />
         </Flex>
-      </Card>
+      </ElevatedCard>
     </Flex>
   );
 };
