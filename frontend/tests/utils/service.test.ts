@@ -14,7 +14,7 @@ import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '../../constants/serviceTemp
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { AgentConfig } from '../../types/Agent';
 import { Service, ServiceTemplate } from '../../types/Service';
-import { resetLoggedErrors } from '../../utils/logOnce';
+import { resetLoggedKeys } from '../../utils/logOnce';
 import {
   enableWithdrawalOnlyMode,
   getServiceEvmChainId,
@@ -1349,7 +1349,7 @@ describe('withServiceHomeChain', () => {
   } as unknown as AgentConfig;
 
   beforeEach(() => {
-    resetLoggedErrors();
+    resetLoggedKeys();
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 

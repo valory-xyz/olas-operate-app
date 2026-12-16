@@ -2,7 +2,8 @@ import { Flex, Spin } from 'antd';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { APP_HEIGHT, APP_WIDTH, ON_RAMP_GATEWAY_URL } from '@/constants';
-import { useElectronApi, useMasterWalletContext } from '@/hooks';
+import { useElectronApi } from '@/hooks';
+import { Address } from '@/types';
 import { delayInSeconds } from '@/utils/delay';
 
 type TransakEvent = {
@@ -21,15 +22,17 @@ type OnRampIframeProps = {
   usdAmountToPay: number;
   networkName?: string;
   cryptoCurrencyCode?: string;
+  /** The Pearl Signer address, passed in by the main window. */
+  walletAddress: Address;
 };
 
 export const OnRampIframe = ({
   usdAmountToPay,
   networkName,
   cryptoCurrencyCode,
+  walletAddress,
 }: OnRampIframeProps) => {
   const { onRampWindow, logEvent } = useElectronApi();
-  const { masterEoa } = useMasterWalletContext();
 
   const ref = useRef<HTMLIFrameElement>(null);
 
@@ -64,7 +67,6 @@ export const OnRampIframe = ({
   }, [logEvent, onRampWindow]);
 
   const onRampUrl = useMemo(() => {
-    if (!masterEoa?.address) return;
     if (!networkName || !cryptoCurrencyCode) return;
 
     const url = new URL(ON_RAMP_GATEWAY_URL);
@@ -76,11 +78,11 @@ export const OnRampIframe = ({
     url.searchParams.set('fiatAmount', String(usdAmountToPay));
     // Note: "from" address should always be mEOA for bridging
     // so we should on-ramp to mEOA only
-    url.searchParams.set('walletAddress', masterEoa.address);
+    url.searchParams.set('walletAddress', walletAddress);
     url.searchParams.set('hideMenu', 'true');
 
     return url.toString();
-  }, [masterEoa, networkName, cryptoCurrencyCode, usdAmountToPay]);
+  }, [walletAddress, networkName, cryptoCurrencyCode, usdAmountToPay]);
 
   return (
     <Flex
@@ -100,6 +102,7 @@ export const OnRampIframe = ({
           id="transak-iframe"
           style={{ width: '100%', height: '100%', border: 'none' }}
           allow="camera;microphone;payment"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         />
       ) : (
         <Spin />

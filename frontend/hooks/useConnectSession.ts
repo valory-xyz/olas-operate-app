@@ -185,7 +185,7 @@ export const useConnectSession = () => {
     selectedService?.deploymentStatus ===
     MiddlewareDeploymentStatusMap.DEPLOYED;
   // The local agent server (which hosts /session) is only reachable once the
-  // deployment reports a healthcheck — same signal the agent-UI iframe waits on.
+  // deployment reports a healthcheck — same signal the agent UI view waits on.
   const isServerReady =
     Object.keys(deploymentDetails?.healthcheck || {}).length > 0;
   const serviceConfigId = selectedService?.service_config_id;

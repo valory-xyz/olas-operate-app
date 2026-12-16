@@ -1,10 +1,8 @@
 require('dotenv').config();
 
 const {
-  configureSessionCertificates,
-  loadLocalCertificate,
+  createCertificatePin,
   stringifyJson,
-  secureFetch,
 } = require('./utils/certificate');
 const {
   getConnectSettings,
@@ -27,11 +25,27 @@ const {
 const {
   handleTermsAndConditionsWindowShow,
 } = require('./windows/termsAndConditions');
+const { registerOnRampIpc } = require('./windows/onRamp');
 
 const { nextLogger } = require('./logger');
-
-// Load the self-signed certificate for localhost HTTPS requests
-loadLocalCertificate();
+const {
+  checkTokenRequired,
+  createLaunchTokenUses,
+} = require('./utils/launchConfig');
+const {
+  createLaunchedDaemon,
+  daemonCommand,
+  launchServices,
+  listenOnLoopback,
+  LOCAL_PROBE_HOSTS,
+  pearlOriginFor,
+  spawnDaemon,
+  waitForDevServer,
+} = require('./utils/launchSequence');
+const { stopBackend: runStopSteps } = require('./utils/stopBackend');
+const { secureMainWindow } = require('./windows/mainWindow');
+const { createSplashWindow } = require('./windows/splashWindow');
+const { registerAgentUiIpc } = require('./windows/agentUi');
 
 const {
   app,
@@ -39,16 +53,17 @@ const {
   Notification,
   ipcMain,
   shell,
-  systemPreferences,
   nativeImage,
   screen,
   powerSaveBlocker,
 } = require('electron');
 
-const { spawn } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const { promisify } = require('util');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const execFileAsync = promisify(execFile);
 const next = require('next/dist/server/next');
 const http = require('http');
 
@@ -59,15 +74,22 @@ const appIcon = nativeImage.createFromPath(iconPath);
 
 const {
   paths,
-  isMac,
   isDev,
-  popupAllowedUrls,
   PORT_RANGE,
-  WIDTH,
-  HEIGHT,
+  PORT_LOOKUP_TIMEOUT_MS,
 } = require('./constants');
 const { killProcesses } = require('./processes');
-const { isPortAvailable, findAvailablePort } = require('./ports');
+const {
+  isPortAvailable,
+  isPortUsable,
+  findAvailablePort,
+  findPortHolderPids,
+  findProcessName,
+  freePort,
+  middlewareBinaryNames,
+  stopProcessTree,
+  timedExecFile,
+} = require('./ports');
 const { setupStoreIpc } = require('./store');
 const { logger } = require('./logger');
 const { PearlTray } = require('./components/PearlTray');
@@ -76,7 +98,7 @@ const {
   verifyPendingInstall,
 } = require('./autoUpdater');
 
-const { pki } = require('node-forge');
+const { createLocalCertificate } = require('./utils/localCertificate');
 
 // Register IPC handlers for logs
 require('./features/logs');
@@ -164,19 +186,22 @@ let appConfig = {
   },
 };
 
-const nextUrl = () =>
-  `http://localhost:${isDev ? appConfig.ports.dev.next : appConfig.ports.prod.next}`;
+const activePorts = () => (isDev ? appConfig.ports.dev : appConfig.ports.prod);
 
-const backendUrl = () =>
-  `https://localhost:${isDev ? appConfig.ports.dev.operate : appConfig.ports.prod.operate}`;
+const nextUrl = () => pearlOriginFor(activePorts().next);
+
+const middlewarePort = () => activePorts().operate;
+
+const backendUrl = () => `https://localhost:${middlewarePort()}`;
+
+const launchTokenUses = createLaunchTokenUses({
+  stop: (token) => stopBackend(token),
+});
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
 /** @type {Electron.BrowserWindow | null} */
 let splashWindow = null;
-/** @type {Electron.BrowserWindow | null} */
-let onRampWindow = null;
-const getOnRampWindow = () => onRampWindow;
 
 /** @type {Electron.Tray | null} */
 let tray = null;
@@ -189,9 +214,7 @@ let store = null;
 // the display to dim — appropriate for long-running background agent work.
 let wakeLockId = null;
 
-// Used in production and development
-let operateDaemon;
-let operateDaemonPid;
+const certificatePin = createCertificatePin();
 
 // Child processes for running next app are only used in development
 // required for hot reloads and other dev features
@@ -237,34 +260,50 @@ function handleAppSettings() {
 let isBeforeQuitting = false;
 let appRealClose = false;
 
-/**
- * function to stop the backend server gracefully and
- * kill the child processes if they are running.
- */
-async function stopBackend() {
-  // Free up backend port if already occupied
-  try {
-    logger.electron('Killing backend server by shutdown endpoint!');
-    const result = await secureFetch(`${backendUrl()}/shutdown`);
-    logger.electron(
-      `Backend stopped with result: ${stringifyJson(await result.json())}`,
-    );
-  } catch (e) {
-    logger.electron(`Backend stopped with error: ${stringifyJson(e)}`);
-  }
+const stopBackend = (token) =>
+  runStopSteps({
+    backendUrl: backendUrl(),
+    token,
+    fetch: certificatePin.fetch,
+    readKillSecret: () =>
+      fs
+        .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
+        .toString()
+        .trim(),
+    logger,
+    stringify: stringifyJson,
+  });
 
-  try {
-    await secureFetch(`${backendUrl()}/api`);
-    logger.electron('Killing backend server!');
-    const endpoint = fs
-      .readFileSync(`${paths.dotOperateDirectory}/operate.kill`)
-      .toString()
-      .trim();
+const runFile = timedExecFile(execFileAsync, PORT_LOOKUP_TIMEOUT_MS);
 
-    await secureFetch(`${backendUrl()}/${endpoint}`);
-  } catch (e) {
-    logger.electron(`Backend not running: ${stringifyJson(e)}`);
-  }
+const stopTree = (pid) =>
+  stopProcessTree(pid, {
+    killProcesses,
+    kill: (target, signal) => process.kill(target, signal),
+    logger,
+  });
+
+// Used in production and development
+const launchedDaemon = createLaunchedDaemon({
+  stopTree,
+  tokenUses: launchTokenUses,
+  logger,
+});
+
+async function freeMiddlewarePort() {
+  await freePort({
+    port: middlewarePort(),
+    hosts: LOCAL_PROBE_HOSTS,
+    isPortAvailable,
+    findPortHolderPids: (port) =>
+      findPortHolderPids(port, { platform, execFile: runFile }),
+    findProcessName: (pid) =>
+      findProcessName(pid, { platform, execFile: runFile }),
+    middlewareNames: middlewareBinaryNames(binaryPaths),
+    stopTree,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    logger,
+  });
 }
 
 async function beforeQuit(event) {
@@ -284,14 +323,15 @@ async function beforeQuit(event) {
   logger.electron('[OTA] Windows destroyed');
 
   logger.electron('Stop backend gracefully:');
-  await stopBackend();
+  await launchTokenUses.stopOwn();
 
-  if (operateDaemon || operateDaemonPid) {
+  const operateDaemon = launchedDaemon.running;
+  if (operateDaemon) {
     // clean-up via pid first
     // may have dangling subprocesses
     try {
       logger.electron('Killing backend server kill process');
-      operateDaemonPid && (await killProcesses(operateDaemonPid));
+      operateDaemon.pid && (await killProcesses(operateDaemon.pid));
     } catch (e) {
       logger.electron(
         `Couldn't kill daemon processes via pid: ${stringifyJson(e)}`,
@@ -301,7 +341,7 @@ async function beforeQuit(event) {
     // attempt to kill the daemon process via kill
     // if the pid-based cleanup fails
     try {
-      const dead = operateDaemon?.kill();
+      const dead = operateDaemon.kill();
       if (!dead) {
         logger.electron('Daemon process still alive after kill');
       }
@@ -378,30 +418,6 @@ const getWindowDimensions = (
 };
 
 /**
- * Creates the splash window
- */
-const createSplashWindow = () => {
-  const { width, height } = getWindowDimensions();
-  /** @type {Electron.BrowserWindow} */
-  splashWindow = new BrowserWindow({
-    width,
-    icon: appIcon,
-    height,
-    resizable: false,
-    show: true,
-    title: 'Pearl',
-    frame: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      preload: path.join(__dirname, 'preload-splash.js'),
-    },
-  });
-  splashWindow.loadURL('file://' + __dirname + '/resources/app-loading.html');
-};
-
-/**
  * Creates the main window
  */
 const createMainWindow = async () => {
@@ -427,6 +443,15 @@ const createMainWindow = async () => {
   });
 
   mainWindow.setMenuBarVisibility(true);
+
+  secureMainWindow(
+    mainWindow,
+    launchTokenUses.mainWindow({
+      pearlOrigin: nextUrl(),
+      middlewareOrigin: backendUrl(),
+    }),
+  );
+  registerAgentUiIpc(ipcMain, mainWindow);
 
   ipcMain.on('close-app', () => {
     mainWindow?.close();
@@ -488,31 +513,6 @@ const createMainWindow = async () => {
     mainWindow.show();
   });
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // If it's in the list of urls we allow to open as pop-ups, do so
-    if (popupAllowedUrls.includes(url)) {
-      return {
-        action: 'allow',
-        overrideBrowserWindowOptions: {
-          parent: mainWindow,
-          modal: true,
-          width: WIDTH,
-          height: HEIGHT,
-          autoHideMenuBar: true,
-          resizable: false,
-          webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-          },
-        },
-      };
-    }
-
-    // If it's an external link, open url in a browser and prevent default
-    shell.openExternal(url);
-    return { action: 'deny' };
-  });
-
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
     event.preventDefault();
@@ -546,47 +546,13 @@ function createAndLoadSslCertificate() {
     const keyPath = path.join(certDir, 'key.pem');
     const certPath = path.join(certDir, 'cert.pem');
 
-    // Generate a key pair
-    const keys = pki.rsa.generateKeyPair(2048);
-
-    // Create a certificate
-    const cert = pki.createCertificate();
-    cert.publicKey = keys.publicKey;
-    cert.serialNumber = '01';
-    cert.validity.notBefore = new Date();
-
-    // Valid for 1 year
-    cert.validity.notAfter = new Date(
-      cert.validity.notBefore.getTime() + 365 * 24 * 60 * 60 * 1000,
-    );
-
-    const attrs = [
-      { name: 'countryName', value: 'CH' },
-      { name: 'stateOrProvinceName', value: 'Local' },
-      { name: 'localityName', value: 'Local' },
-      { name: 'organizationName', value: 'Valory AG' },
-      { name: 'commonName', value: 'localhost' },
-    ];
-
-    cert.setSubject(attrs);
-    cert.setIssuer(attrs);
-    cert.setExtensions([
-      { name: 'basicConstraints', cA: false },
-      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true },
-      { name: 'extKeyUsage', serverAuth: true },
-    ]);
-
-    // Sign the certificate
-    cert.sign(keys.privateKey);
-
-    // Convert to PEM format
-    const privateKeyPem = pki.privateKeyToPem(keys.privateKey);
-    const certificatePem = pki.certificateToPem(cert);
+    const { keyPem: privateKeyPem, certPem: certificatePem } =
+      createLocalCertificate();
 
     // Write to files
     fs.writeFileSync(keyPath, privateKeyPem);
     fs.writeFileSync(certPath, certificatePem);
-    loadLocalCertificate();
+    certificatePin.pin(certificatePem);
     logger.electron(
       `SSL certificate created successfully at ${keyPath} and ${certPath}`,
     );
@@ -600,82 +566,6 @@ function createAndLoadSslCertificate() {
     throw error;
   }
 }
-
-/**
- * Create the on-ramping window for displaying transak iframe
- */
-/** @type {()=>Promise<BrowserWindow|undefined>} */
-const createOnRampWindow = async (
-  amountToPay,
-  networkName,
-  cryptoCurrencyCode,
-) => {
-  const existingWindow = getOnRampWindow();
-  if (!existingWindow || existingWindow.isDestroyed()) {
-    const { width, height: onRampHeight } = getWindowDimensions(APP_WIDTH, 700);
-    onRampWindow = new BrowserWindow({
-      title: 'Buy Crypto on Transak',
-      resizable: false,
-      draggable: true,
-      frame: false,
-      transparent: true,
-      fullscreenable: false,
-      maximizable: false,
-      closable: false,
-      width,
-      height: onRampHeight,
-      media: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, 'preload.js'),
-      },
-    });
-
-    onRampWindow.webContents.setWindowOpenHandler(({ url }) => {
-      // open url in a browser and prevent default
-      shell.openExternal(url);
-      return { action: 'deny' };
-    });
-
-    // query parameters for the on-ramp URL
-    const onRampQuery = new URLSearchParams();
-    if (amountToPay) {
-      onRampQuery.append('amount', amountToPay.toString());
-    }
-    if (networkName) {
-      onRampQuery.append('networkName', networkName);
-    }
-    if (cryptoCurrencyCode) {
-      onRampQuery.append('cryptoCurrencyCode', cryptoCurrencyCode);
-    }
-    const onRampUrl = `${nextUrl()}/onramp?${onRampQuery.toString()}`;
-    logger.electron(`OnRamp URL: ${onRampUrl}`);
-
-    // request camera access for KYC
-    if (isMac) {
-      try {
-        const granted = await systemPreferences.askForMediaAccess('camera');
-        logger.electron(`macOS camera permission granted: ${granted}`);
-      } catch (e) {
-        logger.electron(`Error requesting macOS camera permission: ${e}`);
-      }
-    }
-
-    onRampWindow.loadURL(onRampUrl).then(() => {
-      logger.electron(`onRampWindow: ${onRampWindow.url}`);
-    });
-  } else {
-    logger.electron('OnRamp window already exists');
-  }
-
-  onRampWindow.on('close', function (event) {
-    event.preventDefault();
-    onRampWindow?.destroy();
-  });
-
-  return onRampWindow;
-};
 
 function removeQuarantine(filePath) {
   try {
@@ -692,82 +582,43 @@ function removeQuarantine(filePath) {
   }
 }
 
-async function launchDaemon() {
-  const check = new Promise(function (resolve, _reject) {
-    const { keyPath, certPath } = createAndLoadSslCertificate();
-
-    const binPath = path.join(
-      process.resourcesPath,
-      binaryPaths[platform][process.arch.toString()],
-    );
-    if (platform === 'darwin') {
-      removeQuarantine(binPath);
-    }
-    logger.electron(`middleware bin path: ${binPath}`);
-    operateDaemon = spawn(
-      binPath,
-      [
-        'daemon',
-        `--port=${appConfig.ports.prod.operate}`,
-        `--home=${paths.dotOperateDirectory}`,
-        `--ssl-keyfile=${keyPath}`,
-        `--ssl-certfile=${certPath}`,
-      ],
-      { env: Env },
-    );
-    operateDaemonPid = operateDaemon.pid;
-
-    operateDaemon.stderr.on('data', (data) => {
-      if (data.toString().includes('Uvicorn running on')) {
-        resolve({ running: true, error: null });
-      }
-      if (
-        data.toString().includes('error while attempting to bind on address')
-      ) {
-        resolve({ running: false, error: 'Port already in use' });
-      }
-      logger.cli(data.toString().trim());
-    });
-    operateDaemon.stdout.on('data', (data) => {
-      logger.cli(data.toString().trim());
-    });
-  });
-
-  return await check;
+function bundledMiddleware() {
+  const binPath = path.join(
+    process.resourcesPath,
+    binaryPaths[platform][process.arch.toString()],
+  );
+  if (platform === 'darwin') {
+    removeQuarantine(binPath);
+  }
+  logger.electron(`middleware bin path: ${binPath}`);
+  return { kind: 'bundled', binPath, env: Env };
 }
 
-async function launchDaemonDev() {
+async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
-  const check = new Promise(function (resolve, _reject) {
-    operateDaemon = spawn('uv', [
-      'run',
-      'operate',
-      'daemon',
-      `--port=${appConfig.ports.dev.operate}`,
-      '--home=.operate',
-      `--ssl-keyfile=${keyPath}`,
-      `--ssl-certfile=${certPath}`,
-    ], { env: Env });
-    operateDaemonPid = operateDaemon.pid;
-    operateDaemon.stderr.on('data', (data) => {
-      if (data.toString().includes('Uvicorn running on')) {
-        resolve({ running: true, error: null });
-      }
-      if (
-        data.toString().includes('error while attempting to bind on address')
-      ) {
-        resolve({ running: false, error: 'Port already in use' });
-      }
-      logger.cli(data.toString().trim());
-    });
-    operateDaemon.stdout.on('data', (data) => {
-      logger.cli(data.toString().trim());
-    });
+
+  const { ready } = spawnDaemon({
+    spawn,
+    ...daemonCommand({
+      runner: isDev ? { kind: 'dev', env: Env } : bundledMiddleware(),
+      port: ports.operate,
+      home: isDev ? '.operate' : paths.dotOperateDirectory,
+      keyPath,
+      certPath,
+    }),
+    daemonLaunch: launchTokenUses.daemonLaunch(allowedOrigin),
+    launchedDaemon,
+    logger,
   });
-  return await check;
+  await ready;
+  await checkTokenRequired({
+    backendUrl: backendUrl(),
+    requestStatus: certificatePin.status,
+    logger,
+  });
 }
 
-async function launchNextApp() {
+async function launchNextApp(port) {
   logger.electron('Launching Next App');
 
   logger.electron('Preparing Next App');
@@ -777,37 +628,28 @@ async function launchNextApp() {
   const handle = nextApp.getRequestHandler();
 
   logger.electron('Creating Next App Server');
-  const server = http.createServer((req, res) => {
-    handle(req, res); // Handle requests using the Next.js request handler
-  });
+  const createServer = () =>
+    http.createServer((req, res) => {
+      handle(req, res); // Handle requests using the Next.js request handler
+    });
 
   logger.electron('Listening on Next App Server');
-  server.listen(appConfig.ports.prod.next, () => {
-    logger.next(`> Next server running on ${nextUrl()}`);
-  });
+  await listenOnLoopback(createServer, port, logger);
+  logger.next(`> Next server running on ${pearlOriginFor(port)}`);
 }
 
-async function launchNextAppDev() {
-  await new Promise(function (resolve, _reject) {
-    process.env.NEXT_PUBLIC_BACKEND_PORT = appConfig.ports.dev.operate; // must set next env var to connect to backend
-    devNextApp = spawn(
-      'yarn',
-      ['dev:frontend', '--port', appConfig.ports.dev.next],
-      {
-        shell: true,
-        env: {
-          ...Env,
-          NEXT_PUBLIC_BACKEND_PORT: appConfig.ports.dev.operate,
-          NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
-        },
-      },
-    );
-    devNextAppPid = devNextApp.pid;
-    devNextApp.stdout.on('data', (data) => {
-      logger.next(data.toString().trim());
-      resolve();
-    });
+async function launchNextAppDev(ports) {
+  process.env.NEXT_PUBLIC_BACKEND_PORT = ports.operate; // must set next env var to connect to backend
+  devNextApp = spawn('yarn', ['dev:frontend', '--port', ports.next], {
+    shell: true,
+    env: {
+      ...Env,
+      NEXT_PUBLIC_BACKEND_PORT: ports.operate,
+      NEXT_PUBLIC_PEARL_VERSION: app.getVersion(),
+    },
   });
+  devNextAppPid = devNextApp.pid;
+  await waitForDevServer(devNextApp, logger);
 }
 
 ipcMain.on('check', async function (event, _argument) {
@@ -824,64 +666,47 @@ ipcMain.on('check', async function (event, _argument) {
       await setupUbuntu(event.sender);
     }
 
-    // Free up backend port if already occupied
-    await stopBackend();
-
-    if (isDev) {
-      event.sender.send(
-        'response',
-        'Starting Pearl Daemon In Development Mode',
-      );
-
-      const daemonDevPortAvailable = await isPortAvailable(
-        appConfig.ports.dev.operate,
-      );
-
-      if (!daemonDevPortAvailable) {
-        appConfig.ports.dev.operate = await findAvailablePort({
-          ...PORT_RANGE,
-        });
-      }
-      await launchDaemonDev();
-      event.sender.send(
-        'response',
-        'Starting Frontend Server In Development Mode',
-      );
-
-      const frontendDevPortAvailable = await isPortAvailable(
-        appConfig.ports.dev.next,
-      );
-
-      if (!frontendDevPortAvailable) {
-        appConfig.ports.dev.next = await findAvailablePort({
-          ...PORT_RANGE,
-          excludePorts: [appConfig.ports.dev.operate],
-        });
-      }
-      await launchNextAppDev();
-    } else {
-      event.sender.send('response', 'Starting Pearl Daemon');
-      await launchDaemon();
-
-      event.sender.send('response', 'Starting Frontend Server');
-      const frontendPortAvailable = await isPortAvailable(
-        appConfig.ports.prod.next,
-      );
-      if (!frontendPortAvailable) {
-        appConfig.ports.prod.next = await findAvailablePort({
-          ...PORT_RANGE,
-          excludePorts: [appConfig.ports.prod.operate],
-        });
-      }
-      await launchNextApp();
-    }
+    const ports = activePorts();
+    await launchServices({
+      ports,
+      isMiddlewarePortMovable: isDev,
+      isPortUsable: (port, hosts) => isPortUsable(port, hosts, logger),
+      findAvailablePort: (options) => findAvailablePort({ ...options, logger }),
+      portRange: PORT_RANGE,
+      stopBackend: launchTokenUses.stopLeftover,
+      freeMiddlewarePort,
+      startDaemon: async (chosen, allowedOrigin) => {
+        // The windows, the token header and stopBackend read the ports from here.
+        Object.assign(ports, chosen);
+        event.sender.send(
+          'response',
+          isDev
+            ? 'Starting Pearl Daemon In Development Mode'
+            : 'Starting Pearl Daemon',
+        );
+        await launchDaemon(chosen, allowedOrigin);
+      },
+      startFrontend: async (chosen) => {
+        event.sender.send(
+          'response',
+          isDev
+            ? 'Starting Frontend Server In Development Mode'
+            : 'Starting Frontend Server',
+        );
+        await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
+      },
+      stopDaemon: launchedDaemon.stop,
+    });
 
     event.sender.send('response', 'Launching App');
     createMainWindow();
     tray = new PearlTray(getActiveWindow);
   } catch (e) {
     logger.electron(e);
-    new Notification({ title: 'Error', body: e }).show();
+    new Notification({
+      title: 'Error',
+      body: e instanceof Error ? e.message : String(e),
+    }).show();
     event.sender.send('response', e);
   }
 });
@@ -906,8 +731,6 @@ app.on('second-instance', () => {
 });
 
 app.once('ready', async () => {
-  configureSessionCertificates();
-
   app.on('window-all-closed', () => {
     app.quit();
   });
@@ -922,7 +745,10 @@ app.once('ready', async () => {
     );
   }
 
-  createSplashWindow();
+  splashWindow = createSplashWindow({
+    ...getWindowDimensions(),
+    icon: appIcon,
+  });
 });
 
 // PROCESS SPECIFIC EVENTS (HANDLES NON-GRACEFUL TERMINATION)
@@ -953,7 +779,7 @@ registerAutoUpdaterHandlers({
   setAppRealClose: (value) => {
     appRealClose = value;
   },
-  getOperateDaemonPid: () => operateDaemonPid,
+  getOperateDaemonPid: () => launchedDaemon.running?.pid,
   killProcesses,
   getStore: () => store,
 });
@@ -969,57 +795,9 @@ ipcMain.handle('next-log-error', (_event, error, errorInfo) => {
   nextLogger.error(error, errorInfo);
 });
 
-/**
- * OnRamp window handlers
- */
-ipcMain.handle(
-  'onramp-window-show',
-  (_event, amountToPay, networkName, cryptoCurrencyCode) => {
-    logger.electron('onramp-window-show');
-
-    if (!getOnRampWindow() || getOnRampWindow().isDestroyed()) {
-      createOnRampWindow(amountToPay, networkName, cryptoCurrencyCode)?.then(
-        (window) => window.show(),
-      );
-    } else {
-      getOnRampWindow()?.show();
-    }
-  },
-);
-
-ipcMain.handle('onramp-window-close', () => {
-  logger.electron('onramp-window-close');
-
-  // already destroyed or not created
-  if (!getOnRampWindow() || getOnRampWindow().isDestroyed()) return;
-
-  getOnRampWindow()?.destroy();
-
-  // Notify all other windows that it has been closed
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-window-did-close to ${win.id}`);
-    win.webContents.send('onramp-window-did-close');
-  });
-});
-
-ipcMain.handle('onramp-transaction-success', () => {
-  logger.electron('onramp-transaction-success');
-
-  // Notify all other windows that the transaction was successful
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-transaction-success to ${win.id}`);
-    win.webContents.send('onramp-transaction-success');
-  });
-});
-
-ipcMain.handle('onramp-transaction-failure', () => {
-  logger.electron('onramp-transaction-failure');
-
-  // Notify all other windows that the transaction was failed
-  BrowserWindow.getAllWindows().forEach((win) => {
-    logger.electron(`onramp-transaction-failure to ${win.id}`);
-    win.webContents.send('onramp-transaction-failure');
-  });
+registerOnRampIpc(ipcMain, {
+  getBaseUrl: nextUrl,
+  getSize: () => getWindowDimensions(APP_WIDTH, 700),
 });
 
 /**
