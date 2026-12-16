@@ -3,7 +3,9 @@ import React from 'react';
 
 import { FundingRequirementStep } from '../../../../components/SetupPage/AgentOnboarding/FundingRequirementStep';
 import { AGENT_CONFIG } from '../../../../config/agents';
-import { AgentMap } from '../../../../constants';
+import { TokenSymbolMap } from '../../../../config/tokens';
+import { AgentMap, EvmChainIdMap } from '../../../../constants';
+import { styledRulesOf } from '../../../helpers/styledRules';
 
 // ---------------------------------------------------------------------------
 // Mocks — keep the heavy presentational deps light so we can assert the copy
@@ -33,8 +35,9 @@ jest.mock('../../../../components/ui', () => ({
   SelectChevron: () => <span data-testid="select-chevron" />,
 }));
 
+const mockFundingRequirements = jest.fn(() => ({}));
 jest.mock('../../../../hooks', () => ({
-  useInitialFundingRequirements: () => ({}),
+  useInitialFundingRequirements: () => mockFundingRequirements(),
 }));
 
 describe('FundingRequirementStep — maintenance alert copy', () => {
@@ -105,11 +108,17 @@ describe('FundingRequirementStep — non-Connect agents', () => {
 });
 
 describe('FundingRequirementStep — look', () => {
+  afterEach(() => mockFundingRequirements.mockReturnValue({}));
+
   it('pads the step content 24 px (row 207a)', () => {
     render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
     let content = screen.getByText(/Minimum staking requirement/).parentElement;
-    while (content && !content.style.padding) content = content.parentElement;
-    expect(content).toHaveStyle({ padding: '24px' });
+    while (content && !styledRulesOf(content).includes('padding')) {
+      content = content.parentElement;
+    }
+    expect(styledRulesOf(content!)).toContain(
+      '{padding:24px;margin-bottom:12px;}',
+    );
   });
 
   it('shows a 40 px borderless agent icon 12 px from the name (row 207b)', () => {
@@ -119,12 +128,18 @@ describe('FundingRequirementStep — look', () => {
     expect(icon).toHaveAttribute('width', '40');
     expect(icon).toHaveAttribute('height', '40');
     expect(icon).toHaveStyle({ borderRadius: '8px' });
-    expect(icon.style.border).toBe('');
+    expect(getComputedStyle(icon).border).toBe('');
     expect(icon.parentElement).toHaveStyle({ gap: '12px' });
   });
 
-  it('sets the staking amount on a 24 px line (row 207e)', () => {
+  it('sets the staking and funding amounts on a 24 px line (row 207e)', () => {
+    mockFundingRequirements.mockReturnValue({
+      [EvmChainIdMap.Gnosis]: { [TokenSymbolMap.XDAI]: 5 },
+    });
     render(<FundingRequirementStep agentType={AgentMap.PredictTrader} />);
     expect(screen.getByText(/OLAS$/)).toHaveClass('leading-24');
+    expect(screen.getByText(`5 ${TokenSymbolMap.XDAI}`)).toHaveClass(
+      'leading-24',
+    );
   });
 });

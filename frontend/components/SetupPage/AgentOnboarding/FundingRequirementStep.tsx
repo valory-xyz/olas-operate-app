@@ -111,6 +111,10 @@ const AgentsFunXCreditDesc = () => (
   </Flex>
 );
 
+const AgentIcon = styled(Image)`
+  border-radius: 8px;
+`;
+
 type HeaderProps = {
   agentType: AgentType;
   agentName: string;
@@ -121,12 +125,11 @@ const Header = ({ agentType, agentName, category, desc }: HeaderProps) => (
   <Flex vertical gap={16}>
     <Flex justify="space-between" align="center">
       <Flex align="center" gap={12}>
-        <Image
+        <AgentIcon
           src={`/agent-${agentType}-icon.png`}
           width={40}
           height={40}
           alt={agentName}
-          style={{ borderRadius: 8 }}
         />
         <Title level={5} className="m-0">
           {agentName}
@@ -391,6 +394,13 @@ const MinimumFundingRequirements = ({
   );
 };
 
+const StepContent = styled(Flex)`
+  && {
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+`;
+
 type FundingRequirementStepProps = {
   agentType: AgentType;
   desc?: ReactNode;
@@ -445,7 +455,7 @@ export const FundingRequirementStep = ({
 
   return (
     <IntroductionAnimatedContainer>
-      <Flex vertical gap={24} style={{ padding: 24, marginBottom: 12 }}>
+      <StepContent vertical gap={24}>
         <Header
           agentType={agentType}
           agentName={agentName}
@@ -484,7 +494,7 @@ export const FundingRequirementStep = ({
             <MinimumFundingRequirements agentType={agentType} />
           </>
         )}
-      </Flex>
+      </StepContent>
     </IntroductionAnimatedContainer>
   );
 };
