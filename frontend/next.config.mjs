@@ -1,8 +1,9 @@
 import { readFileSync } from 'fs';
 import { createRequire } from 'module';
-import { parseEnv } from 'util';
 
 const require = createRequire(import.meta.url);
+// The root dependency Electron reads the same file with, so both sides parse it alike.
+const dotenv = require('dotenv');
 const {
   buildEnvFilePath,
   rpcOverrides,
@@ -12,7 +13,7 @@ const {
 const readRpcOverrides = () => {
   try {
     return rpcOverrides(
-      parseEnv(readFileSync(buildEnvFilePath(false), 'utf8')),
+      dotenv.parse(readFileSync(buildEnvFilePath(false), 'utf8')),
     );
   } catch (error) {
     if (error.code === 'ENOENT') return {};
