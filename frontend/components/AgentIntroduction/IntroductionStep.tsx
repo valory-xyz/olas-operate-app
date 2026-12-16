@@ -3,10 +3,20 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { ReactNode } from 'react';
 import { TbChevronLeft, TbChevronRight } from 'react-icons/tb';
+import styled from 'styled-components';
 
 import { IntroductionAnimatedContainer } from './IntroductionAnimatedContainer';
 
 const { Title, Text } = Typography;
+
+const ContentTextRow = styled.div`
+  padding-top: 24px;
+`;
+
+const NavArea = styled.div`
+  padding: 16px 0 24px;
+  flex-shrink: 0;
+`;
 
 export type IntroductionStepStyles = {
   /** Caps the image height; 'none' lets it follow the picture's own ratio. */
@@ -193,11 +203,9 @@ export const IntroductionStep = ({
           }}
         >
           {media}
-          {contentText && <div style={{ paddingTop: 24 }}>{contentText}</div>}
+          {contentText && <ContentTextRow>{contentText}</ContentTextRow>}
         </div>
-        <div style={{ padding: '16px 0px 24px 0px', flexShrink: 0 }}>
-          {navAndSelection}
-        </div>
+        <NavArea>{navAndSelection}</NavArea>
       </div>
     );
   }
