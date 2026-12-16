@@ -114,8 +114,9 @@ jest.mock('../../../components/ui', () => ({
   ),
   CardSkeleton: () => <div data-testid="card-skeleton" />,
   cardStyles: {},
-  ElevatedCard: jest.requireActual('../../../components/ui/ElevatedCard')
-    .ElevatedCard,
+  ElevatedCard: (props: { children?: React.ReactNode }) => (
+    <div data-testid="elevated-card">{props.children}</div>
+  ),
   IconContainer: (props: { children?: React.ReactNode }) => (
     <div>{props.children}</div>
   ),
@@ -388,6 +389,14 @@ describe('Settings (SettingsPage entry)', () => {
   });
 
   describe('section look', () => {
+    it('shows the settings in the elevated card (row 117a)', () => {
+      setupDefaults({ screen: SettingsScreenMap.Main });
+      render(<Settings />);
+      expect(screen.getByTestId('elevated-card')).toContainElement(
+        screen.getByText('Password'),
+      );
+    });
+
     it('sets the password dots in small text (row 198a)', () => {
       setupDefaults();
       render(<Settings />);
