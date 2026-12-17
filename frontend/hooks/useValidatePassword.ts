@@ -2,19 +2,22 @@ import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { AccountService, LoginRejectedError } from '@/service/Account';
-import { getErrorMessage } from '@/utils';
+import { getErrorMessage, PasswordAttemptsError } from '@/utils';
 
 import { useElectronApi } from './useElectronApi';
+import { useOnPasswordRefused } from './usePasswordLimiter';
 
-export type PasswordCheck = 'valid' | 'invalid' | 'failed';
+/** `refused`: the middleware did not check the password, too many wrong tries. */
+export type PasswordCheck = 'valid' | 'invalid' | 'refused' | 'failed';
 
 export const useValidatePassword = () => {
-  const { isPending, isSuccess, isError, mutateAsync } = useMutation({
+  const { isPending, isSuccess, isError, error, mutateAsync } = useMutation({
     mutationFn: async (password: string) =>
       await AccountService.loginAccount(password),
   });
 
   const { logEvent } = useElectronApi();
+  const onRefused = useOnPasswordRefused();
   // Only a refused password is "invalid"; an unreachable middleware must not read as one.
   const checkPassword = useCallback(
     async (password: string): Promise<PasswordCheck> => {
@@ -24,11 +27,15 @@ export const useValidatePassword = () => {
       } catch (e) {
         console.error(getErrorMessage(e));
         if (e instanceof LoginRejectedError) return 'invalid';
+        if (e instanceof PasswordAttemptsError) {
+          onRefused(e);
+          return 'refused';
+        }
         logEvent?.(`Password check failed: ${getErrorMessage(e)}`);
         return 'failed';
       }
     },
-    [mutateAsync, logEvent],
+    [mutateAsync, logEvent, onRefused],
   );
 
   const validatePassword = useCallback(
@@ -40,6 +47,7 @@ export const useValidatePassword = () => {
     isLoading: isPending,
     isSuccess,
     isError,
+    isRefused: error instanceof PasswordAttemptsError,
     validatePassword,
     checkPassword,
   };

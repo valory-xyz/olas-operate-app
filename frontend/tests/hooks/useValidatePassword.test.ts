@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { act, createElement, PropsWithChildren } from 'react';
 
+import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import { useValidatePassword } from '../../hooks/useValidatePassword';
 import { AccountService, LoginRejectedError } from '../../service/Account';
+import { PasswordAttemptsError } from '../../utils/error';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -154,6 +156,31 @@ describe('useValidatePassword', () => {
       expect(mockLogEvent).toHaveBeenCalledWith(
         'Password check failed: Failed to fetch',
       );
+    });
+
+    it('reports a too-many-attempts refusal as refused and records it for every prompt', async () => {
+      mockLoginAccount.mockRejectedValue(
+        new PasswordAttemptsError('slowed', 5),
+      );
+      const queryClient = new QueryClient({
+        defaultOptions: { mutations: { retry: false } },
+      });
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: ({ children }: PropsWithChildren) =>
+          createElement(QueryClientProvider, { client: queryClient }, children),
+      });
+
+      let check: string | undefined;
+      await act(async () => {
+        check = await result.current.checkPassword('pass');
+      });
+
+      expect(check).toBe('refused');
+      expect(result.current.isRefused).toBe(true);
+      expect(mockLogEvent).not.toHaveBeenCalled();
+      expect(
+        queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+      ).toEqual({ state: 'slowed', retry_after: 5 });
     });
   });
 });

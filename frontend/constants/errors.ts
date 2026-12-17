@@ -8,6 +8,13 @@ export const ERROR_CODE = {
   MSG_INVALID_MNEMONIC: 'Seed phrase is not valid.',
 } as const;
 
+/** Shown in a password prompt while the middleware refuses password tries. */
+export const PASSWORD_ATTEMPTS_MESSAGE = {
+  slowed: (seconds: number) =>
+    `Too many attempts. Try again in ${seconds} seconds.`,
+  locked: 'Too many attempts. Restart Pearl to try again.',
+} as const;
+
 /** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
 export const BACKUP_OWNER_ERROR_CODE = {
   NOT_LINKED: 'BACKUP_OWNER_NOT_LINKED',
