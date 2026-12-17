@@ -10,7 +10,7 @@ import { getErrorMessage, PasswordAttemptsError } from '@/utils/error';
 
 import { useElectronApi } from './useElectronApi';
 
-// Shown for a slowed refusal that carries no wait, until the status re-read says what is left.
+// A one-second stand-in wait for a slowed refusal without `retry_after`; the re-read replaces it.
 const UNKNOWN_WAIT_SECONDS = 1;
 
 const secondsUntil = (deadline: number | null) =>
