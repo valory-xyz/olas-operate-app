@@ -177,7 +177,7 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
     try {
       fs.rmSync(path.join(paths.osPearlTempDir, name), { force: true });
     } catch (removeError) {
-      // Callers may swallow a throw here; prepareLogsForDebug fails the export before zipping instead.
+      // Kept out of the zip by prepareLogsForDebug; it is already in the report.
       exportRun.unremoved.push(name);
       logger.electron(
         `Could not remove the partial ${name} (${errorLabel(removeError)})`,
@@ -433,16 +433,12 @@ function prepareLogsForDebug(data, forSupport = false) {
     });
   }
 
-  if (exportRun.unremoved.length > 0) {
-    throw new Error(
-      `Partial export files could not be removed: ${exportRun.unremoved.join(', ')}`,
-    );
-  }
-
-  // Create a zip archive
+  // Create a zip archive; a partial file that could not be removed is already reported and stays out.
+  const leftOut = new Set(exportRun.unremoved);
   const zip = new AdmZip();
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
     const filePath = path.join(paths.osPearlTempDir, file);
+    if (leftOut.has(file)) return;
     if (!fs.existsSync(filePath)) return;
     if (fs.statSync(filePath).isDirectory()) return;
 
@@ -474,7 +470,6 @@ function prepareLogsOrNull(data, forSupport) {
   try {
     return prepareLogsForDebug(data, forSupport);
   } catch (e) {
-    // The label and stack frames only, never a message.
     const cause = e?.cause ?? e;
     const frames = stackFrames(cause);
     logger.electron(`Log export failed (${errorLabel(cause)})\n${frames}`);

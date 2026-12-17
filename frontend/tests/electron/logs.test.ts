@@ -318,7 +318,7 @@ describe('prepareLogsForDebug redaction report', () => {
     expect(reportCall()?.data).toContain('os_info.txt: redaction_failed\n');
   });
 
-  it('fails the export when a partial file cannot be removed, even behind a guard', () => {
+  it('leaves a partial file that cannot be removed out of the zip, and finishes', () => {
     servicesWithAgentLog('sc-23');
     const tmp = join(mockRoot, 'tmp');
     mockSanitizeLogs.mockImplementation(({ name }) => {
@@ -340,13 +340,46 @@ describe('prepareLogsForDebug redaction report', () => {
     const AdmZip = jest.requireMock('adm-zip') as jest.Mock;
     AdmZip.mockClear();
     try {
-      expect(() => prepareLogsForDebug({}, false)).toThrow(
-        'Partial export files could not be removed: sc-23_agent.log',
-      );
+      expect(() => prepareLogsForDebug({}, false)).not.toThrow();
     } finally {
       rmSpy.mockRestore();
     }
-    expect(AdmZip).not.toHaveBeenCalled();
+    const zipped = AdmZip.mock.results
+      .at(-1)
+      ?.value.addLocalFile.mock.calls.map(([file]: [string]) => file);
+    expect(zipped).not.toContain(join(tmp, 'sc-23_agent.log'));
+    expect(reportCall()?.data).toContain('sc-23_agent.log: redaction_failed\n');
+  });
+
+  it('logs a failed export by the cause code, never its message', async () => {
+    const { ExportFileError: RealExportFileError } = jest.requireActual<
+      typeof import('../../../electron/utils/sanitizers')
+    >('../../../electron/utils/sanitizers');
+    const secret = 'fake-launch-token-cause-0001';
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'os_info.txt') throw new RealExportFileError('unreadable');
+      if (name === 'redaction_report.txt') {
+        throw new RealExportFileError(
+          'redaction_failed',
+          Object.assign(new Error(`denied: ${secret}`), { code: 'EACCES' }),
+        );
+      }
+    });
+    const handle = jest.requireMock('electron').ipcMain.handle as jest.Mock;
+    const [, saveForSupport] = handle.mock.calls
+      .filter(([channel]) => channel === 'save-logs-for-support')
+      .at(-1);
+    mockLogger.mockClear();
+
+    await expect(saveForSupport({}, {})).resolves.toEqual({ success: false });
+
+    const logged = mockLogger.mock.calls.map(([message]) => String(message));
+    expect(
+      logged.some((message) =>
+        message.startsWith('Log export failed (EACCES)'),
+      ),
+    ).toBe(true);
+    expect(logged.join('\n')).not.toContain(secret);
   });
 
   it('fails the export when the report itself cannot be written', () => {

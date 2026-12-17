@@ -256,22 +256,43 @@ describe('log export redaction', () => {
     );
   });
 
+  /** A save handler from a fresh `logs.js`, with the logger mock that module writes to. */
   const saveHandler = (channel: string) => {
     let handle: jest.Mock | undefined;
+    let logger: { electron: jest.Mock } | undefined;
     jest.isolateModules(() => {
       jest.requireActual('../../../electron/features/logs');
       handle = jest.requireMock('electron').ipcMain.handle;
+      logger = jest.requireMock('../../../electron/logger').logger;
     });
     const [, handler] = (handle as jest.Mock).mock.calls
       .filter(([name]) => name === channel)
       .at(-1);
-    return handler;
+    return { handler, logger: logger as { electron: jest.Mock } };
+  };
+
+  /** Fails the writes of os_info.txt and the report with ENOSPC, so the whole export fails. */
+  const failExportWrites = (message: string) => {
+    const fs = jest.requireActual('fs');
+    const realWriteFileSync = fs.writeFileSync;
+    return jest
+      .spyOn(fs, 'writeFileSync')
+      .mockImplementation((target, ...rest) => {
+        const name = String(target);
+        if (
+          name.endsWith('os_info.txt') ||
+          name.endsWith('redaction_report.txt')
+        ) {
+          throw Object.assign(new Error(message), { code: 'ENOSPC' });
+        }
+        return realWriteFileSync(target, ...rest);
+      });
   };
 
   it.each(['save-logs', 'save-logs-for-support'])(
     '%s fails visibly when the logs folder is missing',
     async (channel) => {
-      const handler = saveHandler(channel);
+      const { handler } = saveHandler(channel);
       const { dialog } = jest.requireMock('electron');
       rmSync(mockRoot, { recursive: true, force: true });
 
@@ -282,7 +303,7 @@ describe('log export redaction', () => {
 
   it('fails the export visibly when a leftover file cannot be removed', async () => {
     writeLog('tmp/stale.log', 'left over');
-    const handler = saveHandler('save-logs-for-support');
+    const { handler } = saveHandler('save-logs-for-support');
     const realRmSync = jest.requireActual('fs').rmSync;
     const rmSpy = jest
       .spyOn(jest.requireActual('fs'), 'rmSync')
@@ -301,21 +322,8 @@ describe('log export redaction', () => {
 
   it('clears the export folder when an export fails', async () => {
     writeLog('electron.log', 'line\n');
-    const handler = saveHandler('save-logs-for-support');
-    const fs = jest.requireActual('fs');
-    const realWriteFileSync = fs.writeFileSync;
-    const writeSpy = jest
-      .spyOn(fs, 'writeFileSync')
-      .mockImplementation((target, ...rest) => {
-        const name = String(target);
-        if (
-          name.endsWith('os_info.txt') ||
-          name.endsWith('redaction_report.txt')
-        ) {
-          throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
-        }
-        return realWriteFileSync(target, ...rest);
-      });
+    const { handler } = saveHandler('save-logs-for-support');
+    const writeSpy = failExportWrites('no space');
     try {
       await expect(handler({}, {})).resolves.toEqual({ success: false });
     } finally {
@@ -326,40 +334,16 @@ describe('log export redaction', () => {
 
   it('logs a failed export by error code, never its message', async () => {
     writeLog('electron.log', 'line\n');
-    let handle: jest.Mock | undefined;
-    let isolatedLogger: { electron: jest.Mock } | undefined;
-    jest.isolateModules(() => {
-      jest.requireActual('../../../electron/features/logs');
-      handle = jest.requireMock('electron').ipcMain.handle;
-      isolatedLogger = jest.requireMock('../../../electron/logger').logger;
-    });
-    const [, handler] = (handle as jest.Mock).mock.calls
-      .filter(([name]) => name === 'save-logs-for-support')
-      .at(-1);
-    const fs = jest.requireActual('fs');
-    const realWriteFileSync = fs.writeFileSync;
-    const writeSpy = jest
-      .spyOn(fs, 'writeFileSync')
-      .mockImplementation((target, ...rest) => {
-        const name = String(target);
-        if (
-          name.endsWith('os_info.txt') ||
-          name.endsWith('redaction_report.txt')
-        ) {
-          throw Object.assign(new Error(`full: ${fakes.launchToken}`), {
-            code: 'ENOSPC',
-          });
-        }
-        return realWriteFileSync(target, ...rest);
-      });
+    const { handler, logger } = saveHandler('save-logs-for-support');
+    const writeSpy = failExportWrites(`full: ${fakes.launchToken}`);
     try {
       await handler({}, {});
     } finally {
       writeSpy.mockRestore();
     }
-    const logged = (
-      isolatedLogger as { electron: jest.Mock }
-    ).electron.mock.calls.map(([message]) => String(message));
+    const logged = logger.electron.mock.calls.map(([message]) =>
+      String(message),
+    );
     expect(
       logged.some((message) =>
         message.startsWith('Log export failed (ENOSPC)'),
