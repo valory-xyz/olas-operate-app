@@ -13,6 +13,9 @@ const config: Config = {
   globals: { fetch },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   roots: ['<rootDir>/tests'],
+  // `electron/` modules resolve their packages from the root node_modules, which
+  // frontend test runs do not install; fall back to the frontend's copies.
+  modulePaths: ['<rootDir>/node_modules'],
   testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}'],
   // Electron e2e tests run with `yarn test:e2e` (jest.e2e.config.ts).
   testPathIgnorePatterns: ['<rootDir>/tests/electron/e2e/'],

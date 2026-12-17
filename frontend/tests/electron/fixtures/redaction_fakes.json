@@ -1,0 +1,11 @@
+{
+  "note": "Fake values only; none of these is or was ever a real secret.",
+  "launchToken": "fake-launch-token-base64url-0001",
+  "userEnvValue": "fake-genai-api-key-0001",
+  "shortUserEnvValue": "true",
+  "seedPhrase": "legal winner thank year wave sausage worth useful legal winner thank yellow",
+  "labelledPrivateKey": "private_key=0x1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+  "jwt": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU",
+  "txHash": "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+  "address": "0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb"
+}

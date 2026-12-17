@@ -1,0 +1,159 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+
+import type * as Sanitizers from '../../../electron/utils/sanitizers';
+import fakes from './fixtures/redaction_fakes.json';
+
+const mockTempDir = mkdtempSync(join(tmpdir(), 'pearl-redact-'));
+jest.mock('../../../electron/constants', () => ({
+  paths: { osPearlTempDir: mockTempDir },
+}));
+
+const { ExportFileError, redact, sanitizeLogs } = jest.requireActual<
+  typeof Sanitizers
+>('../../../electron/utils/sanitizers');
+
+afterAll(() => rmSync(mockTempDir, { recursive: true, force: true }));
+
+const REPO_ROOT = join(__dirname, '../../..');
+const SEED_PHRASE = '[REDACTED:seed_phrase]';
+const PRIVATE_KEY = '[REDACTED:private_key]';
+const TOKEN = '[REDACTED:token]';
+
+type Vectors = {
+  held: Sanitizers.HeldValue[];
+  cases: { name: string; input: string; expected: string }[];
+};
+
+/** The vectors file of the middleware installed by `uv sync`, i.e. the pinned release. */
+const pinnedMiddlewareVectorsPath = () => {
+  const libDir = join(REPO_ROOT, '.venv', 'lib');
+  const pythonDir = existsSync(libDir)
+    ? readdirSync(libDir).find((dir) => dir.startsWith('python'))
+    : undefined;
+  return pythonDir
+    ? join(
+        libDir,
+        pythonDir,
+        'site-packages',
+        'operate',
+        'data',
+        'redaction_vectors.json',
+      )
+    : undefined;
+};
+
+describe('redact', () => {
+  it.each([12, 15, 18, 21, 24])('redacts a %i-word seed phrase', (length) => {
+    const words = `${fakes.seedPhrase} ${fakes.seedPhrase}`.split(' ');
+    const phrase = words.slice(0, length).join(' ');
+    expect(redact(`restored ${phrase}.`, [])).toBe(`restored ${SEED_PHRASE}.`);
+  });
+
+  it.each([
+    fakes.seedPhrase.split(' ').slice(0, 11).join(' '),
+    `${fakes.seedPhrase} zoo`,
+    fakes.seedPhrase.replace('sausage', 'sausages'),
+    'The agent could not reach the RPC, retrying in five seconds',
+  ])('keeps text that is not a whole seed phrase: %s', (text) => {
+    expect(redact(text, [])).toBe(text);
+  });
+
+  it('redacts a labelled private key and keeps tx hashes and addresses', () => {
+    const line = `${fakes.labelledPrivateKey} tx ${fakes.txHash} safe ${fakes.address}`;
+    expect(redact(line, [])).toBe(
+      `private_key=${PRIVATE_KEY} tx ${fakes.txHash} safe ${fakes.address}`,
+    );
+  });
+
+  it('redacts bearer tokens, JWTs and values under secret names', () => {
+    expect(
+      redact(
+        `Bearer abc.def ${fakes.jwt} {"api_key": "fake-api"} password=fake-pass`,
+        [],
+      ),
+    ).toBe(
+      `Bearer ${TOKEN} ${TOKEN} {"api_key": "${TOKEN}"} password=${TOKEN}`,
+    );
+  });
+
+  it('redacts a held value wherever it appears', () => {
+    const held = [{ kind: 'token', value: fakes.launchToken }];
+    expect(redact(`header ${fakes.launchToken}`, held)).toBe(`header ${TOKEN}`);
+  });
+
+  it('redacts a short user env value only after its own name', () => {
+    const held = [
+      {
+        kind: 'env:USE_X402',
+        value: fakes.shortUserEnvValue,
+        name: 'USE_X402',
+      },
+    ];
+    expect(redact('USE_X402=true, {"USE_X402": "true"}, ok: true', held)).toBe(
+      'USE_X402=[REDACTED:env:USE_X402], {"USE_X402": "[REDACTED:env:USE_X402]"}, ok: true',
+    );
+  });
+
+  it('keeps a user env value that is an address', () => {
+    const held = [{ kind: 'env:PRIORITY_MECH_ADDRESS', value: fakes.address }];
+    expect(redact(`mech ${fakes.address}`, held)).toBe(`mech ${fakes.address}`);
+  });
+
+  it('matches middleware redaction vectors', () => {
+    const vectorsPath = pinnedMiddlewareVectorsPath();
+    expect(vectorsPath && existsSync(vectorsPath)).toBe(true);
+    const vectors: Vectors = JSON.parse(
+      readFileSync(vectorsPath as string, 'utf-8'),
+    );
+
+    const failures = vectors.cases
+      .filter(({ input, expected }) => redact(input, vectors.held) !== expected)
+      .map(({ name }) => name);
+
+    expect(vectors.cases.length).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('sanitizeLogs', () => {
+  it('writes the data with usernames and secrets redacted', () => {
+    const written = sanitizeLogs({
+      name: 'electron.log',
+      data: `/home/alice/.operate ${fakes.launchToken}`,
+      held: [{ kind: 'token', value: fakes.launchToken }],
+    });
+
+    expect(readFileSync(written as string, 'utf-8')).toBe(
+      `/home/*******/.operate ${TOKEN}`,
+    );
+  });
+
+  it('returns null for a missing file', () => {
+    expect(
+      sanitizeLogs({ name: 'x.log', filePath: join(mockTempDir, 'missing') }),
+    ).toBeNull();
+  });
+
+  it('throws an unreadable error and writes nothing when the file cannot be read', () => {
+    const directory = mkdtempSync(join(mockTempDir, 'dir-'));
+
+    expect(() =>
+      sanitizeLogs({ name: 'unreadable.log', filePath: directory }),
+    ).toThrow(expect.objectContaining({ reason: 'unreadable' }));
+    expect(existsSync(join(mockTempDir, 'unreadable.log'))).toBe(false);
+  });
+
+  it('throws a redaction_failed error and writes nothing when redaction throws', () => {
+    const held = [{ value: 'held-without-kind' }] as Sanitizers.HeldValue[];
+
+    expect(() =>
+      sanitizeLogs({ name: 'broken.log', data: 'line', held }),
+    ).toThrow(ExportFileError);
+    expect(() =>
+      sanitizeLogs({ name: 'broken.log', data: 'line', held }),
+    ).toThrow(expect.objectContaining({ reason: 'redaction_failed' }));
+    expect(existsSync(join(mockTempDir, 'broken.log'))).toBe(false);
+  });
+});
