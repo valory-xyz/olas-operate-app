@@ -12,9 +12,9 @@ import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
 import { PasswordAttemptsError } from '../../../utils/error';
 import { expectRequiredMarkAfter } from '../../helpers/formLabel';
 import {
+  blockedLimiterCases,
   mockOnPasswordRefused,
   mockUsePasswordLimiter,
-  passwordLimiterLocked,
   passwordLimiterOpen,
   passwordLimiterSlowed,
 } from '../../helpers/passwordLimiterMock';
@@ -85,18 +85,7 @@ describe('BackupWalletPasswordModal', () => {
   });
 
   describe('too many attempts', () => {
-    it.each([
-      [
-        'the countdown',
-        () => passwordLimiterSlowed(4),
-        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
-      ],
-      [
-        'the restart message',
-        passwordLimiterLocked,
-        PASSWORD_ATTEMPTS_MESSAGE.locked,
-      ],
-    ])(
+    it.each(blockedLimiterCases)(
       'shows %s in the error slot and disables Continue',
       (_case, limiter, message) => {
         mockUsePasswordLimiter.mockReturnValue(limiter());
@@ -128,11 +117,40 @@ describe('BackupWalletPasswordModal', () => {
       mockCheckPassword.mockResolvedValue('refused');
       renderModal();
 
-      submit('pass');
+      await act(async () => submit('pass'));
 
       await waitFor(() => expect(mockCheckPassword).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: /Continue/i }),
+        ).not.toHaveClass('ant-btn-loading'),
+      );
       expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
       expect(onValidPassword).not.toHaveBeenCalled();
+    });
+
+    it('the countdown replaces an earlier wrong-password message', async () => {
+      mockCheckPassword.mockResolvedValue('invalid');
+      const { rerender } = renderModal();
+      submit('wrong');
+      await waitFor(() =>
+        expect(screen.getByTestId('error-alert')).toHaveTextContent(
+          'Password is not valid. Please try again.',
+        ),
+      );
+
+      mockUsePasswordLimiter.mockReturnValue(passwordLimiterSlowed(4));
+      rerender(
+        <BackupWalletPasswordModal
+          open
+          onValidPassword={onValidPassword}
+          onClose={onClose}
+        />,
+      );
+
+      expect(screen.getByTestId('error-alert')).toHaveTextContent(
+        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
+      );
     });
 
     it('records a refusal from the backup wallet request', async () => {
