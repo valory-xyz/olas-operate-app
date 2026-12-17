@@ -209,8 +209,7 @@ describe('isValidServiceId', () => {
   });
 });
 
-/** A Polystrat service in sync with its template, with `user_params` overrides. */
-/** A stored service as Pearl created it from `template` on its home chain. */
+/** A stored service as Pearl created it from `template`. */
 const createServiceFromTemplate = (
   template: ServiceTemplate,
   chain: keyof typeof BUILD_RPC,
@@ -240,6 +239,7 @@ const createServiceFromTemplate = (
     agent_release: template.agent_release,
   }) as unknown as Service;
 
+/** A Polystrat service in sync with its template, with `user_params` overrides. */
 const createPolystratService = ({
   stakingProgramId = STAKING_PROGRAM_IDS.PolystratII,
   disableTrading = 'false',

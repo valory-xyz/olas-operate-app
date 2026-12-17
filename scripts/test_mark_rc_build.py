@@ -27,15 +27,26 @@ import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mark_rc_build import MARKER, main, mark_rc_build  # noqa: E402
 
-# A bare `python3 -m unittest` outside the uv environment has no middleware to check against.
-MIDDLEWARE_INSTALLED = importlib.util.find_spec("operate.constants") is not None
+
+
+def _middleware_installed() -> bool:
+    """Whether olas-operate-middleware is importable, wherever the test is run from."""
+    try:
+        return importlib.util.find_spec("operate.constants") is not None
+    except ModuleNotFoundError:
+        return False
+
+
+# Outside CI a bare `python3` may lack the middleware; in CI the cross-check must run.
+MIDDLEWARE_INSTALLED = _middleware_installed()
+RUN_CROSS_CHECK = MIDDLEWARE_INSTALLED or bool(os.environ.get("CI"))
 
 ADD_MARKER = "--add-data pearl_rc_build:."
 
@@ -77,18 +88,13 @@ class MarkRcBuildTest(unittest.TestCase):
         ):
             with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
                 stdout, stderr = io.StringIO(), io.StringIO()
-                cwd = os.getcwd()
-                os.chdir(tmp)
-                try:
-                    with redirect_stdout(stdout), redirect_stderr(stderr):
-                        main(["mark_rc_build.py", tag])
-                finally:
-                    os.chdir(cwd)
+                with chdir(tmp), redirect_stdout(stdout), redirect_stderr(stderr):
+                    main(["mark_rc_build.py", tag])
                 self.assertEqual(stdout.getvalue(), expected)
                 self.assertIn(tag, stderr.getvalue())
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
-    @unittest.skipUnless(MIDDLEWARE_INSTALLED, "olas-operate-middleware not installed")
+    @unittest.skipUnless(RUN_CROSS_CHECK, "olas-operate-middleware not installed")
     def test_marker_is_the_pinned_middlewares(self) -> None:
         """Against the installed middleware."""
         constants = importlib.import_module("operate.constants")
