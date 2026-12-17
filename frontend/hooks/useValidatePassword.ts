@@ -12,7 +12,7 @@ import { useOnPasswordRefused } from './usePasswordLimiter';
 export type PasswordCheck = 'valid' | 'invalid' | 'refused' | 'failed';
 
 export const useValidatePassword = () => {
-  const { isPending, isSuccess, isError, mutateAsync } = useMutation({
+  const { isPending, mutateAsync } = useMutation({
     mutationFn: async (password: string) =>
       await AccountService.loginAccount(password),
   });
@@ -57,8 +57,6 @@ export const useValidatePassword = () => {
 
   return {
     isLoading: isPending,
-    isSuccess,
-    isError,
     lastCheck,
     validatePassword,
     checkPassword,
