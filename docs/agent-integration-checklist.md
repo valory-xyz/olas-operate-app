@@ -360,8 +360,8 @@ The middleware accepts service create and update requests only for the packages,
    ```
 3. **Pin (this repo):** pin `olas-operate-middleware` to that middleware commit (git source, as in step 11 of 5.3). CI's `check_service_allowlist.ts` fails while the pinned list and these templates differ.
 4. **Release candidates:** each later RC tag of the same agent version repeats 1–3 on the same two PRs. Nothing is published to PyPI.
-5. **Final release:** once QA approves the Pearl release candidate and the template points to the stable agent tag, the middleware PR gets the list regenerated for that tag and its version bump, with `main` merged in.
-6. **Merge:** a human merges and publishes the middleware release; `bump-mw-pin.yml` swaps this repo's git pin for the released version; a human merges this PR.
+5. **Final release:** once QA approves the Pearl release candidate and the template points to the stable agent tag, the middleware PR gets the list regenerated for that tag, with `main` merged in. The PR does not change the middleware's version: that is set when its release is cut.
+6. **Merge:** a human merges the middleware PR and cuts its release; `bump-mw-pin.yml` swaps this repo's git pin for the released version; a human merges this PR.
 
 A production release cannot ship a git pin: `scripts/check_middleware_pin.py` fails the `middleware-pin` CI job on `release/*` PRs and the first job of `production-release.yml`, before any tag or build.
 
