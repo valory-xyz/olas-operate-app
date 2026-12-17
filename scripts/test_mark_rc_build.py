@@ -109,13 +109,15 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
     def test_release_workflows_gate_and_pass_the_marker(self) -> None:
-        """Each release workflow checks RC_TAG's pattern, gates "Mark RC build" on it and hands the arguments to PyInstaller."""
+        """A workflow that drifts from RC_TAG, or drops the hand-off, ships an RC bundle without the marker."""
         texts = {workflow.name: workflow.read_text("utf-8") for workflow in RELEASE_WORKFLOWS}
         checks = {name: WORKFLOW_RC_CHECK.findall(text) for name, text in texts.items()}
-        marked = {name for name, found in checks.items() if found}
-        if not marked and not IN_CI:
+        workflows_with_rc_check = {name for name, found in checks.items() if found}
+        if not workflows_with_rc_check and not IN_CI:
             self.skipTest("no release workflow has the RC check yet")
-        self.assertEqual(marked, set(texts), "every release workflow needs the RC check")
+        self.assertEqual(
+            workflows_with_rc_check, set(texts), "every release workflow needs the RC check"
+        )
         for name, text in texts.items():
             with self.subTest(workflow=name):
                 self.assertEqual(checks[name], [f"^{RC_TAG.pattern}$"])
@@ -125,7 +127,7 @@ class MarkRcBuildTest(unittest.TestCase):
                     self.assertIn(PYINSTALLER_CALLS[name], text)
 
     def test_makefile_passes_the_marker_to_the_windows_bundle(self) -> None:
-        """The `./dist/pearl_win` recipe appends PYINSTALLER_RC_ARGS."""
+        """release_win.yml has no PyInstaller call of its own to check."""
         makefile = (REPO_ROOT / "Makefile").read_text("utf-8")
         self.assertIn("--name pearl_win $(PYINSTALLER_RC_ARGS)", makefile)
 
