@@ -20,30 +20,38 @@
 
 """Tests for scripts/mark_rc_build.py."""
 
+import io
+import os
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mark_rc_build import MARKER, pyinstaller_rc_args  # noqa: E402
+from mark_rc_build import main, mark_rc_build  # noqa: E402
+
+try:
+    from operate.constants import RC_BUILD_MARKER
+except ImportError:  # the middleware is not installed (e.g. the CI pin job)
+    RC_BUILD_MARKER = None
+
+ADD_MARKER = "--add-data pearl_rc_build:."
 
 
-class PyinstallerRcArgsTest(unittest.TestCase):
-    """Only an RC tag's bundle gets the marker."""
+class MarkRcBuildTest(unittest.TestCase):
+    """mark_rc_build and main: only an RC tag's bundle gets the marker."""
 
     def test_rc_tag_adds_the_marker(self) -> None:
-        """An RC tag creates the marker and adds it at the bundle root."""
+        """The marker the middleware looks for is created and added at the bundle root."""
         for tag in ("v1.17.0-rc1", "v10.0.12-rc23"):
             with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
-                self.assertEqual(
-                    pyinstaller_rc_args(tag, Path(tmp)), f"--add-data {MARKER}:."
-                )
-                self.assertTrue((Path(tmp) / MARKER).is_file())
+                self.assertEqual(mark_rc_build(tag, Path(tmp)), ADD_MARKER)
+                self.assertTrue((Path(tmp) / "pearl_rc_build").is_file())
 
     def test_other_tags_get_no_marker(self) -> None:
-        """Production, signed and malformed tags create nothing and add nothing."""
+        """Production, signed and malformed tags."""
         for tag in (
             "v1.17.0",
             "v1.17.0-signed",
@@ -58,8 +66,32 @@ class PyinstallerRcArgsTest(unittest.TestCase):
             "v１.17.0-rc1",
         ):
             with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
-                self.assertEqual(pyinstaller_rc_args(tag, Path(tmp)), "")
+                self.assertEqual(mark_rc_build(tag, Path(tmp)), "")
                 self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_main_prints_only_the_arguments_on_stdout(self) -> None:
+        """The workflows read stdout into PYINSTALLER_RC_ARGS."""
+        for tag, expected, marked in (
+            ("v1.17.0-rc1", ADD_MARKER + "\n", True),
+            ("v1.17.0", "\n", False),
+        ):
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
+                stdout, stderr = io.StringIO(), io.StringIO()
+                cwd = os.getcwd()
+                os.chdir(tmp)
+                try:
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        main(["mark_rc_build.py", tag])
+                finally:
+                    os.chdir(cwd)
+                self.assertEqual(stdout.getvalue(), expected)
+                self.assertIn(tag, stderr.getvalue())
+                self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
+
+    @unittest.skipIf(RC_BUILD_MARKER is None, "olas-operate-middleware not installed")
+    def test_marker_is_the_pinned_middlewares(self) -> None:
+        """The pinned middleware looks for this marker name."""
+        self.assertEqual(RC_BUILD_MARKER, "pearl_rc_build")
 
 
 if __name__ == "__main__":

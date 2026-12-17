@@ -25,11 +25,12 @@ import sys
 from pathlib import Path
 
 RC_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+")
+# The middleware's RC_BUILD_MARKER, which it looks for at the bundle root.
 MARKER = "pearl_rc_build"
 
 
-def pyinstaller_rc_args(tag: str, marker_dir: Path) -> str:
-    """`--add-data` for the marker, created in `marker_dir`, when `tag` is an RC tag; else nothing."""
+def mark_rc_build(tag: str, marker_dir: Path) -> str:
+    """Create the marker in `marker_dir` for an RC tag and return its `--add-data` argument; else return nothing."""
     if RC_TAG.fullmatch(tag) is None:
         return ""
     (marker_dir / MARKER).touch()
@@ -37,9 +38,9 @@ def pyinstaller_rc_args(tag: str, marker_dir: Path) -> str:
 
 
 def main(argv: list[str]) -> None:
-    """Print the arguments for the tag in `argv[1]`, saying on stderr whether the bundle gets the marker."""
+    """Print the PyInstaller arguments on stdout, and the outcome on stderr."""
     tag = argv[1]
-    args = pyinstaller_rc_args(tag, Path.cwd())
+    args = mark_rc_build(tag, Path.cwd())
     outcome = "adds the RC marker" if args else "is not an RC tag: no RC marker"
     print(f"{tag} {outcome}", file=sys.stderr)
     print(args)

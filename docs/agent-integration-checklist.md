@@ -352,7 +352,7 @@ An agent release needs only a Pearl release, with no middleware PR. The middlewa
 1. **Agent release:** publish the agent's GitHub release (not a draft). A Pearl RC build also accepts a prerelease, so QA can test against the agent's RC tag; a production build accepts only full releases.
 2. **Template (this repo):** move the template to that release — `hash`, `service_version`, `agent_release.repository.version`.
 3. **Env variables:** every variable the template sets must be declared in the package's `service.yaml` as a whole-value `${NAME…}` placeholder; the middleware refuses any other. Values and provision types are not compared.
-4. **Release candidates:** each later RC tag of the same agent version repeats 1–2.
+4. **Release candidates:** each later RC tag of the same agent version repeats 1–3.
 5. **Final release:** once QA approves the Pearl release candidate, point the template at the stable agent tag.
 
 A release that is deleted or marked prerelease later stops being accepted for new creates and for updates that move to it; installs already on it keep running.

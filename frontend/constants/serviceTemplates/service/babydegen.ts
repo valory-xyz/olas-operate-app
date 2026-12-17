@@ -52,8 +52,7 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
   },
 };
 
-// Optimus uses the `service/valory/optimus` package, pinned independently of
-// Modius.
+// Optimus ships the `service/valory/optimus` package.
 const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'

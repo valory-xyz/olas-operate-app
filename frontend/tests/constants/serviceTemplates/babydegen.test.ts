@@ -1,7 +1,7 @@
 import { AgentMap } from '../../../constants/agent';
 import { SERVICE_TEMPLATES } from '../../../constants/serviceTemplates';
 
-describe('MECH_TOOL, which the optimus package does not declare', () => {
+describe('MECH_TOOL, which neither the optimus nor the basius package declares', () => {
   it.each([AgentMap.Optimus, AgentMap.Basius])(
     'is not set by the %s template',
     (agentType) => {

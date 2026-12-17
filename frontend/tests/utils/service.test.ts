@@ -6,6 +6,7 @@ import {
 } from '../../constants';
 import { AddressZero } from '../../constants/address';
 import { EnvProvisionMap } from '../../constants/envVariables';
+import { BASIUS_SERVICE_TEMPLATE } from '../../constants/serviceTemplates/service/babydegen';
 import {
   CONNECT_SERVICE_TEMPLATE,
   connectFundRequirementsFor,
@@ -67,6 +68,9 @@ jest.mock('../../constants/serviceTemplates', () => {
       const {
         PREDICT_POLYMARKET_SERVICE_TEMPLATE: polystratTemplate,
       } = require('../../constants/serviceTemplates/service/trader');
+      const {
+        BASIUS_SERVICE_TEMPLATE: basiusTemplate,
+      } = require('../../constants/serviceTemplates/service/babydegen');
       return [
         {
           agentType: 'memeooorr',
@@ -115,6 +119,7 @@ jest.mock('../../constants/serviceTemplates', () => {
         },
         connectTemplate,
         polystratTemplate,
+        basiusTemplate,
       ];
     },
   };
@@ -360,7 +365,39 @@ describe('template sync, then withdrawal-only mode', () => {
     expect(partialServiceTemplate.env_variables).not.toHaveProperty(
       'MECH_REQUEST_PRICE',
     );
-    expect(partialServiceTemplate.env_variables.DISABLE_TRADING).toBeDefined();
+    expect(partialServiceTemplate.env_variables.DISABLE_TRADING).toEqual(
+      PREDICT_POLYMARKET_SERVICE_TEMPLATE.env_variables.DISABLE_TRADING,
+    );
+  });
+
+  it('drops a stored MECH_TOOL the Basius template no longer sets', async () => {
+    const template = BASIUS_SERVICE_TEMPLATE;
+    const service = {
+      service_config_id: SERVICE_CONFIG_ID,
+      name: template.name,
+      hash: template.hash,
+      description: template.description,
+      home_chain: template.home_chain,
+      env_variables: {
+        ...template.env_variables,
+        MECH_TOOL: { value: 'prediction-offline-v1' },
+      },
+      chain_configs: chainConfig(MiddlewareChainMap.BASE, {
+        staking_program_id:
+          template.configurations[template.home_chain]?.staking_program_id,
+        fund_requirements:
+          template.configurations[template.home_chain]?.fund_requirements,
+      }),
+      agent_release: template.agent_release,
+    } as unknown as Service;
+
+    await updateServiceIfNeeded(service, AgentMap.Basius);
+
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+    const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
+    expect(partialServiceTemplate.env_variables).not.toHaveProperty(
+      'MECH_TOOL',
+    );
   });
 
   it("sends the template's default for a USER variable the service doesn't have yet", async () => {
