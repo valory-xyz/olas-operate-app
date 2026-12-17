@@ -136,6 +136,7 @@ describe('useValidatePassword', () => {
       });
 
       expect(check).toBe(expected);
+      expect(result.current.lastCheck).toBe(expected);
     });
 
     it('logs a failed request, and nothing for a refused password', async () => {
@@ -176,7 +177,7 @@ describe('useValidatePassword', () => {
       });
 
       expect(check).toBe('refused');
-      expect(result.current.isRefused).toBe(true);
+      expect(result.current.lastCheck).toBe('refused');
       expect(mockLogEvent).not.toHaveBeenCalled();
       expect(
         queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),

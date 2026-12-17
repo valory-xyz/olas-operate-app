@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react';
 
 import { EnterPasswordBeforeWithdrawal } from '../../../../../components/PearlWallet/Withdraw/EnterWithdrawalAddress/EnterPasswordBeforeWithdrawal';
-import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../../../constants/errors';
 import {
+  INCORRECT_PASSWORD_MESSAGE,
+  PASSWORD_ATTEMPTS_MESSAGE,
+} from '../../../../../constants/errors';
+import { PasswordCheck } from '../../../../../hooks/useValidatePassword';
+import {
+  blockedLimiterCases,
   mockUsePasswordLimiter,
-  passwordLimiterLocked,
   passwordLimiterOpen,
   passwordLimiterSlowed,
 } from '../../../../helpers/passwordLimiterMock';
@@ -22,29 +26,23 @@ jest.mock('../../../../../components/ui', () => ({
   ),
 }));
 
-const INCORRECT_PASSWORD = 'Incorrect password. Please try again.';
-
-const passwordCheck = (overrides: {
-  isError?: boolean;
-  isRefused?: boolean;
-}) => ({
+const passwordCheck = (lastCheck: PasswordCheck | null) => ({
   isLoading: false,
-  isError: false,
-  isRefused: false,
+  lastCheck,
   validatePassword: jest.fn(),
-  ...overrides,
 });
 
-const renderPrompt = () =>
-  render(
-    <EnterPasswordBeforeWithdrawal
-      password="pass"
-      onPasswordChange={jest.fn()}
-      isSubmitDisabled={false}
-      onWithdrawalFunds={jest.fn()}
-      onCancel={jest.fn()}
-    />,
-  );
+const prompt = () => (
+  <EnterPasswordBeforeWithdrawal
+    password="pass"
+    onPasswordChange={jest.fn()}
+    isSubmitDisabled={false}
+    onWithdrawalFunds={jest.fn()}
+    onCancel={jest.fn()}
+  />
+);
+
+const renderPrompt = () => render(prompt());
 
 const getSubmitButton = () =>
   screen.getByRole('button', { name: /Withdraw Funds/i });
@@ -53,37 +51,43 @@ describe('EnterPasswordBeforeWithdrawal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
-    mockUseValidatePassword.mockReturnValue(passwordCheck({}));
+    mockUseValidatePassword.mockReturnValue(passwordCheck(null));
   });
 
-  it('wrong password keeps the existing message', () => {
-    mockUseValidatePassword.mockReturnValue(passwordCheck({ isError: true }));
-    renderPrompt();
+  it.each<PasswordCheck>(['invalid', 'failed'])(
+    'a %s check keeps the existing message',
+    (lastCheck) => {
+      mockUseValidatePassword.mockReturnValue(passwordCheck(lastCheck));
+      renderPrompt();
+
+      expect(screen.getByTestId('error-alert')).toHaveTextContent(
+        INCORRECT_PASSWORD_MESSAGE,
+      );
+      expect(getSubmitButton()).toBeEnabled();
+    },
+  );
+
+  it('the countdown replaces an earlier wrong-password message', () => {
+    mockUseValidatePassword.mockReturnValue(passwordCheck('invalid'));
+    const { rerender } = renderPrompt();
+    expect(screen.getByTestId('error-alert')).toHaveTextContent(
+      INCORRECT_PASSWORD_MESSAGE,
+    );
+
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterSlowed(4));
+    rerender(prompt());
 
     expect(screen.getByTestId('error-alert')).toHaveTextContent(
-      INCORRECT_PASSWORD,
+      PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
     );
-    expect(getSubmitButton()).toBeEnabled();
+    expect(getSubmitButton()).toBeDisabled();
   });
 
-  it.each([
-    [
-      'the countdown',
-      () => passwordLimiterSlowed(4),
-      PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
-    ],
-    [
-      'the restart message',
-      passwordLimiterLocked,
-      PASSWORD_ATTEMPTS_MESSAGE.locked,
-    ],
-  ])(
+  it.each(blockedLimiterCases)(
     'shows %s in the error slot and disables Withdraw Funds',
     (_case, limiter, message) => {
       mockUsePasswordLimiter.mockReturnValue(limiter());
-      mockUseValidatePassword.mockReturnValue(
-        passwordCheck({ isError: true, isRefused: true }),
-      );
+      mockUseValidatePassword.mockReturnValue(passwordCheck('refused'));
       renderPrompt();
 
       expect(screen.getByTestId('error-alert')).toHaveTextContent(message);
@@ -92,9 +96,7 @@ describe('EnterPasswordBeforeWithdrawal', () => {
   );
 
   it('shows no wrong-password message for a refused try once its wait ends', () => {
-    mockUseValidatePassword.mockReturnValue(
-      passwordCheck({ isError: true, isRefused: true }),
-    );
+    mockUseValidatePassword.mockReturnValue(passwordCheck('refused'));
     renderPrompt();
 
     expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();

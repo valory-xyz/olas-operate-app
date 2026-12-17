@@ -2,6 +2,7 @@ import { Button, Flex, Input, Typography } from 'antd';
 import { useCallback } from 'react';
 
 import { Alert } from '@/components/ui';
+import { INCORRECT_PASSWORD_MESSAGE } from '@/constants/errors';
 import { usePasswordLimiter, useValidatePassword } from '@/hooks';
 
 const { Text } = Typography;
@@ -30,12 +31,13 @@ export const EnterPasswordBeforeWithdrawal = ({
   onWithdrawalFunds,
   onCancel,
 }: EnterPasswordBeforeWithdrawalProps) => {
-  const { isLoading, isError, isRefused, validatePassword } =
-    useValidatePassword();
+  const { isLoading, lastCheck, validatePassword } = useValidatePassword();
   const { message: limiterMessage, isBlocked } = usePasswordLimiter();
   const errorMessage =
     limiterMessage ??
-    (isError && !isRefused ? 'Incorrect password. Please try again.' : null);
+    (lastCheck === 'invalid' || lastCheck === 'failed'
+      ? INCORRECT_PASSWORD_MESSAGE
+      : null);
 
   const handleBeforeWithdrawFunds = useCallback(async () => {
     const isValid = await validatePassword(password);
