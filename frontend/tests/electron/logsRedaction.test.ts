@@ -256,7 +256,6 @@ describe('log export redaction', () => {
     );
   });
 
-  /** A save handler from a fresh `logs.js`, with the logger mock that module writes to. */
   const saveHandler = (channel: string) => {
     let handle: jest.Mock | undefined;
     let logger: { electron: jest.Mock } | undefined;
@@ -271,7 +270,7 @@ describe('log export redaction', () => {
     return { handler, logger: logger as { electron: jest.Mock } };
   };
 
-  /** Fails the writes of os_info.txt and the report with ENOSPC, so the whole export fails. */
+  /** Makes the whole export fail. */
   const failExportWrites = (message: string) => {
     const fs = jest.requireActual('fs');
     const realWriteFileSync = fs.writeFileSync;

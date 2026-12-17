@@ -433,7 +433,6 @@ function prepareLogsForDebug(data, forSupport = false) {
     });
   }
 
-  // Create a zip archive; a partial file that could not be removed is already reported and stays out.
   const leftOut = new Set(exportRun.unremoved);
   const zip = new AdmZip();
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {

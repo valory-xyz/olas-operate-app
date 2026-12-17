@@ -326,6 +326,7 @@ describe('prepareLogsForDebug redaction report', () => {
         writeFileSync(join(tmp, name), 'half of it');
         throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
       }
+      writeFileSync(join(tmp, name), 'redacted');
     });
     const fs = jest.requireActual('fs');
     const realRmSync = fs.rmSync;
@@ -348,6 +349,12 @@ describe('prepareLogsForDebug redaction report', () => {
       .at(-1)
       ?.value.addLocalFile.mock.calls.map(([file]: [string]) => file);
     expect(zipped).not.toContain(join(tmp, 'sc-23_agent.log'));
+    expect(zipped).toEqual(
+      expect.arrayContaining([
+        join(tmp, 'os_info.txt'),
+        join(tmp, 'redaction_report.txt'),
+      ]),
+    );
     expect(reportCall()?.data).toContain('sc-23_agent.log: redaction_failed\n');
   });
 
