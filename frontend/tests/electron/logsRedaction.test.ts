@@ -262,9 +262,9 @@ describe('log export redaction', () => {
       jest.requireActual('../../../electron/features/logs');
       handle = jest.requireMock('electron').ipcMain.handle;
     });
-    const [, handler] = (handle as jest.Mock).mock.calls.find(
-      ([name]) => name === channel,
-    );
+    const [, handler] = (handle as jest.Mock).mock.calls
+      .filter(([name]) => name === channel)
+      .at(-1);
     return handler;
   };
 
@@ -322,6 +322,50 @@ describe('log export redaction', () => {
       writeSpy.mockRestore();
     }
     expect(existsSync(exportDir)).toBe(false);
+  });
+
+  it('logs a failed export by error code, never its message', async () => {
+    writeLog('electron.log', 'line\n');
+    let handle: jest.Mock | undefined;
+    let isolatedLogger: { electron: jest.Mock } | undefined;
+    jest.isolateModules(() => {
+      jest.requireActual('../../../electron/features/logs');
+      handle = jest.requireMock('electron').ipcMain.handle;
+      isolatedLogger = jest.requireMock('../../../electron/logger').logger;
+    });
+    const [, handler] = (handle as jest.Mock).mock.calls
+      .filter(([name]) => name === 'save-logs-for-support')
+      .at(-1);
+    const fs = jest.requireActual('fs');
+    const realWriteFileSync = fs.writeFileSync;
+    const writeSpy = jest
+      .spyOn(fs, 'writeFileSync')
+      .mockImplementation((target, ...rest) => {
+        const name = String(target);
+        if (
+          name.endsWith('os_info.txt') ||
+          name.endsWith('redaction_report.txt')
+        ) {
+          throw Object.assign(new Error(`full: ${fakes.launchToken}`), {
+            code: 'ENOSPC',
+          });
+        }
+        return realWriteFileSync(target, ...rest);
+      });
+    try {
+      await handler({}, {});
+    } finally {
+      writeSpy.mockRestore();
+    }
+    const logged = (
+      isolatedLogger as { electron: jest.Mock }
+    ).electron.mock.calls.map(([message]) => String(message));
+    expect(
+      logged.some((message) =>
+        message.startsWith('Log export failed (ENOSPC)'),
+      ),
+    ).toBe(true);
+    expect(logged.join('\n')).not.toContain(fakes.launchToken);
   });
 
   it('removes leftover files and links but keeps folders', () => {

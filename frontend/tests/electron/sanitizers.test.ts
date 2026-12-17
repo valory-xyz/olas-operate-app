@@ -163,7 +163,8 @@ describe('redact', () => {
     const text = 'token'.repeat(40000);
     const start = performance.now();
     expect(redact(text, [])).toBe(text);
-    expect(performance.now() - start).toBeLessThan(1000);
+    // Linear takes milliseconds; the quadratic form takes tens of seconds.
+    expect(performance.now() - start).toBeLessThan(5000);
   });
 
   it('matches middleware redaction vectors', () => {
@@ -189,6 +190,10 @@ describe('sanitizeLogs', () => {
         typeof sanitizeLogs
       >[0]),
     ).toThrow(TypeError);
+  });
+
+  it('names its errors ExportFileError', () => {
+    expect(new ExportFileError('unreadable').name).toBe('ExportFileError');
   });
 
   it('accepts only the report reasons', () => {

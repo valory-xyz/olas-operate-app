@@ -138,6 +138,9 @@ function withSafeEnvValuesOnly(debugData) {
 /** An error's code or class name, never its message, which can quote content or a held value. */
 const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
+/** An error's stack frames without its first line, the message. */
+const stackFrames = (e) => e?.stack?.split('\n').slice(1).join('\n') ?? '';
+
 /**
  * Writes one file into the export via the redactor; any failure leaves it out and names it in `exportRun.report`.
  * @param {{ held: import('../utils/sanitizers').HeldValue[], report: RedactionReportLine[], unremoved: string[], forSupport: boolean }} exportRun
@@ -167,7 +170,7 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
         ? e
         : new ExportFileError(REPORT_REASON.REDACTION_FAILED, e);
     report.push(`${name}: ${error.reason}`);
-    const frames = error.cause?.stack?.split('\n').slice(1).join('\n') ?? '';
+    const frames = stackFrames(error.cause);
     logger.electron(
       `Left ${name} out of the log export: ${error.reason} (${errorLabel(error.cause)})\n${frames}`,
     );
@@ -471,9 +474,9 @@ function prepareLogsOrNull(data, forSupport) {
   try {
     return prepareLogsForDebug(data, forSupport);
   } catch (e) {
-    // As in exportFile: the label and stack frames only, never a message.
+    // The label and stack frames only, never a message.
     const cause = e?.cause ?? e;
-    const frames = cause?.stack?.split('\n').slice(1).join('\n') ?? '';
+    const frames = stackFrames(cause);
     logger.electron(`Log export failed (${errorLabel(cause)})\n${frames}`);
     try {
       removeTemporaryLogFiles();

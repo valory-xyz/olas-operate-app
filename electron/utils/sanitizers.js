@@ -252,7 +252,7 @@ const replaceUsernames = (logs) => {
  * @returns {string|null} - The path of the written file, or null if `filePath` does not exist.
  * @throws {TypeError} when `held` is not an array.
  * @throws {ExportFileError} when the file cannot be read or redacted; nothing is written then.
- * A failed write throws the file system's error and may leave a partial file, which the caller removes.
+ * @throws {Error} the file system's error when the write fails; a partial file may be left for the caller to remove.
  */
 function sanitizeLogs({
   name,
