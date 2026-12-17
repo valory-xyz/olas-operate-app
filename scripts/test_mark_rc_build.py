@@ -108,27 +108,24 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertIn(tag, stderr.getvalue())
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
-    def test_release_workflows_check_the_same_pattern(self) -> None:
-        """A workflow's RC check that drifts from RC_TAG would skip, or wrongly run, the marker step."""
-        checks = {
-            workflow.name: WORKFLOW_RC_CHECK.findall(workflow.read_text("utf-8"))
-            for workflow in RELEASE_WORKFLOWS
-        }
-        marked = {name: found for name, found in checks.items() if found}
+    def test_release_workflows_gate_and_pass_the_marker(self) -> None:
+        """Each release workflow checks RC_TAG's pattern, gates "Mark RC build" on it and hands the arguments to PyInstaller."""
+        texts = {workflow.name: workflow.read_text("utf-8") for workflow in RELEASE_WORKFLOWS}
+        checks = {name: WORKFLOW_RC_CHECK.findall(text) for name, text in texts.items()}
+        marked = {name for name, found in checks.items() if found}
         if not marked and not IN_CI:
             self.skipTest("no release workflow has the RC check yet")
-        self.assertEqual(set(marked), set(checks), "every release workflow needs the RC check")
-        for workflow in RELEASE_WORKFLOWS:
-            text = workflow.read_text("utf-8")
-            with self.subTest(workflow=workflow.name):
-                self.assertEqual(checks[workflow.name], [f"^{RC_TAG.pattern}$"])
+        self.assertEqual(marked, set(texts), "every release workflow needs the RC check")
+        for name, text in texts.items():
+            with self.subTest(workflow=name):
+                self.assertEqual(checks[name], [f"^{RC_TAG.pattern}$"])
                 self.assertIn("id: rc_tag", text)
                 self.assertIn(GATED_MARK_STEP, text)
-                if workflow.name in PYINSTALLER_CALLS:
-                    self.assertIn(PYINSTALLER_CALLS[workflow.name], text)
+                if name in PYINSTALLER_CALLS:
+                    self.assertIn(PYINSTALLER_CALLS[name], text)
 
     def test_makefile_passes_the_marker_to_the_windows_bundle(self) -> None:
-        """release_win.yml builds the bundle through `make build`."""
+        """The `./dist/pearl_win` recipe appends PYINSTALLER_RC_ARGS."""
         makefile = (REPO_ROOT / "Makefile").read_text("utf-8")
         self.assertIn("--name pearl_win $(PYINSTALLER_RC_ARGS)", makefile)
 
