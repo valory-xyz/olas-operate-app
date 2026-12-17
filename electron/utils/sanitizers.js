@@ -19,30 +19,37 @@ const REPORT_REASON = {
 };
 
 const NAME_CHARS = 'A-Za-z0-9_.\\-';
+// The middleware's Python `\s`: JS `\s` lacks \x1c-\x1f and \x85 and adds \ufeff.
+const SPACE_CHARS =
+  '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const SPACE = `[${SPACE_CHARS}]`;
 const HEX64 = '(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])';
 const ADDRESS = /^(?:0x)?[0-9a-fA-F]{40}$/;
 const WORD = /(?<![A-Za-z0-9_])[A-Za-z]+(?![A-Za-z0-9_])/g;
-const GAP = /^\s+$/;
+const GAP = new RegExp(`^${SPACE}+$`);
 const LABELLED_KEY = new RegExp(
-  `(?<label>(?<![${NAME_CHARS}])private_?key["']?\\s*[:=]\\s*["']?` +
-    `|(?<![${NAME_CHARS}])key\\s*=\\s*["']?` +
-    `|["']key["']\\s*:\\s*["']?)${HEX64}`,
+  `(?<label>(?<![${NAME_CHARS}])private_?key["']?${SPACE}*[:=]${SPACE}*["']?` +
+    `|(?<![${NAME_CHARS}])key${SPACE}*=${SPACE}*["']?` +
+    `|["']key["']${SPACE}*:${SPACE}*["']?)${HEX64}`,
   'gi',
 );
-const KEY_FILE = new RegExp(`^(?<lead>\\s*)${HEX64}(?<trail>\\s*)$`);
-const BEARER = /(?<label>\bBearer\s+)[A-Za-z0-9\-._~+/]+=*/gi;
+const KEY_FILE = new RegExp(`^(?<lead>${SPACE}*)${HEX64}(?<trail>${SPACE}*)$`);
+const BEARER = new RegExp(
+  `(?<label>\\bBearer${SPACE}+)[A-Za-z0-9\\-._~+/]+=*`,
+  'gi',
+);
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 const SECRET_NAME = `[${NAME_CHARS}]*(?:password|secret|token|api_key)[${NAME_CHARS}]*`;
 
-const marker = (kind) => `${MARKER_PREFIX}${kind}]`;
+const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
 const namedValuePattern = (name, flags) =>
   new RegExp(
-    `(?<label>(?<![${NAME_CHARS}])(?<q1>["']?)${name}\\k<q1>\\s*[:=]\\s*)` +
-      `(?:(?<q2>["'])(?<quoted>[^"'\\n]*)\\k<q2>|(?<bare>[^\\s"',;&(){}\\[\\]]+))`,
+    `(?<label>(?<![${NAME_CHARS}])(?<q1>["']?)${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
+      `(?:(?<q2>["'])(?<quoted>[^"'\\n]*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
     flags,
   );
 
@@ -69,17 +76,14 @@ const isBip39Word = (word) => {
   return bip39Words.has(word.toLowerCase());
 };
 
-/**
- * @typedef {{ kind: string, value: string, name?: string }} HeldValue
- * `kind` is `private_key`, `password`, `token`, `key_secret` or `env:<NAME>`.
- */
+/** @typedef {{ kind: string, value: string, name?: string }} HeldValue */
 
 /** @param {HeldValue} held */
 const heldRules = ({ kind, value, name }) => {
   if (typeof value !== 'string' || !value) return [];
   const isEnv = kind.startsWith(ENV_KIND_PREFIX);
   if (isEnv && ADDRESS.test(value)) return [];
-  const replacement = marker(kind);
+  const replacement = redactedMarker(kind);
   if (kind === PRIVATE_KEY_KIND && new RegExp(`^${HEX64}$`).test(value)) {
     const digits = value.replace(/^0x/i, '');
     return [
@@ -153,24 +157,25 @@ const redactSeedPhrases = (text) => {
   }
   closeRun();
 
-  return spans
-    .reverse()
-    .reduce(
-      (result, [start, end]) =>
-        `${result.slice(0, start)}${marker(SEED_PHRASE_KIND)}${result.slice(end)}`,
-      text,
-    );
+  const parts = [];
+  let copied = 0;
+  spans.forEach(([start, end]) => {
+    parts.push(text.slice(copied, start), redactedMarker(SEED_PHRASE_KIND));
+    copied = end;
+  });
+  parts.push(text.slice(copied));
+  return parts.join('');
 };
 
 const keepLabel =
   (kind) =>
   (match, ...args) =>
-    `${args.at(-1).label}${marker(kind)}`;
+    `${args.at(-1).label}${redactedMarker(kind)}`;
 
 const redactPrivateKeys = (text) => {
   const keyFile = KEY_FILE.exec(text);
   if (keyFile) {
-    return `${keyFile.groups.lead}${marker(PRIVATE_KEY_KIND)}${keyFile.groups.trail}`;
+    return `${keyFile.groups.lead}${redactedMarker(PRIVATE_KEY_KIND)}${keyFile.groups.trail}`;
   }
   return text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
 };
@@ -178,15 +183,13 @@ const redactPrivateKeys = (text) => {
 const redactTokens = (text) =>
   text
     .replace(BEARER, keepLabel(TOKEN_KIND))
-    .replace(JWT, marker(TOKEN_KIND))
+    .replace(JWT, redactedMarker(TOKEN_KIND))
     .replace(SECRET_NAMED_VALUE, (match, ...args) =>
-      replaceNamedValue(match, args.at(-1), marker(TOKEN_KIND)),
+      replaceNamedValue(match, args.at(-1), redactedMarker(TOKEN_KIND)),
     );
 
 /**
- * Applies the redaction rules shared with the middleware, in order: held values,
- * seed phrases, labelled private keys, tokens. Wallet addresses and unlabelled
- * 64-hex values are kept.
+ * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
  * @param {string} text
  * @param {HeldValue[]} held
  * @returns {string}
@@ -223,7 +226,6 @@ const replaceUsernames = (logs) => {
 
 /**
  * Writes a log file to `destPath` with usernames and secrets redacted.
- * Reads `filePath` when given (returning null if it does not exist), else uses `data`.
  * @param {Object} options
  * @param {string} options.name - The name of the written file.
  * @param {string} [options.filePath] - The file to read the log data from.
@@ -273,6 +275,6 @@ module.exports = {
   REPORT_REASON,
   TOKEN_KIND,
   redact,
-  redactedMarker: marker,
+  redactedMarker,
   sanitizeLogs,
 };

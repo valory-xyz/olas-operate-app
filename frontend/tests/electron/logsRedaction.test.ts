@@ -230,6 +230,37 @@ describe('log export redaction', () => {
     expect(content.endsWith('bbb\nlast line\n')).toBe(true);
   });
 
+  it('exports tm.log whether or not agent_runner.log exists', () => {
+    writeLog('tm.log', 'tendermint line\n');
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    expect(exported('tm.log')).toBe('tendermint line\n');
+  });
+
+  it('reports an unreadable log in a support export and finishes it', () => {
+    mkdirSync(join(mockRoot, 'services/sc-1/deployment/agent/log.txt'), {
+      recursive: true,
+    });
+
+    loadLogs().prepareLogsForDebug({}, true);
+
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1_agent.log: unreadable\n',
+    );
+    expect(Object.keys(exportedFiles())).toContain('os_info.txt');
+  });
+
+  it('keeps only the header of a trimmed log with no whole line', () => {
+    writeLog('services/sc-1/deployment/agent/log.txt', 'c'.repeat(ONE_MB + 10));
+
+    loadLogs().prepareLogsForDebug({}, true);
+
+    expect(exported('sc-1_agent.log')).toMatch(
+      /^\[File truncated - original size: [\d.]+MB, showing last 1\.00MB\]\n$/,
+    );
+  });
+
   it('zips no file a previous export left', () => {
     writeLog('tmp/stale.log', `left over ${fakes.jwt}`);
 

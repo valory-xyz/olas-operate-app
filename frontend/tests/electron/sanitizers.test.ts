@@ -55,6 +55,7 @@ describe('redact', () => {
     fakes.seedPhrase.split(' ').slice(0, 11).join(' '),
     `${fakes.seedPhrase} zoo`,
     fakes.seedPhrase.replace('sausage', 'sausages'),
+    fakes.seedPhrase.replace('wave ', 'wave, '),
     'The agent could not reach the RPC, retrying in five seconds',
   ])('keeps text that is not a whole seed phrase: %s', (text) => {
     expect(redact(text, [])).toBe(text);
@@ -94,6 +95,28 @@ describe('redact', () => {
     expect(redact('USE_X402=true, {"USE_X402": "true"}, ok: true', held)).toBe(
       'USE_X402=[REDACTED:env:USE_X402], {"USE_X402": "[REDACTED:env:USE_X402]"}, ok: true',
     );
+  });
+
+  it.each([
+    ['seven77', false],
+    ['eight888', true],
+  ])(
+    'redacts a user env value of %s anywhere only from 8 characters (%s)',
+    (value, anywhere) => {
+      const held = [{ kind: 'env:MODE', value, name: 'MODE' }];
+      expect(redact(`x ${value}`, held)).toBe(
+        anywhere ? 'x [REDACTED:env:MODE]' : `x ${value}`,
+      );
+      expect(redact(`MODE=${value}`, held)).toBe('MODE=[REDACTED:env:MODE]');
+    },
+  );
+
+  it.each([
+    ['Bearer\x1cfake01', `Bearer\x1c${TOKEN}`],
+    ['api_key=abc\ufefffake02', `api_key=${TOKEN}`],
+    [fakes.seedPhrase.replaceAll(' ', '\x1c'), SEED_PHRASE],
+  ])('treats whitespace as the middleware does: %j', (text, expected) => {
+    expect(redact(text, [])).toBe(expected);
   });
 
   it('keeps a user env value that is an address', () => {

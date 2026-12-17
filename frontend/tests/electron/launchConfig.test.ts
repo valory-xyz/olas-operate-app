@@ -111,9 +111,7 @@ describe('createLaunchTokenUses', () => {
 
     uses.holdForLogExports(hold);
 
-    expect(hold).toHaveBeenCalledWith(
-      uses.daemonLaunch('http://localhost:3000').config.token,
-    );
+    expect(hold).toHaveBeenCalledWith('tok');
   });
 
   it('stops a leftover middleware with no token', async () => {

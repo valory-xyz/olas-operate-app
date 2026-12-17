@@ -23,7 +23,7 @@ const FILE_SIZE_LIMITS = {
 
 const REDACTION_REPORT_FILE = 'redaction_report.txt';
 
-/** Agent env variables whose values `debug_data.json` shows; every other value is redacted. */
+/** Env names whose non-user-provisioned values `debug_data.json` shows; every other value is redacted. */
 const SAFE_ENV_NAMES = new Set([
   'STAKING_CONTRACT_ADDRESS',
   'STAKING_TOKEN_CONTRACT_ADDRESS',
@@ -111,7 +111,7 @@ function userEnvValues(debugData) {
   );
 }
 
-/** Debug data with every env value replaced unless its name is known to be safe. */
+/** Debug data with every env value redacted unless its name is safe and it is not user-provisioned. */
 function withSafeEnvValuesOnly(debugData) {
   const cloned = JSON.parse(JSON.stringify(debugData));
   const services = cloned.services?.services;
@@ -132,8 +132,7 @@ function withSafeEnvValuesOnly(debugData) {
 }
 
 /**
- * Writes one file into the export through the redactor; a file that cannot be read
- * or redacted is left out and named in `exportRun.report`.
+ * Writes one file into the export via the redactor; a failure is left out and named in `exportRun.report`.
  * @param {{ held: import('../utils/sanitizers').HeldValue[], report: string[], forSupport: boolean }} exportRun
  * @param {{ name: string, filePath?: string, data?: string, sizeLimit?: number }} file
  */
@@ -157,7 +156,12 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
   } catch (e) {
     if (!(e instanceof ExportFileError)) throw e;
     report.push(`${name}: ${e.reason}`);
-    logger.electron(`Left ${name} out of the log export: ${e.reason}`);
+    // The cause's message is left out: it can quote the content or a held value.
+    const cause = e.cause?.code ?? e.cause?.name ?? 'unknown';
+    const frames = e.cause?.stack?.split('\n').slice(1).join('\n') ?? '';
+    logger.electron(
+      `Left ${name} out of the log export: ${e.reason} (${cause})\n${frames}`,
+    );
   }
 }
 
