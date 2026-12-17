@@ -438,6 +438,9 @@ const setupHooksStoreNotHydrated = () => {
 const renderSetupWelcomeLogin = () =>
   render(<SetupWelcomeLogin />, { wrapper: createQueryClientWrapper() });
 
+const renderSetupWelcome = () =>
+  render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+
 const LIMITER_TOAST_KEY = 'password-limiter';
 
 const expectLimiterToast = (content: string) =>
@@ -1002,19 +1005,19 @@ describe('SetupWelcome', () => {
   };
 
   it('shows the shared loading spinner while the account status loads (row 51)', () => {
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('pads the card 32px on every side outside the create state (row 208a)', () => {
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
   });
 
   it('draws the Pearl robot at 56 x 56 (row 208b)', () => {
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     const robot = screen.getByAltText('Onboarding Pearl');
     expect(robot).toHaveAttribute('width', '56');
@@ -1024,7 +1027,7 @@ describe('SetupWelcome', () => {
   it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: false });
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     expect(
       await screen.findByTestId('setup-welcome-create'),
@@ -1037,7 +1040,7 @@ describe('SetupWelcome', () => {
   it('sets the setup status error as secondary text 24px under the robot (row 208k)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: undefined });
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     const text = await screen.findByText(
       /Unable to determine the account setup status/,
@@ -1052,7 +1055,7 @@ describe('SetupWelcome', () => {
       isAccountRecoveryStatusLoading: false,
       hasActiveRecoverySwap: true,
     };
-    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
+    renderSetupWelcome();
 
     const text = screen.getByText(/Account recovery was in progress/);
     expect(text).toHaveAttribute('data-text-type', 'secondary');
