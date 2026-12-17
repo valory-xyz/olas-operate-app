@@ -139,7 +139,7 @@ describe('exportOcbLogs', () => {
 describe('exportOcbLogs when an export fails', () => {
   beforeEach(() => mockSanitizeLogs.mockReset());
 
-  it('names the file and service, and still exports the previous log', () => {
+  it('reports the failed log by name, and still exports the previous log', () => {
     const agentDir = agentDirWithOcbFiles({
       'ocb.log': 'now',
       'ocb.log.1': 'before',
@@ -147,17 +147,20 @@ describe('exportOcbLogs when an export fails', () => {
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-1_ocb.log') throw new Error('disk full');
     });
+    const run = exportRun(false);
 
-    exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' });
+    exportOcbLogs(run, { agentDir, serviceDirName: 'sc-1' });
 
+    expect(run.report).toEqual(['sc-1_ocb.log: redaction_failed']);
     const [message] = mockLogger.mock.calls.at(-1) as [string];
-    expect(message).toContain(join(agentDir, 'ocb', 'ocb.log'));
-    expect(message).toContain('for sc-1: Error: disk full');
-    expect(message).toMatch(/for sc-1: Error: disk full\n\s+at /);
+    expect(message).toMatch(
+      /^Left sc-1_ocb\.log out of the log export: redaction_failed \(Error\)\n\s+at /,
+    );
+    expect(message).not.toContain('disk full');
     expect(exportedNames()).toContain('sc-1_ocb.1.log');
   });
 
-  it('names the previous log when it fails, and does not throw', () => {
+  it('reports the previous log when it fails, and does not throw', () => {
     const agentDir = agentDirWithOcbFiles({
       'ocb.log': 'now',
       'ocb.log.1': 'before',
@@ -165,15 +168,13 @@ describe('exportOcbLogs when an export fails', () => {
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-1_ocb.1.log') throw new Error('disk full');
     });
+    const run = exportRun(false);
 
     expect(() =>
-      exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' }),
+      exportOcbLogs(run, { agentDir, serviceDirName: 'sc-1' }),
     ).not.toThrow();
 
-    const [message] = mockLogger.mock.calls.at(-1) as [string];
-    expect(message).toContain(
-      `${join(agentDir, 'ocb', 'ocb.log.1')} for sc-1: Error: disk full`,
-    );
+    expect(run.report).toEqual(['sc-1_ocb.1.log: redaction_failed']);
   });
 });
 
@@ -260,22 +261,57 @@ describe('prepareLogsForDebug redaction report', () => {
     mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
   });
 
-  it.each(['unreadable', 'redaction_failed'])(
-    'leaves a file out, names it with reason %s, and finishes the export',
-    (reason) => {
-      servicesWithAgentLog('sc-20');
-      mockSanitizeLogs.mockImplementation(({ name }) => {
-        if (name === 'sc-20_agent.log') throw new ExportFileError(reason);
-      });
+  it('reports unreadable file', () => {
+    servicesWithAgentLog('sc-20');
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-20_agent.log') throw new ExportFileError('unreadable');
+    });
 
-      expect(() => prepareLogsForDebug({}, false)).not.toThrow();
+    prepareLogsForDebug({}, false);
 
-      expect(reportCall()?.data).toContain(`sc-20_agent.log: ${reason}\n`);
-      expect(exportedNames()).toContain('os_info.txt');
-    },
-  );
+    expect(reportCall()?.data).toContain('sc-20_agent.log: unreadable\n');
+  });
 
-  it('holds only file names and reasons, no file content', () => {
+  it('reports redaction failure and continues', () => {
+    servicesWithAgentLog('sc-22');
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-22_agent.log') {
+        throw new ExportFileError('redaction_failed');
+      }
+    });
+
+    expect(() => prepareLogsForDebug({}, false)).not.toThrow();
+
+    expect(reportCall()?.data).toContain('sc-22_agent.log: redaction_failed\n');
+    expect(exportedNames()).toContain('os_info.txt');
+  });
+
+  it('reports a file that cannot be written, even one with no outer guard', () => {
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'os_info.txt') {
+        throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+      }
+    });
+
+    expect(() => prepareLogsForDebug({}, false)).not.toThrow();
+
+    expect(reportCall()?.data).toContain('os_info.txt: redaction_failed\n');
+    const leftOut = mockLogger.mock.calls
+      .map(([message]) => String(message))
+      .find((message) => message.startsWith('Left os_info.txt out'));
+    expect(leftOut).toContain('(ENOSPC)');
+  });
+
+  it('fails the export when the report itself cannot be written', () => {
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'os_info.txt') throw new ExportFileError('unreadable');
+      if (name === 'redaction_report.txt') throw new Error('no space');
+    });
+
+    expect(() => prepareLogsForDebug({}, false)).toThrow('no space');
+  });
+
+  it('report holds no file content', () => {
     servicesWithAgentLog('sc-21');
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-21_agent.log') {
@@ -292,7 +328,7 @@ describe('prepareLogsForDebug redaction report', () => {
     expect(reportCall()?.data).not.toContain('agent secret content');
   });
 
-  it('adds no report when nothing failed', () => {
+  it('no report when nothing failed', () => {
     prepareLogsForDebug({}, false);
     expect(reportCall()).toBeUndefined();
   });

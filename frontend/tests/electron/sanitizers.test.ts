@@ -124,6 +124,48 @@ describe('redact', () => {
     expect(redact(`mech ${fakes.address}`, held)).toBe(`mech ${fakes.address}`);
   });
 
+  const KEY_HEX = fakes.labelledPrivateKey.split('=0x')[1];
+
+  it.each([
+    [`${KEY_HEX}\n`, `${PRIVATE_KEY}\n`],
+    [`{"privateKey": "${KEY_HEX}"}`, `{"privateKey": "${PRIVATE_KEY}"}`],
+    [`key=${KEY_HEX}`, `key=${PRIVATE_KEY}`],
+    [`{"key": "0x${KEY_HEX}"}`, `{"key": "${PRIVATE_KEY}"}`],
+  ])('redacts the key form %j', (text, expected) => {
+    expect(redact(text, [])).toBe(expected);
+  });
+
+  it('keeps addresses and existing markers under secret names', () => {
+    for (const text of [
+      `staking_token=${fakes.address}`,
+      'password=[REDACTED:password]',
+    ]) {
+      expect(redact(text, [])).toBe(text);
+    }
+  });
+
+  it('redacts a held env value before the token rule renames it', () => {
+    const held = [{ kind: 'env:GENAI_API_KEY', value: fakes.userEnvValue }];
+    expect(redact(`{"GENAI_API_KEY": "${fakes.userEnvValue}"}`, held)).toBe(
+      '{"GENAI_API_KEY": "[REDACTED:env:GENAI_API_KEY]"}',
+    );
+  });
+
+  it('redacts the longer of two held values whole', () => {
+    const held = [
+      { kind: 'env:SHORT', value: 'fakeheld' },
+      { kind: 'env:LONG', value: 'fakeheld-rest-of-it' },
+    ];
+    expect(redact('v fakeheld-rest-of-it', held)).toBe('v [REDACTED:env:LONG]');
+  });
+
+  it('stays fast on a long run of secret names', () => {
+    const text = 'token'.repeat(40000);
+    const start = Date.now();
+    expect(redact(text, [])).toBe(text);
+    expect(Date.now() - start).toBeLessThan(2000);
+  });
+
   it('matches middleware redaction vectors', () => {
     const vectorsPath = pinnedMiddlewareVectorsPath();
     expect(vectorsPath && existsSync(vectorsPath)).toBe(true);
@@ -141,6 +183,20 @@ describe('redact', () => {
 });
 
 describe('sanitizeLogs', () => {
+  it('requires the held values', () => {
+    expect(() =>
+      sanitizeLogs({ name: 'x.log', data: 'line' } as Parameters<
+        typeof sanitizeLogs
+      >[0]),
+    ).toThrow(TypeError);
+  });
+
+  it('accepts only the report reasons', () => {
+    expect(() => new ExportFileError('timeout' as 'unreadable')).toThrow(
+      TypeError,
+    );
+  });
+
   it('writes the data with usernames and secrets redacted', () => {
     const written = sanitizeLogs({
       name: 'electron.log',
@@ -155,7 +211,11 @@ describe('sanitizeLogs', () => {
 
   it('returns null for a missing file', () => {
     expect(
-      sanitizeLogs({ name: 'x.log', filePath: join(mockTempDir, 'missing') }),
+      sanitizeLogs({
+        name: 'x.log',
+        filePath: join(mockTempDir, 'missing'),
+        held: [],
+      }),
     ).toBeNull();
   });
 
@@ -163,7 +223,7 @@ describe('sanitizeLogs', () => {
     const directory = mkdtempSync(join(mockTempDir, 'dir-'));
 
     expect(() =>
-      sanitizeLogs({ name: 'unreadable.log', filePath: directory }),
+      sanitizeLogs({ name: 'unreadable.log', filePath: directory, held: [] }),
     ).toThrow(expect.objectContaining({ reason: 'unreadable' }));
     expect(existsSync(join(mockTempDir, 'unreadable.log'))).toBe(false);
   });

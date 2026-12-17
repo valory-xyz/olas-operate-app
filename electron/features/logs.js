@@ -7,10 +7,10 @@ const AdmZip = require('adm-zip');
 const { logger } = require('../logger');
 const { isMac, paths } = require('../constants');
 const {
-  ENV_KIND_PREFIX,
   ExportFileError,
   REPORT_REASON,
   TOKEN_KIND,
+  envKind,
   redactedMarker,
   sanitizeLogs,
 } = require('../utils/sanitizers');
@@ -23,7 +23,10 @@ const FILE_SIZE_LIMITS = {
 
 const REDACTION_REPORT_FILE = 'redaction_report.txt';
 
-/** Env names whose non-user-provisioned values `debug_data.json` shows; every other value is redacted. */
+/**
+ * Env names whose non-user-provisioned values `debug_data.json` shows; every other value is redacted.
+ * @type {ReadonlySet<string>}
+ */
 const SAFE_ENV_NAMES = new Set([
   'STAKING_CONTRACT_ADDRESS',
   'STAKING_TOKEN_CONTRACT_ADDRESS',
@@ -89,52 +92,54 @@ function readLogFileTail(filePath, maxBytes) {
   }
 }
 
+/** Every `[name, envVar]` pair across the services in debug data. */
+function serviceEnvEntries(debugData) {
+  const services = debugData?.services?.services;
+  if (!Array.isArray(services)) return [];
+  return services.flatMap((service) =>
+    Object.entries(service?.env_variables ?? {}),
+  );
+}
+
 /**
  * The user-entered env values in debug data, held so they are redacted from every file.
  * @returns {import('../utils/sanitizers').HeldValue[]}
  */
 function userEnvValues(debugData) {
-  const services = debugData?.services?.services;
-  if (!Array.isArray(services)) return [];
-  return services.flatMap((service) =>
-    Object.entries(service?.env_variables ?? {})
-      .filter(
-        ([, envVar]) =>
-          envVar?.provision_type === USER_PROVISIONED &&
-          typeof envVar.value === 'string',
-      )
-      .map(([name, envVar]) => ({
-        kind: `${ENV_KIND_PREFIX}${name}`,
-        value: envVar.value,
-        name,
-      })),
-  );
+  return serviceEnvEntries(debugData)
+    .filter(
+      ([, envVar]) =>
+        envVar?.provision_type === USER_PROVISIONED &&
+        typeof envVar.value === 'string',
+    )
+    .map(([name, envVar]) => ({
+      kind: envKind(name),
+      value: envVar.value,
+      name,
+    }));
 }
 
 /** Debug data with every env value redacted unless its name is safe and it is not user-provisioned. */
 function withSafeEnvValuesOnly(debugData) {
   const cloned = JSON.parse(JSON.stringify(debugData));
-  const services = cloned.services?.services;
-  if (Array.isArray(services)) {
-    services.forEach((service) => {
-      Object.entries(service?.env_variables ?? {}).forEach(([name, envVar]) => {
-        if (!envVar) return;
-        if (
-          !SAFE_ENV_NAMES.has(name) ||
-          envVar.provision_type === USER_PROVISIONED
-        ) {
-          envVar.value = redactedMarker(`${ENV_KIND_PREFIX}${name}`);
-        }
-      });
-    });
-  }
+  serviceEnvEntries(cloned).forEach(([name, envVar]) => {
+    if (!envVar) return;
+    if (
+      !SAFE_ENV_NAMES.has(name) ||
+      envVar.provision_type === USER_PROVISIONED
+    ) {
+      envVar.value = redactedMarker(envKind(name));
+    }
+  });
   return cloned;
 }
 
+/** @typedef {`${string}: ${'unreadable' | 'redaction_failed'}`} RedactionReportLine */
+
 /**
- * Writes one file into the export via the redactor; a failure is left out and named in `exportRun.report`.
- * @param {{ held: import('../utils/sanitizers').HeldValue[], report: string[], forSupport: boolean }} exportRun
- * @param {{ name: string, filePath?: string, data?: string, sizeLimit?: number }} file
+ * Writes one file into the export via the redactor; any failure leaves it out and names it in `exportRun.report`.
+ * @param {{ held: import('../utils/sanitizers').HeldValue[], report: RedactionReportLine[], forSupport: boolean }} exportRun
+ * @param {{ name: string, filePath: string, sizeLimit?: number } | { name: string, data: string }} file
  */
 function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
   const { held, report, forSupport } = exportRun;
@@ -154,13 +159,18 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
       sanitizeLogs({ name, data, held });
     }
   } catch (e) {
-    if (!(e instanceof ExportFileError)) throw e;
-    report.push(`${name}: ${e.reason}`);
+    // A file that could not be written whole went through no complete redaction either.
+    const error =
+      e instanceof ExportFileError
+        ? e
+        : new ExportFileError(REPORT_REASON.REDACTION_FAILED, e);
+    fs.rmSync(path.join(paths.osPearlTempDir, name), { force: true });
+    report.push(`${name}: ${error.reason}`);
     // The cause's message is left out: it can quote the content or a held value.
-    const cause = e.cause?.code ?? e.cause?.name ?? 'unknown';
-    const frames = e.cause?.stack?.split('\n').slice(1).join('\n') ?? '';
+    const cause = error.cause?.code ?? error.cause?.name ?? 'unknown';
+    const frames = error.cause?.stack?.split('\n').slice(1).join('\n') ?? '';
     logger.electron(
-      `Left ${name} out of the log export: ${e.reason} (${cause})\n${frames}`,
+      `Left ${name} out of the log export: ${error.reason} (${cause})\n${frames}`,
     );
   }
 }
@@ -199,17 +209,28 @@ function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
   }
 }
 
-/** Removes files a previous export left, so only this run's redacted files are zipped. */
-function removeLeftoverExportFiles() {
+/**
+ * Removes the files, not the folders (`support-logs/` keeps its zip), a previous export left,
+ * so only this run's redacted files are zipped. Throws when one cannot be removed.
+ */
+function removeLeftoverFilesKeepingFolders() {
   if (!fs.existsSync(paths.osPearlTempDir)) return;
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
     const filePath = path.join(paths.osPearlTempDir, file);
-    if (fs.statSync(filePath).isFile()) fs.rmSync(filePath, { force: true });
+    try {
+      if (!fs.lstatSync(filePath).isDirectory())
+        fs.rmSync(filePath, { force: true });
+    } catch (e) {
+      logger.electron(
+        `Could not remove ${file} left by an earlier log export (${e?.code ?? e?.name})`,
+      );
+      throw e;
+    }
   });
 }
 
 function prepareLogsForDebug(data, forSupport = false) {
-  removeLeftoverExportFiles();
+  removeLeftoverFilesKeepingFolders();
   const exportRun = {
     held: [...heldForExports, ...userEnvValues(data.debugData)],
     report: [],
@@ -395,9 +416,11 @@ function prepareLogsForDebug(data, forSupport = false) {
   }
 
   if (exportRun.report.length > 0) {
-    exportFile(exportRun, {
+    // Not through exportFile: a report that cannot be written must fail the export, not vanish.
+    sanitizeLogs({
       name: REDACTION_REPORT_FILE,
       data: `${exportRun.report.join('\n')}\n`,
+      held: exportRun.held,
     });
   }
 
@@ -434,8 +457,22 @@ function getPearlLogsFileName() {
 /**
  * Exports logs by creating a zip file containing sanitized logs and other relevant data.
  */
+/** Builds the export zip, or logs why it could not and returns null. */
+function prepareLogsOrNull(data, forSupport) {
+  try {
+    return prepareLogsForDebug(data, forSupport);
+  } catch (e) {
+    logger.electron(
+      `Log export failed (${e?.code ?? e?.name ?? 'unknown'}): ${e?.stack ?? e}`,
+    );
+    removeTemporaryLogFiles();
+    return null;
+  }
+}
+
 ipcMain.handle('save-logs', async (_, data) => {
-  const zip = prepareLogsForDebug(data);
+  const zip = prepareLogsOrNull(data, false);
+  if (!zip) return { success: false };
 
   // Show save dialog
   const { filePath } = await dialog.showSaveDialog({
@@ -457,7 +494,8 @@ ipcMain.handle('save-logs', async (_, data) => {
 });
 
 ipcMain.handle('save-logs-for-support', async (_, data) => {
-  const zip = prepareLogsForDebug(data, true);
+  const zip = prepareLogsOrNull(data, true);
+  if (!zip) return { success: false };
   const supportLogsDir = path.join(paths.osPearlTempDir, 'support-logs');
 
   // Ensure the directory exists

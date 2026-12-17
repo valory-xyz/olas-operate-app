@@ -196,7 +196,8 @@ describe('log export redaction', () => {
       {
         debugData: serviceWithEnv({
           SERVICE_ID: { value: '42', provision_type: 'computed' },
-          SOME_NEW_VAR: { value: 'visible-before', provision_type: 'fixed' },
+          SOME_NEW_VAR: { value: 'fixed-value', provision_type: 'fixed' },
+          MECH_TOOL: { value: 'prediction-online', provision_type: 'fixed' },
           STAKING_CONTRACT_ADDRESS: {
             value: fakes.address,
             provision_type: 'user',
@@ -209,10 +210,54 @@ describe('log export redaction', () => {
     const envVariables = JSON.parse(exported('debug_data.json')).services
       .services[0].env_variables;
     expect(envVariables.SERVICE_ID.value).toBe('42');
+    expect(envVariables.MECH_TOOL.value).toBe('prediction-online');
     expect(envVariables.SOME_NEW_VAR.value).toBe('[REDACTED:env:SOME_NEW_VAR]');
     expect(envVariables.STAKING_CONTRACT_ADDRESS.value).toBe(
       '[REDACTED:env:STAKING_CONTRACT_ADDRESS]',
     );
+  });
+
+  it('shows env values only for the D24 names', () => {
+    expect([...loadLogs().SAFE_ENV_NAMES].sort()).toEqual(
+      [
+        'STAKING_CONTRACT_ADDRESS',
+        'STAKING_TOKEN_CONTRACT_ADDRESS',
+        'ACTIVITY_CHECKER_CONTRACT_ADDRESS',
+        'STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS',
+        'MECH_ACTIVITY_CHECKER_CONTRACT',
+        'MECH_CONTRACT_ADDRESS',
+        'MECH_MARKETPLACE_CONFIG',
+        'SAFE_CONTRACT_ADDRESSES',
+        'SERVICE_ID',
+        'ALLOWED_CHAINS',
+        'TARGET_INVESTMENT_CHAINS',
+        'USE_MECH_MARKETPLACE',
+        'USE_MECH_FACILITATOR',
+        'USE_MECH_ANALYTICS',
+        'DISABLE_TRADING',
+        'ENABLE_MULTI_BETS_FALLBACK',
+        'MECH_TOOL',
+        'MECH_REQUEST_PRICE',
+        'SELECTED_STRATEGIES',
+        'FUND_REQUIREMENTS',
+        'MIN_SWAP_AMOUNT_THRESHOLD',
+        'AIRDROP_STARTED',
+      ].sort(),
+    );
+  });
+
+  it('fails the support export visibly when the logs folder is missing', async () => {
+    let handle: jest.Mock | undefined;
+    jest.isolateModules(() => {
+      jest.requireActual('../../../electron/features/logs');
+      handle = jest.requireMock('electron').ipcMain.handle;
+    });
+    rmSync(mockRoot, { recursive: true, force: true });
+    const [, saveForSupport] = (handle as jest.Mock).mock.calls.find(
+      ([channel]) => channel === 'save-logs-for-support',
+    );
+
+    await expect(saveForSupport({}, {})).resolves.toEqual({ success: false });
   });
 
   it('drops partial first line after trim', () => {

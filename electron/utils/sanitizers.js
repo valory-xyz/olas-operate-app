@@ -12,11 +12,13 @@ const MARKER_PREFIX = '[REDACTED:';
 /** User env values shorter than this are redacted only after their own name. */
 const MIN_ENV_VALUE_LENGTH = 8;
 const SEED_PHRASE_LENGTHS = new Set([12, 15, 18, 21, 24]);
+const BIP39_WORD_COUNT = 2048;
 
-const REPORT_REASON = {
+const REPORT_REASON = Object.freeze({
   UNREADABLE: 'unreadable',
   REDACTION_FAILED: 'redaction_failed',
-};
+});
+const REPORT_REASONS = new Set(Object.values(REPORT_REASON));
 
 const NAME_CHARS = 'A-Za-z0-9_.\\-';
 // The middleware's Python `\s`: JS `\s` lacks \x1c-\x1f and \x85 and adds \ufeff.
@@ -39,9 +41,13 @@ const BEARER = new RegExp(
   'gi',
 );
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
-const SECRET_NAME = `[${NAME_CHARS}]*(?:password|secret|token|api_key)[${NAME_CHARS}]*`;
+// Keyword in a lookahead: inside the name itself the pattern backtracks quadratically.
+const SECRET_NAME = `(?=[${NAME_CHARS}]*?(?:password|secret|token|api_key))[${NAME_CHARS}]+`;
 
 const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
+
+/** The held-value kind of a user env variable. */
+const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -70,7 +76,9 @@ const isBip39Word = (word) => {
   if (!bip39Words) {
     const english = wordlists.en;
     bip39Words = new Set(
-      Array.from({ length: 2048 }, (_, index) => english.getWord(index)),
+      Array.from({ length: BIP39_WORD_COUNT }, (_, index) =>
+        english.getWord(index),
+      ),
     );
   }
   return bip39Words.has(word.toLowerCase());
@@ -201,7 +209,14 @@ const redact = (text, held) =>
 
 /** A file left out of an export, with the reason `redaction_report.txt` gives. */
 class ExportFileError extends Error {
+  /**
+   * @param {'unreadable' | 'redaction_failed'} reason
+   * @param {unknown} [cause]
+   */
   constructor(reason, cause) {
+    if (!REPORT_REASONS.has(reason)) {
+      throw new TypeError(`Not a redaction report reason: ${reason}`);
+    }
     super(reason, { cause });
     this.reason = reason;
   }
@@ -231,7 +246,7 @@ const replaceUsernames = (logs) => {
  * @param {string} [options.filePath] - The file to read the log data from.
  * @param {string} [options.data] - The log data to use when no file path is given.
  * @param {string} [options.destPath] - Where the redacted file is written.
- * @param {HeldValue[]} [options.held] - Exact values to redact wherever they appear.
+ * @param {HeldValue[]} options.held - Values to redact; env values that are addresses are kept, and short ones are redacted only after their name.
  * @returns {string|null} - The path of the written file, or null if `filePath` does not exist.
  * @throws {ExportFileError} when the file cannot be read or redacted; nothing is written then.
  */
@@ -240,8 +255,11 @@ function sanitizeLogs({
   filePath,
   data = '',
   destPath = paths.osPearlTempDir,
-  held = [],
+  held,
 }) {
+  if (!Array.isArray(held)) {
+    throw new TypeError('sanitizeLogs needs the held values to redact');
+  }
   if (filePath && !fs.existsSync(filePath)) return null;
 
   let logs;
@@ -270,10 +288,10 @@ function sanitizeLogs({
 }
 
 module.exports = {
-  ENV_KIND_PREFIX,
   ExportFileError,
   REPORT_REASON,
   TOKEN_KIND,
+  envKind,
   redact,
   redactedMarker,
   sanitizeLogs,
