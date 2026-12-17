@@ -67,7 +67,7 @@ Service configurations live in the `frontend/constants/serviceTemplates/` direct
 
 Each service template has a `hash`, `name`, `description`, and versioning. Agents currently shipped: `PredictTrader`, `Modius`, `Optimus`, `AgentsFun`, `PettAi`, `Polystrat`. Chain-specific config (funding requirements, staking programs, NFTs) is in the template's `configurations` object. See `docs/agent-integration-checklist.md` for full agent-integration flow.
 
-**When modifying service templates:** update `hash` in the correct per-agent file, update `service_version` + `agent_release.repository.version` in the same file, run `scripts/js/check_service_templates.ts`, ensure `isAgentEnabled: true` in `frontend/config/agents.ts`. The middleware accepts only the templates in its service allowlist: regenerate it in a middleware PR and pin that commit, per *Agent Releases* in `docs/agent-integration-checklist.md`.
+**When modifying service templates:** update `hash` in the correct per-agent file, update `service_version` + `agent_release.repository.version` in the same file, run `scripts/js/check_service_templates.ts`, ensure `isAgentEnabled: true` in `frontend/config/agents.ts`. An agent release needs no middleware PR; see *Agent Releases* in `docs/agent-integration-checklist.md`.
 
 ### Electron Store Schema
 
