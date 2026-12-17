@@ -67,6 +67,17 @@ describe('EnterPasswordBeforeWithdrawal', () => {
     },
   );
 
+  it.each<PasswordCheck | null>([null, 'valid'])(
+    'shows no message after a %s check',
+    (lastCheck) => {
+      mockUseValidatePassword.mockReturnValue(passwordCheck(lastCheck));
+      renderPrompt();
+
+      expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+      expect(getSubmitButton()).toBeEnabled();
+    },
+  );
+
   it('the countdown replaces an earlier wrong-password message', () => {
     mockUseValidatePassword.mockReturnValue(passwordCheck('invalid'));
     const { rerender } = renderPrompt();

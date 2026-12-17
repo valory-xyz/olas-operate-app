@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { useOnPasswordRefused } from '@/hooks/usePasswordLimiter';
+import { useOnPasswordRefused } from '@/hooks';
 import { WalletService } from '@/service/Wallet';
 import { getErrorMessage } from '@/utils';
 import { PasswordAttemptsError } from '@/utils/error';

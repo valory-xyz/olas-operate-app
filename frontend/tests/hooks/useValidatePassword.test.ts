@@ -139,6 +139,35 @@ describe('useValidatePassword', () => {
       expect(result.current.lastCheck).toBe(expected);
     });
 
+    it('clears the last check while the next one runs', async () => {
+      const { result } = renderHook(() => useValidatePassword(), {
+        wrapper: createWrapper(),
+      });
+      mockLoginAccount.mockRejectedValueOnce(new LoginRejectedError('nope'));
+      await act(async () => {
+        await result.current.checkPassword('wrong');
+      });
+      expect(result.current.lastCheck).toBe('invalid');
+
+      let finishLogin: () => void = () => undefined;
+      mockLoginAccount.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishLogin = resolve;
+        }),
+      );
+      let pendingCheck: Promise<unknown> = Promise.resolve();
+      act(() => {
+        pendingCheck = result.current.checkPassword('right');
+      });
+      expect(result.current.lastCheck).toBeNull();
+
+      await act(async () => {
+        finishLogin();
+        await pendingCheck;
+      });
+      expect(result.current.lastCheck).toBe('valid');
+    });
+
     it('logs a failed request, and nothing for a refused password', async () => {
       const { result } = renderHook(() => useValidatePassword(), {
         wrapper: createWrapper(),

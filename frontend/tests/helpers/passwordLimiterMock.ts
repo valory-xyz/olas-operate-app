@@ -28,11 +28,10 @@ export const passwordLimiterLocked = () =>
     onRefused: mockOnPasswordRefused,
   }) satisfies PasswordLimiterResult;
 
-/** `[case, limiter result, message shown]` for each state that blocks a prompt. */
 export const blockedLimiterCases: [
-  string,
-  () => PasswordLimiterResult,
-  string,
+  name: string,
+  limiter: () => PasswordLimiterResult,
+  message: string,
 ][] = [
   [
     'the countdown',

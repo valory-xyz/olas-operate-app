@@ -42,6 +42,7 @@ export const useValidatePassword = () => {
 
   const checkPassword = useCallback(
     async (password: string) => {
+      setLastCheck(null);
       const check = await runCheck(password);
       setLastCheck(check);
       return check;

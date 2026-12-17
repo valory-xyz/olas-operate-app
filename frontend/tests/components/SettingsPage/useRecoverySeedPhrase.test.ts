@@ -24,7 +24,7 @@ jest.mock('../../../service/Wallet', () => ({
 }));
 
 const mockOnPasswordRefused = jest.fn();
-jest.mock('../../../hooks/usePasswordLimiter', () => ({
+jest.mock('../../../hooks', () => ({
   useOnPasswordRefused: () => mockOnPasswordRefused,
 }));
 
