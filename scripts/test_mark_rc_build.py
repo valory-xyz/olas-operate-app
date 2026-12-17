@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mark_rc_build import main, mark_rc_build  # noqa: E402
+from mark_rc_build import MARKER, main, mark_rc_build  # noqa: E402
 
 # A bare `python3 -m unittest` outside the uv environment has no middleware to check against.
 MIDDLEWARE_INSTALLED = importlib.util.find_spec("operate.constants") is not None
@@ -92,7 +92,7 @@ class MarkRcBuildTest(unittest.TestCase):
     def test_marker_is_the_pinned_middlewares(self) -> None:
         """Against the installed middleware."""
         constants = importlib.import_module("operate.constants")
-        self.assertEqual(constants.RC_BUILD_MARKER, "pearl_rc_build")
+        self.assertEqual(constants.RC_BUILD_MARKER, MARKER)
 
 
 if __name__ == "__main__":
