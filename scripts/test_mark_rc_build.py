@@ -23,6 +23,7 @@
 import importlib
 import importlib.util
 import io
+import re
 import os
 import sys
 import tempfile
@@ -32,12 +33,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mark_rc_build import MARKER, main, mark_rc_build  # noqa: E402
+from mark_rc_build import MARKER, RC_TAG, main, mark_rc_build  # noqa: E402
 
 
 
 def _middleware_installed() -> bool:
-    """Whether olas-operate-middleware is importable, wherever the test is run from."""
+    """find_spec raises, rather than returning None, when no `operate` package is importable."""
     try:
         return importlib.util.find_spec("operate.constants") is not None
     except ModuleNotFoundError:
@@ -49,6 +50,11 @@ MIDDLEWARE_INSTALLED = _middleware_installed()
 RUN_CROSS_CHECK = MIDDLEWARE_INSTALLED or bool(os.environ.get("CI"))
 
 ADD_MARKER = "--add-data pearl_rc_build:."
+RELEASE_WORKFLOWS = [
+    Path(__file__).resolve().parent.parent / ".github" / "workflows" / name
+    for name in ("release_linux.yml", "release_mac.yml", "release_win.yml")
+]
+WORKFLOW_RC_CHECK = re.compile(r'\[\[ "\$RELEASE_TAG" =~ (\S+) \]\]')
 
 
 class MarkRcBuildTest(unittest.TestCase):
@@ -93,6 +99,20 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertEqual(stdout.getvalue(), expected)
                 self.assertIn(tag, stderr.getvalue())
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
+
+    def test_release_workflows_check_the_same_pattern(self) -> None:
+        """A workflow's RC check that drifts from RC_TAG would skip, or wrongly run, the marker step."""
+        checks = {
+            workflow.name: WORKFLOW_RC_CHECK.findall(workflow.read_text("utf-8"))
+            for workflow in RELEASE_WORKFLOWS
+        }
+        marked = {name: found for name, found in checks.items() if found}
+        if not marked:
+            self.skipTest("no release workflow has the RC check yet")
+        self.assertEqual(set(marked), set(checks), "every release workflow needs the RC check")
+        for name, found in marked.items():
+            with self.subTest(workflow=name):
+                self.assertEqual(found, [f"^{RC_TAG.pattern}$"])
 
     @unittest.skipUnless(RUN_CROSS_CHECK, "olas-operate-middleware not installed")
     def test_marker_is_the_pinned_middlewares(self) -> None:
