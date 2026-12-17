@@ -107,7 +107,7 @@ class MarkRcBuildTest(unittest.TestCase):
             for workflow in RELEASE_WORKFLOWS
         }
         marked = {name: found for name, found in checks.items() if found}
-        if not marked:
+        if not marked and not os.environ.get("CI"):
             self.skipTest("no release workflow has the RC check yet")
         self.assertEqual(set(marked), set(checks), "every release workflow needs the RC check")
         for name, found in marked.items():
