@@ -22,9 +22,12 @@ export class PasswordAttemptsError extends Error {
   }
 }
 
-const toPasswordAttemptsError = (
+/** The refusal an error response carries: a 429 `too_many_attempts` with a known `state`, else `null`. */
+export const toPasswordAttemptsError = (
+  status: number,
   errorDetails: ApiErrorResponse | null,
 ): PasswordAttemptsError | null => {
+  if (status !== 429) return null;
   if (errorDetails?.error !== ERROR_CODE.TOO_MANY_ATTEMPTS) return null;
   const { state, retry_after } = errorDetails;
   if (state !== 'slowed' && state !== 'locked') return null;
@@ -51,10 +54,11 @@ export const parseApiError = async (
     // silently ignore parse failure
   }
 
-  if (response.status === 429) {
-    const passwordAttemptsError = toPasswordAttemptsError(errorDetails);
-    if (passwordAttemptsError) throw passwordAttemptsError;
-  }
+  const passwordAttemptsError = toPasswordAttemptsError(
+    response.status,
+    errorDetails,
+  );
+  if (passwordAttemptsError) throw passwordAttemptsError;
 
   const apiError = errorDetails?.error || errorDetails?.message;
   throw createError(apiError || fallbackMessage, errorDetails);
