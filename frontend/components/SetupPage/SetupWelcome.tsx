@@ -19,6 +19,7 @@ import {
   useMnemonicExists,
   useOnlineStatusContext,
   usePageState,
+  usePasswordLimiter,
   useServices,
   useSetup,
   useSharedContext,
@@ -27,6 +28,7 @@ import {
 import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
+import { PasswordAttemptsError } from '@/utils/error';
 
 import { ContentTransition, LoadingSpinner } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
@@ -222,12 +224,36 @@ const RecoveryProcessInProgress = () => (
 
 const ErrorMessages = ['does not exist', 'file does not exist', 'not exist'];
 
+const PASSWORD_LIMITER_MESSAGE_KEY = 'password-limiter';
+
 export const SetupWelcomeLogin = () => {
   const [form] = Form.useForm();
   const message = useMessageApi();
   const { goto } = useSetup();
   const { setUserLoggedIn } = usePageState();
   const { setMnemonicExists } = useMnemonicExists();
+  const {
+    message: limiterMessage,
+    isBlocked,
+    onRefused,
+  } = usePasswordLimiter();
+
+  // Shown where a wrong password is reported, updated in place as it counts down.
+  useEffect(() => {
+    if (!limiterMessage) {
+      message.destroy(PASSWORD_LIMITER_MESSAGE_KEY);
+      return;
+    }
+    message.error({
+      key: PASSWORD_LIMITER_MESSAGE_KEY,
+      content: limiterMessage,
+      duration: 0,
+    });
+  }, [limiterMessage, message]);
+  useEffect(
+    () => () => message.destroy(PASSWORD_LIMITER_MESSAGE_KEY),
+    [message],
+  );
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [canNavigate, setCanNavigate] = useState(false);
@@ -261,11 +287,15 @@ export const SetupWelcomeLogin = () => {
         setCanNavigate(true);
         setUserLoggedIn();
       } catch (e) {
-        message.error(getErrorMessage(e));
+        if (e instanceof PasswordAttemptsError) {
+          onRefused(e);
+        } else {
+          message.error(getErrorMessage(e));
+        }
         setIsLoggingIn(false);
       }
     },
-    [setUserLoggedIn, message, setMnemonicExists],
+    [setUserLoggedIn, message, setMnemonicExists, onRefused],
   );
 
   return (
@@ -288,6 +318,7 @@ export const SetupWelcomeLogin = () => {
             type="primary"
             size="large"
             loading={isLoggingIn}
+            disabled={isBlocked}
           >
             Continue
           </Button>

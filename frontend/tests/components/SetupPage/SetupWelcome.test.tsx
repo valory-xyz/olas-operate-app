@@ -1,14 +1,18 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import React from 'react';
+import React, { act, PropsWithChildren } from 'react';
 
 // Import after mocks
 import {
   SetupWelcome,
   SetupWelcomeLogin,
 } from '../../../components/SetupPage/SetupWelcome';
+import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
 import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { AccountService } from '../../../service/Account';
 import { WalletService } from '../../../service/Wallet';
+import { PasswordAttemptsError } from '../../../utils/error';
+import { createTestQueryClient } from '../../helpers/queryClient';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -206,6 +210,7 @@ jest.mock('../../../service/Account', () => ({
   AccountService: {
     loginAccount: jest.fn(),
     getAccount: jest.fn(),
+    getPasswordLimiterStatus: jest.fn(),
   },
 }));
 
@@ -226,6 +231,7 @@ const mockGotoPage = jest.fn();
 const mockSetUserLoggedIn = jest.fn();
 const mockSetMnemonicExists = jest.fn();
 const mockMessageError = jest.fn();
+const mockMessageDestroy = jest.fn();
 
 const mockUseOnlineStatusContext = jest.fn();
 const mockUseServices = jest.fn();
@@ -268,10 +274,18 @@ jest.mock('../../../hooks', () => ({
     mockUseLogBackupSignerError(...args),
   useElectronApi: () => ({}),
   useSharedContext: () => mockSharedContext,
+  // The real hook, so Sign In is tested against the shared countdown.
+  usePasswordLimiter: () =>
+    jest
+      .requireActual('../../../hooks/usePasswordLimiter')
+      .usePasswordLimiter(),
 }));
 
 jest.mock('../../../context/MessageProvider', () => ({
-  useMessageApi: jest.fn(() => ({ error: mockMessageError })),
+  useMessageApi: jest.fn(() => ({
+    error: mockMessageError,
+    destroy: mockMessageDestroy,
+  })),
 }));
 
 jest.mock('../../../utils', () => ({
@@ -301,6 +315,8 @@ jest.mock('../../../utils', () => ({
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
 const mockGetAccount = AccountService.getAccount as jest.Mock;
+const mockGetPasswordLimiterStatus =
+  AccountService.getPasswordLimiterStatus as jest.Mock;
 const mockGetRecoverySeedPhrase =
   WalletService.getRecoverySeedPhrase as jest.Mock;
 
@@ -416,7 +432,20 @@ const setupHooksStoreNotHydrated = () => {
   mockUseStore.mockReturnValue({ storeState: undefined });
 };
 
-const renderSetupWelcomeLogin = () => render(<SetupWelcomeLogin />);
+const QueryWrapper = ({ children }: PropsWithChildren) => (
+  <QueryClientProvider client={createTestQueryClient()}>
+    {children}
+  </QueryClientProvider>
+);
+
+const renderSetupWelcomeLogin = () =>
+  render(<SetupWelcomeLogin />, { wrapper: QueryWrapper });
+
+/** The limiter's toast, as Sign In shows a refused password. */
+const expectLimiterToast = (content: string) =>
+  expect(mockMessageError).toHaveBeenLastCalledWith(
+    expect.objectContaining({ content, duration: 0 }),
+  );
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -427,6 +456,100 @@ describe('SetupWelcomeLogin', () => {
     jest.clearAllMocks();
     setupHooksApplicationNotReady();
     mockGetRecoverySeedPhrase.mockResolvedValue(undefined);
+    mockGetPasswordLimiterStatus.mockResolvedValue({
+      state: 'open',
+      retry_after: null,
+    });
+  });
+
+  describe('too many attempts', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const getContinue = () => screen.getByRole('button', { name: /continue/i });
+
+    it('Sign In shows the countdown and re-enables submit', async () => {
+      jest.useFakeTimers();
+      mockLoginAccount.mockRejectedValue(
+        new PasswordAttemptsError('slowed', 2),
+      );
+      renderSetupWelcomeLogin();
+
+      fireEvent.submit(screen.getByTestId('login-form'));
+
+      await waitFor(() =>
+        expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.slowed(2)),
+      );
+      expect(getContinue()).toBeDisabled();
+      expect(mockMessageError).not.toHaveBeenCalledWith('Too many attempts');
+
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.slowed(1));
+
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await waitFor(() => expect(getContinue()).toBeEnabled());
+      expect(mockMessageDestroy).toHaveBeenCalled();
+    });
+
+    it('prompt opened during a wait shows the remaining seconds', async () => {
+      mockGetPasswordLimiterStatus.mockResolvedValue({
+        state: 'slowed',
+        retry_after: 3,
+      });
+      renderSetupWelcomeLogin();
+
+      await waitFor(() =>
+        expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.slowed(3)),
+      );
+      expect(getContinue()).toBeDisabled();
+    });
+
+    it('locked state disables submit and keeps recovery options', async () => {
+      mockLoginAccount.mockRejectedValue(
+        new PasswordAttemptsError('locked', null),
+      );
+      renderSetupWelcomeLogin();
+
+      fireEvent.submit(screen.getByTestId('login-form'));
+
+      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      expect(getContinue()).toBeDisabled();
+
+      const recoveryOptions = screen.getByRole('button', {
+        name: 'View recovery options',
+      });
+      expect(recoveryOptions).toBeEnabled();
+      fireEvent.click(recoveryOptions);
+      expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.AccountRecovery);
+    });
+
+    it('wrong password keeps the existing message', async () => {
+      mockLoginAccount.mockRejectedValue(new Error('Password is not valid.'));
+      renderSetupWelcomeLogin();
+
+      fireEvent.submit(screen.getByTestId('login-form'));
+
+      await waitFor(() =>
+        expect(mockMessageError).toHaveBeenCalledWith('Password is not valid.'),
+      );
+      expect(getContinue()).toBeEnabled();
+    });
+
+    it('status read failure does not block the prompt', async () => {
+      mockGetPasswordLimiterStatus.mockRejectedValue(new Error('unreachable'));
+      renderSetupWelcomeLogin();
+
+      await waitFor(() =>
+        expect(mockGetPasswordLimiterStatus).toHaveBeenCalled(),
+      );
+      expect(getContinue()).toBeEnabled();
+      expect(mockMessageError).not.toHaveBeenCalled();
+    });
   });
 
   it('spaces the Continue button, alert and recovery line 16px apart (row 208i)', () => {
@@ -836,6 +959,10 @@ describe('SetupWelcomeLogin', () => {
 describe('SetupWelcome', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetPasswordLimiterStatus.mockResolvedValue({
+      state: 'open',
+      retry_after: null,
+    });
     mockSharedContext = {
       isAccountRecoveryStatusLoading: true,
       hasActiveRecoverySwap: false,
@@ -851,19 +978,19 @@ describe('SetupWelcome', () => {
   };
 
   it('shows the shared loading spinner while the account status loads (row 51)', () => {
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('pads the card 32px on every side outside the create state (row 208a)', () => {
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
   });
 
   it('draws the Pearl robot at 56 x 56 (row 208b)', () => {
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     const robot = screen.getByAltText('Onboarding Pearl');
     expect(robot).toHaveAttribute('width', '56');
@@ -873,7 +1000,7 @@ describe('SetupWelcome', () => {
   it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: false });
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     expect(
       await screen.findByTestId('setup-welcome-create'),
@@ -886,7 +1013,7 @@ describe('SetupWelcome', () => {
   it('sets the setup status error as secondary text 24px under the robot (row 208k)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: undefined });
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     const text = await screen.findByText(
       /Unable to determine the account setup status/,
@@ -901,7 +1028,7 @@ describe('SetupWelcome', () => {
       isAccountRecoveryStatusLoading: false,
       hasActiveRecoverySwap: true,
     };
-    render(<SetupWelcome />);
+    render(<SetupWelcome />, { wrapper: QueryWrapper });
 
     const text = screen.getByText(/Account recovery was in progress/);
     expect(text).toHaveAttribute('data-text-type', 'secondary');
