@@ -16,7 +16,7 @@ import {
   usePasswordSetupValidity,
 } from '@/components/ui/forms';
 import { PAGES, SETUP_SCREEN } from '@/constants';
-import { ERROR_CODE } from '@/constants/errors';
+import { ERROR_CODE, INCORRECT_PASSWORD_MESSAGE } from '@/constants/errors';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
@@ -73,7 +73,7 @@ export const UpdatePasswordScreen = () => {
         form.setFields([
           {
             name: 'currentPassword',
-            errors: ['Incorrect password. Please try again.'],
+            errors: [INCORRECT_PASSWORD_MESSAGE],
           },
         ]);
       } else {

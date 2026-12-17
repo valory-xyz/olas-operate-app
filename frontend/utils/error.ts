@@ -1,4 +1,4 @@
-import { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
+import { BACKUP_OWNER_ERROR_CODE, ERROR_CODE } from '@/constants/errors';
 import { BackupOwnerErrorCode } from '@/types/BackupWallet';
 import type { BlockingBackupSignerStatus } from '@/utils/safe';
 
@@ -14,7 +14,7 @@ export type PasswordAttemptsState = 'slowed' | 'locked';
 export class PasswordAttemptsError extends Error {
   constructor(
     readonly state: PasswordAttemptsState,
-    /** Seconds until the next try is checked; `null` when locked. */
+    /** Seconds until the next try is checked; `null` when there is no wait to count down. */
     readonly retryAfter: number | null,
   ) {
     super('Too many attempts');
@@ -22,12 +22,10 @@ export class PasswordAttemptsError extends Error {
   }
 }
 
-const TOO_MANY_ATTEMPTS = 'too_many_attempts';
-
 const toPasswordAttemptsError = (
   errorDetails: ApiErrorResponse | null,
 ): PasswordAttemptsError | null => {
-  if (errorDetails?.error !== TOO_MANY_ATTEMPTS) return null;
+  if (errorDetails?.error !== ERROR_CODE.TOO_MANY_ATTEMPTS) return null;
   const { state, retry_after } = errorDetails;
   if (state !== 'slowed' && state !== 'locked') return null;
   return new PasswordAttemptsError(
@@ -36,7 +34,7 @@ const toPasswordAttemptsError = (
   );
 };
 
-/** Parses the API error response; a 429 `too_many_attempts` always throws `PasswordAttemptsError`. */
+/** Parses the API error response; a 429 `too_many_attempts` with a known `state` throws `PasswordAttemptsError`. */
 export const parseApiError = async (
   response: Response,
   fallbackMessage = 'Something went wrong',

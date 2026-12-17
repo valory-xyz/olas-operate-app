@@ -93,9 +93,7 @@ const resetAccountWithMnemonic = (mnemonic: string, newPassword: string) =>
       : parseApiError(response, 'Failed to reset account password'),
   );
 
-/**
- * Gets whether password tries are open, slowed or locked
- */
+/** Needs no login, so Sign In can show the state before a try. */
 const getPasswordLimiterStatus = (): Promise<PasswordLimiterStatus> =>
   fetch(`${BACKEND_URL}/account/password_limiter`, {
     headers: { ...CONTENT_TYPE_JSON_UTF8 },

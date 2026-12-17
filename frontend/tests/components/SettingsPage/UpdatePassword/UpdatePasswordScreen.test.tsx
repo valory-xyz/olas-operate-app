@@ -5,16 +5,15 @@ import { UpdatePasswordScreen } from '../../../../components/SettingsPage/Update
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
 import {
   ERROR_CODE,
-  PASSWORD_ATTEMPTS_MESSAGE,
+  INCORRECT_PASSWORD_MESSAGE,
 } from '../../../../constants/errors';
 import { SettingsScreenMap } from '../../../../constants/screen';
 import { PasswordAttemptsError } from '../../../../utils/error';
 import {
+  blockedLimiterCases,
   mockOnPasswordRefused,
   mockUsePasswordLimiter,
-  passwordLimiterLocked,
   passwordLimiterOpen,
-  passwordLimiterSlowed,
 } from '../../../helpers/passwordLimiterMock';
 
 // ---------------------------------------------------------------------------
@@ -133,18 +132,7 @@ describe('UpdatePasswordScreen', () => {
     });
 
   describe('too many attempts', () => {
-    it.each([
-      [
-        'the countdown',
-        () => passwordLimiterSlowed(4),
-        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
-      ],
-      [
-        'the restart message',
-        passwordLimiterLocked,
-        PASSWORD_ATTEMPTS_MESSAGE.locked,
-      ],
-    ])(
+    it.each(blockedLimiterCases)(
       'shows %s as the current password error and disables the CTA',
       async (_case, limiter, message) => {
         mockUsePasswordLimiter.mockReturnValue(limiter());
@@ -171,7 +159,7 @@ describe('UpdatePasswordScreen', () => {
       );
       expect(mockError).not.toHaveBeenCalled();
       expect(
-        screen.queryByText('Incorrect password. Please try again.'),
+        screen.queryByText(INCORRECT_PASSWORD_MESSAGE),
       ).not.toBeInTheDocument();
     });
   });
@@ -332,7 +320,7 @@ describe('UpdatePasswordScreen', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('Incorrect password. Please try again.'),
+          screen.getByText(INCORRECT_PASSWORD_MESSAGE),
         ).toBeInTheDocument();
       });
     });

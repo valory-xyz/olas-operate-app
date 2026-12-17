@@ -108,6 +108,35 @@ describe('parseApiError with too many password attempts', () => {
     expect(createError).not.toHaveBeenCalled();
   });
 
+  it('maps a slowed 429 whose wait is not a number to no wait', async () => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      state: 'slowed',
+      retry_after: '5',
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toMatchObject({ state: 'slowed', retryAfter: null });
+  });
+
+  it.each([
+    ['an open', { state: 'open' }],
+    ['a missing', {}],
+  ])('does not map too_many_attempts with %s state', async (_case, details) => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      retry_after: null,
+      ...details,
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toEqual(new Error('too_many_attempts'));
+  });
+
   it('only too_many_attempts maps to PasswordAttemptsError', async () => {
     const response = makeResponse(429, { error: 'rate_limited' });
 
