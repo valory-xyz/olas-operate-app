@@ -13,6 +13,8 @@ Pearl has a built-in support ticket system and log export feature. Users can sub
 - `frontend/components/SupportModal/utils.ts` — `formatAttachments` (FileReader → base64) and `formatFileSize`
 - `frontend/components/SupportModal/SupportModal.tsx` — form UI + submission flow
 - `frontend/components/ExportLogsButton.tsx` — export-to-disk button
+- `electron/features/logs.js` — `prepareLogsForDebug`, which builds both zips ("Export logs" and the support upload); `SAFE_ENV_NAMES`
+- `electron/utils/sanitizers.js` — `redact` and `sanitizeLogs`, which every file in either zip passes through
 - `frontend/context/SupportModalProvider.tsx` — modal open/close state
 - `frontend/constants/urls.ts` — `SUPPORT_API_URL` (`PEARL_API_URL/api/zendesk`)
 
@@ -83,6 +85,19 @@ User clicks "Export logs"
 
 The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` performs the async work. This ensures logs are current at the time of save (the `logs` object from `useLogs` is a dependency of the effect).
 
+### Redaction of both exports
+
+Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernames in home paths become `*******`, then `redact` replaces secrets with `[REDACTED:<kind>]`. The rules and their order are the middleware's (`operate/redaction.py`), and `frontend/tests/electron/sanitizers.test.ts` checks them against the pinned middleware's `operate/data/redaction_vectors.json`, so a change to the rules there needs the same change here:
+
+1. Held values: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`) and the user-entered env values in `debugData.services` (8+ characters anywhere; shorter only after their own name; addresses never)
+2. Seed phrases: 12/15/18/21/24 whitespace-separated BIP-39 English words (`ethers` `wordlists.en`)
+3. Private keys: 64 hex after `private_key`, `privateKey`, `key=`, `"key":`, or a file that is only a key
+4. Tokens: `Bearer <value>`, JWTs, and values under names containing `password`, `secret`, `token` or `api_key`
+
+Wallet addresses and unlabelled 64-hex values (transaction and block hashes) are kept. In `debug_data.json`, every env variable keeps its name, but its value shows only when the name is in `SAFE_ENV_NAMES` and the variable is not user-provisioned; otherwise it reads `[REDACTED:env:<NAME>]`.
+
+A support export keeps each log's tail and drops its first, partial line before redacting. Files a previous export left in the temp folder are removed first, so the zip holds only files this run redacted.
+
 ## Failure / guard behavior
 
 | Condition | Behavior |
@@ -96,6 +111,7 @@ The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` perf
 | `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable |
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
+| A file in an export cannot be read or redacted | Left out of the zip; `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (no content); the export finishes. No report when nothing failed |
 
 ## Test-relevant notes
 
