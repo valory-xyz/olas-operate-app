@@ -16,11 +16,15 @@ const secondsUntil = (deadline: number | null) =>
 export const useOnPasswordRefused = () => {
   const queryClient = useQueryClient();
   return useCallback(
-    (error: PasswordAttemptsError) =>
-      queryClient.setQueryData<PasswordLimiterStatus>(
-        REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
-        { state: error.state, retry_after: error.retryAfter },
-      ),
+    async (error: PasswordAttemptsError) => {
+      const queryKey = REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY;
+      // A status read still in flight predates this refusal and must not overwrite it.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PasswordLimiterStatus>(queryKey, {
+        state: error.state,
+        retry_after: error.retryAfter,
+      });
+    },
     [queryClient],
   );
 };

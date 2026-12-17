@@ -108,6 +108,29 @@ describe('usePasswordLimiter', () => {
     );
   });
 
+  it('a refusal during a status read is not overwritten by it', async () => {
+    let resolveStatus: (status: typeof OPEN) => void = () => {};
+    mockGetStatus.mockReturnValue(
+      new Promise((resolve) => {
+        resolveStatus = resolve;
+      }),
+    );
+    const { result } = renderHook(() => usePasswordLimiter(), {
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await result.current.onRefused(new PasswordAttemptsError('slowed', 5));
+    });
+    await act(async () => {
+      resolveStatus(OPEN);
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(5));
+  });
+
   it('two prompts share one countdown', async () => {
     mockGetStatus.mockResolvedValue(OPEN);
     const wrapper = makeWrapper();
