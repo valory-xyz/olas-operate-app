@@ -47,11 +47,10 @@ jest.mock('../../../../../utils/middlewareHelpers', () => ({
 
 const mockUsePearlWallet = usePearlWallet as jest.Mock;
 
-const createWrapper = (
-  queryClient = new QueryClient({
-    defaultOptions: { mutations: { retry: false } },
-  }),
-) => {
+const createQueryClient = () =>
+  new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+const createWrapper = (queryClient = createQueryClient()) => {
   // eslint-disable-next-line react/display-name
   return ({ children }: PropsWithChildren) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
@@ -318,9 +317,7 @@ describe('useWithdrawFunds (PearlWallet)', () => {
     };
 
     const authorize = async () => {
-      const queryClient = new QueryClient({
-        defaultOptions: { mutations: { retry: false } },
-      });
+      const queryClient = createQueryClient();
       const { result } = renderHook(() => useWithdrawFunds(), {
         wrapper: createWrapper(queryClient),
       });
