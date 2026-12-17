@@ -6,7 +6,7 @@ import {
   useOnPasswordLimiterReset,
   usePasswordLimiter,
 } from '../../hooks/usePasswordLimiter';
-import { AccountService } from '../../service/Account';
+import { AccountService, PasswordLimiterStatus } from '../../service/Account';
 import { PasswordAttemptsError } from '../../utils/error';
 import { createQueryClientWrapper } from '../helpers/queryClient';
 
@@ -148,11 +148,23 @@ describe('usePasswordLimiter', () => {
       PASSWORD_ATTEMPTS_MESSAGE.slowed(3),
     );
 
-    // Only a countdown shared with the second prompt's re-read moves the first prompt to 4.
-    mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 4 });
+    let resolveReRead: (status: PasswordLimiterStatus) => void = () => {};
+    mockGetStatus.mockReturnValue(
+      new Promise((resolve) => {
+        resolveReRead = resolve;
+      }),
+    );
     const second = renderHook(() => usePasswordLimiter(), { wrapper });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
+    // Before its own read returns, the second prompt counts from the refusal's time, not its mount.
+    expect(second.result.current.message).toBe(
+      PASSWORD_ATTEMPTS_MESSAGE.slowed(3),
+    );
 
+    // Only a countdown shared with the second prompt's re-read moves the first prompt to 4.
+    await act(async () => {
+      resolveReRead({ state: 'slowed', retry_after: 4 });
+    });
     const remaining = PASSWORD_ATTEMPTS_MESSAGE.slowed(4);
     await waitFor(() => expect(second.result.current.message).toBe(remaining));
     expect(first.result.current.message).toBe(remaining);

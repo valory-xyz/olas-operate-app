@@ -206,7 +206,7 @@ The middleware refuses password tries after too many wrong ones: `slowed` (wait 
 - **Status read:** `getPasswordLimiterStatus` runs each time a prompt mounts (`refetchOnMount: 'always'`, no retry). A failed read is logged with `logEvent` and never blocks the prompt.
 - **Refusal:** `useOnPasswordRefused` writes the refusal's `state` and `retry_after` into the entry, cancelling any status read in flight so it cannot overwrite it. A `slowed` refusal without a wait is stored as a one-second wait and the status is re-read.
 - **Countdown:** the deadline is the entry's update time plus `retry_after`, so every open prompt shows the same remaining seconds. When it reaches zero the status is re-read.
-- **Output:** `message` is `PASSWORD_ATTEMPTS_MESSAGE.locked` ("Too many attempts. Restart Pearl to try again.") while locked, `PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)` ("Too many attempts. Try again in N seconds.") while a wait remains, else `null`; `isBlocked` is `message !== null`. The hook also returns `onRefused`.
+- **Output:** `message` is `PASSWORD_ATTEMPTS_MESSAGE.locked` while locked, `PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)` while a wait remains, else `null`; `isBlocked` is `message !== null`. The hook also returns `onRefused`.
 - **Reset:** `useOnPasswordLimiterReset` sets the entry to `open`; `SetNewPasswordViaSRP` calls it after a recovery-phrase password reset succeeds.
 
 Prompts that use it show `message` in their error slot in place of their own error and disable submit while `isBlocked`:
