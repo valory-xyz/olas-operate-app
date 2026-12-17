@@ -7,26 +7,20 @@ type PasswordLimiterResult = ReturnType<typeof usePasswordLimiter>;
 export const mockUsePasswordLimiter = jest.fn();
 export const mockOnPasswordRefused = jest.fn();
 
-export const passwordLimiterOpen = () =>
-  ({
-    message: null,
-    isBlocked: false,
-    onRefused: mockOnPasswordRefused,
-  }) satisfies PasswordLimiterResult;
+// `isBlocked` is derived as the hook derives it, so a mock cannot pair a message with an open limiter.
+const limiterWith = (message: string | null): PasswordLimiterResult => ({
+  message,
+  isBlocked: message !== null,
+  onRefused: mockOnPasswordRefused,
+});
+
+export const passwordLimiterOpen = () => limiterWith(null);
 
 export const passwordLimiterSlowed = (seconds: number) =>
-  ({
-    message: PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds),
-    isBlocked: true,
-    onRefused: mockOnPasswordRefused,
-  }) satisfies PasswordLimiterResult;
+  limiterWith(PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds));
 
 export const passwordLimiterLocked = () =>
-  ({
-    message: PASSWORD_ATTEMPTS_MESSAGE.locked,
-    isBlocked: true,
-    onRefused: mockOnPasswordRefused,
-  }) satisfies PasswordLimiterResult;
+  limiterWith(PASSWORD_ATTEMPTS_MESSAGE.locked);
 
 export const blockedLimiterCases: [
   name: string,
