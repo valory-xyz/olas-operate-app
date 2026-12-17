@@ -1,11 +1,6 @@
 import { PASSWORD_ATTEMPTS_MESSAGE } from '../../constants/errors';
 
-/**
- * Shared `usePasswordLimiter` results for prompt component tests. Route the
- * hook to `mockUsePasswordLimiter` in the suite's `jest.mock`, e.g.
- *
- *   usePasswordLimiter: () => mockUsePasswordLimiter(),
- */
+/** `usePasswordLimiter` results for prompt tests; route the hook to `mockUsePasswordLimiter`. */
 export const mockUsePasswordLimiter = jest.fn();
 export const mockOnPasswordRefused = jest.fn();
 

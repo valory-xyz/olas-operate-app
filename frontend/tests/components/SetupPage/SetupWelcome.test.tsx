@@ -232,6 +232,7 @@ const mockSetUserLoggedIn = jest.fn();
 const mockSetMnemonicExists = jest.fn();
 const mockMessageError = jest.fn();
 const mockMessageDestroy = jest.fn();
+const mockMessageApi = { error: mockMessageError, destroy: mockMessageDestroy };
 
 const mockUseOnlineStatusContext = jest.fn();
 const mockUseServices = jest.fn();
@@ -282,10 +283,8 @@ jest.mock('../../../hooks', () => ({
 }));
 
 jest.mock('../../../context/MessageProvider', () => ({
-  useMessageApi: jest.fn(() => ({
-    error: mockMessageError,
-    destroy: mockMessageDestroy,
-  })),
+  // One object across renders, as the real provider gives.
+  useMessageApi: jest.fn(() => mockMessageApi),
 }));
 
 jest.mock('../../../utils', () => ({
@@ -441,10 +440,12 @@ const QueryWrapper = ({ children }: PropsWithChildren) => (
 const renderSetupWelcomeLogin = () =>
   render(<SetupWelcomeLogin />, { wrapper: QueryWrapper });
 
+const LIMITER_TOAST_KEY = 'password-limiter';
+
 /** The limiter's toast, as Sign In shows a refused password. */
 const expectLimiterToast = (content: string) =>
   expect(mockMessageError).toHaveBeenLastCalledWith(
-    expect.objectContaining({ content, duration: 0 }),
+    expect.objectContaining({ key: LIMITER_TOAST_KEY, content, duration: 0 }),
   );
 
 // ---------------------------------------------------------------------------
@@ -483,6 +484,7 @@ describe('SetupWelcomeLogin', () => {
       );
       expect(getContinue()).toBeDisabled();
       expect(mockMessageError).not.toHaveBeenCalledWith('Too many attempts');
+      mockMessageDestroy.mockClear();
 
       await act(async () => {
         jest.advanceTimersByTime(1000);
@@ -493,7 +495,7 @@ describe('SetupWelcomeLogin', () => {
         jest.advanceTimersByTime(1000);
       });
       await waitFor(() => expect(getContinue()).toBeEnabled());
-      expect(mockMessageDestroy).toHaveBeenCalled();
+      expect(mockMessageDestroy).toHaveBeenCalledWith(LIMITER_TOAST_KEY);
     });
 
     it('prompt opened during a wait shows the remaining seconds', async () => {
@@ -526,6 +528,20 @@ describe('SetupWelcomeLogin', () => {
       expect(recoveryOptions).toBeEnabled();
       fireEvent.click(recoveryOptions);
       expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.AccountRecovery);
+    });
+
+    it('dismisses the limiter toast when Sign In closes', async () => {
+      mockGetPasswordLimiterStatus.mockResolvedValue({
+        state: 'locked',
+        retry_after: null,
+      });
+      const { unmount } = renderSetupWelcomeLogin();
+      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      mockMessageDestroy.mockClear();
+
+      unmount();
+
+      expect(mockMessageDestroy).toHaveBeenCalledWith(LIMITER_TOAST_KEY);
     });
 
     it('wrong password keeps the existing message', async () => {

@@ -109,6 +109,21 @@ describe('BackupWalletPasswordModal', () => {
       },
     );
 
+    it('reads the limiter state only once opened', () => {
+      const { rerender } = renderModal(false);
+      expect(mockUsePasswordLimiter).not.toHaveBeenCalled();
+
+      rerender(
+        <BackupWalletPasswordModal
+          open
+          onValidPassword={onValidPassword}
+          onClose={onClose}
+        />,
+      );
+
+      expect(mockUsePasswordLimiter).toHaveBeenCalled();
+    });
+
     it('shows nothing new for a refused try; the limiter shows it', async () => {
       mockCheckPassword.mockResolvedValue('refused');
       renderModal();

@@ -159,6 +159,44 @@ describe('usePasswordLimiter', () => {
     );
   });
 
+  it.each([0, null])(
+    'is open when slowed with a retry_after of %s',
+    async (retryAfter) => {
+      mockGetStatus.mockResolvedValue({
+        state: 'slowed',
+        retry_after: retryAfter,
+      });
+      const { result } = renderHook(() => usePasswordLimiter(), {
+        wrapper: makeWrapper(),
+      });
+      await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+
+      await advanceSeconds(3);
+
+      expect(result.current.message).toBeNull();
+      expect(result.current.isBlocked).toBe(false);
+      expect(mockGetStatus).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('re-reads the status for a slowed refusal with no wait', async () => {
+    mockGetStatus.mockResolvedValue(OPEN);
+    const { result } = renderHook(() => usePasswordLimiter(), {
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+
+    mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 2 });
+    await act(async () => {
+      await result.current.onRefused(new PasswordAttemptsError('slowed', null));
+    });
+
+    await waitFor(() =>
+      expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(2)),
+    );
+    expect(mockGetStatus).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the restart message while locked', async () => {
     mockGetStatus.mockResolvedValue(LOCKED);
 

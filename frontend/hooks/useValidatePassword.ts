@@ -8,7 +8,7 @@ import { PasswordAttemptsError } from '@/utils/error';
 import { useElectronApi } from './useElectronApi';
 import { useOnPasswordRefused } from './usePasswordLimiter';
 
-/** `refused`: the middleware did not check the password, too many wrong tries. */
+/** `refused`: see `PasswordAttemptsError`. */
 export type PasswordCheck = 'valid' | 'invalid' | 'refused' | 'failed';
 
 export const useValidatePassword = () => {
@@ -19,7 +19,7 @@ export const useValidatePassword = () => {
 
   const { logEvent } = useElectronApi();
   const onRefused = useOnPasswordRefused();
-  // Only a refused password is "invalid"; an unreachable middleware must not read as one.
+  // Only a wrong password is "invalid"; an unreachable middleware must not read as one.
   const checkPassword = useCallback(
     async (password: string): Promise<PasswordCheck> => {
       try {

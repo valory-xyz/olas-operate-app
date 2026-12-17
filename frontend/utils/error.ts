@@ -36,10 +36,7 @@ const toPasswordAttemptsError = (
   );
 };
 
-/**
- * Parses the API error response. A 429 `too_many_attempts` throws a
- * `PasswordAttemptsError` whatever `createError` would build.
- */
+/** Parses the API error response; a 429 `too_many_attempts` always throws `PasswordAttemptsError`. */
 export const parseApiError = async (
   response: Response,
   fallbackMessage = 'Something went wrong',

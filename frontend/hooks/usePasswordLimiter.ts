@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useReducer } from 'react';
+import { useInterval } from 'usehooks-ts';
 
 import { PASSWORD_ATTEMPTS_MESSAGE } from '@/constants/errors';
 import { ONE_SECOND_INTERVAL } from '@/constants/intervals';
@@ -20,6 +21,11 @@ export const useOnPasswordRefused = () => {
       const queryKey = REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY;
       // A status read still in flight predates this refusal and must not overwrite it.
       await queryClient.cancelQueries({ queryKey });
+      // With no wait to count down from, only the middleware can say what is left.
+      if (error.state === 'slowed' && !error.retryAfter) {
+        await queryClient.invalidateQueries({ queryKey });
+        return;
+      }
       queryClient.setQueryData<PasswordLimiterStatus>(queryKey, {
         state: error.state,
         retry_after: error.retryAfter,
@@ -29,12 +35,7 @@ export const useOnPasswordRefused = () => {
   );
 };
 
-/**
- * The "too many attempts" state shared by every password prompt. Reads the
- * middleware's status when a prompt opens and counts down from its
- * `retry_after`, re-reading the status when the countdown ends. A status that
- * cannot be read leaves the prompt open.
- */
+/** Too-many-attempts state shared by every password prompt; a failed status read never blocks. */
 export const usePasswordLimiter = () => {
   const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
@@ -52,16 +53,13 @@ export const usePasswordLimiter = () => {
       : null;
   const secondsLeft = secondsUntil(deadline);
 
-  useEffect(() => {
-    if (secondsUntil(deadline) === 0) return;
-    const interval = setInterval(() => {
+  useInterval(
+    () => {
       tick();
-      if (secondsUntil(deadline) > 0) return;
-      clearInterval(interval);
-      refetch({ cancelRefetch: false });
-    }, ONE_SECOND_INTERVAL);
-    return () => clearInterval(interval);
-  }, [deadline, refetch]);
+      if (secondsUntil(deadline) === 0) refetch({ cancelRefetch: false });
+    },
+    secondsLeft > 0 ? ONE_SECOND_INTERVAL : null,
+  );
 
   const message =
     data?.state === 'locked'
