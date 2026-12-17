@@ -47,13 +47,21 @@ def _middleware_installed() -> bool:
 
 # Outside CI a bare `python3` may lack the middleware; in CI the cross-check must run.
 MIDDLEWARE_INSTALLED = _middleware_installed()
-RUN_CROSS_CHECK = MIDDLEWARE_INSTALLED or bool(os.environ.get("CI"))
+IN_CI = bool(os.environ.get("CI"))
+RUN_CROSS_CHECK = MIDDLEWARE_INSTALLED or IN_CI
 
 ADD_MARKER = "--add-data pearl_rc_build:."
+REPO_ROOT = Path(__file__).resolve().parent.parent
 RELEASE_WORKFLOWS = [
-    Path(__file__).resolve().parent.parent / ".github" / "workflows" / name
+    REPO_ROOT / ".github" / "workflows" / name
     for name in ("release_linux.yml", "release_mac.yml", "release_win.yml")
 ]
+# Windows builds the bundle through `make build`, which passes the arguments on.
+PYINSTALLER_CALLS = {
+    "release_linux.yml": "--name pearl_${{ env.OS_ARCH }} ${PYINSTALLER_RC_ARGS}",
+    "release_mac.yml": "--name pearl_${{ env.OS_ARCH }} ${PYINSTALLER_RC_ARGS}",
+}
+GATED_MARK_STEP = "if: steps.rc_tag.outputs.is_rc == 'true'"
 WORKFLOW_RC_CHECK = re.compile(r'\[\[ "\$RELEASE_TAG" =~ (\S+) \]\]')
 
 
@@ -107,12 +115,22 @@ class MarkRcBuildTest(unittest.TestCase):
             for workflow in RELEASE_WORKFLOWS
         }
         marked = {name: found for name, found in checks.items() if found}
-        if not marked and not os.environ.get("CI"):
+        if not marked and not IN_CI:
             self.skipTest("no release workflow has the RC check yet")
         self.assertEqual(set(marked), set(checks), "every release workflow needs the RC check")
-        for name, found in marked.items():
-            with self.subTest(workflow=name):
-                self.assertEqual(found, [f"^{RC_TAG.pattern}$"])
+        for workflow in RELEASE_WORKFLOWS:
+            text = workflow.read_text("utf-8")
+            with self.subTest(workflow=workflow.name):
+                self.assertEqual(checks[workflow.name], [f"^{RC_TAG.pattern}$"])
+                self.assertIn("id: rc_tag", text)
+                self.assertIn(GATED_MARK_STEP, text)
+                if workflow.name in PYINSTALLER_CALLS:
+                    self.assertIn(PYINSTALLER_CALLS[workflow.name], text)
+
+    def test_makefile_passes_the_marker_to_the_windows_bundle(self) -> None:
+        """release_win.yml builds the bundle through `make build`."""
+        makefile = (REPO_ROOT / "Makefile").read_text("utf-8")
+        self.assertIn("--name pearl_win $(PYINSTALLER_RC_ARGS)", makefile)
 
     @unittest.skipUnless(RUN_CROSS_CHECK, "olas-operate-middleware not installed")
     def test_marker_is_the_pinned_middlewares(self) -> None:
