@@ -7,9 +7,10 @@ import { useUnmount } from 'usehooks-ts';
 import { FormLabel, Modal, RequiredMark } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
-import { useRecoveryPhraseBackup } from '@/hooks';
+import { usePasswordLimiter, useRecoveryPhraseBackup } from '@/hooks';
 import { ValueOf } from '@/types';
 import { copyToClipboard } from '@/utils';
+import { PasswordAttemptsError } from '@/utils/error';
 
 import { useRecoverySeedPhrase } from './useRecoverySeedPhrase';
 
@@ -88,6 +89,12 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
   const { isLoading, getRecoverySeedPhrase, errorMessage } =
     useRecoverySeedPhrase();
   const { markAsBackedUp } = useRecoveryPhraseBackup();
+  const {
+    message: limiterMessage,
+    isBlocked,
+    onRefused,
+  } = usePasswordLimiter();
+  const passwordError = limiterMessage ?? errorMessage;
 
   const [recoveryPhrase, setRecoveryPhrase] = useState<string[]>([]);
   const [step, setStep] = useState<ValueOf<typeof STEPS>>('password');
@@ -100,10 +107,11 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
         setRecoveryPhrase(data.mnemonic);
         setStep(STEPS.RECOVERY_PHRASE);
       } catch (e: unknown) {
+        if (e instanceof PasswordAttemptsError) onRefused(e);
         console.error(e);
       }
     },
-    [setRecoveryPhrase, setStep, getRecoverySeedPhrase],
+    [setRecoveryPhrase, setStep, getRecoverySeedPhrase, onRefused],
   );
 
   const onCopy = useCallback((copied: boolean) => {
@@ -124,9 +132,9 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
         <Paragraph className="mt-8 mb-0 text-neutral-secondary">
           Enter your Pearl password to continue.
         </Paragraph>
-        {errorMessage && (
+        {passwordError && (
           <Alert
-            message={errorMessage}
+            message={passwordError}
             type="error"
             showIcon
             className="mt-12 w-full"
@@ -155,6 +163,7 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
                 htmlType="submit"
                 className="w-full"
                 loading={isLoading}
+                disabled={isBlocked}
               >
                 Reveal Recovery Phrase
               </Button>

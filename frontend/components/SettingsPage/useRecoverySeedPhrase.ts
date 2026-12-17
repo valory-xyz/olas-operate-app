@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import { WalletService } from '@/service/Wallet';
 import { getErrorMessage } from '@/utils';
+import { PasswordAttemptsError } from '@/utils/error';
 
 export const useRecoverySeedPhrase = () => {
   const { isPending, isSuccess, isError, error, mutateAsync } = useMutation({
@@ -18,7 +19,8 @@ export const useRecoverySeedPhrase = () => {
   );
 
   const errorMessage = useMemo(() => {
-    if (!isError) return null;
+    // A too-many-attempts refusal is shown by `usePasswordLimiter`.
+    if (!isError || error instanceof PasswordAttemptsError) return null;
     const defaultMessage =
       'Failed to retrieve recovery phrase. Please try again later.';
     return getErrorMessage(error, defaultMessage);

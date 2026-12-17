@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
+import { PasswordAttemptsError } from '../../../utils/error';
+
 // ---------------------------------------------------------------------------
 // Module mocks
 // ---------------------------------------------------------------------------
@@ -172,6 +174,18 @@ describe('useRecoverySeedPhrase', () => {
   // -------------------------------------------------------------------------
 
   describe('errorMessage', () => {
+    it('leaves a too-many-attempts refusal to the password limiter', () => {
+      mockMutationState = {
+        ...mockMutationState,
+        isError: true,
+        error: new PasswordAttemptsError('slowed', 5),
+      };
+
+      const { result } = renderHook(() => useRecoverySeedPhrase());
+
+      expect(result.current.errorMessage).toBeNull();
+    });
+
     it('returns null when isError is false', () => {
       mockMutationState = { ...mockMutationState, isError: false };
       const { result } = renderHook(() => useRecoverySeedPhrase());
