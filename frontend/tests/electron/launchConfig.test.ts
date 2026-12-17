@@ -105,6 +105,17 @@ describe('createLaunchTokenUses', () => {
     });
   });
 
+  it('gives log exports the token the daemon is launched with', () => {
+    const uses = createLaunchTokenUses({ stop: jest.fn(), token: 'tok' });
+    const hold = jest.fn();
+
+    uses.holdForLogExports(hold);
+
+    expect(hold).toHaveBeenCalledWith(
+      uses.daemonLaunch('http://localhost:3000').config.token,
+    );
+  });
+
   it('stops a leftover middleware with no token', async () => {
     const { stop, uses } = setUp();
     uses.daemonLaunch('http://localhost:3000').markServing();

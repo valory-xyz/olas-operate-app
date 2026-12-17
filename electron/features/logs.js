@@ -6,7 +6,14 @@ const AdmZip = require('adm-zip');
 
 const { logger } = require('../logger');
 const { isMac, paths } = require('../constants');
-const { sanitizeLogs } = require('../utils/sanitizers');
+const {
+  ENV_KIND_PREFIX,
+  ExportFileError,
+  REPORT_REASON,
+  TOKEN_KIND,
+  redactedMarker,
+  sanitizeLogs,
+} = require('../utils/sanitizers');
 
 const FILE_SIZE_LIMITS = {
   FIVE_HUNDRED_KB: 500 * 1024,
@@ -14,9 +21,48 @@ const FILE_SIZE_LIMITS = {
   THREE_MB: 3 * 1024 * 1024,
 };
 
+const REDACTION_REPORT_FILE = 'redaction_report.txt';
+
+/** Agent env variables whose values `debug_data.json` shows; every other value is redacted. */
+const SAFE_ENV_NAMES = new Set([
+  'STAKING_CONTRACT_ADDRESS',
+  'STAKING_TOKEN_CONTRACT_ADDRESS',
+  'ACTIVITY_CHECKER_CONTRACT_ADDRESS',
+  'STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS',
+  'MECH_ACTIVITY_CHECKER_CONTRACT',
+  'MECH_CONTRACT_ADDRESS',
+  'MECH_MARKETPLACE_CONFIG',
+  'SAFE_CONTRACT_ADDRESSES',
+  'SERVICE_ID',
+  'ALLOWED_CHAINS',
+  'TARGET_INVESTMENT_CHAINS',
+  'USE_MECH_MARKETPLACE',
+  'USE_MECH_FACILITATOR',
+  'USE_MECH_ANALYTICS',
+  'DISABLE_TRADING',
+  'ENABLE_MULTI_BETS_FALLBACK',
+  'MECH_TOOL',
+  'MECH_REQUEST_PRICE',
+  'SELECTED_STRATEGIES',
+  'FUND_REQUIREMENTS',
+  'MIN_SWAP_AMOUNT_THRESHOLD',
+  'AIRDROP_STARTED',
+]);
+
+const USER_PROVISIONED = 'user';
+
+/** @type {import('../utils/sanitizers').HeldValue[]} */
+const heldForExports = [];
+
+/** Redacts `token` from every log export this process makes. */
+function holdLaunchTokenForExports(token) {
+  heldForExports.push({ kind: TOKEN_KIND, value: token });
+}
+
 /**
  * Reads the tail (last N bytes) of a log file to reduce size.
- * Keeps the most recent log entries which are usually most relevant for debugging
+ * Keeps the most recent log entries which are usually most relevant for debugging.
+ * A cut tail starts mid-line, so that partial first line is dropped.
  */
 function readLogFileTail(filePath, maxBytes) {
   try {
@@ -32,7 +78,10 @@ function readLogFileTail(filePath, maxBytes) {
     fs.closeSync(fileDescriptor);
 
     const content = buffer.toString('utf-8');
-    return `[File truncated - original size: ${(stats.size / 1024 / 1024).toFixed(2)}MB, showing last ${(maxBytes / 1024 / 1024).toFixed(2)}MB]\n${content}`;
+    const firstNewline = content.indexOf('\n');
+    const wholeLines =
+      firstNewline === -1 ? '' : content.slice(firstNewline + 1);
+    return `[File truncated - original size: ${(stats.size / 1024 / 1024).toFixed(2)}MB, showing last ${(maxBytes / 1024 / 1024).toFixed(2)}MB]\n${wholeLines}`;
   } catch (e) {
     logger.electron(`Error reading log file tail ${filePath}: ${e.message}`);
     // Fallback to reading whole file.
@@ -40,25 +89,87 @@ function readLogFileTail(filePath, maxBytes) {
   }
 }
 
-function sanitizeLogFile({ logFileName, filePath, isForSupport, sizeLimit }) {
-  if (isForSupport && sizeLimit) {
-    const logContent = readLogFileTail(filePath, sizeLimit);
-    sanitizeLogs({ name: logFileName, data: logContent });
-  } else {
-    sanitizeLogs({ name: logFileName, filePath });
+/**
+ * The user-entered env values in debug data, held so they are redacted from every file.
+ * @returns {import('../utils/sanitizers').HeldValue[]}
+ */
+function userEnvValues(debugData) {
+  const services = debugData?.services?.services;
+  if (!Array.isArray(services)) return [];
+  return services.flatMap((service) =>
+    Object.entries(service?.env_variables ?? {})
+      .filter(
+        ([, envVar]) =>
+          envVar?.provision_type === USER_PROVISIONED &&
+          typeof envVar.value === 'string',
+      )
+      .map(([name, envVar]) => ({
+        kind: `${ENV_KIND_PREFIX}${name}`,
+        value: envVar.value,
+        name,
+      })),
+  );
+}
+
+/** Debug data with every env value replaced unless its name is known to be safe. */
+function withSafeEnvValuesOnly(debugData) {
+  const cloned = JSON.parse(JSON.stringify(debugData));
+  const services = cloned.services?.services;
+  if (Array.isArray(services)) {
+    services.forEach((service) => {
+      Object.entries(service?.env_variables ?? {}).forEach(([name, envVar]) => {
+        if (!envVar) return;
+        if (
+          !SAFE_ENV_NAMES.has(name) ||
+          envVar.provision_type === USER_PROVISIONED
+        ) {
+          envVar.value = redactedMarker(`${ENV_KIND_PREFIX}${name}`);
+        }
+      });
+    });
+  }
+  return cloned;
+}
+
+/**
+ * Writes one file into the export through the redactor; a file that cannot be read
+ * or redacted is left out and named in `exportRun.report`.
+ * @param {{ held: import('../utils/sanitizers').HeldValue[], report: string[], forSupport: boolean }} exportRun
+ * @param {{ name: string, filePath?: string, data?: string, sizeLimit?: number }} file
+ */
+function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
+  const { held, report, forSupport } = exportRun;
+  try {
+    if (filePath && forSupport && sizeLimit) {
+      if (!fs.existsSync(filePath)) return;
+      let tail;
+      try {
+        tail = readLogFileTail(filePath, sizeLimit);
+      } catch (e) {
+        throw new ExportFileError(REPORT_REASON.UNREADABLE, e);
+      }
+      sanitizeLogs({ name, data: tail, held });
+    } else if (filePath) {
+      sanitizeLogs({ name, filePath, held });
+    } else {
+      sanitizeLogs({ name, data, held });
+    }
+  } catch (e) {
+    if (!(e instanceof ExportFileError)) throw e;
+    report.push(`${name}: ${e.reason}`);
+    logger.electron(`Left ${name} out of the log export: ${e.reason}`);
   }
 }
 
 /** `ocb/` exists only where Connect ran OCB; other services export nothing. */
-function exportOcbLogs({ agentDir, serviceDirName, forSupport }) {
+function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
   const ocbLogDir = path.join(agentDir, 'ocb');
   const ocbLogFilePath = path.join(ocbLogDir, 'ocb.log');
   try {
     if (fs.existsSync(ocbLogFilePath)) {
-      sanitizeLogFile({
-        logFileName: `${serviceDirName}_ocb.log`,
+      exportFile(exportRun, {
+        name: `${serviceDirName}_ocb.log`,
         filePath: ocbLogFilePath,
-        isForSupport: forSupport,
         sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
       });
     }
@@ -68,11 +179,11 @@ function exportOcbLogs({ agentDir, serviceDirName, forSupport }) {
     );
   }
 
-  if (forSupport) return;
+  if (exportRun.forSupport) return;
   const prevOcbLogFilePath = path.join(ocbLogDir, 'ocb.log.1');
   try {
     if (fs.existsSync(prevOcbLogFilePath)) {
-      sanitizeLogs({
+      exportFile(exportRun, {
         name: `${serviceDirName}_ocb.1.log`,
         filePath: prevOcbLogFilePath,
       });
@@ -84,7 +195,23 @@ function exportOcbLogs({ agentDir, serviceDirName, forSupport }) {
   }
 }
 
+/** Removes files a previous export left, so only this run's redacted files are zipped. */
+function removeLeftoverExportFiles() {
+  if (!fs.existsSync(paths.osPearlTempDir)) return;
+  fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
+    const filePath = path.join(paths.osPearlTempDir, file);
+    if (fs.statSync(filePath).isFile()) fs.rmSync(filePath, { force: true });
+  });
+}
+
 function prepareLogsForDebug(data, forSupport = false) {
+  removeLeftoverExportFiles();
+  const exportRun = {
+    held: [...heldForExports, ...userEnvValues(data.debugData)],
+    report: [],
+    forSupport,
+  };
+
   const cliLogFiles = fs
     .readdirSync(paths.dotOperateDirectory)
     .filter((file) => file.startsWith('cli') && file.endsWith('.log'));
@@ -99,31 +226,28 @@ function prepareLogsForDebug(data, forSupport = false) {
       });
 
       const latestFile = filesWithStats.sort((a, b) => b.mtime - a.mtime)[0];
-      sanitizeLogFile({
-        logFileName: latestFile.file,
+      exportFile(exportRun, {
+        name: latestFile.file,
         filePath: latestFile.filePath,
-        isForSupport: forSupport,
         sizeLimit: FILE_SIZE_LIMITS.THREE_MB,
       });
     } else {
       // For regular logs, include all CLI log files
       cliLogFiles.forEach((file) => {
         const filePath = path.join(paths.dotOperateDirectory, file);
-        sanitizeLogs({ name: file, filePath });
+        exportFile(exportRun, { name: file, filePath });
       });
     }
   }
 
-  sanitizeLogFile({
-    logFileName: 'next.log',
+  exportFile(exportRun, {
+    name: 'next.log',
     filePath: paths.nextLogFile,
-    isForSupport: forSupport,
     sizeLimit: FILE_SIZE_LIMITS.FIVE_HUNDRED_KB,
   });
-  sanitizeLogFile({
-    logFileName: 'electron.log',
+  exportFile(exportRun, {
+    name: 'electron.log',
     filePath: paths.electronLogFile,
-    isForSupport: forSupport,
     sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
   });
 
@@ -138,12 +262,11 @@ function prepareLogsForDebug(data, forSupport = false) {
       Available Parallelism: ${os.availableParallelism()}
       CPUs: ${JSON.stringify(os.cpus())}
     `;
-  const osInfoFilePath = path.join(paths.osPearlTempDir, 'os_info.txt');
-  fs.writeFileSync(osInfoFilePath, osInfo);
+  exportFile(exportRun, { name: 'os_info.txt', data: osInfo });
 
   // Pearl store (backend-persisted, lives in .operate/pearl_store.json)
   if (data.store) {
-    sanitizeLogs({
+    exportFile(exportRun, {
       name: 'pearl_store.json',
       data: JSON.stringify(data.store, null, 2),
     });
@@ -151,7 +274,7 @@ function prepareLogsForDebug(data, forSupport = false) {
 
   // Electron store (OS app-data, Electron-native keys only)
   if (data.electronStore) {
-    sanitizeLogs({
+    exportFile(exportRun, {
       name: 'electron_store.json',
       data: JSON.stringify(data.electronStore, null, 2),
     });
@@ -159,25 +282,9 @@ function prepareLogsForDebug(data, forSupport = false) {
 
   // Other debug data: balances, addresses, etc.
   if (data.debugData) {
-    const clonedDebugData = JSON.parse(JSON.stringify(data.debugData)); // TODO: deep clone with better method
-    const servicesData = clonedDebugData.services;
-    if (servicesData && Array.isArray(servicesData.services)) {
-      Object.entries(servicesData.services).forEach(([_, eachService]) => {
-        if (eachService && eachService.env_variables) {
-          Object.entries(eachService.env_variables).forEach(([_, envVar]) => {
-            if (envVar.provision_type === 'user') {
-              envVar.value = '*****';
-            }
-          });
-        }
-      });
-    }
-
-    clonedDebugData.services = servicesData;
-
-    sanitizeLogs({
+    exportFile(exportRun, {
       name: 'debug_data.json',
-      data: JSON.stringify(clonedDebugData, null, 2),
+      data: JSON.stringify(withSafeEnvValuesOnly(data.debugData), null, 2),
     });
   }
 
@@ -185,7 +292,10 @@ function prepareLogsForDebug(data, forSupport = false) {
   try {
     const bridgeLogFilePath = path.join(paths.bridgeDirectory, 'bridge.json');
     if (fs.existsSync(bridgeLogFilePath)) {
-      sanitizeLogs({ name: 'bridge.json', filePath: bridgeLogFilePath });
+      exportFile(exportRun, {
+        name: 'bridge.json',
+        filePath: bridgeLogFilePath,
+      });
     }
   } catch (e) {
     logger.electron(e);
@@ -194,10 +304,9 @@ function prepareLogsForDebug(data, forSupport = false) {
   // agent_runner.log wraps agent runner process even before agent started, so can check issues with executable start
   try {
     if (fs.existsSync(paths.agentRunnerLogFile)) {
-      sanitizeLogFile({
-        logFileName: 'agent_runner.log',
+      exportFile(exportRun, {
+        name: 'agent_runner.log',
         filePath: paths.agentRunnerLogFile,
-        isForSupport: forSupport,
         sizeLimit: FILE_SIZE_LIMITS.THREE_MB,
       });
     }
@@ -207,11 +316,10 @@ function prepareLogsForDebug(data, forSupport = false) {
 
   // tm.log wraps tendermint logs
   try {
-    if (fs.existsSync(paths.agentRunnerLogFile)) {
-      sanitizeLogFile({
-        logFileName: 'tm.log',
+    if (fs.existsSync(paths.tmLogFile)) {
+      exportFile(exportRun, {
+        name: 'tm.log',
         filePath: paths.tmLogFile,
-        isForSupport: forSupport,
         sizeLimit: FILE_SIZE_LIMITS.THREE_MB,
       });
     }
@@ -221,15 +329,14 @@ function prepareLogsForDebug(data, forSupport = false) {
 
   if (isMac) {
     [
-      { logFileName: 'ShipIt_stderr.log', filePath: paths.shipItStderrLogFile },
-      { logFileName: 'ShipIt_stdout.log', filePath: paths.shipItStdoutLogFile },
-    ].forEach(({ logFileName, filePath }) => {
+      { name: 'ShipIt_stderr.log', filePath: paths.shipItStderrLogFile },
+      { name: 'ShipIt_stdout.log', filePath: paths.shipItStdoutLogFile },
+    ].forEach(({ name, filePath }) => {
       try {
         if (fs.existsSync(filePath)) {
-          sanitizeLogFile({
-            logFileName,
+          exportFile(exportRun, {
+            name,
             filePath,
-            isForSupport: forSupport,
             sizeLimit: FILE_SIZE_LIMITS.FIVE_HUNDRED_KB,
           });
         }
@@ -252,10 +359,9 @@ function prepareLogsForDebug(data, forSupport = false) {
       try {
         const agentLogFilePath = path.join(agentDir, 'log.txt');
         if (fs.existsSync(agentLogFilePath)) {
-          sanitizeLogFile({
-            logFileName: `${serviceDirName}_agent.log`,
+          exportFile(exportRun, {
+            name: `${serviceDirName}_agent.log`,
             filePath: agentLogFilePath,
-            isForSupport: forSupport,
             sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
           });
         }
@@ -263,14 +369,14 @@ function prepareLogsForDebug(data, forSupport = false) {
         logger.electron(e);
       }
 
-      exportOcbLogs({ agentDir, serviceDirName, forSupport });
+      exportOcbLogs(exportRun, { agentDir, serviceDirName });
 
       // Previous log (skip for support logs)
       if (!forSupport) {
         try {
           const prevAgentLogFilePath = path.join(servicePath, 'prev_log.txt');
           if (fs.existsSync(prevAgentLogFilePath)) {
-            sanitizeLogs({
+            exportFile(exportRun, {
               name: `${serviceDirName}_prev_agent.log`,
               filePath: prevAgentLogFilePath,
             });
@@ -282,6 +388,13 @@ function prepareLogsForDebug(data, forSupport = false) {
     });
   } catch (e) {
     logger.electron(e);
+  }
+
+  if (exportRun.report.length > 0) {
+    exportFile(exportRun, {
+      name: REDACTION_REPORT_FILE,
+      data: `${exportRun.report.join('\n')}\n`,
+    });
   }
 
   // Create a zip archive
@@ -424,4 +537,9 @@ ipcMain.handle('read-file', async (_, filePath) => {
   }
 });
 
-module.exports = { exportOcbLogs, prepareLogsForDebug };
+module.exports = {
+  SAFE_ENV_NAMES,
+  exportOcbLogs,
+  holdLaunchTokenForExports,
+  prepareLogsForDebug,
+};

@@ -1,13 +1,7 @@
 require('dotenv').config();
 
-const {
-  createCertificatePin,
-  stringifyJson,
-} = require('./utils/certificate');
-const {
-  getConnectSettings,
-  startConnectSession,
-} = require('./utils/connect');
+const { createCertificatePin, stringifyJson } = require('./utils/certificate');
+const { getConnectSettings, startConnectSession } = require('./utils/connect');
 
 const {
   handleWeb3AuthWindowShow,
@@ -101,7 +95,7 @@ const {
 const { createLocalCertificate } = require('./utils/localCertificate');
 
 // Register IPC handlers for logs
-require('./features/logs');
+const { holdLaunchTokenForExports } = require('./features/logs');
 
 // Validates environment variables required for Pearl
 // kills the app/process if required environment variables are unavailable
@@ -197,6 +191,7 @@ const backendUrl = () => `https://localhost:${middlewarePort()}`;
 const launchTokenUses = createLaunchTokenUses({
   stop: (token) => stopBackend(token),
 });
+launchTokenUses.holdForLogExports(holdLaunchTokenForExports);
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
@@ -307,7 +302,9 @@ async function freeMiddlewarePort() {
 }
 
 async function beforeQuit(event) {
-  logger.electron(`[OTA] beforeQuit called (appRealClose=${appRealClose}, isBeforeQuitting=${isBeforeQuitting})`);
+  logger.electron(
+    `[OTA] beforeQuit called (appRealClose=${appRealClose}, isBeforeQuitting=${isBeforeQuitting})`,
+  );
   if (typeof event.preventDefault === 'function' && !appRealClose) {
     event.preventDefault();
     logger.electron('onquit event.preventDefault');

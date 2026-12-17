@@ -31,6 +31,7 @@ jest.mock('../../../electron/constants', () => ({
 }));
 const mockSanitizeLogs = jest.fn();
 jest.mock('../../../electron/utils/sanitizers', () => ({
+  ...jest.requireActual('../../../electron/utils/sanitizers'),
   sanitizeLogs: (args: unknown) => mockSanitizeLogs(args),
 }));
 
@@ -62,6 +63,12 @@ const agentDirWithOcbFiles = (
   return agentDir;
 };
 
+const exportRun = (forSupport: boolean) => ({
+  held: [],
+  report: [] as string[],
+  forSupport,
+});
+
 const exportedNames = () =>
   mockSanitizeLogs.mock.calls.map(([args]) => args.name as string);
 
@@ -69,10 +76,9 @@ describe('exportOcbLogs', () => {
   beforeEach(() => mockSanitizeLogs.mockReset());
 
   it('skips a service with no OCB log', () => {
-    exportOcbLogs({
+    exportOcbLogs(exportRun(false), {
       agentDir: agentDirWithOcbFiles({}),
       serviceDirName: 'sc-1',
-      forSupport: false,
     });
 
     expect(mockSanitizeLogs).not.toHaveBeenCalled();
@@ -81,13 +87,14 @@ describe('exportOcbLogs', () => {
   it('exports ocb.log under the service name, whole outside support', () => {
     const agentDir = agentDirWithOcbFiles({ 'ocb.log': 'turn 1' });
 
-    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
+    exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' });
 
     expect(mockSanitizeLogs.mock.calls).toEqual([
       [
         {
           name: 'sc-1_ocb.log',
           filePath: join(agentDir, 'ocb', 'ocb.log'),
+          held: [],
         },
       ],
     ]);
@@ -95,10 +102,10 @@ describe('exportOcbLogs', () => {
 
   it('tails the OCB log to 1 MB for support', () => {
     const agentDir = agentDirWithOcbFiles({
-      'ocb.log': `${'a'.repeat(ONE_MB)}LAST`,
+      'ocb.log': `${'a'.repeat(ONE_MB)}\nLAST`,
     });
 
-    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: true });
+    exportOcbLogs(exportRun(true), { agentDir, serviceDirName: 'sc-1' });
 
     expect(mockSanitizeLogs).toHaveBeenCalledTimes(1);
     const { name, data } = mockSanitizeLogs.mock.calls[0][0];
@@ -116,14 +123,15 @@ describe('exportOcbLogs', () => {
     });
     const previous = join(agentDir, 'ocb', 'ocb.log.1');
 
-    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: true });
+    exportOcbLogs(exportRun(true), { agentDir, serviceDirName: 'sc-1' });
     expect(exportedNames()).toEqual(['sc-1_ocb.log']);
 
     mockSanitizeLogs.mockReset();
-    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
+    exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' });
     expect(mockSanitizeLogs).toHaveBeenCalledWith({
       name: 'sc-1_ocb.1.log',
       filePath: previous,
+      held: [],
     });
   });
 });
@@ -140,7 +148,7 @@ describe('exportOcbLogs when an export fails', () => {
       if (name === 'sc-1_ocb.log') throw new Error('disk full');
     });
 
-    exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false });
+    exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' });
 
     const [message] = mockLogger.mock.calls.at(-1) as [string];
     expect(message).toContain(join(agentDir, 'ocb', 'ocb.log'));
@@ -159,7 +167,7 @@ describe('exportOcbLogs when an export fails', () => {
     });
 
     expect(() =>
-      exportOcbLogs({ agentDir, serviceDirName: 'sc-1', forSupport: false }),
+      exportOcbLogs(exportRun(false), { agentDir, serviceDirName: 'sc-1' }),
     ).not.toThrow();
 
     const [message] = mockLogger.mock.calls.at(-1) as [string];
@@ -182,8 +190,9 @@ describe('prepareLogsForDebug', () => {
     expect(mockSanitizeLogs).toHaveBeenCalledWith({
       name: 'sc-7_ocb.log',
       filePath: join(servicePath, 'deployment', 'agent', 'ocb', 'ocb.log'),
+      held: [],
     });
-    expect(existsSync(join(mockRoot, 'tmp', 'os_info.txt'))).toBe(true);
+    expect(exportedNames()).toContain('os_info.txt');
   });
 
   it('tails the OCB log for support and leaves the previous one out', () => {
@@ -192,7 +201,7 @@ describe('prepareLogsForDebug', () => {
     writeFileSync(join(mockRoot, 'next.log'), 'next');
     writeFileSync(join(mockRoot, 'electron.log'), 'electron');
     agentDirWithOcbFiles(
-      { 'ocb.log': `${'a'.repeat(ONE_MB)}LAST`, 'ocb.log.1': 'before' },
+      { 'ocb.log': `${'a'.repeat(ONE_MB)}\nLAST`, 'ocb.log.1': 'before' },
       join(mockRoot, 'services', 'sc-8'),
     );
 
@@ -220,9 +229,77 @@ describe('prepareLogsForDebug', () => {
     expect(mockSanitizeLogs).toHaveBeenCalledWith({
       name: 'sc-9_agent.log',
       filePath: join(agentDir, 'log.txt'),
+      held: [],
     });
     expect(
       exportedNames().filter((name) => name.startsWith('sc-9_ocb')),
     ).toEqual([]);
+  });
+});
+
+describe('prepareLogsForDebug redaction report', () => {
+  const { ExportFileError } = jest.requireActual<
+    typeof import('../../../electron/utils/sanitizers')
+  >('../../../electron/utils/sanitizers');
+
+  const servicesWithAgentLog = (serviceDirName: string) => {
+    const agentDir = agentDirWithOcbFiles(
+      {},
+      join(mockRoot, 'services', serviceDirName),
+    );
+    writeFileSync(join(agentDir, 'log.txt'), 'agent secret content');
+  };
+
+  const reportCall = () =>
+    mockSanitizeLogs.mock.calls
+      .map(([args]) => args)
+      .find((args) => args.name === 'redaction_report.txt');
+
+  beforeEach(() => {
+    mockSanitizeLogs.mockReset();
+    mkdirSync(join(mockRoot, 'tmp'), { recursive: true });
+  });
+
+  it.each(['unreadable', 'redaction_failed'])(
+    'leaves a file out, names it with reason %s, and finishes the export',
+    (reason) => {
+      servicesWithAgentLog('sc-20');
+      mockSanitizeLogs.mockImplementation(({ name }) => {
+        if (name === 'sc-20_agent.log') throw new ExportFileError(reason);
+      });
+
+      expect(() => prepareLogsForDebug({}, false)).not.toThrow();
+
+      expect(reportCall()?.data).toContain(`sc-20_agent.log: ${reason}\n`);
+      expect(exportedNames()).toContain('os_info.txt');
+    },
+  );
+
+  it('holds only file names and reasons, no file content', () => {
+    servicesWithAgentLog('sc-21');
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-21_agent.log') {
+        throw new ExportFileError('unreadable');
+      }
+    });
+
+    prepareLogsForDebug({}, false);
+
+    const lines = (reportCall()?.data as string).trim().split('\n');
+    lines.forEach((line) =>
+      expect(line).toMatch(/^[\w.-]+: (unreadable|redaction_failed)$/),
+    );
+    expect(reportCall()?.data).not.toContain('agent secret content');
+  });
+
+  it('adds no report when nothing failed', () => {
+    prepareLogsForDebug({}, false);
+    expect(reportCall()).toBeUndefined();
+  });
+
+  it('passes os_info.txt through the redactor', () => {
+    prepareLogsForDebug({}, true);
+    expect(exportedNames()).toContain('os_info.txt');
+    expect(existsSync(join(mockRoot, 'tmp', 'os_info.txt'))).toBe(false);
   });
 });

@@ -1,0 +1,240 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+
+import type * as LogsFeature from '../../../electron/features/logs';
+import fakes from './fixtures/redaction_fakes.json';
+
+// The Electron modules `logs.js` loads; neither is installed for the frontend.
+jest.mock('electron', () => ({ ipcMain: { handle: jest.fn() } }), {
+  virtual: true,
+});
+jest.mock('adm-zip', () => jest.fn(() => ({ addLocalFile: jest.fn() })), {
+  virtual: true,
+});
+jest.mock('../../../electron/logger', () => ({
+  logger: { electron: jest.fn() },
+}));
+const mockRoot = mkdtempSync(join(tmpdir(), 'pearl-export-'));
+jest.mock('../../../electron/constants', () => ({
+  isMac: false,
+  paths: {
+    dotOperateDirectory: mockRoot,
+    servicesDir: join(mockRoot, 'services'),
+    osPearlTempDir: join(mockRoot, 'tmp'),
+    bridgeDirectory: join(mockRoot, 'bridge'),
+    agentRunnerLogFile: join(mockRoot, 'agent_runner.log'),
+    tmLogFile: join(mockRoot, 'tm.log'),
+    nextLogFile: join(mockRoot, 'next.log'),
+    electronLogFile: join(mockRoot, 'electron.log'),
+  },
+}));
+
+const ONE_MB = 1024 * 1024;
+const exportDir = join(mockRoot, 'tmp');
+
+/** A fresh `logs.js`, so a launch token held by one test is not held in the next. */
+const loadLogs = () => {
+  let logs: typeof LogsFeature | undefined;
+  jest.isolateModules(() => {
+    logs = jest.requireActual<typeof LogsFeature>(
+      '../../../electron/features/logs',
+    );
+  });
+  return logs as typeof LogsFeature;
+};
+
+const writeLog = (relativePath: string, content: string) => {
+  const filePath = join(mockRoot, relativePath);
+  mkdirSync(join(filePath, '..'), { recursive: true });
+  writeFileSync(filePath, content);
+  return filePath;
+};
+
+const exported = (name: string) => readFileSync(join(exportDir, name), 'utf-8');
+
+const exportedFiles = () =>
+  Object.fromEntries(
+    readdirSync(exportDir).map((name) => [name, exported(name)]),
+  );
+
+const serviceWithEnv = (envVariables: Record<string, object>) => ({
+  services: {
+    services: [{ service_config_id: 'sc-1', env_variables: envVariables }],
+  },
+});
+
+beforeEach(() => {
+  rmSync(mockRoot, { recursive: true, force: true });
+  mkdirSync(join(mockRoot, 'services'), { recursive: true });
+});
+afterAll(() => rmSync(mockRoot, { recursive: true, force: true }));
+
+describe('log export redaction', () => {
+  it.each([false, true])(
+    'redacts seed phrase in old cli log lines (support: %s)',
+    (forSupport) => {
+      writeLog('cli.log', `old line restored ${fakes.seedPhrase}\n`);
+
+      loadLogs().prepareLogsForDebug({}, forSupport);
+
+      expect(exported('cli.log')).toBe(
+        'old line restored [REDACTED:seed_phrase]\n',
+      );
+    },
+  );
+
+  it('redacts labelled private key', () => {
+    writeLog('agent_runner.log', `${fakes.labelledPrivateKey}\n`);
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    expect(exported('agent_runner.log')).toBe(
+      'private_key=[REDACTED:private_key]\n',
+    );
+  });
+
+  it('keeps tx hashes and addresses', () => {
+    const bridge = JSON.stringify({ tx: fakes.txHash, to: fakes.address });
+    writeLog('bridge/bridge.json', bridge);
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    expect(exported('bridge.json')).toBe(bridge);
+  });
+
+  it('redacts user env value in every file', () => {
+    writeLog(
+      'services/sc-1/deployment/agent/log.txt',
+      `calling model with ${fakes.userEnvValue}\n`,
+    );
+    writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
+
+    loadLogs().prepareLogsForDebug(
+      {
+        debugData: serviceWithEnv({
+          GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+        }),
+      },
+      false,
+    );
+
+    const files = exportedFiles();
+    Object.values(files).forEach((content) =>
+      expect(content).not.toContain(fakes.userEnvValue),
+    );
+    expect(files['sc-1_agent.log']).toBe(
+      'calling model with [REDACTED:env:GENAI_API_KEY]\n',
+    );
+  });
+
+  it('short env value only after its name', () => {
+    writeLog('electron.log', 'USE_X402=true healthy: true\n');
+
+    loadLogs().prepareLogsForDebug(
+      {
+        debugData: serviceWithEnv({
+          USE_X402: { value: fakes.shortUserEnvValue, provision_type: 'user' },
+        }),
+      },
+      false,
+    );
+
+    expect(exported('electron.log')).toBe(
+      'USE_X402=[REDACTED:env:USE_X402] healthy: true\n',
+    );
+  });
+
+  it('redacts launch token', () => {
+    writeLog('electron.log', `request with ${fakes.launchToken}\n`);
+    const logs = loadLogs();
+
+    logs.holdLaunchTokenForExports(fakes.launchToken);
+    logs.prepareLogsForDebug({}, false);
+
+    expect(exported('electron.log')).toBe('request with [REDACTED:token]\n');
+  });
+
+  it('os_info goes through redactor', () => {
+    const logs = loadLogs();
+    // Holding a word os_info.txt always carries shows the redactor ran on it.
+    logs.holdLaunchTokenForExports('OS Platform');
+    logs.prepareLogsForDebug({}, false);
+
+    expect(exported('os_info.txt')).toContain('[REDACTED:token]:');
+    expect(exported('os_info.txt')).not.toContain('OS Platform');
+  });
+
+  it('both exports redact the same', () => {
+    const lines = [
+      `restored ${fakes.seedPhrase}`,
+      `jwt ${fakes.jwt}`,
+      `tx ${fakes.txHash}`,
+    ].join('\n');
+    writeLog('cli.log', lines);
+    writeLog('electron.log', lines);
+
+    loadLogs().prepareLogsForDebug({}, false);
+    const saved = exportedFiles();
+    loadLogs().prepareLogsForDebug({}, true);
+    const support = exportedFiles();
+
+    expect(support['cli.log']).toBe(saved['cli.log']);
+    expect(support['electron.log']).toBe(saved['electron.log']);
+    expect(saved['cli.log']).not.toContain(fakes.jwt);
+  });
+
+  it('debug data env allowlist', () => {
+    loadLogs().prepareLogsForDebug(
+      {
+        debugData: serviceWithEnv({
+          SERVICE_ID: { value: '42', provision_type: 'computed' },
+          SOME_NEW_VAR: { value: 'visible-before', provision_type: 'fixed' },
+          STAKING_CONTRACT_ADDRESS: {
+            value: fakes.address,
+            provision_type: 'user',
+          },
+        }),
+      },
+      false,
+    );
+
+    const envVariables = JSON.parse(exported('debug_data.json')).services
+      .services[0].env_variables;
+    expect(envVariables.SERVICE_ID.value).toBe('42');
+    expect(envVariables.SOME_NEW_VAR.value).toBe('[REDACTED:env:SOME_NEW_VAR]');
+    expect(envVariables.STAKING_CONTRACT_ADDRESS.value).toBe(
+      '[REDACTED:env:STAKING_CONTRACT_ADDRESS]',
+    );
+  });
+
+  it('drops partial first line after trim', () => {
+    // The 1 MB tail starts inside the phrase, leaving only its last words.
+    writeLog(
+      'services/sc-1/deployment/agent/log.txt',
+      `${fakes.seedPhrase}\n${'b'.repeat(ONE_MB - 20)}\nlast line\n`,
+    );
+
+    loadLogs().prepareLogsForDebug({}, true);
+
+    const content = exported('sc-1_agent.log');
+    expect(content).toMatch(/^\[File truncated - original size: /);
+    expect(content).not.toContain('yellow');
+    expect(content.endsWith('bbb\nlast line\n')).toBe(true);
+  });
+
+  it('zips no file a previous export left', () => {
+    writeLog('tmp/stale.log', `left over ${fakes.jwt}`);
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    expect(Object.keys(exportedFiles())).not.toContain('stale.log');
+  });
+});

@@ -27,6 +27,8 @@ const createLaunchTokenUses = ({ stop, token = createLaunchToken() }) => {
       middlewareOrigin,
       token,
     }),
+    /** Hands the token to `hold`, so log exports redact it. */
+    holdForLogExports: (hold) => hold(token),
     /** Once this launch's daemon is stopped, `stopOwn` sends no token. */
     forgetOwnDaemon: () => {
       ownDaemonServing = false;
