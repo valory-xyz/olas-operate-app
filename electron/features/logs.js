@@ -140,7 +140,7 @@ const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
 /**
  * Writes one file into the export via the redactor; any failure leaves it out and names it in `exportRun.report`.
- * @param {{ held: import('../utils/sanitizers').HeldValue[], report: RedactionReportLine[], forSupport: boolean }} exportRun
+ * @param {{ held: import('../utils/sanitizers').HeldValue[], report: RedactionReportLine[], unremoved: string[], forSupport: boolean }} exportRun
  * @param {{ name: string, filePath: string, sizeLimit?: number } | { name: string, data: string }} file
  */
 function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
@@ -174,10 +174,11 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
     try {
       fs.rmSync(path.join(paths.osPearlTempDir, name), { force: true });
     } catch (removeError) {
+      // Callers may swallow a throw here; prepareLogsForDebug fails the export before zipping instead.
+      exportRun.unremoved.push(name);
       logger.electron(
         `Could not remove the partial ${name} (${errorLabel(removeError)})`,
       );
-      throw removeError;
     }
   }
 }
@@ -238,6 +239,7 @@ function prepareLogsForDebug(data, forSupport = false) {
   const exportRun = {
     held: [...heldForExports, ...userEnvValues(data.debugData)],
     report: [],
+    unremoved: [],
     forSupport,
   };
 
@@ -428,6 +430,12 @@ function prepareLogsForDebug(data, forSupport = false) {
     });
   }
 
+  if (exportRun.unremoved.length > 0) {
+    throw new Error(
+      `Partial export files could not be removed: ${exportRun.unremoved.join(', ')}`,
+    );
+  }
+
   // Create a zip archive
   const zip = new AdmZip();
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
@@ -463,7 +471,10 @@ function prepareLogsOrNull(data, forSupport) {
   try {
     return prepareLogsForDebug(data, forSupport);
   } catch (e) {
-    logger.electron(`Log export failed (${errorLabel(e)}): ${e?.stack ?? e}`);
+    // As in exportFile: the label and stack frames only, never a message.
+    const cause = e?.cause ?? e;
+    const frames = cause?.stack?.split('\n').slice(1).join('\n') ?? '';
+    logger.electron(`Log export failed (${errorLabel(cause)})\n${frames}`);
     try {
       removeTemporaryLogFiles();
     } catch (cleanupError) {

@@ -66,6 +66,7 @@ const agentDirWithOcbFiles = (
 const exportRun = (forSupport: boolean) => ({
   held: [],
   report: [] as string[],
+  unremoved: [] as string[],
   forSupport,
 });
 
@@ -315,6 +316,37 @@ describe('prepareLogsForDebug redaction report', () => {
 
     expect(existsSync(join(tmp, 'os_info.txt'))).toBe(false);
     expect(reportCall()?.data).toContain('os_info.txt: redaction_failed\n');
+  });
+
+  it('fails the export when a partial file cannot be removed, even behind a guard', () => {
+    servicesWithAgentLog('sc-23');
+    const tmp = join(mockRoot, 'tmp');
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'sc-23_agent.log') {
+        writeFileSync(join(tmp, name), 'half of it');
+        throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+      }
+    });
+    const fs = jest.requireActual('fs');
+    const realRmSync = fs.rmSync;
+    const rmSpy = jest
+      .spyOn(fs, 'rmSync')
+      .mockImplementation((target, options) => {
+        if (String(target).endsWith('sc-23_agent.log')) {
+          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        }
+        return realRmSync(target, options);
+      });
+    const AdmZip = jest.requireMock('adm-zip') as jest.Mock;
+    AdmZip.mockClear();
+    try {
+      expect(() => prepareLogsForDebug({}, false)).toThrow(
+        'Partial export files could not be removed: sc-23_agent.log',
+      );
+    } finally {
+      rmSpy.mockRestore();
+    }
+    expect(AdmZip).not.toHaveBeenCalled();
   });
 
   it('fails the export when the report itself cannot be written', () => {

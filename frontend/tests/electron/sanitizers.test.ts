@@ -161,8 +161,10 @@ describe('redact', () => {
 
   it('stays fast on a long run of secret names', () => {
     const text = 'token'.repeat(40000);
+    const start = performance.now();
     expect(redact(text, [])).toBe(text);
-  }, 5000);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 
   it('matches middleware redaction vectors', () => {
     const vectorsPath = pinnedMiddlewareVectorsPath();

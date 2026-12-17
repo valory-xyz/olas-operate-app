@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -296,6 +297,31 @@ describe('log export redaction', () => {
     } finally {
       rmSpy.mockRestore();
     }
+  });
+
+  it('clears the export folder when an export fails', async () => {
+    writeLog('electron.log', 'line\n');
+    const handler = saveHandler('save-logs-for-support');
+    const fs = jest.requireActual('fs');
+    const realWriteFileSync = fs.writeFileSync;
+    const writeSpy = jest
+      .spyOn(fs, 'writeFileSync')
+      .mockImplementation((target, ...rest) => {
+        const name = String(target);
+        if (
+          name.endsWith('os_info.txt') ||
+          name.endsWith('redaction_report.txt')
+        ) {
+          throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+        }
+        return realWriteFileSync(target, ...rest);
+      });
+    try {
+      await expect(handler({}, {})).resolves.toEqual({ success: false });
+    } finally {
+      writeSpy.mockRestore();
+    }
+    expect(existsSync(exportDir)).toBe(false);
   });
 
   it('removes leftover files and links but keeps folders', () => {
