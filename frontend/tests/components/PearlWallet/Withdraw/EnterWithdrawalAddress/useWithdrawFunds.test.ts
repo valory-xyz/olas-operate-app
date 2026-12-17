@@ -317,7 +317,10 @@ describe('useWithdrawFunds (PearlWallet)', () => {
       });
     };
 
-    const authorize = async (queryClient: QueryClient) => {
+    const authorize = async () => {
+      const queryClient = new QueryClient({
+        defaultOptions: { mutations: { retry: false } },
+      });
       const { result } = renderHook(() => useWithdrawFunds(), {
         wrapper: createWrapper(queryClient),
       });
@@ -327,7 +330,7 @@ describe('useWithdrawFunds (PearlWallet)', () => {
           'password123',
         );
       });
-      return result;
+      return { result, queryClient };
     };
 
     beforeEach(() => {
@@ -344,11 +347,7 @@ describe('useWithdrawFunds (PearlWallet)', () => {
         state: 'slowed',
         retry_after: 4,
       });
-      const queryClient = new QueryClient({
-        defaultOptions: { mutations: { retry: false } },
-      });
-
-      const result = await authorize(queryClient);
+      const { result, queryClient } = await authorize();
 
       await waitFor(() => {
         expect(
@@ -362,11 +361,7 @@ describe('useWithdrawFunds (PearlWallet)', () => {
     it('a 429 without the too-many-attempts code stays a withdrawal failure', async () => {
       const errorBody = { error: 'rate_limited' };
       respondWith(429, errorBody);
-      const queryClient = new QueryClient({
-        defaultOptions: { mutations: { retry: false } },
-      });
-
-      const result = await authorize(queryClient);
+      const { result, queryClient } = await authorize();
 
       await waitFor(() => {
         expect(result.current.isError).toBe(true);
