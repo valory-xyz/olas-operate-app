@@ -302,6 +302,21 @@ describe('prepareLogsForDebug redaction report', () => {
     expect(leftOut).toContain('(ENOSPC)');
   });
 
+  it('leaves out a file written only in part', () => {
+    const tmp = join(mockRoot, 'tmp');
+    mockSanitizeLogs.mockImplementation(({ name }) => {
+      if (name === 'os_info.txt') {
+        writeFileSync(join(tmp, name), 'half of it');
+        throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+      }
+    });
+
+    prepareLogsForDebug({}, false);
+
+    expect(existsSync(join(tmp, 'os_info.txt'))).toBe(false);
+    expect(reportCall()?.data).toContain('os_info.txt: redaction_failed\n');
+  });
+
   it('fails the export when the report itself cannot be written', () => {
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'os_info.txt') throw new ExportFileError('unreadable');

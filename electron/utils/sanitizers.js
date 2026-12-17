@@ -19,6 +19,7 @@ const REPORT_REASON = Object.freeze({
   REDACTION_FAILED: 'redaction_failed',
 });
 const REPORT_REASONS = new Set(Object.values(REPORT_REASON));
+/** @typedef {typeof REPORT_REASON[keyof typeof REPORT_REASON]} ReportReason */
 
 const NAME_CHARS = 'A-Za-z0-9_.\\-';
 // The middleware's Python `\s`: JS `\s` lacks \x1c-\x1f and \x85 and adds \ufeff.
@@ -210,7 +211,7 @@ const redact = (text, held) =>
 /** A file left out of an export, with the reason `redaction_report.txt` gives. */
 class ExportFileError extends Error {
   /**
-   * @param {'unreadable' | 'redaction_failed'} reason
+   * @param {ReportReason} reason
    * @param {unknown} [cause]
    */
   constructor(reason, cause) {

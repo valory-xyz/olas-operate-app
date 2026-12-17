@@ -92,7 +92,6 @@ function readLogFileTail(filePath, maxBytes) {
   }
 }
 
-/** Every `[name, envVar]` pair across the services in debug data. */
 function serviceEnvEntries(debugData) {
   const services = debugData?.services?.services;
   if (!Array.isArray(services)) return [];
@@ -134,7 +133,10 @@ function withSafeEnvValuesOnly(debugData) {
   return cloned;
 }
 
-/** @typedef {`${string}: ${'unreadable' | 'redaction_failed'}`} RedactionReportLine */
+/** @typedef {`${string}: ${import('../utils/sanitizers').ReportReason}`} RedactionReportLine */
+
+/** An error's code or class name, never its message, which can quote content or a held value. */
+const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
 /**
  * Writes one file into the export via the redactor; any failure leaves it out and names it in `exportRun.report`.
@@ -164,14 +166,19 @@ function exportFile(exportRun, { name, filePath, data, sizeLimit }) {
       e instanceof ExportFileError
         ? e
         : new ExportFileError(REPORT_REASON.REDACTION_FAILED, e);
-    fs.rmSync(path.join(paths.osPearlTempDir, name), { force: true });
     report.push(`${name}: ${error.reason}`);
-    // The cause's message is left out: it can quote the content or a held value.
-    const cause = error.cause?.code ?? error.cause?.name ?? 'unknown';
     const frames = error.cause?.stack?.split('\n').slice(1).join('\n') ?? '';
     logger.electron(
-      `Left ${name} out of the log export: ${error.reason} (${cause})\n${frames}`,
+      `Left ${name} out of the log export: ${error.reason} (${errorLabel(error.cause)})\n${frames}`,
     );
+    try {
+      fs.rmSync(path.join(paths.osPearlTempDir, name), { force: true });
+    } catch (removeError) {
+      logger.electron(
+        `Could not remove the partial ${name} (${errorLabel(removeError)})`,
+      );
+      throw removeError;
+    }
   }
 }
 
@@ -209,10 +216,7 @@ function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
   }
 }
 
-/**
- * Removes the files, not the folders (`support-logs/` keeps its zip), a previous export left,
- * so only this run's redacted files are zipped. Throws when one cannot be removed.
- */
+/** Keeps `support-logs/` and its zip; throws when a leftover file cannot be removed. */
 function removeLeftoverFilesKeepingFolders() {
   if (!fs.existsSync(paths.osPearlTempDir)) return;
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
@@ -222,7 +226,7 @@ function removeLeftoverFilesKeepingFolders() {
         fs.rmSync(filePath, { force: true });
     } catch (e) {
       logger.electron(
-        `Could not remove ${file} left by an earlier log export (${e?.code ?? e?.name})`,
+        `Could not remove ${file} left by an earlier log export (${errorLabel(e)})`,
       );
       throw e;
     }
@@ -454,22 +458,26 @@ function getPearlLogsFileName() {
   return `pearl_logs_${timestamp}-${app.getVersion()}.zip`;
 }
 
-/**
- * Exports logs by creating a zip file containing sanitized logs and other relevant data.
- */
 /** Builds the export zip, or logs why it could not and returns null. */
 function prepareLogsOrNull(data, forSupport) {
   try {
     return prepareLogsForDebug(data, forSupport);
   } catch (e) {
-    logger.electron(
-      `Log export failed (${e?.code ?? e?.name ?? 'unknown'}): ${e?.stack ?? e}`,
-    );
-    removeTemporaryLogFiles();
+    logger.electron(`Log export failed (${errorLabel(e)}): ${e?.stack ?? e}`);
+    try {
+      removeTemporaryLogFiles();
+    } catch (cleanupError) {
+      logger.electron(
+        `Could not clear the log export folder (${errorLabel(cleanupError)})`,
+      );
+    }
     return null;
   }
 }
 
+/**
+ * Exports logs by creating a zip file containing sanitized logs and other relevant data.
+ */
 ipcMain.handle('save-logs', async (_, data) => {
   const zip = prepareLogsOrNull(data, false);
   if (!zip) return { success: false };

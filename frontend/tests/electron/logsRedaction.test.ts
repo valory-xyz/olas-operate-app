@@ -4,6 +4,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'fs';
 import { tmpdir } from 'os';
@@ -13,9 +14,17 @@ import type * as LogsFeature from '../../../electron/features/logs';
 import fakes from './fixtures/redaction_fakes.json';
 
 // The Electron modules `logs.js` loads; neither is installed for the frontend.
-jest.mock('electron', () => ({ ipcMain: { handle: jest.fn() } }), {
-  virtual: true,
-});
+jest.mock(
+  'electron',
+  () => ({
+    app: { getVersion: () => '0.0.0' },
+    dialog: { showSaveDialog: jest.fn() },
+    ipcMain: { handle: jest.fn() },
+  }),
+  {
+    virtual: true,
+  },
+);
 jest.mock('adm-zip', () => jest.fn(() => ({ addLocalFile: jest.fn() })), {
   virtual: true,
 });
@@ -217,7 +226,7 @@ describe('log export redaction', () => {
     );
   });
 
-  it('shows env values only for the D24 names', () => {
+  it('shows env values only for the safe env names', () => {
     expect([...loadLogs().SAFE_ENV_NAMES].sort()).toEqual(
       [
         'STAKING_CONTRACT_ADDRESS',
@@ -246,18 +255,63 @@ describe('log export redaction', () => {
     );
   });
 
-  it('fails the support export visibly when the logs folder is missing', async () => {
+  const saveHandler = (channel: string) => {
     let handle: jest.Mock | undefined;
     jest.isolateModules(() => {
       jest.requireActual('../../../electron/features/logs');
       handle = jest.requireMock('electron').ipcMain.handle;
     });
-    rmSync(mockRoot, { recursive: true, force: true });
-    const [, saveForSupport] = (handle as jest.Mock).mock.calls.find(
-      ([channel]) => channel === 'save-logs-for-support',
+    const [, handler] = (handle as jest.Mock).mock.calls.find(
+      ([name]) => name === channel,
     );
+    return handler;
+  };
 
-    await expect(saveForSupport({}, {})).resolves.toEqual({ success: false });
+  it.each(['save-logs', 'save-logs-for-support'])(
+    '%s fails visibly when the logs folder is missing',
+    async (channel) => {
+      const handler = saveHandler(channel);
+      const { dialog } = jest.requireMock('electron');
+      rmSync(mockRoot, { recursive: true, force: true });
+
+      await expect(handler({}, {})).resolves.toEqual({ success: false });
+      expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fails the export visibly when a leftover file cannot be removed', async () => {
+    writeLog('tmp/stale.log', 'left over');
+    const handler = saveHandler('save-logs-for-support');
+    const realRmSync = jest.requireActual('fs').rmSync;
+    const rmSpy = jest
+      .spyOn(jest.requireActual('fs'), 'rmSync')
+      .mockImplementation((target, options) => {
+        if (String(target).endsWith('stale.log')) {
+          throw Object.assign(new Error('locked'), { code: 'EACCES' });
+        }
+        return realRmSync(target, options);
+      });
+    try {
+      await expect(handler({}, {})).resolves.toEqual({ success: false });
+    } finally {
+      rmSpy.mockRestore();
+    }
+  });
+
+  it('removes leftover files and links but keeps folders', () => {
+    writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
+    writeLog('tmp/stale.log', 'left over');
+    symlinkSync(join(mockRoot, 'missing-target'), join(exportDir, 'dangling'));
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    const left = readdirSync(exportDir);
+    expect(left).toContain('support-logs');
+    expect(left).not.toContain('stale.log');
+    expect(left).not.toContain('dangling');
+    expect(
+      readFileSync(join(exportDir, 'support-logs', 'pearl_logs.zip'), 'utf-8'),
+    ).toBe('zip');
   });
 
   it('drops partial first line after trim', () => {
