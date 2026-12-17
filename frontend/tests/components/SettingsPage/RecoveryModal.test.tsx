@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 
 import { RecoveryModal } from '../../../components/SettingsPage/RecoveryModal';
+import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
 import {
   blockedLimiterCases,
   mockUsePasswordLimiter,
   passwordLimiterOpen,
+  passwordLimiterSlowed,
 } from '../../helpers/passwordLimiterMock';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -63,6 +65,22 @@ describe('RecoveryModal', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(WRONG_PASSWORD);
     expect(getRevealButton()).toBeEnabled();
+  });
+
+  it('the countdown replaces an earlier wrong-password message', () => {
+    mockUseRecoverySeedPhrase.mockReturnValue(
+      seedPhraseState({ errorMessage: WRONG_PASSWORD }),
+    );
+    const { rerender } = render(<RecoveryModal open onClose={jest.fn()} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(WRONG_PASSWORD);
+
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterSlowed(4));
+    rerender(<RecoveryModal open onClose={jest.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
+    );
+    expect(getRevealButton()).toBeDisabled();
   });
 
   it.each(blockedLimiterCases)(
