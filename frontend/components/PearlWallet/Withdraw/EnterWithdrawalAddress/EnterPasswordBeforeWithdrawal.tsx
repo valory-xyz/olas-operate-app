@@ -2,7 +2,7 @@ import { Button, Flex, Input, Typography } from 'antd';
 import { useCallback } from 'react';
 
 import { Alert } from '@/components/ui';
-import { useValidatePassword } from '@/hooks';
+import { usePasswordLimiter, useValidatePassword } from '@/hooks';
 
 const { Text } = Typography;
 
@@ -30,7 +30,12 @@ export const EnterPasswordBeforeWithdrawal = ({
   onWithdrawalFunds,
   onCancel,
 }: EnterPasswordBeforeWithdrawalProps) => {
-  const { isLoading, isError, validatePassword } = useValidatePassword();
+  const { isLoading, isError, isRefused, validatePassword } =
+    useValidatePassword();
+  const { message: limiterMessage, isBlocked } = usePasswordLimiter();
+  const errorMessage =
+    limiterMessage ??
+    (isError && !isRefused ? 'Incorrect password. Please try again.' : null);
 
   const handleBeforeWithdrawFunds = useCallback(async () => {
     const isValid = await validatePassword(password);
@@ -41,13 +46,7 @@ export const EnterPasswordBeforeWithdrawal = ({
 
   return (
     <Flex vertical gap={24}>
-      {isError && (
-        <Alert
-          message="Incorrect password. Please try again."
-          type="error"
-          showIcon
-        />
-      )}
+      {errorMessage && <Alert message={errorMessage} type="error" showIcon />}
 
       <Flex gap={24} vertical>
         <Flex vertical gap={4}>
@@ -64,7 +63,7 @@ export const EnterPasswordBeforeWithdrawal = ({
       <Flex gap={12} justify="end">
         <Button onClick={onCancel}>Cancel</Button>
         <Button
-          disabled={isSubmitDisabled}
+          disabled={isSubmitDisabled || isBlocked}
           loading={isLoading}
           onClick={handleBeforeWithdrawFunds}
           type="primary"
