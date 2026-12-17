@@ -8,8 +8,37 @@ export type ApiErrorResponse = {
   [key: string]: unknown;
 };
 
+export type PasswordAttemptsState = 'slowed' | 'locked';
+
+/** The middleware refused a password try without checking it: too many wrong tries. */
+export class PasswordAttemptsError extends Error {
+  constructor(
+    readonly state: PasswordAttemptsState,
+    /** Seconds until the next try is checked; `null` when locked. */
+    readonly retryAfter: number | null,
+  ) {
+    super('Too many attempts');
+    this.name = 'PasswordAttemptsError';
+  }
+}
+
+const TOO_MANY_ATTEMPTS = 'too_many_attempts';
+
+const toPasswordAttemptsError = (
+  errorDetails: ApiErrorResponse | null,
+): PasswordAttemptsError | null => {
+  if (errorDetails?.error !== TOO_MANY_ATTEMPTS) return null;
+  const { state, retry_after } = errorDetails;
+  if (state !== 'slowed' && state !== 'locked') return null;
+  return new PasswordAttemptsError(
+    state,
+    typeof retry_after === 'number' ? retry_after : null,
+  );
+};
+
 /**
- * Parses the API error response.
+ * Parses the API error response. A 429 `too_many_attempts` throws a
+ * `PasswordAttemptsError` whatever `createError` would build.
  */
 export const parseApiError = async (
   response: Response,
@@ -25,6 +54,11 @@ export const parseApiError = async (
     errorDetails = (await response.json()) as ApiErrorResponse;
   } catch {
     // silently ignore parse failure
+  }
+
+  if (response.status === 429) {
+    const passwordAttemptsError = toPasswordAttemptsError(errorDetails);
+    if (passwordAttemptsError) throw passwordAttemptsError;
   }
 
   const apiError = errorDetails?.error || errorDetails?.message;

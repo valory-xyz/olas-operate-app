@@ -1,6 +1,6 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '@/constants/headers';
 import { BACKEND_URL } from '@/constants/urls';
-import { parseApiError } from '@/utils/error';
+import { parseApiError, PasswordAttemptsState } from '@/utils/error';
 
 /** The middleware refused the password itself, as opposed to a request that failed. */
 export class LoginRejectedError extends Error {
@@ -9,6 +9,12 @@ export class LoginRejectedError extends Error {
     this.name = 'LoginRejectedError';
   }
 }
+
+/** The password limiter's state; `retry_after` is in seconds, `null` unless slowed. */
+export type PasswordLimiterStatus = {
+  state: 'open' | PasswordAttemptsState;
+  retry_after: number | null;
+};
 
 /**
  * Gets account status "is_setup"
@@ -87,10 +93,23 @@ const resetAccountWithMnemonic = (mnemonic: string, newPassword: string) =>
       : parseApiError(response, 'Failed to reset account password'),
   );
 
+/**
+ * Gets whether password tries are open, slowed or locked
+ */
+const getPasswordLimiterStatus = (): Promise<PasswordLimiterStatus> =>
+  fetch(`${BACKEND_URL}/account/password_limiter`, {
+    headers: { ...CONTENT_TYPE_JSON_UTF8 },
+  }).then((response) =>
+    response.ok
+      ? response.json()
+      : parseApiError(response, 'Failed to get password limiter status'),
+  );
+
 export const AccountService = {
   getAccount,
   createAccount,
   updateAccount,
   loginAccount,
   resetAccountWithMnemonic,
+  getPasswordLimiterStatus,
 };
