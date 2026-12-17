@@ -238,7 +238,7 @@ export const SetupWelcomeLogin = () => {
     onRefused,
   } = usePasswordLimiter();
 
-  // Shown where a wrong password is reported, updated in place as it counts down.
+  // Sign In reports a wrong password in a toast, so a refused try shows there too.
   useEffect(() => {
     if (!limiterMessage) {
       message.destroy(PASSWORD_LIMITER_MESSAGE_KEY);

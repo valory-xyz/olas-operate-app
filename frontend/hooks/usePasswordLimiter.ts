@@ -6,7 +6,12 @@ import { PASSWORD_ATTEMPTS_MESSAGE } from '@/constants/errors';
 import { ONE_SECOND_INTERVAL } from '@/constants/intervals';
 import { REACT_QUERY_KEYS } from '@/constants/reactQueryKeys';
 import { AccountService, PasswordLimiterStatus } from '@/service/Account';
-import { PasswordAttemptsError } from '@/utils/error';
+import { getErrorMessage, PasswordAttemptsError } from '@/utils/error';
+
+import { useElectronApi } from './useElectronApi';
+
+// Shown for a slowed refusal that carries no wait, until the status re-read says what is left.
+const UNKNOWN_WAIT_SECONDS = 1;
 
 const secondsUntil = (deadline: number | null) =>
   deadline === null
@@ -21,25 +26,45 @@ export const useOnPasswordRefused = () => {
       const queryKey = REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY;
       // A status read still in flight predates this refusal and must not overwrite it.
       await queryClient.cancelQueries({ queryKey });
-      // With no wait to count down from, only the middleware can say what is left.
-      if (error.state === 'slowed' && !error.retryAfter) {
-        await queryClient.invalidateQueries({ queryKey });
-        return;
-      }
+      const hasNoWait = error.state === 'slowed' && !error.retryAfter;
       queryClient.setQueryData<PasswordLimiterStatus>(queryKey, {
         state: error.state,
-        retry_after: error.retryAfter,
+        retry_after: hasNoWait ? UNKNOWN_WAIT_SECONDS : error.retryAfter,
       });
+      if (hasNoWait) await queryClient.invalidateQueries({ queryKey });
     },
+    [queryClient],
+  );
+};
+
+/** A recovery-phrase reset clears the middleware's limiter; this clears the cached state with it. */
+export const useOnPasswordLimiterReset = () => {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () =>
+      queryClient.setQueryData<PasswordLimiterStatus>(
+        REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
+        { state: 'open', retry_after: null },
+      ),
     [queryClient],
   );
 };
 
 /** Too-many-attempts state shared by every password prompt; a failed status read never blocks. */
 export const usePasswordLimiter = () => {
+  const { logEvent } = useElectronApi();
   const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
-    queryFn: AccountService.getPasswordLimiterStatus,
+    queryFn: async () => {
+      try {
+        return await AccountService.getPasswordLimiterStatus();
+      } catch (e) {
+        logEvent?.(
+          `Password limiter status read failed: ${getErrorMessage(e)}`,
+        );
+        throw e;
+      }
+    },
     refetchOnMount: 'always',
     retry: false,
   });

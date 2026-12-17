@@ -1,6 +1,5 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import React, { act, PropsWithChildren } from 'react';
+import React, { act } from 'react';
 
 // Import after mocks
 import {
@@ -12,7 +11,7 @@ import { SETUP_SCREEN } from '../../../constants/setupScreen';
 import { AccountService } from '../../../service/Account';
 import { WalletService } from '../../../service/Wallet';
 import { PasswordAttemptsError } from '../../../utils/error';
-import { createTestQueryClient } from '../../helpers/queryClient';
+import { createQueryClientWrapper } from '../../helpers/queryClient';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -250,6 +249,11 @@ let mockSharedContext = {
   hasActiveRecoverySwap: false,
 };
 
+const mockLimiterLogEvent = jest.fn();
+jest.mock('../../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ logEvent: mockLimiterLogEvent }),
+}));
+
 jest.mock('../../../hooks', () => ({
   useSetup: jest.fn(() => ({
     goto: mockGoto,
@@ -431,18 +435,11 @@ const setupHooksStoreNotHydrated = () => {
   mockUseStore.mockReturnValue({ storeState: undefined });
 };
 
-const QueryWrapper = ({ children }: PropsWithChildren) => (
-  <QueryClientProvider client={createTestQueryClient()}>
-    {children}
-  </QueryClientProvider>
-);
-
 const renderSetupWelcomeLogin = () =>
-  render(<SetupWelcomeLogin />, { wrapper: QueryWrapper });
+  render(<SetupWelcomeLogin />, { wrapper: createQueryClientWrapper() });
 
 const LIMITER_TOAST_KEY = 'password-limiter';
 
-/** The limiter's toast, as Sign In shows a refused password. */
 const expectLimiterToast = (content: string) =>
   expect(mockMessageError).toHaveBeenLastCalledWith(
     expect.objectContaining({ key: LIMITER_TOAST_KEY, content, duration: 0 }),
@@ -556,15 +553,26 @@ describe('SetupWelcomeLogin', () => {
       expect(getContinue()).toBeEnabled();
     });
 
-    it('status read failure does not block the prompt', async () => {
+    it('status read failure does not block the prompt until a refusal arrives', async () => {
       mockGetPasswordLimiterStatus.mockRejectedValue(new Error('unreachable'));
       renderSetupWelcomeLogin();
 
       await waitFor(() =>
-        expect(mockGetPasswordLimiterStatus).toHaveBeenCalled(),
+        expect(mockLimiterLogEvent).toHaveBeenCalledWith(
+          'Password limiter status read failed: unreachable',
+        ),
       );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
       expect(getContinue()).toBeEnabled();
       expect(mockMessageError).not.toHaveBeenCalled();
+
+      mockLoginAccount.mockRejectedValue(
+        new PasswordAttemptsError('locked', null),
+      );
+      fireEvent.submit(screen.getByTestId('login-form'));
+
+      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      expect(getContinue()).toBeDisabled();
     });
   });
 
@@ -994,19 +1002,19 @@ describe('SetupWelcome', () => {
   };
 
   it('shows the shared loading spinner while the account status loads (row 51)', () => {
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('pads the card 32px on every side outside the create state (row 208a)', () => {
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     expect(screen.getByTestId('welcome-card')).toHaveStyle({ padding: '32px' });
   });
 
   it('draws the Pearl robot at 56 x 56 (row 208b)', () => {
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     const robot = screen.getByAltText('Onboarding Pearl');
     expect(robot).toHaveAttribute('width', '56');
@@ -1016,7 +1024,7 @@ describe('SetupWelcome', () => {
   it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: false });
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     expect(
       await screen.findByTestId('setup-welcome-create'),
@@ -1029,7 +1037,7 @@ describe('SetupWelcome', () => {
   it('sets the setup status error as secondary text 24px under the robot (row 208k)', async () => {
     settleAccountStatus();
     mockGetAccount.mockResolvedValue({ is_setup: undefined });
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     const text = await screen.findByText(
       /Unable to determine the account setup status/,
@@ -1044,7 +1052,7 @@ describe('SetupWelcome', () => {
       isAccountRecoveryStatusLoading: false,
       hasActiveRecoverySwap: true,
     };
-    render(<SetupWelcome />, { wrapper: QueryWrapper });
+    render(<SetupWelcome />, { wrapper: createQueryClientWrapper() });
 
     const text = screen.getByText(/Account recovery was in progress/);
     expect(text).toHaveAttribute('data-text-type', 'secondary');

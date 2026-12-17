@@ -1,28 +1,28 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import { act, createElement, PropsWithChildren } from 'react';
+import { act } from 'react';
 
 import { PASSWORD_ATTEMPTS_MESSAGE } from '../../constants/errors';
-import { usePasswordLimiter } from '../../hooks/usePasswordLimiter';
+import {
+  useOnPasswordLimiterReset,
+  usePasswordLimiter,
+} from '../../hooks/usePasswordLimiter';
 import { AccountService } from '../../service/Account';
 import { PasswordAttemptsError } from '../../utils/error';
-import { createTestQueryClient } from '../helpers/queryClient';
+import { createQueryClientWrapper } from '../helpers/queryClient';
 
 jest.mock('../../service/Account', () => ({
   AccountService: { getPasswordLimiterStatus: jest.fn() },
+}));
+
+const mockLogEvent = jest.fn();
+jest.mock('../../hooks/useElectronApi', () => ({
+  useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
 const mockGetStatus = AccountService.getPasswordLimiterStatus as jest.Mock;
 
 const OPEN = { state: 'open', retry_after: null } as const;
 const LOCKED = { state: 'locked', retry_after: null } as const;
-
-const makeWrapper = () => {
-  const queryClient = createTestQueryClient();
-  const Wrapper = ({ children }: PropsWithChildren) =>
-    createElement(QueryClientProvider, { client: queryClient }, children);
-  return Wrapper;
-};
 
 const advanceSeconds = async (seconds: number) => {
   for (let i = 0; i < seconds; i++) {
@@ -36,6 +36,7 @@ describe('usePasswordLimiter', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockGetStatus.mockReset();
+    mockLogEvent.mockReset();
   });
 
   afterEach(() => {
@@ -46,7 +47,7 @@ describe('usePasswordLimiter', () => {
     mockGetStatus.mockResolvedValue(OPEN);
 
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
 
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
@@ -58,7 +59,7 @@ describe('usePasswordLimiter', () => {
     mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 3 });
 
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
 
     await waitFor(() =>
@@ -70,7 +71,7 @@ describe('usePasswordLimiter', () => {
   it('counts down from a refusal and re-reads the status when it ends', async () => {
     mockGetStatus.mockResolvedValue(OPEN);
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
@@ -94,7 +95,7 @@ describe('usePasswordLimiter', () => {
   it('keeps counting down when the status read at the end of the wait still reports one', async () => {
     mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 1 });
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
     await waitFor(() =>
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(1)),
@@ -116,7 +117,7 @@ describe('usePasswordLimiter', () => {
       }),
     );
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
@@ -133,7 +134,7 @@ describe('usePasswordLimiter', () => {
 
   it('two prompts share one countdown', async () => {
     mockGetStatus.mockResolvedValue(OPEN);
-    const wrapper = makeWrapper();
+    const wrapper = createQueryClientWrapper();
     const first = renderHook(() => usePasswordLimiter(), { wrapper });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
@@ -167,7 +168,7 @@ describe('usePasswordLimiter', () => {
         retry_after: retryAfter,
       });
       const { result } = renderHook(() => usePasswordLimiter(), {
-        wrapper: makeWrapper(),
+        wrapper: createQueryClientWrapper(),
       });
       await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
@@ -179,29 +180,55 @@ describe('usePasswordLimiter', () => {
     },
   );
 
-  it('re-reads the status for a slowed refusal with no wait', async () => {
+  it.each([null, 0])(
+    're-reads the status for a slowed refusal with a wait of %s',
+    async (retryAfter) => {
+      mockGetStatus.mockResolvedValue(OPEN);
+      const { result } = renderHook(() => usePasswordLimiter(), {
+        wrapper: createQueryClientWrapper(),
+      });
+      await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+
+      mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 2 });
+      await act(async () => {
+        await result.current.onRefused(
+          new PasswordAttemptsError('slowed', retryAfter),
+        );
+      });
+
+      await waitFor(() =>
+        expect(result.current.message).toBe(
+          PASSWORD_ATTEMPTS_MESSAGE.slowed(2),
+        ),
+      );
+      expect(mockGetStatus).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('shows a slowed refusal with no wait when the status re-read fails', async () => {
     mockGetStatus.mockResolvedValue(OPEN);
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
-    mockGetStatus.mockResolvedValue({ state: 'slowed', retry_after: 2 });
+    mockGetStatus.mockRejectedValue(new Error('unreachable'));
     await act(async () => {
       await result.current.onRefused(new PasswordAttemptsError('slowed', null));
     });
 
-    await waitFor(() =>
-      expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(2)),
-    );
     expect(mockGetStatus).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(1)),
+    );
+    expect(result.current.isBlocked).toBe(true);
   });
 
   it('shows the restart message while locked', async () => {
     mockGetStatus.mockResolvedValue(LOCKED);
 
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
 
     await waitFor(() =>
@@ -213,7 +240,7 @@ describe('usePasswordLimiter', () => {
   it('a locked refusal stays locked with no countdown', async () => {
     mockGetStatus.mockResolvedValue(OPEN);
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
 
@@ -228,7 +255,7 @@ describe('usePasswordLimiter', () => {
 
   it('re-reads the status when a prompt opens, so a lifted lock no longer blocks', async () => {
     mockGetStatus.mockResolvedValue(LOCKED);
-    const wrapper = makeWrapper();
+    const wrapper = createQueryClientWrapper();
     const first = renderHook(() => usePasswordLimiter(), { wrapper });
     await waitFor(() =>
       expect(first.result.current.message).toBe(
@@ -243,14 +270,19 @@ describe('usePasswordLimiter', () => {
     await waitFor(() => expect(second.result.current.message).toBeNull());
   });
 
-  it('status read failure does not block the prompt', async () => {
+  it('status read failure is logged and does not block the prompt', async () => {
     mockGetStatus.mockRejectedValue(new Error('unreachable'));
 
     const { result } = renderHook(() => usePasswordLimiter(), {
-      wrapper: makeWrapper(),
+      wrapper: createQueryClientWrapper(),
     });
 
-    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mockLogEvent).toHaveBeenCalledWith(
+        'Password limiter status read failed: unreachable',
+      ),
+    );
+    expect(mockLogEvent).toHaveBeenCalledTimes(1);
     expect(result.current.message).toBeNull();
     expect(result.current.isBlocked).toBe(false);
 
@@ -260,5 +292,28 @@ describe('usePasswordLimiter', () => {
     await waitFor(() =>
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(5)),
     );
+  });
+
+  it('a recovery-phrase reset opens a locked limiter', async () => {
+    mockGetStatus.mockResolvedValue(LOCKED);
+    const { result } = renderHook(
+      () => ({
+        limiter: usePasswordLimiter(),
+        onReset: useOnPasswordLimiterReset(),
+      }),
+      { wrapper: createQueryClientWrapper() },
+    );
+    await waitFor(() =>
+      expect(result.current.limiter.message).toBe(
+        PASSWORD_ATTEMPTS_MESSAGE.locked,
+      ),
+    );
+
+    act(() => {
+      result.current.onReset();
+    });
+
+    await waitFor(() => expect(result.current.limiter.message).toBeNull());
+    expect(result.current.limiter.isBlocked).toBe(false);
   });
 });
