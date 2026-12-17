@@ -53,8 +53,7 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
 };
 
 // Optimus uses the `service/valory/optimus` package, pinned independently of
-// Modius; its Optimism-specific mech tool comes from the `MECH_TOOL` env var
-// in its template below, not from the service package.
+// Modius.
 const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
@@ -306,12 +305,6 @@ export const OPTIMUS_SERVICE_TEMPLATE: ServiceTemplate = {
       value: 'optimism',
       provision_type: EnvProvisionType.FIXED,
     },
-    MECH_TOOL: {
-      name: 'Mech tool',
-      description: '',
-      value: 'prediction-offline-v1',
-      provision_type: EnvProvisionType.FIXED,
-    },
     ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
       name: 'Staking activity checker contract address',
       description: '',
@@ -471,12 +464,6 @@ export const BASIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       name: 'Staking chain',
       description: '',
       value: 'base',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    MECH_TOOL: {
-      name: 'Mech tool',
-      description: '',
-      value: 'superforcaster',
       provision_type: EnvProvisionType.FIXED,
     },
     ACTIVITY_CHECKER_CONTRACT_ADDRESS: {

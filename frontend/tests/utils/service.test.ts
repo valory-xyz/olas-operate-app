@@ -343,6 +343,26 @@ describe('template sync, then withdrawal-only mode', () => {
     ).toBeUndefined();
   });
 
+  it('drops a stored MECH_REQUEST_PRICE the template no longer sets', async () => {
+    const base = createPolystratService();
+    const service = {
+      ...base,
+      env_variables: {
+        ...base.env_variables,
+        MECH_REQUEST_PRICE: { value: '10000000000000000' },
+      },
+    } as unknown as Service;
+
+    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+    const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
+    expect(partialServiceTemplate.env_variables).not.toHaveProperty(
+      'MECH_REQUEST_PRICE',
+    );
+    expect(partialServiceTemplate.env_variables.DISABLE_TRADING).toBeDefined();
+  });
+
   it("sends the template's default for a USER variable the service doesn't have yet", async () => {
     // A Polystrat service created before DISABLE_TRADING existed.
     const base = createPolystratService();
