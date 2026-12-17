@@ -1,15 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { act } from 'react';
+import { render, screen } from '@testing-library/react';
 
 import { RecoveryModal } from '../../../components/SettingsPage/RecoveryModal';
-import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
-import { PasswordAttemptsError } from '../../../utils/error';
 import {
-  mockOnPasswordRefused,
+  blockedLimiterCases,
   mockUsePasswordLimiter,
-  passwordLimiterLocked,
   passwordLimiterOpen,
-  passwordLimiterSlowed,
 } from '../../helpers/passwordLimiterMock';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -43,10 +38,7 @@ jest.mock('../../../components/ui', () => ({
 
 const WRONG_PASSWORD = 'Password is not valid.';
 
-const seedPhraseState = (overrides: {
-  errorMessage?: string | null;
-  getRecoverySeedPhrase?: jest.Mock;
-}) => ({
+const seedPhraseState = (overrides: { errorMessage?: string | null }) => ({
   isLoading: false,
   errorMessage: null,
   getRecoverySeedPhrase: jest.fn(),
@@ -73,18 +65,7 @@ describe('RecoveryModal', () => {
     expect(getRevealButton()).toBeEnabled();
   });
 
-  it.each([
-    [
-      'the countdown',
-      () => passwordLimiterSlowed(4),
-      PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
-    ],
-    [
-      'the restart message',
-      passwordLimiterLocked,
-      PASSWORD_ATTEMPTS_MESSAGE.locked,
-    ],
-  ])(
+  it.each(blockedLimiterCases)(
     'shows %s in the error slot and disables Reveal',
     (_case, limiter, message) => {
       mockUsePasswordLimiter.mockReturnValue(limiter());
@@ -94,25 +75,4 @@ describe('RecoveryModal', () => {
       expect(getRevealButton()).toBeDisabled();
     },
   );
-
-  it('records a refused try for the password limiter', async () => {
-    const refusal = new PasswordAttemptsError('slowed', 5);
-    const getRecoverySeedPhrase = jest.fn().mockRejectedValue(refusal);
-    mockUseRecoverySeedPhrase.mockReturnValue(
-      seedPhraseState({ getRecoverySeedPhrase }),
-    );
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    render(<RecoveryModal open onClose={jest.fn()} />);
-
-    fireEvent.change(screen.getByLabelText('Password'), {
-      target: { value: 'pass' },
-    });
-    await act(async () => {
-      fireEvent.click(getRevealButton());
-    });
-
-    await waitFor(() =>
-      expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal),
-    );
-  });
 });

@@ -1,14 +1,19 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
+import { useOnPasswordRefused } from '@/hooks/usePasswordLimiter';
 import { WalletService } from '@/service/Wallet';
 import { getErrorMessage } from '@/utils';
 import { PasswordAttemptsError } from '@/utils/error';
 
 export const useRecoverySeedPhrase = () => {
+  const onRefused = useOnPasswordRefused();
   const { isPending, isSuccess, isError, error, mutateAsync } = useMutation({
     mutationFn: async (password: string) =>
       await WalletService.getRecoverySeedPhrase(password),
+    onError: (e) => {
+      if (e instanceof PasswordAttemptsError) onRefused(e);
+    },
   });
 
   const getRecoverySeedPhrase = useCallback(

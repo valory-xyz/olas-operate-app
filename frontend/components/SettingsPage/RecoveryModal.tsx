@@ -10,7 +10,6 @@ import { useMessageApi } from '@/context/MessageProvider';
 import { usePasswordLimiter, useRecoveryPhraseBackup } from '@/hooks';
 import { ValueOf } from '@/types';
 import { copyToClipboard } from '@/utils';
-import { PasswordAttemptsError } from '@/utils/error';
 
 import { useRecoverySeedPhrase } from './useRecoverySeedPhrase';
 
@@ -89,11 +88,7 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
   const { isLoading, getRecoverySeedPhrase, errorMessage } =
     useRecoverySeedPhrase();
   const { markAsBackedUp } = useRecoveryPhraseBackup();
-  const {
-    message: limiterMessage,
-    isBlocked,
-    onRefused,
-  } = usePasswordLimiter();
+  const { message: limiterMessage, isBlocked } = usePasswordLimiter();
   const passwordError = limiterMessage ?? errorMessage;
 
   const [recoveryPhrase, setRecoveryPhrase] = useState<string[]>([]);
@@ -107,11 +102,10 @@ export const RecoveryModal = ({ open, onClose }: RecoveryModalProps) => {
         setRecoveryPhrase(data.mnemonic);
         setStep(STEPS.RECOVERY_PHRASE);
       } catch (e: unknown) {
-        if (e instanceof PasswordAttemptsError) onRefused(e);
         console.error(e);
       }
     },
-    [setRecoveryPhrase, setStep, getRecoverySeedPhrase, onRefused],
+    [setRecoveryPhrase, setStep, getRecoverySeedPhrase],
   );
 
   const onCopy = useCallback((copied: boolean) => {

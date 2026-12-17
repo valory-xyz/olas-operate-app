@@ -23,6 +23,11 @@ jest.mock('../../../service/Wallet', () => ({
   },
 }));
 
+const mockOnPasswordRefused = jest.fn();
+jest.mock('../../../hooks/usePasswordLimiter', () => ({
+  useOnPasswordRefused: () => mockOnPasswordRefused,
+}));
+
 const mockGetErrorMessage = jest.fn();
 jest.mock('../../../utils', () => ({
   getErrorMessage: (...args: unknown[]) => mockGetErrorMessage(...args),
@@ -31,6 +36,7 @@ jest.mock('../../../utils', () => ({
 // Capture useMutation config
 type MutationConfig = {
   mutationFn: (password: string) => Promise<unknown>;
+  onError: (error: Error) => void;
 };
 
 let capturedMutationConfig: MutationConfig | null = null;
@@ -107,6 +113,23 @@ describe('useRecoverySeedPhrase', () => {
       await expect(
         capturedMutationConfig!.mutationFn('bad-password'),
       ).rejects.toThrow('Failed to login');
+    });
+
+    it('records a too-many-attempts refusal for the password limiter', () => {
+      const refusal = new PasswordAttemptsError('slowed', 5);
+      renderHook(() => useRecoverySeedPhrase());
+
+      capturedMutationConfig!.onError(refusal);
+
+      expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal);
+    });
+
+    it('records nothing for any other failure', () => {
+      renderHook(() => useRecoverySeedPhrase());
+
+      capturedMutationConfig!.onError(new Error('Password is not valid.'));
+
+      expect(mockOnPasswordRefused).not.toHaveBeenCalled();
     });
   });
 
