@@ -20,6 +20,8 @@
 
 """Tests for scripts/mark_rc_build.py."""
 
+import importlib
+import importlib.util
 import io
 import os
 import sys
@@ -32,10 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mark_rc_build import main, mark_rc_build  # noqa: E402
 
-try:
-    from operate.constants import RC_BUILD_MARKER
-except ImportError:  # the middleware is not installed (e.g. the CI pin job)
-    RC_BUILD_MARKER = None
+# A bare `python3 -m unittest` outside the uv environment has no middleware to check against.
+MIDDLEWARE_INSTALLED = importlib.util.find_spec("operate.constants") is not None
 
 ADD_MARKER = "--add-data pearl_rc_build:."
 
@@ -51,7 +51,7 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertTrue((Path(tmp) / "pearl_rc_build").is_file())
 
     def test_other_tags_get_no_marker(self) -> None:
-        """Production, signed and malformed tags."""
+        """Production, signed and malformed tags create nothing and add nothing."""
         for tag in (
             "v1.17.0",
             "v1.17.0-signed",
@@ -88,10 +88,11 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertIn(tag, stderr.getvalue())
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
-    @unittest.skipIf(RC_BUILD_MARKER is None, "olas-operate-middleware not installed")
+    @unittest.skipUnless(MIDDLEWARE_INSTALLED, "olas-operate-middleware not installed")
     def test_marker_is_the_pinned_middlewares(self) -> None:
-        """The pinned middleware looks for this marker name."""
-        self.assertEqual(RC_BUILD_MARKER, "pearl_rc_build")
+        """Against the installed middleware."""
+        constants = importlib.import_module("operate.constants")
+        self.assertEqual(constants.RC_BUILD_MARKER, "pearl_rc_build")
 
 
 if __name__ == "__main__":
