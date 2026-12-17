@@ -29,10 +29,10 @@ jest.mock('../../hooks/useElectronApi', () => ({
 
 const mockLoginAccount = AccountService.loginAccount as jest.Mock;
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { mutations: { retry: false } },
-  });
+const createQueryClient = () =>
+  new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+const createWrapper = (queryClient = createQueryClient()) => {
   // eslint-disable-next-line react/display-name
   return ({ children }: PropsWithChildren) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
@@ -192,12 +192,9 @@ describe('useValidatePassword', () => {
       mockLoginAccount.mockRejectedValue(
         new PasswordAttemptsError('slowed', 5),
       );
-      const queryClient = new QueryClient({
-        defaultOptions: { mutations: { retry: false } },
-      });
+      const queryClient = createQueryClient();
       const { result } = renderHook(() => useValidatePassword(), {
-        wrapper: ({ children }: PropsWithChildren) =>
-          createElement(QueryClientProvider, { client: queryClient }, children),
+        wrapper: createWrapper(queryClient),
       });
 
       let check: string | undefined;
