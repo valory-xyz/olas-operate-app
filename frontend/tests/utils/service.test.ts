@@ -39,7 +39,7 @@ jest.mock('../../config/chains', () => ({
   CHAIN_CONFIG: {
     8453: { rpc: 'https://build-rpc.example/base' },
     42220: { rpc: 'https://build-rpc.example/celo' },
-    34443: { rpc: undefined },
+    34443: { rpc: 'https://build-rpc.example/mode' },
     137: { rpc: 'https://build-rpc.example/polygon' },
     4663: { rpc: 'https://build-rpc.example/robinhood' },
   },
@@ -145,6 +145,7 @@ const SERVICE_CONFIG_ID = 'sc-aa001122-bb33-cc44-dd55-eeff66778899';
 const BUILD_RPC = {
   [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
   [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
+  [MiddlewareChainMap.MODE]: 'https://build-rpc.example/mode',
   [MiddlewareChainMap.POLYGON]: 'https://build-rpc.example/polygon',
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
 } as const;
@@ -614,7 +615,7 @@ describe('updateServiceIfNeeded', () => {
     });
   });
 
-  it('omits env_variables from the PATCH body when stale keys exist alongside other changes', async () => {
+  it('sends the changed fixed values with a new hash even when stale keys exist, then PUTs the full set', async () => {
     const service = createService({
       hash: 'bafybeiold000000000000000000000000000000000000000000000000000',
       env_variables: {
@@ -629,7 +630,44 @@ describe('updateServiceIfNeeded', () => {
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
-      partialServiceTemplate: { hash: TEMPLATE_HASH },
+      partialServiceTemplate: {
+        hash: TEMPLATE_HASH,
+        env_variables: {
+          RESET_PAUSE_DURATION: {
+            name: 'Reset pause duration',
+            description: '',
+            value: '300',
+            provision_type: 'fixed',
+          },
+        },
+      },
+    });
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits env_variables from the PATCH body when stale keys exist and the hash is unchanged', async () => {
+    const service = createService({
+      env_variables: {
+        RESET_PAUSE_DURATION: { value: '60' },
+        STORE_PATH: { value: 'persistent_data/' },
+        PERSONA: { value: '' },
+        REMOVED_VARIABLE: { value: 'legacy' },
+      },
+      agent_release: {
+        is_aea: true,
+        repository: {
+          owner: 'valory-xyz',
+          name: 'meme-ooorr',
+          version: 'v2.0.0',
+        },
+      },
+    });
+
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+    expect(mockUpdateService).toHaveBeenCalledWith({
+      serviceConfigId: SERVICE_CONFIG_ID,
+      partialServiceTemplate: { agent_release: TEMPLATE_AGENT_RELEASE },
     });
     expect(mockPutService).toHaveBeenCalledTimes(1);
   });
@@ -996,15 +1034,39 @@ describe('updateServiceIfNeeded', () => {
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
 
-    it('skips a chain whose build has no rpc', async () => {
+    it("moves an outdated saved Mode rpc to the build's", async () => {
       const service = createService({
         chain_configs: {
           ...chainConfig(MiddlewareChainMap.BASE, {
             fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
           }),
           ...makeChainConfig(MiddlewareChainMap.MODE, {
-            rpc: 'https://mainnet.mode.network',
+            rpc: 'https://outdated.example/mode',
           }),
+        },
+      });
+
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+
+      expect(mockUpdateService).toHaveBeenCalledWith({
+        serviceConfigId: SERVICE_CONFIG_ID,
+        partialServiceTemplate: {
+          configurations: {
+            [MiddlewareChainMap.MODE]: {
+              rpc: BUILD_RPC[MiddlewareChainMap.MODE],
+            },
+          },
+        },
+      });
+    });
+
+    it("sends nothing for a saved Mode rpc equal to the build's", async () => {
+      const service = createService({
+        chain_configs: {
+          ...chainConfig(MiddlewareChainMap.BASE, {
+            fund_requirements: TEMPLATE_FUND_REQUIREMENTS,
+          }),
+          ...chainConfig(MiddlewareChainMap.MODE),
         },
       });
 

@@ -140,6 +140,9 @@ jobs:
       - name: Check retired staking flags against the pinned middleware
         run: cd frontend && npx tsx ../scripts/js/check_retired_staking_programs.ts
 
+      - name: Check the service allowlist and default RPCs against the pinned middleware
+        run: cd frontend && npx tsx ../scripts/js/check_service_allowlist.ts
+
   frontend-tests:
     name: Frontend Tests
     runs-on: ubuntu-latest
@@ -398,9 +401,26 @@ jobs:
       - name: License check (frontend tree)
         run: cd frontend && yarn license-check
 
+  middleware-pin:
+    name: Released middleware pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14"
+
+      - name: Test the middleware pin check
+        run: python3 -m unittest scripts/test_check_middleware_pin.py
+
+      - name: Fail on an unreleased olas-operate-middleware (release/* PRs)
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+        run: python3 scripts/check_middleware_pin.py
+
   all-checks-passed:
     name: All checks passed
-    needs: [backend, frontend, frontend-tests, gitleaks, deps-check-pinned, lockfile-lint, audit, install-hooks-root, install-hooks-frontend]
+    needs: [backend, frontend, frontend-tests, gitleaks, deps-check-pinned, lockfile-lint, audit, install-hooks-root, install-hooks-frontend, middleware-pin]
     if: always()
     runs-on: ubuntu-latest
     steps:

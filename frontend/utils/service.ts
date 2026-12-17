@@ -60,7 +60,7 @@ export const sortByCreationTime = (
  * everywhere, and reaching into a service template's config from here would
  * drag the token config in with it.
  */
-const narrowFundRequirementsToHomeChain = (
+export const narrowFundRequirementsToHomeChain = (
   template: ServiceTemplate,
   homeChain: MiddlewareChain,
 ): ServiceTemplate => {
@@ -91,6 +91,15 @@ const narrowFundRequirementsToHomeChain = (
   };
 };
 
+/** The template as Pearl sends it for a service on `homeChain`: Connect's `FUND_REQUIREMENTS` narrowed to that chain. */
+export const templateForHomeChain = (
+  template: ServiceTemplate,
+  homeChain: MiddlewareChain,
+): ServiceTemplate =>
+  template.agentType === AgentMap.Connect
+    ? narrowFundRequirementsToHomeChain(template, homeChain)
+    : template;
+
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
@@ -110,10 +119,10 @@ export const updateServiceIfNeeded = async (
   // the narrowing done at creation — leaving the agent reporting deficits for
   // chains this instance does not run on. Narrow to this service's home chain
   // first, so the value compared (and any value sent) is the per-chain one.
-  const serviceTemplate: ServiceTemplate =
-    foundTemplate.agentType === AgentMap.Connect
-      ? narrowFundRequirementsToHomeChain(foundTemplate, service.home_chain)
-      : foundTemplate;
+  const serviceTemplate = templateForHomeChain(
+    foundTemplate,
+    service.home_chain,
+  );
 
   // Check if the hash is different
   if (service.hash !== serviceTemplate.hash) {
@@ -175,9 +184,11 @@ export const updateServiceIfNeeded = async (
     (key) => !(key in serviceTemplate.env_variables),
   );
 
-  // When a PUT replacement is needed, skip env_variables in the PATCH body —
-  // the PUT below sends the full template set, which subsumes additions/updates.
-  if (!isEmpty(envVariablesToUpdate) && !hasStaleEnvVariables) {
+  // Stale keys defer the env to the PUT below, unless the hash changes: the new package's fixed values must ride the PATCH.
+  if (
+    !isEmpty(envVariablesToUpdate) &&
+    (!hasStaleEnvVariables || partialServiceTemplate.hash !== undefined)
+  ) {
     partialServiceTemplate.env_variables = envVariablesToUpdate;
   }
 
@@ -224,7 +235,7 @@ export const updateServiceIfNeeded = async (
   Object.entries(service.chain_configs).forEach(([chain, chainConfig]) => {
     if (!isSupportedMiddlewareChain(chain)) return;
     const { rpc } = CHAIN_CONFIG[MIDDLEWARE_CHAIN_IDS[chain]];
-    if (!rpc || chainConfig.ledger_config.rpc === rpc) return;
+    if (chainConfig.ledger_config.rpc === rpc) return;
     partialServiceTemplate.configurations = {
       ...partialServiceTemplate.configurations,
       [chain]: { ...partialServiceTemplate.configurations?.[chain], rpc },

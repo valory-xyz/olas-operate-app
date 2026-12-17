@@ -15,6 +15,8 @@ ROBINHOOD_RPC=https://...
 ARBITRUM_ONE_RPC=https://...
 ```
 
+Overrides only come from that file (the repo-root `.env`, packaged as the build's `.env`): your shell or system environment's `*_RPC` variables are ignored. Electron starts the middleware with only that file's non-blank `*_RPC` values, and the frontend takes the same ones, whether `yarn dev` runs it or `yarn build:frontend` inlines them (`frontend/next.config.mjs`). With a chain unset or blank, Pearl and the middleware both use their shared default (`frontend/config/chains.ts` and the middleware's `DEFAULT_RPCS`; CI fails when they differ). Production release builds set no `*_RPC`.
+
 You can use Tenderly forks, Alchemy, Infura, QuickNode, or your own nodes. For local development, Virtual TestNets are convenient and safe.
 
 ## Tenderly (recommended for forks)
