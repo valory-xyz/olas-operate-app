@@ -17,7 +17,7 @@ import {
   EXPLORER_URL_BY_MIDDLEWARE_CHAIN,
 } from '@/constants/urls';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
-import { useOnPasswordRefused } from '@/hooks/usePasswordLimiter';
+import { useOnPasswordRefused } from '@/hooks';
 import { AvailableAsset, TokenAmounts } from '@/types';
 import { Address, TxnHash } from '@/types/Address';
 import {
@@ -118,10 +118,7 @@ const formatWithdrawAssets = (
 /**
  * API call to withdraw funds.
  *
- * On a non-OK response, throws `PasswordAttemptsError` for a too-many-attempts
- * refusal, else the parsed JSON error body (or `{}` if the body isn't JSON).
- * Callers that care about the `INSUFFICIENT_SIGNER_GAS` branch should narrow
- * via `isInsufficientGasError(err)` from `@/constants`.
+ * Narrow the `INSUFFICIENT_SIGNER_GAS` body via `isInsufficientGasError(err)` from `@/constants`.
  *
  * @throws PasswordAttemptsError | InsufficientGasErrorBody | Record<string, unknown>
  */

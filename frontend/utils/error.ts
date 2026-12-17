@@ -22,7 +22,7 @@ export class PasswordAttemptsError extends Error {
   }
 }
 
-/** The refusal an error response carries: a 429 `too_many_attempts` with a known `state`, else `null`. */
+/** The refusal a 429 `too_many_attempts` response carries, else `null`. */
 export const toPasswordAttemptsError = (
   status: number,
   errorDetails: ApiErrorResponse | null,
