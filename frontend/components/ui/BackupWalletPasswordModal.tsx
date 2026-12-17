@@ -2,7 +2,8 @@ import { Button, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '@/constants';
-import { useValidatePassword } from '@/hooks';
+import { usePasswordLimiter, useValidatePassword } from '@/hooks';
+import { PasswordAttemptsError } from '@/utils/error';
 
 import { Alert } from './Alert';
 import { Modal } from './Modal';
@@ -19,13 +20,17 @@ type BackupWalletPasswordModalProps = {
   title?: string;
 };
 
-export const BackupWalletPasswordModal = ({
-  open,
+const OpenBackupWalletPasswordModal = ({
   onValidPassword,
   onClose,
   title = 'Authorize Backup Wallet Setup',
-}: BackupWalletPasswordModalProps) => {
+}: Omit<BackupWalletPasswordModalProps, 'open'>) => {
   const { checkPassword } = useValidatePassword();
+  const {
+    message: limiterMessage,
+    isBlocked,
+    onRefused,
+  } = usePasswordLimiter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form] = Form.useForm();
@@ -43,6 +48,8 @@ export const BackupWalletPasswordModal = ({
     setIsSubmitting(true);
     try {
       const check = await checkPassword(values.password);
+      // A refused try is shown by `usePasswordLimiter`.
+      if (check === 'refused') return;
       if (check !== 'valid') {
         setError(
           check === 'invalid'
@@ -55,24 +62,28 @@ export const BackupWalletPasswordModal = ({
       form.resetFields();
     } catch (e) {
       console.error(e);
+      if (e instanceof PasswordAttemptsError) {
+        onRefused(e);
+        return;
+      }
       setError(BACKUP_WALLET_LINK_FAILED_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!open) return null;
+  const shownError = limiterMessage ?? error;
 
   return (
     <Modal
-      open={open}
+      open
       size="small"
       closable={!isSubmitting}
       onCancel={handleClose}
       title={title}
       action={
         <Flex vertical gap={12} className="w-full mt-16">
-          {error && <Alert type="error" showIcon message={error} />}
+          {shownError && <Alert type="error" showIcon message={shownError} />}
           <Form
             form={form}
             layout="vertical"
@@ -92,7 +103,12 @@ export const BackupWalletPasswordModal = ({
               <Button onClick={handleClose} disabled={isSubmitting}>
                 Cancel
               </Button>
-              <Button type="primary" htmlType="submit" loading={isSubmitting}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={isSubmitting}
+                disabled={isBlocked}
+              >
                 Continue
               </Button>
             </Flex>
@@ -102,3 +118,10 @@ export const BackupWalletPasswordModal = ({
     />
   );
 };
+
+// Mounted only while open, so the password limiter status is read when it opens.
+export const BackupWalletPasswordModal = ({
+  open,
+  ...props
+}: BackupWalletPasswordModalProps) =>
+  open ? <OpenBackupWalletPasswordModal {...props} /> : null;

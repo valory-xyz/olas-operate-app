@@ -161,6 +161,14 @@ jest.mock('../../../hooks/useValidatePassword', () => ({
   }),
 }));
 
+jest.mock('../../../hooks/usePasswordLimiter', () => ({
+  usePasswordLimiter: () => ({
+    message: null,
+    isBlocked: false,
+    onRefused: jest.fn(),
+  }),
+}));
+
 jest.mock('../../../hooks/useBalanceAndRefillRequirementsContext', () => ({
   useBalanceAndRefillRequirementsContext: () => ({
     refetch: mockRefetchRequirements,

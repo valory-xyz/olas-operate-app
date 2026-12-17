@@ -8,7 +8,16 @@ import {
 
 import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
+import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
+import { PasswordAttemptsError } from '../../../utils/error';
 import { expectRequiredMarkAfter } from '../../helpers/formLabel';
+import {
+  mockOnPasswordRefused,
+  mockUsePasswordLimiter,
+  passwordLimiterLocked,
+  passwordLimiterOpen,
+  passwordLimiterSlowed,
+} from '../../helpers/passwordLimiterMock';
 
 const mockCheckPassword = jest.fn();
 
@@ -16,6 +25,10 @@ jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
     checkPassword: mockCheckPassword,
   }),
+}));
+
+jest.mock('../../../hooks/usePasswordLimiter', () => ({
+  usePasswordLimiter: () => mockUsePasswordLimiter(),
 }));
 
 jest.mock('../../../components/ui/Alert', () => ({
@@ -68,6 +81,59 @@ describe('BackupWalletPasswordModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     onValidPassword.mockResolvedValue(undefined);
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+  });
+
+  describe('too many attempts', () => {
+    it.each([
+      [
+        'the countdown',
+        () => passwordLimiterSlowed(4),
+        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
+      ],
+      [
+        'the restart message',
+        passwordLimiterLocked,
+        PASSWORD_ATTEMPTS_MESSAGE.locked,
+      ],
+    ])(
+      'shows %s in the error slot and disables Continue',
+      (_case, limiter, message) => {
+        mockUsePasswordLimiter.mockReturnValue(limiter());
+        renderModal();
+
+        expect(screen.getByTestId('error-alert')).toHaveTextContent(message);
+        expect(
+          screen.getByRole('button', { name: /Continue/i }),
+        ).toBeDisabled();
+      },
+    );
+
+    it('shows nothing new for a refused try; the limiter shows it', async () => {
+      mockCheckPassword.mockResolvedValue('refused');
+      renderModal();
+
+      submit('pass');
+
+      await waitFor(() => expect(mockCheckPassword).toHaveBeenCalled());
+      expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+      expect(onValidPassword).not.toHaveBeenCalled();
+    });
+
+    it('records a refusal from the backup wallet request', async () => {
+      const refusal = new PasswordAttemptsError('locked', null);
+      mockCheckPassword.mockResolvedValue('valid');
+      onValidPassword.mockRejectedValue(refusal);
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      renderModal();
+
+      submit('pass');
+
+      await waitFor(() =>
+        expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal),
+      );
+      expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+    });
   });
 
   it('renders nothing when closed', () => {
