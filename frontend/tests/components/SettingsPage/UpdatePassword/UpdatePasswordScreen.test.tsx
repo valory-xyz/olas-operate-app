@@ -3,8 +3,19 @@ import { act } from 'react';
 
 import { UpdatePasswordScreen } from '../../../../components/SettingsPage/UpdatePassword';
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
-import { ERROR_CODE } from '../../../../constants/errors';
+import {
+  ERROR_CODE,
+  PASSWORD_ATTEMPTS_MESSAGE,
+} from '../../../../constants/errors';
 import { SettingsScreenMap } from '../../../../constants/screen';
+import { PasswordAttemptsError } from '../../../../utils/error';
+import {
+  mockOnPasswordRefused,
+  mockUsePasswordLimiter,
+  passwordLimiterLocked,
+  passwordLimiterOpen,
+  passwordLimiterSlowed,
+} from '../../../helpers/passwordLimiterMock';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -23,6 +34,7 @@ jest.mock('../../../../hooks', () => ({
   }),
   useSetup: () => ({ goto: mockSetupGoto }),
   usePageState: () => ({ goto: mockPageGoto }),
+  usePasswordLimiter: () => mockUsePasswordLimiter(),
 }));
 
 jest.mock('../../../../context/MessageProvider', () => ({
@@ -110,6 +122,58 @@ describe('UpdatePasswordScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     AccountService.updateAccount.mockResolvedValue({});
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+  });
+
+  const fillValidForm = () =>
+    act(async () => {
+      fillField('Current password', 'oldpassword');
+      fillField('New password', 'newpassword123!');
+      fillField('Confirm new password', 'newpassword123!');
+    });
+
+  describe('too many attempts', () => {
+    it.each([
+      [
+        'the countdown',
+        () => passwordLimiterSlowed(4),
+        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
+      ],
+      [
+        'the restart message',
+        passwordLimiterLocked,
+        PASSWORD_ATTEMPTS_MESSAGE.locked,
+      ],
+    ])(
+      'shows %s as the current password error and disables the CTA',
+      async (_case, limiter, message) => {
+        mockUsePasswordLimiter.mockReturnValue(limiter());
+        render(<UpdatePasswordScreen />);
+        await fillValidForm();
+
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(getSubmitButton()).toBeDisabled();
+      },
+    );
+
+    it('records a refused try instead of showing an error', async () => {
+      const refusal = new PasswordAttemptsError('slowed', 5);
+      AccountService.updateAccount.mockRejectedValue(refusal);
+      render(<UpdatePasswordScreen />);
+      await fillValidForm();
+
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+
+      await waitFor(() =>
+        expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal),
+      );
+      expect(mockError).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText('Incorrect password. Please try again.'),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('renders the form with title, description, and info alert', () => {
