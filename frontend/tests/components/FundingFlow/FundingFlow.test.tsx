@@ -31,6 +31,10 @@ import {
   makeFundingRun,
   makeFundingRunStep,
 } from '../../helpers/factories';
+import {
+  mockUsePasswordLimiter,
+  passwordLimiterOpen,
+} from '../../helpers/passwordLimiterMock';
 import { styledRulesOf } from '../../helpers/styledRules';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -161,6 +165,10 @@ jest.mock('../../../hooks/useValidatePassword', () => ({
   }),
 }));
 
+jest.mock('../../../hooks/usePasswordLimiter', () => ({
+  usePasswordLimiter: () => mockUsePasswordLimiter(),
+}));
+
 jest.mock('../../../hooks/useBalanceAndRefillRequirementsContext', () => ({
   useBalanceAndRefillRequirementsContext: () => ({
     refetch: mockRefetchRequirements,
@@ -257,6 +265,7 @@ const partlyFundedRun = (overrides: Partial<FundingRun> = {}) =>
 
 beforeEach(() => {
   jest.resetAllMocks();
+  mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
   mockHookState = { activeRun: null };
   mockMasterSafeChainIds = [EvmChainIdMap.Polygon];
   mockIsMasterWalletsFetched = true;

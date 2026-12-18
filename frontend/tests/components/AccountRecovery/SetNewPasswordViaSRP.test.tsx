@@ -11,6 +11,7 @@ const mockGotoPage = jest.fn();
 const mockGotoSetup = jest.fn();
 const mockToggleSupportModal = jest.fn();
 const mockResetAccountWithMnemonic = jest.fn();
+const mockOnPasswordLimiterReset = jest.fn();
 
 let mockIsUserLoggedIn = false;
 
@@ -33,6 +34,7 @@ jest.mock('../../../hooks', () => ({
     goto: mockGotoPage,
   }),
   useSetup: () => ({ goto: mockGotoSetup }),
+  useOnPasswordLimiterReset: () => mockOnPasswordLimiterReset,
 }));
 
 jest.mock('../../../context/SupportModalProvider', () => ({
@@ -251,6 +253,7 @@ describe('SetNewPasswordViaSRP', () => {
         screen.getByText('New Password Set Successfully!'),
       ).toBeInTheDocument();
     });
+    expect(mockOnPasswordLimiterReset).toHaveBeenCalledTimes(1);
     // Navigation does not happen until the user clicks "Done"
     expect(mockGotoSetup).not.toHaveBeenCalled();
     expect(mockGotoPage).not.toHaveBeenCalled();
@@ -387,6 +390,7 @@ describe('SetNewPasswordViaSRP', () => {
     });
     expect(mockSetSrpError).not.toHaveBeenCalled();
     expect(mockOnPrev).not.toHaveBeenCalled();
+    expect(mockOnPasswordLimiterReset).not.toHaveBeenCalled();
   });
 
   it('Try Again on error modal closes the modal and keeps the form', async () => {

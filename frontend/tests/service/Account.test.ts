@@ -1,6 +1,7 @@
 import { CONTENT_TYPE_JSON_UTF8 } from '../../constants/headers';
 import { BACKEND_URL } from '../../constants/urls';
 import { AccountService, LoginRejectedError } from '../../service/Account';
+import { PasswordAttemptsError } from '../../utils/error';
 
 const mockJsonResponse = (body: unknown, ok = true, status = 200) =>
   Promise.resolve({
@@ -266,6 +267,47 @@ describe('AccountService', () => {
       const failure = AccountService.loginAccount('password');
       await expect(failure).rejects.toThrow('Failed to login');
       await expect(failure).rejects.not.toBeInstanceOf(LoginRejectedError);
+    });
+
+    it('throws PasswordAttemptsError, not LoginRejectedError, on a too_many_attempts 429', async () => {
+      jest
+        .spyOn(global, 'fetch')
+        .mockReturnValue(
+          mockJsonResponse(
+            { error: 'too_many_attempts', state: 'slowed', retry_after: 5 },
+            false,
+            429,
+          ),
+        );
+
+      const refusal = AccountService.loginAccount('password');
+      await expect(refusal).rejects.toBeInstanceOf(PasswordAttemptsError);
+      await expect(refusal).rejects.not.toBeInstanceOf(LoginRejectedError);
+    });
+  });
+
+  describe('getPasswordLimiterStatus', () => {
+    it('reads the status from the password limiter route', async () => {
+      const status = { state: 'slowed', retry_after: 3 };
+      jest.spyOn(global, 'fetch').mockReturnValue(mockJsonResponse(status));
+
+      const result = await AccountService.getPasswordLimiterStatus();
+
+      expect(result).toEqual(status);
+      expect(fetch).toHaveBeenCalledWith(
+        `${BACKEND_URL}/account/password_limiter`,
+        { headers: expectedHeaders },
+      );
+    });
+
+    it('throws when the status cannot be read', async () => {
+      jest
+        .spyOn(global, 'fetch')
+        .mockReturnValue(mockJsonResponse({}, false, 500));
+
+      await expect(AccountService.getPasswordLimiterStatus()).rejects.toThrow(
+        'Failed to get password limiter status',
+      );
     });
   });
 });

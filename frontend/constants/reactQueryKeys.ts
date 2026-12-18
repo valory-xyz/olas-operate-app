@@ -5,6 +5,9 @@ import { Maybe } from '@/types/Util';
 import { SupportedMiddlewareChain } from './chains';
 
 export const REACT_QUERY_KEYS = {
+  // account
+  PASSWORD_LIMITER_KEY: ['passwordLimiter'] as const,
+
   // services
   SERVICES_KEY: ['services'] as const,
   SERVICES_VALIDATION_STATUS_KEY: ['servicesValidationStatus'] as const,

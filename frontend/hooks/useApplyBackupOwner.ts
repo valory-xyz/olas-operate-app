@@ -6,9 +6,13 @@ import {
   BackupWalletService,
 } from '@/service/BackupWalletService';
 import { BackupOwnerStatus } from '@/types';
+import { PasswordAttemptsError } from '@/utils/error';
+
+import { useOnPasswordRefused } from './usePasswordLimiter';
 
 export const useApplyBackupOwner = () => {
   const queryClient = useQueryClient();
+  const onPasswordRefused = useOnPasswordRefused();
 
   return useMutation({
     mutationFn: (request: ApplyBackupOwnerRequest) =>
@@ -20,7 +24,8 @@ export const useApplyBackupOwner = () => {
         (status) => status && { ...status, canonical_backup_owner },
       );
     },
-    onError: () => {
+    onError: (error) => {
+      if (error instanceof PasswordAttemptsError) onPasswordRefused(error);
       queryClient.resetQueries({
         queryKey: REACT_QUERY_KEYS.BACKUP_OWNER_STATUS_KEY,
       });

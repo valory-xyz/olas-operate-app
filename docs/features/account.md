@@ -18,6 +18,7 @@ Account (password-protected)
 - `frontend/context/SetupProvider.tsx` — setup wizard state (current screen + backup signer)
 - `frontend/hooks/useSetup.ts` — setup navigation + backup signer persistence to Electron store
 - `frontend/hooks/useValidatePassword.ts` — password validation via login attempt
+- `frontend/hooks/usePasswordLimiter.ts` — too-many-attempts state shared by every password prompt
 - `frontend/hooks/useMnemonicExists.ts` — mnemonic existence flag (Electron store)
 - `frontend/hooks/useRecoveryPhraseBackup.ts` — recovery phrase backup flag (Electron store)
 - `frontend/hooks/useBackupSigner.ts` — resolves the backup signer and its readiness (see `wallet.md`)
@@ -27,9 +28,9 @@ Account (password-protected)
 
 ### Account API (`AccountService`)
 
-Methods: `getAccount`, `createAccount`, `updateAccount`, `loginAccount`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
+Methods: `getAccount`, `createAccount`, `updateAccount`, `loginAccount`, `resetAccountWithMnemonic`, `getPasswordLimiterStatus`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
 
-All use `CONTENT_TYPE_JSON_UTF8` headers. Non-ok responses throw via `parseApiError` (except `getAccount` which throws a generic error). `parseApiError` parses the response body as JSON and reads `error` or `message` (preferring `error`), falling back to its `fallbackMessage` argument if neither is present or if JSON parsing fails. Backend typically returns `{ "error": "..." }` with HTTP 400/401/404/409.
+All use `CONTENT_TYPE_JSON_UTF8` headers. Non-ok responses throw via `parseApiError` (except `getAccount` which throws a generic error). `parseApiError` parses the response body as JSON and reads `error` or `message` (preferring `error`), falling back to its `fallbackMessage` argument if neither is present or if JSON parsing fails. Backend typically returns `{ "error": "..." }` with HTTP 400/401/404/409. A `429` whose `error` is `too_many_attempts` and whose `state` is `slowed` or `locked` throws `PasswordAttemptsError` (`state`, `retryAfter` in seconds or `null`) instead.
 
 Example: `getAccount` response:
 ```json
@@ -64,6 +65,16 @@ Example: `loginAccount` no account (HTTP 404):
 Example: `updateAccount` request:
 ```json
 { "old_password": "currentpass", "new_password": "newpass123" }
+```
+
+Example: a password-checking route refusing a try (HTTP 429):
+```json
+{ "error": "too_many_attempts", "state": "slowed", "retry_after": 5 }
+```
+
+Example: `getPasswordLimiterStatus` response (`GET /account/password_limiter`, needs no login; `state` is `open`, `slowed` or `locked`, `retry_after` is `null` unless slowed):
+```json
+{ "state": "slowed", "retry_after": 5 }
 ```
 
 ### Recovery API (`RecoveryService`)
@@ -175,7 +186,38 @@ Initial state: `{ state: SETUP_SCREEN.Welcome, prevState: null, backupSigner: un
 
 ### Password validation (`useValidatePassword`)
 
-Validates by attempting `AccountService.loginAccount(password)`. `checkPassword` returns `valid`, `invalid` (only a `401`, which `loginAccount` throws as `LoginRejectedError`) or `failed` (any other failure, e.g. an unreachable middleware, logged with `logEvent`); `BackupWalletPasswordModal` shows "Password is not valid" only for `invalid`; for `failed` it shows `BACKUP_WALLET_LINK_FAILED_MESSAGE`, the same copy as a failed link, since the user's next step is the same. `validatePassword` is `checkPassword(...) === 'valid'`. Uses React Query `useMutation` for loading/success/error states.
+Validates by attempting `AccountService.loginAccount(password)`. `checkPassword` returns:
+
+| Result | When |
+|---|---|
+| `valid` | login succeeded |
+| `invalid` | only a `401`, which `loginAccount` throws as `LoginRejectedError` |
+| `refused` | a `PasswordAttemptsError`; recorded for every prompt via `useOnPasswordRefused` (see below), not logged |
+| `failed` | any other failure, e.g. an unreachable middleware; logged with `logEvent` |
+
+`validatePassword` is `checkPassword(...) === 'valid'`. The hook returns `isLoading` (the `useMutation` pending flag), `lastCheck` (the latest result, `null` before the first check and while one runs), `checkPassword` and `validatePassword`.
+
+`BackupWalletPasswordModal` shows "Password is not valid" only for `invalid`; for `failed` it shows `BACKUP_WALLET_LINK_FAILED_MESSAGE`, the same copy as a failed link, since the user's next step is the same; for `refused` it shows the limiter message below.
+
+### Password attempt limiter (`usePasswordLimiter`)
+
+The middleware refuses password tries after too many wrong ones: `slowed` (wait `retry_after` seconds) or `locked` (until Pearl restarts, the password is reset with the recovery phrase, or a backup-wallet recovery completes). Every password prompt reads one shared React Query entry (`PASSWORD_LIMITER_KEY`):
+
+- **Status read:** `getPasswordLimiterStatus` runs each time a prompt mounts (`refetchOnMount: 'always'`, no retry). A failed read is logged with `logEvent` and never blocks the prompt: the state an earlier read cached is ignored while the latest read has failed. A refusal recorded by `useOnPasswordRefused` (marked `refused` in the entry) survives a failed read: `locked` until a read succeeds or a reset (see **Reset**), `slowed` until its wait ends.
+- **Refusal:** `useOnPasswordRefused` writes the refusal's `state` and `retry_after` into the entry, cancelling any status read in flight so it cannot overwrite it. A `slowed` refusal without a wait is stored as a one-second wait and the status is re-read.
+- **Countdown:** the deadline is the entry's update time plus `retry_after`, so every open prompt shows the same remaining seconds. When it reaches zero the status is re-read.
+- **Output:** `message` is `PASSWORD_ATTEMPTS_MESSAGE.locked` while locked, `PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)` while a wait remains, else `null`; `isBlocked` is `message !== null`; `isLocked` is whether the state is `locked`. The hook also returns `onRefused`.
+- **Reset:** `useOnPasswordLimiterReset` sets the entry to `open`. It is called after either way the middleware clears its limiter: `SetNewPasswordViaSRP` after a recovery-phrase password reset succeeds, and `ApproveWithBackupWallet` after `RecoveryService.completeRecovery` (backup-wallet recovery) succeeds.
+
+Prompts that use it show `message` in place of their own error, where the table below says, and disable submit while `isBlocked`:
+
+| Prompt | Where the message shows |
+|---|---|
+| `SetupWelcomeLogin` (Sign In) | a persistent error toast, removed when the message clears; the recovery options stay available while it shows |
+| `BackupWalletPasswordModal` | the modal's error alert; the modal mounts only while open, so the status is read on open |
+| `EnterPasswordBeforeWithdrawal` | the error alert (a refusal from the withdrawal request itself returns to this prompt) |
+| `RecoveryModal` (via `useRecoverySeedPhrase`) | the password step's error alert |
+| `UpdatePasswordScreen` | the current-password field's error |
 
 ### Mnemonic existence flag (`useMnemonicExists`)
 
@@ -192,12 +234,15 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 | `getAccount` returns non-ok | Throws `"Failed to get account"` |
 | `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws (`loginAccount`: `LoginRejectedError` on `401`) |
 | Recovery endpoints return non-ok | Each throws its own descriptive error string (e.g., `"Failed to fetch recovery status"`) |
+| A password-checking route returns `429` `too_many_attempts` | `PasswordAttemptsError`; the prompt records it with `onRefused` and shows the limiter message with submit disabled |
+| `getPasswordLimiterStatus` fails | Logged; the prompt is not blocked |
 | `has_swaps` is `true` in recovery status | Login blocked until recovery is completed — enforced by `SharedProvider` (fetches recovery status) and `SetupWelcome` (redirects to recovery flow), not by `RecoveryService` itself |
 
 ## Test-relevant notes
 
 - **`AccountService`** and **`RecoveryService`** are pure API clients — test by mocking `fetch`. Account service uses `parseApiError` for non-ok responses (except `getAccount`). Recovery service throws generic errors.
 - **`useSetup`** sync effect uses `Object.assign` to mutate `prev` — this is an intentional pattern (mutate-in-place avoids a re-render cycle), but means the `setSetupObject` callback doesn't create a new reference.
-- **`useValidatePassword`** wraps `loginAccount` in a mutation — test the `checkPassword` result (`valid` / `invalid` / `failed`) and `validatePassword`'s boolean, not the mutation internals.
+- **`useValidatePassword`** wraps `loginAccount` in a mutation — test the `checkPassword` result (`valid` / `invalid` / `refused` / `failed`), `lastCheck` and `validatePassword`'s boolean, not the mutation internals.
+- **`usePasswordLimiter`** state lives in the React Query cache: prompts rendered under one `QueryClient` share it, so use one wrapper per test to share a countdown. Its countdown runs on `Date.now()`; use fake timers.
 - **`SetupProvider`** is trivial — just `useState` with initial values. No logic to test beyond state setting.
 - **Electron store keys used:** `mnemonicExists`, `recoveryPhraseBackedUp`, `lastProvidedBackupWallet` (object with `address` and `type`).
