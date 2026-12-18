@@ -493,20 +493,19 @@ ipcMain.handle('save-logs', async (_, data) => {
   const zip = prepareLogsOrNull(data, false);
   if (!zip) return { success: false };
 
-  // Show save dialog
-  const { filePath } = await dialog.showSaveDialog({
-    title: 'Save Logs',
-    defaultPath: path.join(os.homedir(), getPearlLogsFileName()),
-    filters: [{ name: 'Zip Files', extensions: ['zip'] }],
-  });
-
-  let result;
-  if (filePath) {
-    // Write the zip file to the selected path
-    zip.writeZip(filePath);
-    result = { success: true, dirPath: path.dirname(filePath) };
-  } else {
-    result = { success: false };
+  let result = { success: false };
+  try {
+    const { filePath } = await dialog.showSaveDialog({
+      title: 'Save Logs',
+      defaultPath: path.join(os.homedir(), getPearlLogsFileName()),
+      filters: [{ name: 'Zip Files', extensions: ['zip'] }],
+    });
+    if (filePath) {
+      zip.writeZip(filePath);
+      result = { success: true, dirPath: path.dirname(filePath) };
+    }
+  } catch (e) {
+    logger.electron(`Could not save the log export (${errorLabel(e)})`);
   }
   clearExportFolder();
   return result;
@@ -538,7 +537,7 @@ ipcMain.handle('cleanup-support-logs', async () => {
   try {
     const supportLogsDir = path.join(paths.osPearlTempDir, 'support-logs');
 
-    removeTemporaryLogFiles();
+    clearExportFolder();
 
     if (fs.existsSync(supportLogsDir)) {
       // Remove all files in the support-logs directory

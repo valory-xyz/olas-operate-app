@@ -260,16 +260,26 @@ describe('log export redaction', () => {
 
   const saveHandler = (channel: string) => {
     let handle: jest.Mock | undefined;
+    let dialog: { showSaveDialog: jest.Mock } | undefined;
+    let AdmZip: jest.Mock | undefined;
     let logger: { electron: jest.Mock } | undefined;
     jest.isolateModules(() => {
       jest.requireActual('../../../electron/features/logs');
-      handle = jest.requireMock('electron').ipcMain.handle;
+      const electron = jest.requireMock('electron');
+      handle = electron.ipcMain.handle;
+      dialog = electron.dialog;
+      AdmZip = jest.requireMock<jest.Mock>('adm-zip');
       logger = jest.requireMock('../../../electron/logger').logger;
     });
     const [, handler] = (handle as jest.Mock).mock.calls
       .filter(([name]) => name === channel)
       .at(-1);
-    return { handler, logger: logger as { electron: jest.Mock } };
+    return {
+      handler,
+      dialog: dialog as { showSaveDialog: jest.Mock },
+      AdmZip: AdmZip as jest.Mock,
+      logger: logger as { electron: jest.Mock },
+    };
   };
 
   /** Makes the whole export fail. */
@@ -293,8 +303,7 @@ describe('log export redaction', () => {
   it.each(['save-logs', 'save-logs-for-support'])(
     '%s fails visibly when the logs folder is missing',
     async (channel) => {
-      const { handler } = saveHandler(channel);
-      const { dialog } = jest.requireMock('electron');
+      const { handler, dialog } = saveHandler(channel);
       rmSync(mockRoot, { recursive: true, force: true });
 
       await expect(handler({}, {})).resolves.toEqual({ success: false });
@@ -322,10 +331,9 @@ describe('log export redaction', () => {
   });
 
   it('saves the zip when a partial file and the export folder cannot be removed', async () => {
-    const { handler, logger } = saveHandler('save-logs');
-    const { dialog } = jest.requireMock('electron');
+    const { handler, dialog, logger } = saveHandler('save-logs');
     const savedPath = join(mockRoot, 'saved', 'pearl_logs.zip');
-    dialog.showSaveDialog.mockResolvedValue({ filePath: savedPath });
+    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: savedPath });
     const fs = jest.requireActual('fs');
     const realWriteFileSync = fs.writeFileSync;
     const realRmSync = fs.rmSync;
@@ -359,6 +367,27 @@ describe('log export redaction', () => {
     expect(
       logger.electron.mock.calls.map(([message]) => String(message)),
     ).toContain('Could not clear the log export folder (EBUSY)');
+  });
+
+  it('fails visibly and clears the export folder when the zip cannot be saved', async () => {
+    writeLog('electron.log', 'line\n');
+    const { handler, dialog, AdmZip, logger } = saveHandler('save-logs');
+    dialog.showSaveDialog.mockResolvedValueOnce({
+      filePath: join(mockRoot, 'read-only', 'pearl_logs.zip'),
+    });
+    AdmZip.mockImplementationOnce(() => ({
+      addLocalFile: jest.fn(),
+      writeZip: () => {
+        throw Object.assign(new Error('read-only'), { code: 'EACCES' });
+      },
+    }));
+
+    await expect(handler({}, {})).resolves.toEqual({ success: false });
+
+    expect(existsSync(exportDir)).toBe(false);
+    expect(
+      logger.electron.mock.calls.map(([message]) => String(message)),
+    ).toContain('Could not save the log export (EACCES)');
   });
 
   it('clears the export folder when an export fails', async () => {
