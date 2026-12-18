@@ -170,8 +170,26 @@ jobs:
       - name: Install dependencies
         run: yarn install:frontend
 
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14"
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.13.4"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      # tests/electron/sanitizers.test.ts reads the pinned middleware's
+      # operate/data/redaction_vectors.json from .venv.
+      - name: Install the pinned middleware
+        run: yarn install:backend
+
       - name: Run tests
         run: yarn test:frontend
+
+      - name: Run Electron tests
+        run: yarn test:electron
 
   gitleaks:
     name: Gitleaks

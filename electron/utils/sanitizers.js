@@ -1,31 +1,408 @@
 const fs = require('fs');
 const path = require('path');
+const { wordlists } = require('ethers');
+const { escapeRegExp } = require('lodash');
 
 const { paths } = require('../constants');
 
+const PRIVATE_KEY_KIND = 'private_key';
+const TOKEN_KIND = 'token';
+const SEED_PHRASE_KIND = 'seed_phrase';
+const ENV_KIND_PREFIX = 'env:';
+const MARKER_PREFIX = '[REDACTED:';
+/** User env values shorter than this are redacted only after their own name. */
+const MIN_ENV_VALUE_LENGTH = 8;
+/** Shortest valid mnemonic; any longer run of BIP-39 words is redacted too. */
+const MIN_SEED_PHRASE_WORDS = 12;
+const BIP39_WORD_COUNT = 2048;
+
+const REPORT_REASON = Object.freeze({
+  UNREADABLE: 'unreadable',
+  REDACTION_FAILED: 'redaction_failed',
+});
+const REPORT_REASONS = new Set(Object.values(REPORT_REASON));
+/** @typedef {typeof REPORT_REASON[keyof typeof REPORT_REASON]} ReportReason */
+
+const NAME_CHARS = 'A-Za-z0-9_.\\-';
+// The middleware's Python `\s`: JS `\s` lacks \x1c-\x1f and \x85 and adds \ufeff.
+const SPACE_CHARS =
+  '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const SPACE = `[${SPACE_CHARS}]`;
+const HEX64 = '(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])';
+const ADDRESS = /^(?:0x)?[0-9a-fA-F]{40}$/;
+const BARE_INTEGER = /^[0-9]+$/;
+const WORD = /(?<![A-Za-z0-9_])[A-Za-z]+(?![A-Za-z0-9_])/g;
+const GAP = new RegExp(`^${SPACE}+$`);
+const LABELLED_KEY = new RegExp(
+  `(?<label>(?<![${NAME_CHARS}])private_?key["']?${SPACE}*[:=]${SPACE}*["']?` +
+    `|(?<![${NAME_CHARS}])key${SPACE}*=${SPACE}*["']?` +
+    `|["']key["']${SPACE}*:${SPACE}*["']?)${HEX64}`,
+  'gi',
+);
+const KEY_FILE = new RegExp(`^(?<lead>${SPACE}*)${HEX64}(?<trail>${SPACE}*)$`);
+const BEARER = new RegExp(
+  `(?<label>\\bBearer${SPACE}+)[A-Za-z0-9\\-._~+/]+=*`,
+  'gi',
+);
+// Starts only at the start of a run: a `\b` start backtracks quadratically on `eyJ-eyJ-…`.
+const JWT =
+  /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
+// Keyword in a lookahead: inside the name itself the pattern backtracks quadratically.
+const SECRET_NAME = `(?=[${NAME_CHARS}]*?(?:password|secret|token|api_key))[${NAME_CHARS}]+`;
+
+const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
+
+/** The held-value kind of a user env variable. */
+const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
+
+/** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
+const namedValuePattern = (name, flags) =>
+  new RegExp(
+    `(?<label>(?:(?<q1>["'])|(?<![${NAME_CHARS}]))${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
+      `(?:(?<q2>["'])(?<quoted>[^"'\\n]*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
+    flags,
+  );
+
+const SECRET_NAMED_VALUE = namedValuePattern(SECRET_NAME, 'gi');
+
+/** Replaces a named value, keeping its name and quotes; addresses and markers are kept. */
+const replaceNamedValue = (match, groups, replacement) => {
+  const value = groups.quoted ?? groups.bare;
+  if (!value || value.startsWith(MARKER_PREFIX) || ADDRESS.test(value)) {
+    return match;
+  }
+  const quote = groups.q2 ?? '';
+  return `${groups.label}${quote}${replacement}${quote}`;
+};
+
+let bip39Words;
+const isBip39Word = (word) => {
+  if (!bip39Words) {
+    const english = wordlists.en;
+    bip39Words = new Set(
+      Array.from({ length: BIP39_WORD_COUNT }, (_, index) =>
+        english.getWord(index),
+      ),
+    );
+  }
+  return bip39Words.has(word.toLowerCase());
+};
+
+/** @typedef {{ kind: string, value: string, name?: string }} HeldValue */
+
+/** @param {HeldValue} held */
+const heldRules = ({ kind, value, name }) => {
+  if (typeof value !== 'string' || !value) return [];
+  const isEnv = kind.startsWith(ENV_KIND_PREFIX);
+  if (isEnv && ADDRESS.test(value)) return [];
+  const replacement = redactedMarker(kind);
+  if (kind === PRIVATE_KEY_KIND && new RegExp(`^${HEX64}$`).test(value)) {
+    const digits = value.replace(/^0x/i, '');
+    return [
+      {
+        pattern: new RegExp(
+          `(?<![0-9a-fA-F])(?:0x)?${digits}(?![0-9a-fA-F])`,
+          'gi',
+        ),
+        replace: () => replacement,
+      },
+    ];
+  }
+  if (!isEnv || value.length >= MIN_ENV_VALUE_LENGTH) {
+    return [
+      {
+        pattern: new RegExp(escapeRegExp(value), 'g'),
+        replace: () => replacement,
+      },
+    ];
+  }
+  const envName = name ?? kind.slice(ENV_KIND_PREFIX.length);
+  if (!envName) return [];
+  return [
+    {
+      pattern: namedValuePattern(escapeRegExp(envName), 'g'),
+      named: true,
+      replace: (match, ...args) => {
+        const groups = args.at(-1);
+        return (groups.quoted ?? groups.bare) === value
+          ? replaceNamedValue(match, groups, replacement)
+          : match;
+      },
+    },
+  ];
+};
+
+/** @param {HeldValue[]} held */
+const sortedHeldRules = (held) =>
+  [...held]
+    .sort((a, b) => (b.value?.length ?? 0) - (a.value?.length ?? 0))
+    .flatMap((value) =>
+      heldRules(value).map((rule) => ({ ...rule, kind: value.kind })),
+    );
+
 /**
- * Sanitizes logs by replacing usernames in the log data with asterisks.
- * If a file path is provided, it reads the log data from the file and sanitizes it.
- * If the file path does not exist, it returns null.
- * If no file path is provided, it sanitizes the provided data directly.
- * The sanitized log data is then written to the destination path.
- * @param {Object} options - The options for sanitizing logs.
- * @param {string} options.name - The name of the log file.
- * @param {string} options.filePath - The file path to read the log data from.
- * @param {string} options.data - The log data to sanitize if no file path is provided.
- * @param {string} options.destPath - The destination path where the logs should be stored after sanitization.
- * @returns {string|null} - The file path of the sanitized log data, or null if the file path does not exist.
+ * Each match in `text` of the plain or the name-anchored held rules, earliest and longest first.
+ * @param {HeldValue[]} held
+ * @param {boolean} named
+ * @returns {{ start: number, end: number, replaced: string, kind: string }[]}
  */
-function sanitizeLogs({
-  name,
-  filePath,
-  data = '',
-  destPath = paths.osPearlTempDir,
-}) {
-  if (filePath && !fs.existsSync(filePath)) return null;
+const heldMatches = (text, held, named) =>
+  sortedHeldRules(held)
+    .filter((rule) => Boolean(rule.named) === named)
+    .flatMap(({ pattern, replace, kind }) =>
+      [...text.matchAll(pattern)].flatMap((match) => {
+        const args = [...match.slice(1), match.index, text];
+        if (match.groups) args.push(match.groups);
+        const replaced = replace(match[0], ...args);
+        if (replaced === match[0]) return [];
+        const start = match.index;
+        return [{ start, end: start + match[0].length, replaced, kind }];
+      }),
+    )
+    .sort((a, b) => a.start - b.start || b.end - a.end);
 
-  const logs = filePath ? fs.readFileSync(filePath, 'utf-8') : data;
+/**
+ * `text` with each `{ start, end, replaced }` span, in order and not overlapping, replaced.
+ * @param {{ start: number, end: number, replaced: string }[]} replacements
+ */
+const splice = (text, replacements) => {
+  const parts = [];
+  let copied = 0;
+  replacements.forEach(({ start, end, replaced }) => {
+    parts.push(text.slice(copied, start), replaced);
+    copied = end;
+  });
+  parts.push(text.slice(copied));
+  return parts.join('');
+};
 
+/**
+ * `text` with plain held values replaced, overlapping ones as one marker of the earliest match's
+ * kind, and where each replacement went.
+ * @param {HeldValue[]} held
+ */
+const redactPlain = (text, held) => {
+  const groups = [];
+  heldMatches(text, held, false).forEach((match) => {
+    const last = groups.at(-1);
+    if (last && match.start < last.end) {
+      last.end = Math.max(last.end, match.end);
+      last.replaced = redactedMarker(last.kind);
+    } else {
+      groups.push({ ...match });
+    }
+  });
+  const segments = [];
+  let shift = 0;
+  groups.forEach(({ start, end, replaced }) => {
+    segments.push({
+      start,
+      end,
+      newStart: start + shift,
+      newEnd: start + shift + replaced.length,
+    });
+    shift += replaced.length - (end - start);
+  });
+  return { text: splice(text, groups), segments };
+};
+
+/** Maps a position in a spliced text back to the original; at or inside a replacement, to its original edge. */
+const originalPosition = (position, segments, newStarts, isEnd) => {
+  let index = -1;
+  let low = 0;
+  let high = newStarts.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (newStarts[middle] <= position) {
+      index = middle;
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  if (index < 0) return position;
+  const { start, end, newStart, newEnd } = segments[index];
+  if (position < newEnd) return isEnd && position > newStart ? end : start;
+  return position - newEnd + end;
+};
+
+/**
+ * Replaces every held value in `text`: plain values first, then short values after their name.
+ * @param {HeldValue[]} held
+ */
+const redactHeldValues = (text, held) =>
+  sortedHeldRules(held)
+    .filter((rule) => rule.named)
+    .reduce(
+      (result, { pattern, replace }) => result.replace(pattern, replace),
+      redactPlain(text, held).text,
+    );
+
+/**
+ * The spans of `text` that `redactHeldValues` replaces, a short value's with its name.
+ * @param {HeldValue[]} held
+ * @returns {[number, number][]}
+ */
+const heldSpans = (text, held) => {
+  const plain = redactPlain(text, held);
+  const newStarts = plain.segments.map(({ newStart }) => newStart);
+  return [
+    ...plain.segments.map(({ start, end }) => [start, end]),
+    ...heldMatches(plain.text, held, true).map(({ start, end }) => [
+      originalPosition(start, plain.segments, newStarts, false),
+      originalPosition(end, plain.segments, newStarts, true),
+    ]),
+  ];
+};
+
+/**
+ * Grows each span over every held span it overlaps, then merges spans that overlap; one sweep, so linear.
+ * @param {[number, number][]} spans
+ * @param {[number, number][]} held
+ */
+const widen = (spans, held) => {
+  const groups = [];
+  [...held]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([start, end]) => {
+      const last = groups.at(-1);
+      if (last && start < last[1]) last[1] = Math.max(last[1], end);
+      else groups.push([start, end]);
+    });
+  const merged = [];
+  let first = 0;
+  [...spans]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([spanStart, spanEnd]) => {
+      let [start, end] = [spanStart, spanEnd];
+      while (first < groups.length && groups[first][1] <= start) first += 1;
+      for (let index = first; index < groups.length; index += 1) {
+        if (groups[index][0] >= end) break;
+        start = Math.min(start, groups[index][0]);
+        end = Math.max(end, groups[index][1]);
+      }
+      const last = merged.at(-1);
+      if (last && start <= last[1]) {
+        last[0] = Math.min(last[0], start);
+        last[1] = Math.max(last[1], end);
+      } else {
+        merged.push([start, end]);
+      }
+    });
+  return merged;
+};
+
+/** Redacts a secret-shaped name's value; a bare integer under a token name is an id, and kept. */
+const replaceSecretValue = (match, groups) => {
+  const isTokenName = groups.label.toLowerCase().includes('token');
+  if (isTokenName && BARE_INTEGER.test(groups.bare ?? '')) return match;
+  return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
+};
+
+/** Labelled keys and secret-name values the later rules replace; their labels (`key`, `token`, `secret`) are BIP-39 words. */
+const labelSpans = (text) => [
+  ...[...text.matchAll(LABELLED_KEY)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]),
+  ...[...text.matchAll(SECRET_NAMED_VALUE)]
+    .filter((match) => replaceSecretValue(match[0], match.groups) !== match[0])
+    .map((match) => [match.index, match.index + match[0].length]),
+];
+
+/** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
+/** @param {HeldValue[]} held */
+const redactSeedPhrases = (text, held) => {
+  const spans = [];
+  let run = [];
+  const closeRun = () => {
+    if (run.length >= MIN_SEED_PHRASE_WORDS) {
+      const last = run.at(-1);
+      spans.push([run[0].index, last.index + last[0].length]);
+    }
+    run = [];
+  };
+
+  for (const word of text.matchAll(WORD)) {
+    if (!isBip39Word(word[0])) {
+      closeRun();
+      continue;
+    }
+    const previous = run.at(-1);
+    if (
+      previous &&
+      !GAP.test(text.slice(previous.index + previous[0].length, word.index))
+    ) {
+      closeRun();
+    }
+    run.push(word);
+  }
+  closeRun();
+
+  if (spans.length === 0) return text;
+  const marker = redactedMarker(SEED_PHRASE_KIND);
+  const grown = widen(spans, [...heldSpans(text, held), ...labelSpans(text)]);
+  return splice(
+    text,
+    grown.map(([start, end]) => ({ start, end, replaced: marker })),
+  );
+};
+
+const keepLabel =
+  (kind) =>
+  (match, ...args) =>
+    `${args.at(-1).label}${redactedMarker(kind)}`;
+
+const redactPrivateKeys = (text) => {
+  const keyFile = KEY_FILE.exec(text);
+  if (keyFile) {
+    return `${keyFile.groups.lead}${redactedMarker(PRIVATE_KEY_KIND)}${keyFile.groups.trail}`;
+  }
+  return text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
+};
+
+const redactTokens = (text) =>
+  text
+    .replace(BEARER, keepLabel(TOKEN_KIND))
+    .replace(JWT, redactedMarker(TOKEN_KIND))
+    .replace(SECRET_NAMED_VALUE, (match, ...args) =>
+      replaceSecretValue(match, args.at(-1)),
+    );
+
+/**
+ * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
+ * @param {string} text
+ * @param {HeldValue[]} held
+ * @returns {string}
+ */
+const redact = (text, held) =>
+  redactTokens(
+    redactPrivateKeys(
+      // Phrases again: a held value glued to a phrase's edge word hid that word until its marker went in.
+      redactSeedPhrases(
+        redactHeldValues(redactSeedPhrases(text, held), held),
+        held,
+      ),
+    ),
+  );
+
+/** A file left out of an export, with the reason `redaction_report.txt` gives. */
+class ExportFileError extends Error {
+  /**
+   * @param {ReportReason} reason
+   * @param {unknown} [cause]
+   */
+  constructor(reason, cause) {
+    if (!REPORT_REASONS.has(reason)) {
+      throw new TypeError(`Not a redaction report reason: ${reason}`);
+    }
+    super(reason, { cause });
+    this.name = 'ExportFileError';
+    this.reason = reason;
+  }
+}
+
+const replaceUsernames = (logs) => {
   // Sanitize Unix-style paths: /Users/username or /home/username
   const unixUsernameRegex = /\/(Users|home)\/([^/\\]+)/g;
   let sanitizedData = logs.replace(unixUsernameRegex, '/$1/*******');
@@ -39,10 +416,48 @@ function sanitizeLogs({
 
   // Windows single backslashes: C:\Users\username
   const windowsBackslashRegex = /([A-Za-z]:)\\Users\\([^\\]+)/g;
-  sanitizedData = sanitizedData.replace(
-    windowsBackslashRegex,
-    '$1\\Users\\*******',
-  );
+  return sanitizedData.replace(windowsBackslashRegex, '$1\\Users\\*******');
+};
+
+/**
+ * Writes a log file to `destPath` with usernames and secrets redacted.
+ * @param {Object} options
+ * @param {string} options.name - The name of the written file.
+ * @param {string} [options.filePath] - The file to read the log data from.
+ * @param {string} [options.data] - The log data to use when no file path is given.
+ * @param {string} [options.destPath] - Where the redacted file is written.
+ * @param {HeldValue[]} options.held - Values to redact; env values that are addresses are kept, and short ones are redacted only after their name.
+ * @returns {string|null} - The path of the written file, or null if `filePath` does not exist.
+ * @throws {TypeError} when `held` is not an array.
+ * @throws {ExportFileError} when the file cannot be read or redacted; nothing is written then.
+ * @throws {Error} the file system's error when the write fails; a partial file may be left for the caller to remove.
+ */
+function sanitizeLogs({
+  name,
+  filePath,
+  data = '',
+  destPath = paths.osPearlTempDir,
+  held,
+}) {
+  if (!Array.isArray(held)) {
+    throw new TypeError('sanitizeLogs needs the held values to redact');
+  }
+  if (filePath && !fs.existsSync(filePath)) return null;
+
+  let logs;
+  try {
+    logs = filePath ? fs.readFileSync(filePath, 'utf-8') : data;
+  } catch (e) {
+    throw new ExportFileError(REPORT_REASON.UNREADABLE, e);
+  }
+
+  let sanitizedData;
+  try {
+    sanitizedData = redact(replaceUsernames(logs), held);
+  } catch (e) {
+    throw new ExportFileError(REPORT_REASON.REDACTION_FAILED, e);
+  }
+
   const sanitizedLogsFilePath = path.join(destPath, name);
 
   if (!fs.existsSync(destPath)) {
@@ -54,4 +469,12 @@ function sanitizeLogs({
   return sanitizedLogsFilePath;
 }
 
-module.exports = { sanitizeLogs };
+module.exports = {
+  ExportFileError,
+  REPORT_REASON,
+  TOKEN_KIND,
+  envKind,
+  redact,
+  redactedMarker,
+  sanitizeLogs,
+};

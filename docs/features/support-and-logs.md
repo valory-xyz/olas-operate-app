@@ -13,6 +13,8 @@ Pearl has a built-in support ticket system and log export feature. Users can sub
 - `frontend/components/SupportModal/utils.ts` — `formatAttachments` (FileReader → base64) and `formatFileSize`
 - `frontend/components/SupportModal/SupportModal.tsx` — form UI + submission flow
 - `frontend/components/ExportLogsButton.tsx` — export-to-disk button
+- `electron/features/logs.js` — `prepareLogsForDebug`, which builds both zips ("Export logs" and the support upload); `SAFE_ENV_NAMES`
+- `electron/utils/sanitizers.js` — `redact` and `sanitizeLogs`, which every file in either zip passes through
 - `frontend/context/SupportModalProvider.tsx` — modal open/close state
 - `frontend/constants/urls.ts` — `SUPPORT_API_URL` (`PEARL_API_URL/api/zendesk`)
 
@@ -83,6 +85,19 @@ User clicks "Export logs"
 
 The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` performs the async work. This ensures logs are current at the time of save (the `logs` object from `useLogs` is a dependency of the effect).
 
+### Redaction of both exports
+
+Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernames in home paths become `*******`, then `redact` replaces secrets with `[REDACTED:<kind>]`. The rules and their order are the middleware's (`operate/redaction.py`), and `frontend/tests/electron/sanitizers.test.ts` checks them against the pinned middleware's `operate/data/redaction_vectors.json`, so a change to the rules there needs the same change here:
+
+1. Seed phrases: any run of 12 or more whitespace-separated BIP-39 English words (`ethers` `wordlists.en`), so list words such as "seed phrase" before a mnemonic cannot keep it visible. They run first, so a held value that is a word of a phrase cannot split it, and a phrase that overlaps a held value (for a short value, its name too) or a labelled secret (`key=…`, `secret token: …`; `key`, `token` and `secret` are BIP-39 words) takes all of it. Short values are matched on the output of the 8+-character pass, so one glued to a long value is still found. A quoted secret name needs no boundary before its quote, so `password=x'token': y` is redacted in one pass. Phrases run once more after held values, since a held value glued to a phrase's edge word hides that word until its marker goes in; overlapping held values become one marker
+2. Held values: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`) and the user-entered env values in `debugData.services` and in each `services/<service>/config.json`, so they are held even while `debugData.services` is `null` (8+ characters anywhere; shorter only after their own name; addresses never)
+3. Private keys: 64 hex after `private_key`, `privateKey`, `key=`, `"key":`, or a file that is only a key
+4. Tokens: `Bearer <value>`, JWTs, and values under names containing `password`, `secret`, `token` or `api_key`, except a bare integer under a name containing `token` (`chain_data.token=42`, `token_id=7`), which is an id; under `password`, `secret` or `api_key` names, or quoted, it is redacted
+
+Wallet addresses and unlabelled 64-hex values (transaction and block hashes) are kept. In `debug_data.json`, every env variable keeps its name, but its value shows only when the name is in `SAFE_ENV_NAMES` and the variable is not user-provisioned; otherwise it reads `[REDACTED:env:<NAME>]`.
+
+A support export cuts a log larger than its size limit to that limit's tail, and drops the tail's first line, since it may start mid-line, before redacting. Files (not folders) a previous export left in the temp folder are removed first, so the zip holds only files this run redacted; if one cannot be removed, the export fails with the usual error toast.
+
 ## Failure / guard behavior
 
 | Condition | Behavior |
@@ -93,9 +108,12 @@ The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` perf
 | `SupportService.uploadFile` fails (network or non-ok response) | Returns `{ success: false, error }`, filtered out of upload tokens via `compact` |
 | `SupportService.createTicket` fails | Caught, sets `isError: true`, shows error modal with Discord link |
 | All uploads fail but ticket creation succeeds | Ticket created without attachments (empty `uploadTokens` array) |
-| `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable |
+| `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable; user env values are still redacted, from each service's `config.json` |
+| A service's `config.json` (or the services folder) cannot be read | Its user env values are not held from disk (only from `debugData`); `redaction_report.txt` lists `<service>/config.json: unreadable` (or `services: unreadable`), and `electron.log` adds the error's code or class name (never its message); a missing `config.json`, or a stray file in the services folder, is not an error |
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
+| A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes. No report when nothing failed. If the report itself cannot be written, the export fails |
+| The temporary export folder cannot be cleared (after a save, a failed export, or a support-ticket cleanup) | Logged by its error code; the save or cleanup still returns its result |
 
 ## Test-relevant notes
 

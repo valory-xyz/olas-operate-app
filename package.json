@@ -51,7 +51,6 @@
     "lottie-react": "2.4.1",
     "next": "15.5.28",
     "node-forge": "1.4.2",
-    "ps-tree": "1.2.0",
     "react": "18.3.1",
     "react-canvas-confetti": "1.2.1",
     "react-dom": "18.3.1",
@@ -120,9 +119,10 @@
     "quality-check:frontend": "cd frontend && yarn quality-check",
     "start": "yarn electron .",
     "start:frontend": "cd frontend && yarn start",
+    "test:electron": "node --test electron/processes.test.js test/electron/*.test.js",
     "test:frontend": "cd frontend && yarn test",
     "test:e2e:electron": "cd frontend && yarn test:e2e"
   },
-  "version": "1.11.3-rc98",
+  "version": "1.15.9",
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

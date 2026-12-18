@@ -671,7 +671,11 @@ describe('createLaunchedDaemon', () => {
 
   it('stops sending the token at quit once the daemon that served is stopped', async () => {
     const stop = jest.fn().mockResolvedValue(undefined);
-    const tokenUses = createLaunchTokenUses({ stop, token: TOKEN });
+    const tokenUses = createLaunchTokenUses({
+      stop,
+      holdForLogExports: jest.fn(),
+      token: TOKEN,
+    });
     const launched = createLaunchedDaemon({
       stopTree: jest.fn().mockResolvedValue(true),
       tokenUses,
