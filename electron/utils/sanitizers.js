@@ -121,6 +121,7 @@ const heldRules = ({ kind, value, name }) => {
   return [
     {
       pattern: namedValuePattern(escapeRegExp(envName), 'g'),
+      named: true,
       replace: (match, ...args) => {
         const groups = args.at(-1);
         return (groups.quoted ?? groups.bare) === value
@@ -140,12 +141,14 @@ const sortedHeldRules = (held) =>
     );
 
 /**
- * Each held-value match in `text`, earliest and longest first.
+ * Each match in `text` of the plain or the name-anchored held rules, earliest and longest first.
  * @param {HeldValue[]} held
+ * @param {boolean} named
  * @returns {{ start: number, end: number, replaced: string, kind: string }[]}
  */
-const heldMatches = (text, held) =>
+const heldMatches = (text, held, named) =>
   sortedHeldRules(held)
+    .filter((rule) => Boolean(rule.named) === named)
     .flatMap(({ pattern, replace, kind }) =>
       [...text.matchAll(pattern)].flatMap((match) => {
         const args = [...match.slice(1), match.index, text];
@@ -159,12 +162,14 @@ const heldMatches = (text, held) =>
     .sort((a, b) => a.start - b.start || b.end - a.end);
 
 /**
- * Replaces every held value in `text`; overlapping matches become one marker, of the earliest match's kind, so no part is left.
+ * Replaces every held value in `text`, so no part is left. Plain values go first, overlapping
+ * matches as one marker of the earliest match's kind. Short values follow, on that output: their
+ * name anchor needs a value glued to the name already turned into a marker.
  * @param {HeldValue[]} held
  */
 const redactHeldValues = (text, held) => {
   const groups = [];
-  heldMatches(text, held).forEach((match) => {
+  heldMatches(text, held, false).forEach((match) => {
     const last = groups.at(-1);
     if (last && match.start < last.end) {
       last.end = Math.max(last.end, match.end);
@@ -180,7 +185,12 @@ const redactHeldValues = (text, held) => {
     copied = end;
   });
   parts.push(text.slice(copied));
-  return parts.join('');
+  return sortedHeldRules(held)
+    .filter((rule) => rule.named)
+    .reduce(
+      (result, { pattern, replace }) => result.replace(pattern, replace),
+      parts.join(''),
+    );
 };
 
 /**
@@ -189,7 +199,9 @@ const redactHeldValues = (text, held) => {
  * @returns {[number, number][]}
  */
 const heldSpans = (text, held) =>
-  heldMatches(text, held).map(({ start, end }) => [start, end]);
+  [...heldMatches(text, held, false), ...heldMatches(text, held, true)].map(
+    ({ start, end }) => [start, end],
+  );
 
 /**
  * Grows each span over every held value it touches, then merges spans that overlap; one sweep, so linear.

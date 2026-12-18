@@ -187,6 +187,20 @@ describe('redact', () => {
     },
   );
 
+  it.each([
+    ['hunter2pwFOO=abc', '[REDACTED:password]FOO=[REDACTED:env:FOO]'],
+    ['FOO=abchunter2pw', 'FOO=[REDACTED:env:FOO][REDACTED:password]'],
+  ])(
+    'redacts a short value glued to another held value in one pass: %s',
+    (text, expected) => {
+      const held = [
+        { kind: 'password', value: 'hunter2pw' },
+        { kind: 'env:FOO', value: 'abc', name: 'FOO' },
+      ];
+      expect(redact(text, held)).toBe(expected);
+    },
+  );
+
   it('stays linear over a long line of phrases', () => {
     const text = `${fakes.seedPhrase}, `.repeat(50000);
     const start = Date.now();
