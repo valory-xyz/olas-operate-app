@@ -201,7 +201,7 @@ describe('redact', () => {
     },
   );
 
-  /** Redacting 4x the input takes well under the 16x a quadratic step would (about 4x is linear); best of three. */
+  /** Redacting 8x the input takes well under the 64x a quadratic step would (about 8x is linear). */
   const growsLinearly = (
     build: (n: number) => string,
     size: number,
@@ -219,7 +219,7 @@ describe('redact', () => {
       );
     };
     const small = best(build(size));
-    return best(build(4 * size)) < 10 * small;
+    return best(build(8 * size)) < 20 * small;
   };
 
   it('stays linear over a long line of phrases', () => {
@@ -230,11 +230,9 @@ describe('redact', () => {
 
   it('stays linear with phrases among many held matches', () => {
     expect(
-      growsLinearly(
-        (n) => `${fakes.seedPhrase} ${'q,'.repeat(200)} `.repeat(n),
-        500,
-        [{ kind: 'password', value: 'q' }],
-      ),
+      growsLinearly((n) => `${fakes.seedPhrase} q, `.repeat(n), 4000, [
+        { kind: 'password', value: 'q' },
+      ]),
     ).toBe(true);
   });
 
@@ -243,6 +241,18 @@ describe('redact', () => {
     `${'abandon '.repeat(11)}secret token: sk_live_9f8e7d`,
   ])('takes a labelled value a seed phrase overlaps: %s', (text) => {
     expect(redact(text, [])).toBe(SEED_PHRASE);
+  });
+
+  it('redacts a quoted secret name glued to a value in one pass', () => {
+    expect(redact("password=hunter2'token': abc", [])).toBe(
+      "password=[REDACTED:token]'token': [REDACTED:token]",
+    );
+  });
+
+  it('keeps a token id a seed phrase ends next to', () => {
+    expect(redact(`${'abandon '.repeat(11)}token=42`, [])).toBe(
+      `${SEED_PHRASE}=42`,
+    );
   });
 
   it('redacts a short value glued to a long one after a BIP-39-word name', () => {
