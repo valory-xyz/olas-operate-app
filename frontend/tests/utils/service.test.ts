@@ -6,6 +6,7 @@ import {
 } from '../../constants';
 import { AddressZero } from '../../constants/address';
 import { EnvProvisionMap } from '../../constants/envVariables';
+import { BASIUS_SERVICE_TEMPLATE } from '../../constants/serviceTemplates/service/babydegen';
 import {
   CONNECT_SERVICE_TEMPLATE,
   connectFundRequirementsFor,
@@ -67,6 +68,9 @@ jest.mock('../../constants/serviceTemplates', () => {
       const {
         PREDICT_POLYMARKET_SERVICE_TEMPLATE: polystratTemplate,
       } = require('../../constants/serviceTemplates/service/trader');
+      const {
+        BASIUS_SERVICE_TEMPLATE: basiusTemplate,
+      } = require('../../constants/serviceTemplates/service/babydegen');
       return [
         {
           agentType: 'memeooorr',
@@ -115,6 +119,7 @@ jest.mock('../../constants/serviceTemplates', () => {
         },
         connectTemplate,
         polystratTemplate,
+        basiusTemplate,
       ];
     },
   };
@@ -204,6 +209,36 @@ describe('isValidServiceId', () => {
   });
 });
 
+/** A stored service as Pearl created it from `template`. */
+const createServiceFromTemplate = (
+  template: ServiceTemplate,
+  chain: keyof typeof BUILD_RPC,
+  {
+    stakingProgramId = template.configurations[template.home_chain]
+      ?.staking_program_id,
+    hash = template.hash,
+    envVariables = {},
+  }: {
+    stakingProgramId?: StakingProgramId;
+    hash?: string;
+    envVariables?: Record<string, unknown>;
+  } = {},
+) =>
+  ({
+    service_config_id: SERVICE_CONFIG_ID,
+    name: template.name,
+    hash,
+    description: template.description,
+    home_chain: template.home_chain,
+    env_variables: { ...template.env_variables, ...envVariables },
+    chain_configs: chainConfig(chain, {
+      staking_program_id: stakingProgramId,
+      fund_requirements:
+        template.configurations[template.home_chain]?.fund_requirements,
+    }),
+    agent_release: template.agent_release,
+  }) as unknown as Service;
+
 /** A Polystrat service in sync with its template, with `user_params` overrides. */
 const createPolystratService = ({
   stakingProgramId = STAKING_PROGRAM_IDS.PolystratII,
@@ -213,29 +248,21 @@ const createPolystratService = ({
   stakingProgramId?: StakingProgramId;
   disableTrading?: string;
   hash?: string;
-} = {}) => {
-  const template = PREDICT_POLYMARKET_SERVICE_TEMPLATE;
-  return {
-    service_config_id: SERVICE_CONFIG_ID,
-    name: template.name,
-    hash,
-    description: template.description,
-    home_chain: template.home_chain,
-    env_variables: {
-      ...template.env_variables,
-      DISABLE_TRADING: {
-        ...template.env_variables.DISABLE_TRADING,
-        value: disableTrading,
+} = {}) =>
+  createServiceFromTemplate(
+    PREDICT_POLYMARKET_SERVICE_TEMPLATE,
+    MiddlewareChainMap.POLYGON,
+    {
+      stakingProgramId,
+      hash,
+      envVariables: {
+        DISABLE_TRADING: {
+          ...PREDICT_POLYMARKET_SERVICE_TEMPLATE.env_variables.DISABLE_TRADING,
+          value: disableTrading,
+        },
       },
     },
-    chain_configs: chainConfig(MiddlewareChainMap.POLYGON, {
-      staking_program_id: stakingProgramId,
-      fund_requirements:
-        template.configurations[template.home_chain]?.fund_requirements,
-    }),
-    agent_release: template.agent_release,
-  } as unknown as Service;
-};
+  );
 
 describe('isInWithdrawalOnlyMode', () => {
   it.each([
@@ -341,6 +368,44 @@ describe('template sync, then withdrawal-only mode', () => {
     expect(
       partialServiceTemplate.env_variables.REMOVED_VARIABLE,
     ).toBeUndefined();
+  });
+
+  it('drops a stored MECH_REQUEST_PRICE the template no longer sets', async () => {
+    const base = createPolystratService();
+    const service = {
+      ...base,
+      env_variables: {
+        ...base.env_variables,
+        MECH_REQUEST_PRICE: { value: '10000000000000000' },
+      },
+    } as unknown as Service;
+
+    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+    const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
+    expect(partialServiceTemplate.env_variables).not.toHaveProperty(
+      'MECH_REQUEST_PRICE',
+    );
+    expect(partialServiceTemplate.env_variables.DISABLE_TRADING).toEqual(
+      PREDICT_POLYMARKET_SERVICE_TEMPLATE.env_variables.DISABLE_TRADING,
+    );
+  });
+
+  it('drops a stored MECH_TOOL the Basius template no longer sets', async () => {
+    const service = createServiceFromTemplate(
+      BASIUS_SERVICE_TEMPLATE,
+      MiddlewareChainMap.BASE,
+      { envVariables: { MECH_TOOL: { value: 'prediction-offline-v1' } } },
+    );
+
+    await updateServiceIfNeeded(service, AgentMap.Basius);
+
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+    const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
+    expect(partialServiceTemplate.env_variables).not.toHaveProperty(
+      'MECH_TOOL',
+    );
   });
 
   it("sends the template's default for a USER variable the service doesn't have yet", async () => {
