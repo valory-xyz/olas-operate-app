@@ -162,12 +162,26 @@ const heldMatches = (text, held, named) =>
     .sort((a, b) => a.start - b.start || b.end - a.end);
 
 /**
- * Replaces every held value in `text`, so no part is left. Plain values go first, overlapping
- * matches as one marker of the earliest match's kind. Short values follow, on that output: their
- * name anchor needs a value glued to the name already turned into a marker.
+ * `text` with each `{ start, end, replaced }` span, in order and not overlapping, replaced.
+ * @param {{ start: number, end: number, replaced: string }[]} replacements
+ */
+const splice = (text, replacements) => {
+  const parts = [];
+  let copied = 0;
+  replacements.forEach(({ start, end, replaced }) => {
+    parts.push(text.slice(copied, start), replaced);
+    copied = end;
+  });
+  parts.push(text.slice(copied));
+  return parts.join('');
+};
+
+/**
+ * `text` with plain held values replaced, overlapping ones as one marker of the earliest match's
+ * kind, and where each replacement went.
  * @param {HeldValue[]} held
  */
-const redactHeldValues = (text, held) => {
+const redactPlain = (text, held) => {
   const groups = [];
   heldMatches(text, held, false).forEach((match) => {
     const last = groups.at(-1);
@@ -178,33 +192,71 @@ const redactHeldValues = (text, held) => {
       groups.push({ ...match });
     }
   });
-  const parts = [];
-  let copied = 0;
+  const segments = [];
+  let shift = 0;
   groups.forEach(({ start, end, replaced }) => {
-    parts.push(text.slice(copied, start), replaced);
-    copied = end;
+    segments.push({
+      start,
+      end,
+      newStart: start + shift,
+      newEnd: start + shift + replaced.length,
+    });
+    shift += replaced.length - (end - start);
   });
-  parts.push(text.slice(copied));
-  return sortedHeldRules(held)
-    .filter((rule) => rule.named)
-    .reduce(
-      (result, { pattern, replace }) => result.replace(pattern, replace),
-      parts.join(''),
-    );
+  return { text: splice(text, groups), segments };
+};
+
+/** Maps a position in a spliced text back to the original; at or inside a replacement, to its original edge. */
+const originalPosition = (position, segments, newStarts, isEnd) => {
+  let index = -1;
+  let low = 0;
+  let high = newStarts.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (newStarts[middle] <= position) {
+      index = middle;
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  if (index < 0) return position;
+  const { start, end, newStart, newEnd } = segments[index];
+  if (position < newEnd) return isEnd && position > newStart ? end : start;
+  return position - newEnd + end;
 };
 
 /**
- * Where in `text` a held value would be replaced, with the name before it for a short value.
+ * Replaces every held value in `text`: plain values first, then short values after their name.
+ * @param {HeldValue[]} held
+ */
+const redactHeldValues = (text, held) =>
+  sortedHeldRules(held)
+    .filter((rule) => rule.named)
+    .reduce(
+      (result, { pattern, replace }) => result.replace(pattern, replace),
+      redactPlain(text, held).text,
+    );
+
+/**
+ * The spans of `text` that `redactHeldValues` replaces, a short value's with its name.
  * @param {HeldValue[]} held
  * @returns {[number, number][]}
  */
-const heldSpans = (text, held) =>
-  [...heldMatches(text, held, false), ...heldMatches(text, held, true)].map(
-    ({ start, end }) => [start, end],
-  );
+const heldSpans = (text, held) => {
+  const plain = redactPlain(text, held);
+  const newStarts = plain.segments.map(({ newStart }) => newStart);
+  return [
+    ...heldMatches(text, held, false).map(({ start, end }) => [start, end]),
+    ...heldMatches(plain.text, held, true).map(({ start, end }) => [
+      originalPosition(start, plain.segments, newStarts, false),
+      originalPosition(end, plain.segments, newStarts, true),
+    ]),
+  ];
+};
 
 /**
- * Grows each span over every held value it touches, then merges spans that overlap; one sweep, so linear.
+ * Grows each span over every held span it overlaps, then merges spans that overlap; one sweep, so linear.
  * @param {[number, number][]} spans
  * @param {[number, number][]} held
  */
@@ -240,6 +292,24 @@ const widen = (spans, held) => {
   return merged;
 };
 
+/** Redacts a secret-shaped name's value; a bare integer under a token name is an id, and kept. */
+const replaceSecretValue = (match, groups) => {
+  const isTokenName = groups.label.toLowerCase().includes('token');
+  if (isTokenName && BARE_INTEGER.test(groups.bare ?? '')) return match;
+  return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
+};
+
+/** Labelled keys and secret-name values the later rules replace; their labels (`key`, `token`, `secret`) are BIP-39 words. */
+const labelSpans = (text) => [
+  ...[...text.matchAll(LABELLED_KEY)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]),
+  ...[...text.matchAll(SECRET_NAMED_VALUE)]
+    .filter((match) => replaceSecretValue(match[0], match.groups) !== match[0])
+    .map((match) => [match.index, match.index + match[0].length]),
+];
+
 /** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
 /** @param {HeldValue[]} held */
 const redactSeedPhrases = (text, held) => {
@@ -270,14 +340,12 @@ const redactSeedPhrases = (text, held) => {
   closeRun();
 
   if (spans.length === 0) return text;
-  const parts = [];
-  let copied = 0;
-  widen(spans, heldSpans(text, held)).forEach(([start, end]) => {
-    parts.push(text.slice(copied, start), redactedMarker(SEED_PHRASE_KIND));
-    copied = end;
-  });
-  parts.push(text.slice(copied));
-  return parts.join('');
+  const marker = redactedMarker(SEED_PHRASE_KIND);
+  const grown = widen(spans, [...heldSpans(text, held), ...labelSpans(text)]);
+  return splice(
+    text,
+    grown.map(([start, end]) => ({ start, end, replaced: marker })),
+  );
 };
 
 const keepLabel =
@@ -297,12 +365,9 @@ const redactTokens = (text) =>
   text
     .replace(BEARER, keepLabel(TOKEN_KIND))
     .replace(JWT, redactedMarker(TOKEN_KIND))
-    .replace(SECRET_NAMED_VALUE, (match, ...args) => {
-      const groups = args.at(-1);
-      const isTokenName = groups.label.toLowerCase().includes('token');
-      if (isTokenName && BARE_INTEGER.test(groups.bare ?? '')) return match;
-      return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
-    });
+    .replace(SECRET_NAMED_VALUE, (match, ...args) =>
+      replaceSecretValue(match, args.at(-1)),
+    );
 
 /**
  * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
