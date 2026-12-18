@@ -4,7 +4,6 @@ import { createElement, PropsWithChildren } from 'react';
 
 import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import { useApplyBackupOwner } from '../../hooks/useApplyBackupOwner';
-import { PasswordLimiterStatus } from '../../service/Account';
 import { BackupWalletService } from '../../service/BackupWalletService';
 import { BackupOwnerStatus } from '../../types';
 import { PasswordAttemptsError } from '../../utils/error';
@@ -66,6 +65,9 @@ describe('useApplyBackupOwner', () => {
     );
 
     expect(queryClient.getQueryData(KEY)).toBeUndefined();
+    expect(
+      queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+    ).toBeUndefined();
   });
 
   it('records a refused password try so every prompt shows the wait', async () => {
@@ -79,9 +81,8 @@ describe('useApplyBackupOwner', () => {
     );
 
     expect(
-      queryClient.getQueryData<PasswordLimiterStatus>(
-        REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
-      ),
+      queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
     ).toEqual({ state: 'locked', retry_after: null, refused: true });
+    expect(queryClient.getQueryData(KEY)).toBeUndefined();
   });
 });
