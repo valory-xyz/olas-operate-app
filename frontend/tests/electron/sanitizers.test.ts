@@ -79,6 +79,13 @@ describe('redact', () => {
     );
   });
 
+  it('starts a JWT only where no base64url character precedes it', () => {
+    expect(redact(`GET /cb?code=${fakes.jwt}`, [])).toBe(
+      `GET /cb?code=${TOKEN}`,
+    );
+    expect(redact(`id-${fakes.jwt}`, [])).toBe(`id-${fakes.jwt}`);
+  });
+
   it('redacts a held value wherever it appears', () => {
     const held = [{ kind: 'token', value: fakes.launchToken }];
     expect(redact(`header ${fakes.launchToken}`, held)).toBe(`header ${TOKEN}`);
