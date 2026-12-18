@@ -17,9 +17,10 @@ const { ExportFileError, redact, sanitizeLogs } = jest.requireActual<
 afterAll(() => rmSync(mockTempDir, { recursive: true, force: true }));
 
 const REPO_ROOT = join(__dirname, '../../..');
-const SEED_PHRASE = '[REDACTED:seed_phrase]';
-const PRIVATE_KEY = '[REDACTED:private_key]';
-const TOKEN = '[REDACTED:token]';
+const SEED_PHRASE_MARKER = '[REDACTED:seed_phrase]';
+const PRIVATE_KEY_MARKER = '[REDACTED:private_key]';
+const TOKEN_MARKER = '[REDACTED:token]';
+const ELEVEN_SEED_WORDS = fakes.seedPhrase.split(' ').slice(0, 11).join(' ');
 
 type Vectors = {
   held: Sanitizers.HeldValue[];
@@ -48,7 +49,9 @@ describe('redact', () => {
   it.each([12, 15, 18, 21, 24])('redacts a %i-word seed phrase', (length) => {
     const words = `${fakes.seedPhrase} ${fakes.seedPhrase}`.split(' ');
     const phrase = words.slice(0, length).join(' ');
-    expect(redact(`restored ${phrase}.`, [])).toBe(`restored ${SEED_PHRASE}.`);
+    expect(redact(`restored ${phrase}.`, [])).toBe(
+      `restored ${SEED_PHRASE_MARKER}.`,
+    );
   });
 
   it.each([
@@ -59,14 +62,14 @@ describe('redact', () => {
     ['capitals', (phrase: string) => phrase.toUpperCase()],
   ])('redacts a seed phrase written with %s', (_, written) => {
     expect(redact(`restored ${written(fakes.seedPhrase)}.`, [])).toBe(
-      `restored ${SEED_PHRASE}.`,
+      `restored ${SEED_PHRASE_MARKER}.`,
     );
   });
 
   it.each([`${fakes.seedPhrase} zoo`, `seed phrase ${fakes.seedPhrase}`])(
     'redacts a longer run of BIP-39 words whole: %s',
     (text) => {
-      expect(redact(text, [])).toBe(SEED_PHRASE);
+      expect(redact(text, [])).toBe(SEED_PHRASE_MARKER);
     },
   );
 
@@ -75,11 +78,13 @@ describe('redact', () => {
       { kind: 'env:FAKE_WORD', value: 'umbrella', name: 'FAKE_WORD' },
     ];
     const phrase = fakes.seedPhrase.replace('wave', 'umbrella');
-    expect(redact(`restored ${phrase}`, held)).toBe(`restored ${SEED_PHRASE}`);
+    expect(redact(`restored ${phrase}`, held)).toBe(
+      `restored ${SEED_PHRASE_MARKER}`,
+    );
   });
 
   it.each([
-    fakes.seedPhrase.split(' ').slice(0, 11).join(' '),
+    ELEVEN_SEED_WORDS,
     fakes.seedPhrase.replace('sausage', 'sausages'),
     fakes.seedPhrase.replace('wave ', 'wave, '),
     'The agent could not reach the RPC, retrying in five seconds',
@@ -90,7 +95,7 @@ describe('redact', () => {
   it('redacts a labelled private key and keeps tx hashes and addresses', () => {
     const line = `${fakes.labelledPrivateKey} tx ${fakes.txHash} safe ${fakes.address}`;
     expect(redact(line, [])).toBe(
-      `private_key=${PRIVATE_KEY} tx ${fakes.txHash} safe ${fakes.address}`,
+      `private_key=${PRIVATE_KEY_MARKER} tx ${fakes.txHash} safe ${fakes.address}`,
     );
   });
 
@@ -101,7 +106,7 @@ describe('redact', () => {
         [],
       ),
     ).toBe(
-      `Bearer ${TOKEN} ${TOKEN} {"api_key": "${TOKEN}"} password=${TOKEN}`,
+      `Bearer ${TOKEN_MARKER} ${TOKEN_MARKER} {"api_key": "${TOKEN_MARKER}"} password=${TOKEN_MARKER}`,
     );
   });
 
@@ -109,18 +114,23 @@ describe('redact', () => {
     expect(redact('chain_data.token=42 {"token": 42}', [])).toBe(
       'chain_data.token=42 {"token": 42}',
     );
-    expect(redact('{"token": "42"}', [])).toBe(`{"token": "${TOKEN}"}`);
-    expect(redact('token_id=7 password=12345678 {"secret": 987654}', [])).toBe(
-      `token_id=7 password=${TOKEN} {"secret": ${TOKEN}}`,
+    expect(redact('{"token": "42"}', [])).toBe(`{"token": "${TOKEN_MARKER}"}`);
+    expect(
+      redact(
+        'token_id=7 password=12345678 {"secret": 987654} TOKEN_ID=7 SECRET=7',
+        [],
+      ),
+    ).toBe(
+      `token_id=7 password=${TOKEN_MARKER} {"secret": ${TOKEN_MARKER}} TOKEN_ID=7 SECRET=${TOKEN_MARKER}`,
     );
     expect(redact('password=123abc token=4.2', [])).toBe(
-      `password=${TOKEN} token=${TOKEN}`,
+      `password=${TOKEN_MARKER} token=${TOKEN_MARKER}`,
     );
   });
 
   it('starts a JWT only where no base64url character precedes it', () => {
     expect(redact(`GET /cb?code=${fakes.jwt}`, [])).toBe(
-      `GET /cb?code=${TOKEN}`,
+      `GET /cb?code=${TOKEN_MARKER}`,
     );
     expect(redact(`id-${fakes.jwt}`, [])).toBe(`id-${fakes.jwt}`);
   });
@@ -142,8 +152,8 @@ describe('redact', () => {
     `able-Xy9#pass ${fakes.seedPhrase}`,
     `${fakes.seedPhrase} able-Xy9#pass`,
     `${fakes.seedPhrase.split(' ').slice(0, 10).join(' ')} ocean tiger 77`,
-    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ocean=abc`,
-    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} yellow-able ${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')}`,
+    `${ELEVEN_SEED_WORDS} ocean=abc`,
+    `${ELEVEN_SEED_WORDS} yellow-able ${ELEVEN_SEED_WORDS}`,
   ])('takes a held value a seed phrase touches whole: %s', (text) => {
     const held = [
       { kind: 'password', value: 'able-Xy9#pass' },
@@ -151,7 +161,7 @@ describe('redact', () => {
       { kind: 'env:FAKE_EDGE', value: 'ocean tiger 77', name: 'FAKE_EDGE' },
       { kind: 'env:ocean', value: 'abc', name: 'ocean' },
     ];
-    expect(redact(text, held)).toBe(SEED_PHRASE);
+    expect(redact(text, held)).toBe(SEED_PHRASE_MARKER);
     expect(redact('x able-Xy9#pass y', held)).toBe('x [REDACTED:password] y');
   });
 
@@ -163,15 +173,18 @@ describe('redact', () => {
     ];
     expect(
       redact(`a fake-pass-0011-tail b USE_X402=no1 ${fakes.seedPhrase}`, held),
-    ).toBe(`a [REDACTED:password] b USE_X402=no1 ${SEED_PHRASE}`);
+    ).toBe(`a [REDACTED:password] b USE_X402=no1 ${SEED_PHRASE_MARKER}`);
   });
 
   it.each([
     [
       `${fakes.seedPhrase}${fakes.labelledPrivateKey.slice('private_key='.length)}`,
-      `${SEED_PHRASE}${PRIVATE_KEY}`,
+      `${SEED_PHRASE_MARKER}${PRIVATE_KEY_MARKER}`,
     ],
-    [`hunter2pw${fakes.seedPhrase}`, `[REDACTED:password]${SEED_PHRASE}`],
+    [
+      `hunter2pw${fakes.seedPhrase}`,
+      `[REDACTED:password]${SEED_PHRASE_MARKER}`,
+    ],
   ])(
     'redacts a seed phrase glued to a held value in one pass: %s',
     (text, expected) => {
@@ -201,13 +214,13 @@ describe('redact', () => {
     },
   );
 
-  /** Redacting 8x the input takes well under the 64x a quadratic step would (about 8x is linear). */
+  /** Redaction time grows with the input's size, not its square. */
   const growsLinearly = (
     build: (n: number) => string,
     size: number,
     held: Sanitizers.HeldValue[] = [],
   ) => {
-    // Best of 5, after a warm-up run, so JIT and GC pauses do not count.
+    // Best of several runs, after a warm-up, so JIT and GC pauses do not count.
     const best = (text: string) => {
       redact(text, held);
       return Math.min(
@@ -230,17 +243,34 @@ describe('redact', () => {
 
   it('stays linear with phrases among many held matches', () => {
     expect(
-      growsLinearly((n) => `${fakes.seedPhrase} q, `.repeat(n), 4000, [
+      growsLinearly((n) => `${fakes.seedPhrase} q, FOO=abc, `.repeat(n), 4000, [
         { kind: 'password', value: 'q' },
+        { kind: 'env:FOO', value: 'abc', name: 'FOO' },
       ]),
     ).toBe(true);
   });
 
   it.each([
-    `${'abandon '.repeat(11)}key=${'ab'.repeat(32)}`,
-    `${'abandon '.repeat(11)}secret token: sk_live_9f8e7d`,
+    `${'abandon '.repeat(11)}key=${fakes.labelledKeyHex}`,
+    `${'abandon '.repeat(11)}secret token: ${fakes.secretTokenValue}`,
   ])('takes a labelled value a seed phrase overlaps: %s', (text) => {
-    expect(redact(text, [])).toBe(SEED_PHRASE);
+    expect(redact(text, [])).toBe(SEED_PHRASE_MARKER);
+  });
+
+  it('redacts a quoted secret value whole past an escaped quote', () => {
+    expect(redact('{"password":"abc\\"defgh"}', [])).toBe(
+      `{"password":"${TOKEN_MARKER}"}`,
+    );
+  });
+
+  it('redacts held values as JSON writes them', () => {
+    const held = [
+      { kind: 'password', value: 'fake"quote\\pw' },
+      { kind: 'env:QUOTED', value: 'a"b', name: 'QUOTED' },
+    ];
+    expect(redact('{"v": "fake\\"quote\\\\pw", "QUOTED": "a\\"b"}', held)).toBe(
+      '{"v": "[REDACTED:password]", "QUOTED": "[REDACTED:env:QUOTED]"}',
+    );
   });
 
   it('redacts a quoted secret name glued to a value in one pass', () => {
@@ -251,7 +281,7 @@ describe('redact', () => {
 
   it('keeps a token id a seed phrase ends next to', () => {
     expect(redact(`${'abandon '.repeat(11)}token=42`, [])).toBe(
-      `${SEED_PHRASE}=42`,
+      `${SEED_PHRASE_MARKER}=42`,
     );
   });
 
@@ -262,7 +292,7 @@ describe('redact', () => {
     ];
     expect(
       redact(`${'abandon '.repeat(11)}ABOUT=xyz${fakes.longHeldValue}`, held),
-    ).toBe(`${SEED_PHRASE}[REDACTED:env:LONGV]`);
+    ).toBe(`${SEED_PHRASE_MARKER}[REDACTED:env:LONGV]`);
   });
 
   it('keeps a held short integer redacted after its own name', () => {
@@ -273,9 +303,9 @@ describe('redact', () => {
   });
 
   it.each([
-    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ${fakes.longHeldValue}`,
-    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ${fakes.jwt}`,
-    Array(12).fill(TOKEN).join(' '),
+    `${ELEVEN_SEED_WORDS} ${fakes.longHeldValue}`,
+    `${ELEVEN_SEED_WORDS} ${fakes.jwt}`,
+    Array(12).fill(TOKEN_MARKER).join(' '),
     `restored ${fakes.seedPhrase} with ${fakes.longHeldValue}`,
   ])('changes nothing more when redacting twice: %s', (text) => {
     const held = [{ kind: 'env:FAKE_LONG', value: fakes.longHeldValue }];
@@ -285,7 +315,9 @@ describe('redact', () => {
 
   it('redacts a held value wherever it appears', () => {
     const held = [{ kind: 'token', value: fakes.launchToken }];
-    expect(redact(`header ${fakes.launchToken}`, held)).toBe(`header ${TOKEN}`);
+    expect(redact(`header ${fakes.launchToken}`, held)).toBe(
+      `header ${TOKEN_MARKER}`,
+    );
   });
 
   it('redacts a short user env value only after its own name', () => {
@@ -316,9 +348,9 @@ describe('redact', () => {
   );
 
   it.each([
-    ['Bearer\x1cfake01', `Bearer\x1c${TOKEN}`],
-    ['api_key=abc\ufefffake02', `api_key=${TOKEN}`],
-    [fakes.seedPhrase.replaceAll(' ', '\x1c'), SEED_PHRASE],
+    ['Bearer\x1cfake01', `Bearer\x1c${TOKEN_MARKER}`],
+    ['api_key=abc\ufefffake02', `api_key=${TOKEN_MARKER}`],
+    [fakes.seedPhrase.replaceAll(' ', '\x1c'), SEED_PHRASE_MARKER],
   ])('treats whitespace as the middleware does: %j', (text, expected) => {
     expect(redact(text, [])).toBe(expected);
   });
@@ -331,10 +363,10 @@ describe('redact', () => {
   const KEY_HEX = fakes.labelledPrivateKey.split('=0x')[1];
 
   it.each([
-    [`${KEY_HEX}\n`, `${PRIVATE_KEY}\n`],
-    [`{"privateKey": "${KEY_HEX}"}`, `{"privateKey": "${PRIVATE_KEY}"}`],
-    [`key=${KEY_HEX}`, `key=${PRIVATE_KEY}`],
-    [`{"key": "0x${KEY_HEX}"}`, `{"key": "${PRIVATE_KEY}"}`],
+    [`${KEY_HEX}\n`, `${PRIVATE_KEY_MARKER}\n`],
+    [`{"privateKey": "${KEY_HEX}"}`, `{"privateKey": "${PRIVATE_KEY_MARKER}"}`],
+    [`key=${KEY_HEX}`, `key=${PRIVATE_KEY_MARKER}`],
+    [`{"key": "0x${KEY_HEX}"}`, `{"key": "${PRIVATE_KEY_MARKER}"}`],
   ])('redacts the key form %j', (text, expected) => {
     expect(redact(text, [])).toBe(expected);
   });
@@ -375,23 +407,33 @@ describe('redact', () => {
     expect(performance.now() - start).toBeLessThan(5000);
   });
 
-  it('matches middleware redaction vectors', () => {
+  /** The names of the cases `redact` gets wrong, or changes again when run on its own output. */
+  const vectorFailures = ({ held, cases }: Vectors) =>
+    cases
+      .filter(
+        ({ input, expected }) =>
+          redact(input, held) !== expected ||
+          redact(expected, held) !== expected,
+      )
+      .map(({ name }) => name);
+
+  // A copy, so the rules stay pinned while the pinned middleware predates the vectors (D18).
+  it('matches the middleware vectors copied into the fixture', () => {
+    const copied = fakes.middlewareVectors as Vectors;
+    expect(copied.cases.length).toBeGreaterThan(0);
+    expect(vectorFailures(copied)).toEqual([]);
+  });
+
+  it('matches middleware redaction vectors, and the fixture copies them', () => {
     const vectorsPath = pinnedMiddlewareVectorsPath();
     expect(vectorsPath && existsSync(vectorsPath)).toBe(true);
     const vectors: Vectors = JSON.parse(
       readFileSync(vectorsPath as string, 'utf-8'),
     );
 
-    const failures = vectors.cases
-      .filter(
-        ({ input, expected }) =>
-          redact(input, vectors.held) !== expected ||
-          redact(expected, vectors.held) !== expected,
-      )
-      .map(({ name }) => name);
-
     expect(vectors.cases.length).toBeGreaterThan(0);
-    expect(failures).toEqual([]);
+    expect(vectorFailures(vectors)).toEqual([]);
+    expect(fakes.middlewareVectors).toEqual(vectors);
   });
 });
 
@@ -422,7 +464,7 @@ describe('sanitizeLogs', () => {
     });
 
     expect(readFileSync(written as string, 'utf-8')).toBe(
-      `/home/*******/.operate ${TOKEN}`,
+      `/home/*******/.operate ${TOKEN_MARKER}`,
     );
   });
 

@@ -13,6 +13,8 @@ import { join } from 'path';
 
 import type * as LogsFeature from '../../../electron/features/logs';
 import type * as LaunchConfig from '../../../electron/utils/launchConfig';
+import { MiddlewareChainMap } from '../../constants/chains';
+import { makeMiddlewareService } from '../helpers/factories';
 import fakes from './fixtures/redaction_fakes.json';
 
 // The Electron modules `logs.js` loads; neither is installed for the frontend.
@@ -84,7 +86,12 @@ const exportedFiles = () =>
 
 const serviceWithEnv = (envVariables: Record<string, object>) => ({
   services: {
-    services: [{ service_config_id: 'sc-1', env_variables: envVariables }],
+    services: [
+      makeMiddlewareService(MiddlewareChainMap.GNOSIS, {
+        service_config_id: 'sc-1',
+        env_variables: envVariables as never,
+      }),
+    ],
   },
 });
 
@@ -211,40 +218,6 @@ describe('log export redaction', () => {
     );
   });
 
-  it('skips an unreadable config.json, logs only its error code, and still reads the others', () => {
-    writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
-    mkdirSync(join(mockRoot, 'services/sc-2/config.json'), { recursive: true });
-    writeServiceConfig('sc-3', {
-      GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
-    });
-    writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
-    let logs: typeof LogsFeature | undefined;
-    let logger: { electron: jest.Mock } | undefined;
-    jest.isolateModules(() => {
-      logs = jest.requireActual<typeof LogsFeature>(
-        '../../../electron/features/logs',
-      );
-      logger = jest.requireMock('../../../electron/logger').logger;
-    });
-
-    (logs as typeof LogsFeature).prepareLogsForDebug({}, true);
-
-    expect(exported('electron.log')).toBe('env [REDACTED:env:GENAI_API_KEY]\n');
-    const logged = (logger as { electron: jest.Mock }).electron.mock.calls.map(
-      ([message]) => String(message),
-    );
-    expect(logged).toEqual(
-      expect.arrayContaining([
-        'Could not read sc-1/config.json for redaction: SyntaxError',
-        'Could not read sc-2/config.json for redaction: EISDIR',
-      ]),
-    );
-    expect(logged.join('\n')).not.toContain(fakes.launchToken);
-    expect(exported('redaction_report.txt')).toBe(
-      'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
-    );
-  });
-
   const loadLogsAndLogger = () => {
     let logs: typeof LogsFeature | undefined;
     let logger: { electron: jest.Mock } | undefined;
@@ -261,6 +234,34 @@ describe('log export redaction', () => {
           ([message]) => String(message),
         ),
     };
+
+    it('skips an unreadable config.json, logs only its error code or class name, and still reads the others', () => {
+      writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
+      mkdirSync(join(mockRoot, 'services/sc-2/config.json'), {
+        recursive: true,
+      });
+      writeServiceConfig('sc-3', {
+        GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+      });
+      writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
+      const { logs, logged } = loadLogsAndLogger();
+
+      logs.prepareLogsForDebug({}, true);
+
+      expect(exported('electron.log')).toBe(
+        'env [REDACTED:env:GENAI_API_KEY]\n',
+      );
+      expect(logged()).toEqual(
+        expect.arrayContaining([
+          'Could not read sc-1/config.json for redaction: SyntaxError',
+          'Could not read sc-2/config.json for redaction: EISDIR',
+        ]),
+      );
+      expect(logged().join('\n')).not.toContain(fakes.launchToken);
+      expect(exported('redaction_report.txt')).toBe(
+        'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
+      );
+    });
   };
 
   it('reports nothing when there is no services folder or a service has no config', () => {
@@ -450,22 +451,27 @@ describe('log export redaction', () => {
       handler,
       dialog: dialog as { showSaveDialog: jest.Mock },
       AdmZip: AdmZip as jest.Mock,
-      logger: logger as { electron: jest.Mock },
+      logged: () =>
+        (logger as { electron: jest.Mock }).electron.mock.calls.map(
+          ([message]) => String(message),
+        ),
     };
   };
 
-  /** Makes the whole export fail. */
-  const failExportWrites = (message: string) => {
+  /** Makes every write `shouldFail` picks throw `ENOSPC`, after a partial write when asked; by default, fails the whole export. */
+  const failExportWrites = (
+    message: string,
+    shouldFail = (target: string) =>
+      target.endsWith('os_info.txt') || target.endsWith('redaction_report.txt'),
+    writePartial = false,
+  ) => {
     const fs = jest.requireActual('fs');
     const realWriteFileSync = fs.writeFileSync;
     return jest
       .spyOn(fs, 'writeFileSync')
       .mockImplementation((target, ...rest) => {
-        const name = String(target);
-        if (
-          name.endsWith('os_info.txt') ||
-          name.endsWith('redaction_report.txt')
-        ) {
+        if (shouldFail(String(target))) {
+          if (writePartial) realWriteFileSync(target, 'half of it');
           throw Object.assign(new Error(message), { code: 'ENOSPC' });
         }
         return realWriteFileSync(target, ...rest);
@@ -531,20 +537,14 @@ describe('log export redaction', () => {
   });
 
   it('saves the zip when a partial file and the export folder cannot be removed', async () => {
-    const { handler, dialog, logger } = saveHandler('save-logs');
+    const { handler, dialog, logged } = saveHandler('save-logs');
     const savedPath = join(mockRoot, 'saved', 'pearl_logs.zip');
     dialog.showSaveDialog.mockResolvedValueOnce({ filePath: savedPath });
-    const fs = jest.requireActual('fs');
-    const realWriteFileSync = fs.writeFileSync;
-    const writeSpy = jest
-      .spyOn(fs, 'writeFileSync')
-      .mockImplementation((target, ...rest) => {
-        if (String(target).endsWith('os_info.txt')) {
-          realWriteFileSync(target, 'half of it');
-          throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
-        }
-        return realWriteFileSync(target, ...rest);
-      });
+    const writeSpy = failExportWrites(
+      'no space',
+      (target) => target.endsWith('os_info.txt'),
+      true,
+    );
     const rmSpy = failRemoval(
       'EBUSY',
       (target) => target.endsWith('os_info.txt') || target === exportDir,
@@ -558,9 +558,7 @@ describe('log export redaction', () => {
       writeSpy.mockRestore();
       rmSpy.mockRestore();
     }
-    expect(
-      logger.electron.mock.calls.map(([message]) => String(message)),
-    ).toContain('Could not clear the log export folder (EBUSY)');
+    expect(logged()).toContain('Could not clear the log export folder (EBUSY)');
   });
 
   it.each([
@@ -570,7 +568,7 @@ describe('log export redaction', () => {
     'fails visibly and clears the export folder when %s',
     async (failure, code) => {
       writeLog('electron.log', 'line\n');
-      const { handler, dialog, AdmZip, logger } = saveHandler('save-logs');
+      const { handler, dialog, AdmZip, logged } = saveHandler('save-logs');
       const error = Object.assign(
         new Error('fake-save-failure\n    at fake-frame-like-line'),
         { code },
@@ -592,10 +590,7 @@ describe('log export redaction', () => {
       await expect(handler({}, {})).resolves.toEqual({ success: false });
 
       expect(existsSync(exportDir)).toBe(false);
-      const logged = logger.electron.mock.calls.map(([message]) =>
-        String(message),
-      );
-      const saveFailure = logged.find((message) =>
+      const saveFailure = logged().find((message) =>
         message.startsWith(`Could not save the log export (${code})\n`),
       );
       expect(saveFailure).toContain(
@@ -605,7 +600,7 @@ describe('log export redaction', () => {
           .find((line) => /^\s+at /.test(line))
           ?.trim(),
       );
-      expect(logged.join('\n')).not.toMatch(
+      expect(logged().join('\n')).not.toMatch(
         /fake-save-failure|fake-frame-like-line/,
       );
     },
@@ -647,26 +642,45 @@ describe('log export redaction', () => {
     'logs no frame of an error %s, and still answers',
     async (_, makeError, frames) => {
       writeLog('electron.log', 'line\n');
-      const { handler, dialog, logger } = saveHandler('save-logs');
+      const { handler, dialog, logged } = saveHandler('save-logs');
       dialog.showSaveDialog.mockRejectedValueOnce(
         Object.assign(makeError(), { code: 'EPERM' }),
       );
 
       await expect(handler({}, {})).resolves.toEqual({ success: false });
 
-      const logged = logger.electron.mock.calls.map(([message]) =>
-        String(message),
-      );
-      expect(logged).toContain(
+      expect(logged()).toContain(
         `Could not save the log export (EPERM)\n${frames}`,
       );
-      expect(logged.join('\n')).not.toContain('fake-frame-like-line');
+      expect(logged().join('\n')).not.toContain('fake-frame-like-line');
     },
   );
 
+  it('saves nothing and clears the export folder when the save dialog is cancelled', async () => {
+    writeLog('electron.log', 'line\n');
+    const { handler, dialog, AdmZip, logged } = saveHandler('save-logs');
+    dialog.showSaveDialog.mockResolvedValueOnce({
+      canceled: true,
+      filePath: undefined,
+    });
+
+    await expect(handler({}, {})).resolves.toEqual({ success: false });
+
+    expect(existsSync(exportDir)).toBe(false);
+    expect(
+      logged().some((message) =>
+        message.startsWith('Could not save the log export'),
+      ),
+    ).toBe(false);
+    AdmZip.mock.results.forEach(({ value }) =>
+      expect(value.writeZip).not.toHaveBeenCalled(),
+    );
+    expect(AdmZip).toHaveBeenCalled();
+  });
+
   it('removes the support zips when the export folder cannot be cleared', async () => {
     writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
-    const { handler, logger } = saveHandler('cleanup-support-logs');
+    const { handler, logged } = saveHandler('cleanup-support-logs');
     const rmSpy = failRemoval('EBUSY', (target) => target === exportDir);
     try {
       await expect(handler()).resolves.toEqual({ success: true });
@@ -676,9 +690,7 @@ describe('log export redaction', () => {
     expect(existsSync(join(exportDir, 'support-logs', 'pearl_logs.zip'))).toBe(
       false,
     );
-    expect(
-      logger.electron.mock.calls.map(([message]) => String(message)),
-    ).toContain('Could not clear the log export folder (EBUSY)');
+    expect(logged()).toContain('Could not clear the log export folder (EBUSY)');
   });
 
   it('clears the export folder when an export fails', async () => {
@@ -695,22 +707,19 @@ describe('log export redaction', () => {
 
   it('logs a failed export by error code, never its message', async () => {
     writeLog('electron.log', 'line\n');
-    const { handler, logger } = saveHandler('save-logs-for-support');
+    const { handler, logged } = saveHandler('save-logs-for-support');
     const writeSpy = failExportWrites(`full: ${fakes.launchToken}`);
     try {
       await handler({}, {});
     } finally {
       writeSpy.mockRestore();
     }
-    const logged = logger.electron.mock.calls.map(([message]) =>
-      String(message),
-    );
     expect(
-      logged.some((message) =>
+      logged().some((message) =>
         message.startsWith('Log export failed (ENOSPC)'),
       ),
     ).toBe(true);
-    expect(logged.join('\n')).not.toContain(fakes.launchToken);
+    expect(logged().join('\n')).not.toContain(fakes.launchToken);
   });
 
   it('removes leftover files and links but keeps folders', () => {
@@ -753,7 +762,37 @@ describe('log export redaction', () => {
     expect(content.endsWith('bbb\nlast line\n')).toBe(true);
   });
 
-  it('exports tm.log whether or not agent_runner.log exists', () => {
+  /** `logs.js` as on macOS, with the ShipIt logs under the mock root. */
+  const loadMacLogs = () => {
+    let logs: typeof LogsFeature | undefined;
+    jest.isolateModules(() => {
+      const constants = jest.requireMock('../../../electron/constants');
+      constants.isMac = true;
+      constants.paths.shipItStderrLogFile = join(mockRoot, 'ShipIt_stderr.log');
+      constants.paths.shipItStdoutLogFile = join(mockRoot, 'ShipIt_stdout.log');
+      logs = jest.requireActual<typeof LogsFeature>(
+        '../../../electron/features/logs',
+      );
+    });
+    return logs as typeof LogsFeature;
+  };
+
+  it.each([false, true])(
+    'exports both ShipIt logs on macOS, redacted (support: %s)',
+    (forSupport) => {
+      writeLog('ShipIt_stderr.log', `err ${fakes.launchToken}\n`);
+      writeLog('ShipIt_stdout.log', `out ${fakes.launchToken}\n`);
+      const logs = loadMacLogs();
+      logs.holdLaunchTokenForExports(fakes.launchToken);
+
+      logs.prepareLogsForDebug({}, forSupport);
+
+      expect(exported('ShipIt_stderr.log')).toBe('err [REDACTED:token]\n');
+      expect(exported('ShipIt_stdout.log')).toBe('out [REDACTED:token]\n');
+    },
+  );
+
+  it('exports tm.log when agent_runner.log is absent', () => {
     writeLog('tm.log', 'tendermint line\n');
 
     loadLogs().prepareLogsForDebug({}, false);

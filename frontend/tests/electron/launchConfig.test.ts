@@ -130,7 +130,7 @@ describe('createLaunchTokenUses', () => {
       createLaunchTokenUses({ stop: jest.fn() } as unknown as Parameters<
         typeof createLaunchTokenUses
       >[0]),
-    ).toThrow(TypeError);
+    ).toThrow('createLaunchTokenUses needs holdForLogExports');
   });
 
   it('stops a leftover middleware with no token', async () => {

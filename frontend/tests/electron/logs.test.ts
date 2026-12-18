@@ -245,7 +245,7 @@ describe('prepareLogsForDebug redaction report', () => {
     typeof import('../../../electron/utils/sanitizers')
   >('../../../electron/utils/sanitizers');
 
-  const servicesWithAgentLog = (serviceDirName: string) => {
+  const serviceWithAgentLog = (serviceDirName: string) => {
     const agentDir = agentDirWithOcbFiles(
       {},
       join(mockRoot, 'services', serviceDirName),
@@ -264,7 +264,7 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('reports unreadable file', () => {
-    servicesWithAgentLog('sc-20');
+    serviceWithAgentLog('sc-20');
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-20_agent.log') throw new ExportFileError('unreadable');
     });
@@ -275,7 +275,7 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('reports redaction failure and continues', () => {
-    servicesWithAgentLog('sc-22');
+    serviceWithAgentLog('sc-22');
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-22_agent.log') {
         throw new ExportFileError('redaction_failed');
@@ -320,7 +320,7 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('leaves a partial file that cannot be removed out of the zip, and finishes', () => {
-    servicesWithAgentLog('sc-23');
+    serviceWithAgentLog('sc-23');
     const tmp = join(mockRoot, 'tmp');
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-23_agent.log') {
@@ -397,7 +397,7 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('report holds no file content', () => {
-    servicesWithAgentLog('sc-21');
+    serviceWithAgentLog('sc-21');
     mockSanitizeLogs.mockImplementation(({ name }) => {
       if (name === 'sc-21_agent.log') {
         throw new ExportFileError('unreadable');
