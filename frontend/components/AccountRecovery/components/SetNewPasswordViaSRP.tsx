@@ -19,7 +19,7 @@ import {
 import { PAGES, SETUP_SCREEN } from '@/constants';
 import { ERROR_CODE } from '@/constants/errors';
 import { useSupportModal } from '@/context/SupportModalProvider';
-import { usePageState, useSetup } from '@/hooks';
+import { useOnPasswordLimiterReset, usePageState, useSetup } from '@/hooks';
 import { AccountService } from '@/service/Account';
 
 import { useAccountRecoveryContext } from '../AccountRecoveryProvider';
@@ -79,6 +79,7 @@ export const SetNewPasswordViaSRP = () => {
   const { isUserLoggedIn, goto: gotoPage } = usePageState();
   const { goto: gotoSetup } = useSetup();
   const { toggleSupportModal } = useSupportModal();
+  const onPasswordLimiterReset = useOnPasswordLimiterReset();
   const { srpMnemonic, setSrpMnemonic, setSrpError, onPrev } =
     useAccountRecoveryContext();
   const [resultModal, setResultModal] = useState<'success' | 'error' | null>(
@@ -116,6 +117,7 @@ export const SetNewPasswordViaSRP = () => {
           srpMnemonic,
           values.newPassword,
         );
+        onPasswordLimiterReset();
 
         setResultModal('success');
       } catch (error) {
@@ -134,7 +136,7 @@ export const SetNewPasswordViaSRP = () => {
         setIsSubmitting(false);
       }
     },
-    [srpMnemonic, isFormValid, goBack, setSrpError],
+    [srpMnemonic, isFormValid, goBack, setSrpError, onPasswordLimiterReset],
   );
 
   return (

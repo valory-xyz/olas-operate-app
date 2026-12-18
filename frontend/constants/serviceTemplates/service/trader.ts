@@ -11,14 +11,14 @@ import { MECH_FACILITATOR_ENABLED_FLAGS, X402_ENABLED_FLAGS } from '../../x402';
 import { KPI_DESC_PREFIX } from '../constants';
 
 export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
-  hash: 'bafybeieoktxkvuyih37jud4cq7jpdtkzjtzmn53agkx4qyw2paxtbpfazy',
-  service_version: 'v0.43.1',
+  hash: 'bafybeif53n3z53csta2ehsp6qq5fkdtwkb5dsjaqlwrq64px4pdcjo3bni',
+  service_version: 'v0.44.0',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.43.1',
+      version: 'v0.44.0',
     },
   },
   agentType: AgentMap.PredictTrader,
@@ -187,14 +187,14 @@ export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
 } as const;
 
 export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
-  hash: 'bafybeiablzywboj2mrbfkmclrmllcruvac52kgjdd7dmkfegnkcr4yhnyq',
-  service_version: 'v0.43.1',
+  hash: 'bafybeie53t7jfxtey64mjahextboth3lsl7uuvroh2ggdeu4cesj73gkfy',
+  service_version: 'v0.44.0',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.43.1',
+      version: 'v0.44.0',
     },
   },
   agentType: AgentMap.Polystrat,

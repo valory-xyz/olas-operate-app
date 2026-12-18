@@ -17,8 +17,14 @@ import {
   EXPLORER_URL_BY_MIDDLEWARE_CHAIN,
 } from '@/constants/urls';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
+import { useOnPasswordRefused } from '@/hooks';
 import { AvailableAsset, TokenAmounts } from '@/types';
 import { Address, TxnHash } from '@/types/Address';
+import {
+  ApiErrorResponse,
+  PasswordAttemptsError,
+  toPasswordAttemptsError,
+} from '@/utils/error';
 import { asMiddlewareChain } from '@/utils/middlewareHelpers';
 import { parseUnits } from '@/utils/numberFormatters';
 
@@ -112,11 +118,9 @@ const formatWithdrawAssets = (
 /**
  * API call to withdraw funds.
  *
- * On a non-OK response, throws the parsed JSON error body (or `{}` if the
- * body isn't JSON). Callers that care about the `INSUFFICIENT_SIGNER_GAS`
- * branch should narrow via `isInsufficientGasError(err)` from `@/constants`.
+ * Narrow the `INSUFFICIENT_SIGNER_GAS` body via `isInsufficientGasError(err)` from `@/constants`.
  *
- * @throws InsufficientGasErrorBody | Record<string, unknown>
+ * @throws PasswordAttemptsError | InsufficientGasErrorBody | Record<string, unknown>
  */
 const withdrawFunds = async (
   request: WithdrawalRequest,
@@ -129,7 +133,8 @@ const withdrawFunds = async (
     if (response.ok) {
       return response.json();
     }
-    throw await response.json().catch(() => ({}));
+    const errorBody: ApiErrorResponse = await response.json().catch(() => ({}));
+    throw toPasswordAttemptsError(response.status, errorBody) ?? errorBody;
   });
 
 /**
@@ -138,6 +143,7 @@ const withdrawFunds = async (
 export const useWithdrawFunds = () => {
   const { walletChainId, amountsToWithdraw, availableAssets } =
     usePearlWallet();
+  const onPasswordRefused = useOnPasswordRefused();
 
   const { isPending, isSuccess, isError, error, data, mutateAsync, reset } =
     useMutation<WithdrawalResponse, unknown, WithdrawalRequest>({
@@ -168,9 +174,21 @@ export const useWithdrawFunds = () => {
         return response;
       } catch (caughtError) {
         console.error(caughtError);
+        if (caughtError instanceof PasswordAttemptsError) {
+          // Back to the password prompt, which shows the refusal.
+          reset();
+          onPasswordRefused(caughtError);
+        }
       }
     },
-    [walletChainId, amountsToWithdraw, mutateAsync, availableAssets],
+    [
+      walletChainId,
+      amountsToWithdraw,
+      mutateAsync,
+      availableAssets,
+      reset,
+      onPasswordRefused,
+    ],
   );
 
   const txnHashes = useMemo(() => {
