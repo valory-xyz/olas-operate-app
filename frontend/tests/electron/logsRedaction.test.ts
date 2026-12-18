@@ -152,6 +152,77 @@ describe('log export redaction', () => {
     );
   });
 
+  it.each([
+    ['no debug data', {}],
+    ['services not loaded', { debugData: { services: { services: null } } }],
+  ])(
+    'redacts user env values from config.json with %s',
+    (_, data: Parameters<typeof LogsFeature.prepareLogsForDebug>[0]) => {
+      writeLog(
+        'services/sc-1/config.json',
+        JSON.stringify({
+          env_variables: {
+            GENAI_API_KEY: {
+              value: fakes.userEnvValue,
+              provision_type: 'user',
+            },
+            SERVICE_ID: { value: 'fixed-value-0001', provision_type: 'fixed' },
+          },
+        }),
+      );
+      writeLog(
+        'services/sc-1/deployment/agent/log.txt',
+        `key ${fakes.userEnvValue} id fixed-value-0001\n`,
+      );
+      writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
+
+      loadLogs().prepareLogsForDebug(data, true);
+
+      expect(exported('sc-1_agent.log')).toBe(
+        'key [REDACTED:env:GENAI_API_KEY] id fixed-value-0001\n',
+      );
+      expect(exported('electron.log')).toBe(
+        'env [REDACTED:env:GENAI_API_KEY]\n',
+      );
+    },
+  );
+
+  it('skips an unreadable config.json, logs only its error code, and still reads the others', () => {
+    writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
+    mkdirSync(join(mockRoot, 'services/sc-2/config.json'), { recursive: true });
+    writeLog(
+      'services/sc-3/config.json',
+      JSON.stringify({
+        env_variables: {
+          GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+        },
+      }),
+    );
+    writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
+    let logs: typeof LogsFeature | undefined;
+    let logger: { electron: jest.Mock } | undefined;
+    jest.isolateModules(() => {
+      logs = jest.requireActual<typeof LogsFeature>(
+        '../../../electron/features/logs',
+      );
+      logger = jest.requireMock('../../../electron/logger').logger;
+    });
+
+    (logs as typeof LogsFeature).prepareLogsForDebug({}, true);
+
+    expect(exported('electron.log')).toBe('env [REDACTED:env:GENAI_API_KEY]\n');
+    const logged = (logger as { electron: jest.Mock }).electron.mock.calls.map(
+      ([message]) => String(message),
+    );
+    expect(logged).toEqual(
+      expect.arrayContaining([
+        'Could not read sc-1/config.json for redaction: SyntaxError',
+        'Could not read sc-2/config.json for redaction: EISDIR',
+      ]),
+    );
+    expect(logged.join('\n')).not.toContain(fakes.launchToken);
+  });
+
   it('short env value only after its name', () => {
     writeLog('electron.log', 'USE_X402=true healthy: true\n');
 

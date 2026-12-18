@@ -53,6 +53,8 @@ const SAFE_ENV_NAMES = new Set([
 ]);
 
 const USER_PROVISIONED = 'user';
+/** The middleware's per-service config file, under `paths.servicesDir/<service>/`. */
+const SERVICE_CONFIG_FILE = 'config.json';
 
 /** @type {import('../utils/sanitizers').HeldValue[]} */
 const heldForExports = [];
@@ -92,20 +94,50 @@ function readLogFileTail(filePath, maxBytes) {
   }
 }
 
-function serviceEnvEntries(debugData) {
+/** The services the renderer sent; none while its services query is loading or has failed. */
+function debugDataServices(debugData) {
   const services = debugData?.services?.services;
-  if (!Array.isArray(services)) return [];
+  return Array.isArray(services) ? services : [];
+}
+
+/** Each service's `config.json`, so env values are held even when the renderer sent no services; an unreadable one is skipped and logged by error code. */
+function servicesOnDisk() {
+  try {
+    if (!fs.existsSync(paths.servicesDir)) return [];
+    return fs.readdirSync(paths.servicesDir).flatMap((serviceDirName) => {
+      const configPath = path.join(
+        paths.servicesDir,
+        serviceDirName,
+        SERVICE_CONFIG_FILE,
+      );
+      if (!fs.existsSync(configPath)) return [];
+      try {
+        return [JSON.parse(fs.readFileSync(configPath, 'utf-8'))];
+      } catch (e) {
+        logger.electron(
+          `Could not read ${serviceDirName}/${SERVICE_CONFIG_FILE} for redaction: ${errorLabel(e)}`,
+        );
+        return [];
+      }
+    });
+  } catch (e) {
+    logger.electron(`Could not list services for redaction: ${errorLabel(e)}`);
+    return [];
+  }
+}
+
+function serviceEnvEntries(services) {
   return services.flatMap((service) =>
     Object.entries(service?.env_variables ?? {}),
   );
 }
 
 /**
- * The user-entered env values in debug data, held so they are redacted from every file.
+ * The user-entered env values of `services`, held so they are redacted from every file.
  * @returns {import('../utils/sanitizers').HeldValue[]}
  */
-function userEnvValues(debugData) {
-  return serviceEnvEntries(debugData)
+function userEnvValues(services) {
+  return serviceEnvEntries(services)
     .filter(
       ([, envVar]) =>
         envVar?.provision_type === USER_PROVISIONED &&
@@ -121,7 +153,7 @@ function userEnvValues(debugData) {
 /** Debug data with every env value redacted unless its name is safe and it is not user-provisioned. */
 function withSafeEnvValuesOnly(debugData) {
   const cloned = JSON.parse(JSON.stringify(debugData));
-  serviceEnvEntries(cloned).forEach(([name, envVar]) => {
+  serviceEnvEntries(debugDataServices(cloned)).forEach(([name, envVar]) => {
     if (!envVar) return;
     if (
       !SAFE_ENV_NAMES.has(name) ||
@@ -260,7 +292,13 @@ function removeLeftoverFilesKeepingFolders() {
 function prepareLogsForDebug(data, forSupport = false) {
   removeLeftoverFilesKeepingFolders();
   const exportRun = {
-    held: [...heldForExports, ...userEnvValues(data.debugData)],
+    held: [
+      ...heldForExports,
+      ...userEnvValues([
+        ...debugDataServices(data.debugData),
+        ...servicesOnDisk(),
+      ]),
+    ],
     report: [],
     unremoved: [],
     forSupport,
