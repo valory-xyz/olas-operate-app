@@ -138,10 +138,13 @@ function withSafeEnvValuesOnly(debugData) {
 /** An error's code or class name, never its message, which can quote content or a held value. */
 const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
+/** Logged in place of frames that cannot be told apart from the message; quotes nothing from the error. */
+const FRAMES_WITHHELD = '    (stack frames withheld)';
+
 /**
  * An error's stack frames only. V8 starts the stack with `String(e)`, the whole message, so that
- * exact text is cut first; a stack that does not start with it gives no frames, as its message
- * lines cannot be told from frames.
+ * exact text is cut first; a stack that does not start with it gives `FRAMES_WITHHELD`, as its
+ * message lines cannot be told from frames.
  */
 const stackFrames = (e) => {
   const stack = e?.stack;
@@ -150,9 +153,9 @@ const stackFrames = (e) => {
   try {
     head = String(e);
   } catch {
-    return '';
+    return FRAMES_WITHHELD;
   }
-  if (!stack.startsWith(head)) return '';
+  if (!stack.startsWith(head)) return FRAMES_WITHHELD;
   return stack
     .slice(head.length)
     .split('\n')

@@ -417,22 +417,58 @@ describe('log export redaction', () => {
     },
   );
 
-  it('logs no frames for an error whose stack does not start with its message', async () => {
-    writeLog('electron.log', 'line\n');
-    const { handler, dialog, logger } = saveHandler('save-logs');
-    const error = Object.assign(new Error('changed'), { code: 'EPERM' });
-    error.stack =
-      'Error: original\n    at fake-frame-like-line\n    at f (x.js:1:1)';
-    dialog.showSaveDialog.mockRejectedValueOnce(error);
+  const stackFrameCases: [string, () => Error, string][] = [
+    [
+      'whose stack does not start with its message',
+      () => {
+        const error = new Error('changed');
+        error.stack =
+          'Error: original\n    at fake-frame-like-line\n    at f (x.js:1:1)';
+        return error;
+      },
+      '    (stack frames withheld)',
+    ],
+    [
+      'whose toString throws',
+      () => {
+        const error = new Error('fake-frame-like-line');
+        error.toString = () => {
+          throw new Error('no string');
+        };
+        return error;
+      },
+      '    (stack frames withheld)',
+    ],
+    [
+      'whose stack is not a string',
+      () =>
+        Object.assign(new Error('fake-frame-like-line'), {
+          stack: 42 as unknown as string,
+        }),
+      '',
+    ],
+  ];
 
-    await expect(handler({}, {})).resolves.toEqual({ success: false });
+  it.each(stackFrameCases)(
+    'logs no frame of an error %s, and still answers',
+    async (_, makeError, frames) => {
+      writeLog('electron.log', 'line\n');
+      const { handler, dialog, logger } = saveHandler('save-logs');
+      dialog.showSaveDialog.mockRejectedValueOnce(
+        Object.assign(makeError(), { code: 'EPERM' }),
+      );
 
-    const logged = logger.electron.mock.calls.map(([message]) =>
-      String(message),
-    );
-    expect(logged).toContain('Could not save the log export (EPERM)\n');
-    expect(logged.join('\n')).not.toContain('fake-frame-like-line');
-  });
+      await expect(handler({}, {})).resolves.toEqual({ success: false });
+
+      const logged = logger.electron.mock.calls.map(([message]) =>
+        String(message),
+      );
+      expect(logged).toContain(
+        `Could not save the log export (EPERM)\n${frames}`,
+      );
+      expect(logged.join('\n')).not.toContain('fake-frame-like-line');
+    },
+  );
 
   it('removes the support zips when the export folder cannot be cleared', async () => {
     writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
