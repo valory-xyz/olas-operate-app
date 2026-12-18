@@ -53,7 +53,6 @@ const SAFE_ENV_NAMES = new Set([
 ]);
 
 const USER_PROVISIONED = 'user';
-/** The middleware's per-service config file, under `paths.servicesDir/<service>/`. */
 const SERVICE_CONFIG_FILE = 'config.json';
 
 /** @type {import('../utils/sanitizers').HeldValue[]} */
@@ -100,8 +99,11 @@ function debugDataServices(debugData) {
   return Array.isArray(services) ? services : [];
 }
 
-/** Each service's `config.json`, so env values are held even when the renderer sent no services; an unreadable one is skipped and logged by error code. */
-function servicesOnDisk() {
+/**
+ * Each service's `config.json`, so env values are held even when the renderer sent no services.
+ * @param {RedactionReportLine[]} report where a config that cannot be read is named, since its values then go unredacted
+ */
+function servicesOnDisk(report) {
   try {
     if (!fs.existsSync(paths.servicesDir)) return [];
     return fs.readdirSync(paths.servicesDir).flatMap((serviceDirName) => {
@@ -114,14 +116,18 @@ function servicesOnDisk() {
       try {
         return [JSON.parse(fs.readFileSync(configPath, 'utf-8'))];
       } catch (e) {
+        const name = `${serviceDirName}/${SERVICE_CONFIG_FILE}`;
         logger.electron(
-          `Could not read ${serviceDirName}/${SERVICE_CONFIG_FILE} for redaction: ${errorLabel(e)}`,
+          `Could not read ${name} for redaction: ${errorLabel(e)}`,
         );
+        report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
         return [];
       }
     });
   } catch (e) {
-    logger.electron(`Could not list services for redaction: ${errorLabel(e)}`);
+    const name = path.basename(paths.servicesDir);
+    logger.electron(`Could not list ${name} for redaction: ${errorLabel(e)}`);
+    report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
     return [];
   }
 }
@@ -291,15 +297,17 @@ function removeLeftoverFilesKeepingFolders() {
 
 function prepareLogsForDebug(data, forSupport = false) {
   removeLeftoverFilesKeepingFolders();
+  /** @type {RedactionReportLine[]} */
+  const report = [];
   const exportRun = {
     held: [
       ...heldForExports,
       ...userEnvValues([
         ...debugDataServices(data.debugData),
-        ...servicesOnDisk(),
+        ...servicesOnDisk(report),
       ]),
     ],
-    report: [],
+    report,
     unremoved: [],
     forSupport,
   };

@@ -154,7 +154,8 @@ describe('log export redaction', () => {
 
   it.each([
     ['no debug data', {}],
-    ['services not loaded', { debugData: { services: { services: null } } }],
+    ['services loading', { debugData: { services: null } }],
+    ['no services fetched', { debugData: { services: 'undefined' } }],
   ])(
     'redacts user env values from config.json with %s',
     (_, data: Parameters<typeof LogsFeature.prepareLogsForDebug>[0]) => {
@@ -186,6 +187,37 @@ describe('log export redaction', () => {
       );
     },
   );
+
+  it('holds user env values from debug data and from config.json together', () => {
+    writeLog(
+      'services/sc-2/config.json',
+      JSON.stringify({
+        env_variables: {
+          OTHER_API_KEY: {
+            value: fakes.otherUserEnvValue,
+            provision_type: 'user',
+          },
+        },
+      }),
+    );
+    writeLog(
+      'electron.log',
+      `env ${fakes.userEnvValue} ${fakes.otherUserEnvValue}\n`,
+    );
+
+    loadLogs().prepareLogsForDebug(
+      {
+        debugData: serviceWithEnv({
+          GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+        }),
+      },
+      true,
+    );
+
+    expect(exported('electron.log')).toBe(
+      'env [REDACTED:env:GENAI_API_KEY] [REDACTED:env:OTHER_API_KEY]\n',
+    );
+  });
 
   it('skips an unreadable config.json, logs only its error code, and still reads the others', () => {
     writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
@@ -221,6 +253,9 @@ describe('log export redaction', () => {
       ]),
     );
     expect(logged.join('\n')).not.toContain(fakes.launchToken);
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
+    );
   });
 
   it('short env value only after its name', () => {

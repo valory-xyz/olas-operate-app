@@ -2,6 +2,7 @@
   "note": "Fake values only; none of these is or was ever a real secret.",
   "launchToken": "fake-launch-token-base64url-0001",
   "userEnvValue": "fake-genai-api-key-0001",
+  "otherUserEnvValue": "fake-other-api-key-0002",
   "shortUserEnvValue": "true",
   "seedPhrase": "legal winner thank year wave sausage worth useful legal winner thank yellow",
   "labelledPrivateKey": "private_key=0x1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
