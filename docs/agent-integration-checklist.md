@@ -330,7 +330,7 @@ Work through these steps in order:
 ### 5.4 Validate Before Opening PR
 
 - [ ] `scripts/js/check_service_templates.ts` passes with no errors
-- [ ] The template's `hash` is a `service/…` entry in the `dev` section of `packages/packages.json` at its `agent_release` tag (see [Agent Releases](#agent-releases))
+- [ ] The template meets the middleware's acceptance rules in [Agent Releases](#agent-releases)
 - [ ] `yarn quality-check:frontend` passes (lint + typecheck)
 
 ### 5.5 PR Description

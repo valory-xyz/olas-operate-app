@@ -24,14 +24,14 @@ import re
 import sys
 from pathlib import Path
 
-RC_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+")
+RC_TAG_PATTERN = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+")
 # The middleware's RC_BUILD_MARKER, which it looks for at the bundle root.
 MARKER = "pearl_rc_build"
 
 
 def mark_rc_build(tag: str, marker_dir: Path) -> str:
     """Create the marker in `marker_dir` for an RC tag and return its `--add-data` argument; else return nothing."""
-    if RC_TAG.fullmatch(tag) is None:
+    if RC_TAG_PATTERN.fullmatch(tag) is None:
         return ""
     (marker_dir / MARKER).touch()
     return f"--add-data {MARKER}:."

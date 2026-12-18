@@ -20,7 +20,6 @@
 
 """Tests for scripts/mark_rc_build.py."""
 
-import importlib
 import importlib.util
 import io
 import re
@@ -33,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mark_rc_build import MARKER, RC_TAG, main, mark_rc_build  # noqa: E402
+from mark_rc_build import MARKER, RC_TAG_PATTERN, main, mark_rc_build  # noqa: E402
 
 
 
@@ -109,7 +108,7 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
     def test_release_workflows_gate_and_pass_the_marker(self) -> None:
-        """A workflow that drifts from RC_TAG, or drops the hand-off, ships an RC bundle without the marker."""
+        """A workflow that drifts from RC_TAG_PATTERN, or drops the hand-off, ships an RC bundle without the marker."""
         texts = {workflow.name: workflow.read_text("utf-8") for workflow in RELEASE_WORKFLOWS}
         checks = {name: WORKFLOW_RC_CHECK.findall(text) for name, text in texts.items()}
         workflows_with_rc_check = {name for name, found in checks.items() if found}
@@ -120,7 +119,7 @@ class MarkRcBuildTest(unittest.TestCase):
         )
         for name, text in texts.items():
             with self.subTest(workflow=name):
-                self.assertEqual(checks[name], [f"^{RC_TAG.pattern}$"])
+                self.assertEqual(checks[name], [f"^{RC_TAG_PATTERN.pattern}$"])
                 self.assertIn("id: rc_tag", text)
                 self.assertIn(GATED_MARK_STEP, text)
                 if name in PYINSTALLER_CALLS:

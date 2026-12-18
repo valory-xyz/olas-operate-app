@@ -70,6 +70,7 @@ describe('parseMiddlewareRpcDefaults', () => {
     ['not JSON', 'nope', 'did not print JSON'],
     ['not an object', JSON.stringify(['https://g']), 'name-to-URL'],
     ['null', 'null', 'name-to-URL'],
+    ['a scalar', JSON.stringify('https://g'), 'name-to-URL'],
     ['a value not a string', JSON.stringify({ gnosis: 1 }), 'name-to-URL'],
   ])('names the problem when %s', (_case, raw, message) => {
     expect(() => parseMiddlewareRpcDefaults(raw)).toThrow(message);
