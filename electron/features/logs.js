@@ -187,10 +187,7 @@ const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
 const FRAMES_WITHHELD = '    (stack frames withheld)';
 
-/**
- * Stack frames after the `String(e)` head V8 prefixes; `FRAMES_WITHHELD` when that head cannot be
- * cut (the stack does not start with it, or `String(e)` throws), as message lines could pass for frames.
- */
+/** Stack frames without the message head; withheld when the head cannot be cut, as message lines could pass for frames. */
 const stackFrames = (e) => {
   const stack = e?.stack;
   if (typeof stack !== 'string') return '';
@@ -287,7 +284,7 @@ function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
   }
 }
 
-/** Keeps `support-logs/` and its zip; throws when a leftover file cannot be removed. */
+/** Removes files, never folders, left in the export folder; throws when one cannot be removed. */
 function removeLeftoverFilesKeepingFolders() {
   if (!fs.existsSync(paths.osPearlTempDir)) return;
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {

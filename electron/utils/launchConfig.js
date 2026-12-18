@@ -10,7 +10,6 @@ const createLaunchToken = () =>
 
 /**
  * One token, so the daemon, the header rule and `/shutdown` cannot disagree.
- * The token is handed to `holdForLogExports` at once, so log exports redact it from the start.
  * @param {{ stop: (token?: string) => Promise<void>, holdForLogExports: (token: string) => void, token?: string }} options
  */
 const createLaunchTokenUses = ({
