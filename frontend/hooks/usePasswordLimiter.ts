@@ -41,7 +41,7 @@ export const useOnPasswordRefused = () => {
   );
 };
 
-/** A recovery-phrase reset clears the middleware's limiter; this clears the cached state with it. */
+/** A recovery-phrase reset or a completed wallet recovery clears the middleware's limiter; this clears the cached state with it. */
 export const useOnPasswordLimiterReset = () => {
   const queryClient = useQueryClient();
   return useCallback(
