@@ -53,6 +53,7 @@ describe('usePasswordLimiter', () => {
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
     expect(result.current.message).toBeNull();
     expect(result.current.isBlocked).toBe(false);
+    expect(result.current.isLocked).toBe(false);
   });
 
   it('prompt opened during a wait shows the remaining seconds', async () => {
@@ -66,6 +67,7 @@ describe('usePasswordLimiter', () => {
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(3)),
     );
     expect(result.current.isBlocked).toBe(true);
+    expect(result.current.isLocked).toBe(false);
   });
 
   it('counts down from a refusal and re-reads the status when it ends', async () => {
@@ -82,6 +84,7 @@ describe('usePasswordLimiter', () => {
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(5)),
     );
     expect(result.current.isBlocked).toBe(true);
+    expect(result.current.isLocked).toBe(false);
 
     await advanceSeconds(2);
     expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(3));
@@ -89,6 +92,7 @@ describe('usePasswordLimiter', () => {
     await advanceSeconds(3);
     expect(result.current.message).toBeNull();
     expect(result.current.isBlocked).toBe(false);
+    expect(result.current.isLocked).toBe(false);
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
   });
 
@@ -194,6 +198,7 @@ describe('usePasswordLimiter', () => {
 
       expect(result.current.message).toBeNull();
       expect(result.current.isBlocked).toBe(false);
+      expect(result.current.isLocked).toBe(false);
       expect(mockGetStatus).toHaveBeenCalledTimes(1);
     },
   );
@@ -240,6 +245,7 @@ describe('usePasswordLimiter', () => {
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.slowed(1)),
     );
     expect(result.current.isBlocked).toBe(true);
+    expect(result.current.isLocked).toBe(false);
   });
 
   it('shows the restart message while locked', async () => {
@@ -253,6 +259,7 @@ describe('usePasswordLimiter', () => {
       expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.locked),
     );
     expect(result.current.isBlocked).toBe(true);
+    expect(result.current.isLocked).toBe(true);
   });
 
   it('a locked refusal stays locked with no countdown', async () => {
@@ -268,6 +275,7 @@ describe('usePasswordLimiter', () => {
     await advanceSeconds(10);
 
     expect(result.current.message).toBe(PASSWORD_ATTEMPTS_MESSAGE.locked);
+    expect(result.current.isLocked).toBe(true);
     expect(mockGetStatus).toHaveBeenCalledTimes(1);
   });
 
@@ -303,6 +311,7 @@ describe('usePasswordLimiter', () => {
     expect(mockLogEvent).toHaveBeenCalledTimes(1);
     expect(result.current.message).toBeNull();
     expect(result.current.isBlocked).toBe(false);
+    expect(result.current.isLocked).toBe(false);
 
     act(() => {
       result.current.onRefused(new PasswordAttemptsError('slowed', 5));
@@ -329,6 +338,7 @@ describe('usePasswordLimiter', () => {
     await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(second.result.current.message).toBeNull());
     expect(second.result.current.isBlocked).toBe(false);
+    expect(second.result.current.isLocked).toBe(false);
   });
 
   it('a failed status read keeps a locked refusal recorded earlier', async () => {
@@ -356,6 +366,7 @@ describe('usePasswordLimiter', () => {
       PASSWORD_ATTEMPTS_MESSAGE.locked,
     );
     expect(second.result.current.isBlocked).toBe(true);
+    expect(second.result.current.isLocked).toBe(true);
   });
 
   it('a recovery-phrase reset opens a locked limiter', async () => {
@@ -379,5 +390,6 @@ describe('usePasswordLimiter', () => {
 
     await waitFor(() => expect(result.current.limiter.message).toBeNull());
     expect(result.current.limiter.isBlocked).toBe(false);
+    expect(result.current.limiter.isLocked).toBe(false);
   });
 });
