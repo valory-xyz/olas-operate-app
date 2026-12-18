@@ -377,7 +377,10 @@ describe('log export redaction', () => {
     async (failure, code) => {
       writeLog('electron.log', 'line\n');
       const { handler, dialog, AdmZip, logger } = saveHandler('save-logs');
-      const error = Object.assign(new Error('fake-save-failure'), { code });
+      const error = Object.assign(
+        new Error('fake-save-failure\nfake-second-line'),
+        { code },
+      );
       if (failure === 'the save dialog fails') {
         dialog.showSaveDialog.mockRejectedValueOnce(error);
       } else {
@@ -401,8 +404,15 @@ describe('log export redaction', () => {
       const saveFailure = logged.find((message) =>
         message.startsWith(`Could not save the log export (${code})\n`),
       );
-      expect(saveFailure).toContain(String(error.stack).split('\n')[1].trim());
-      expect(logged.join('\n')).not.toContain('fake-save-failure');
+      expect(saveFailure).toContain(
+        String(error.stack)
+          .split('\n')
+          .find((line) => /^\s+at /.test(line))
+          ?.trim(),
+      );
+      expect(logged.join('\n')).not.toMatch(
+        /fake-save-failure|fake-second-line/,
+      );
     },
   );
 
