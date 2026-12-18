@@ -52,6 +52,18 @@ describe('redact', () => {
   });
 
   it.each([
+    [
+      'its first word capitalised',
+      (phrase: string) => phrase.replace(/^./, (c) => c.toUpperCase()),
+    ],
+    ['capitals', (phrase: string) => phrase.toUpperCase()],
+  ])('redacts a seed phrase written with %s', (_, written) => {
+    expect(redact(`restored ${written(fakes.seedPhrase)}.`, [])).toBe(
+      `restored ${SEED_PHRASE}.`,
+    );
+  });
+
+  it.each([
     fakes.seedPhrase.split(' ').slice(0, 11).join(' '),
     `${fakes.seedPhrase} zoo`,
     fakes.seedPhrase.replace('sausage', 'sausages'),

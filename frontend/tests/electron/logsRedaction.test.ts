@@ -12,6 +12,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import type * as LogsFeature from '../../../electron/features/logs';
+import type * as LaunchConfig from '../../../electron/utils/launchConfig';
 import fakes from './fixtures/redaction_fakes.json';
 
 // The Electron modules `logs.js` loads; neither is installed for the frontend.
@@ -48,6 +49,10 @@ jest.mock('../../../electron/constants', () => ({
     electronLogFile: join(mockRoot, 'electron.log'),
   },
 }));
+
+const { createLaunchTokenUses } = jest.requireActual<typeof LaunchConfig>(
+  '../../../electron/utils/launchConfig',
+);
 
 const ONE_MB = 1024 * 1024;
 const exportDir = join(mockRoot, 'tmp');
@@ -168,7 +173,11 @@ describe('log export redaction', () => {
     writeLog('electron.log', `request with ${fakes.launchToken}\n`);
     const logs = loadLogs();
 
-    logs.holdLaunchTokenForExports(fakes.launchToken);
+    createLaunchTokenUses({
+      stop: jest.fn(),
+      holdForLogExports: logs.holdLaunchTokenForExports,
+      token: fakes.launchToken,
+    });
     logs.prepareLogsForDebug({}, false);
 
     expect(exported('electron.log')).toBe('request with [REDACTED:token]\n');
@@ -300,6 +309,21 @@ describe('log export redaction', () => {
       });
   };
 
+  /** Makes `rmSync` throw `code` for every target `shouldFail` picks. */
+  const failRemoval = (
+    code: string,
+    shouldFail: (target: string) => boolean,
+  ) => {
+    const fs = jest.requireActual('fs');
+    const realRmSync = fs.rmSync;
+    return jest.spyOn(fs, 'rmSync').mockImplementation((target, options) => {
+      if (shouldFail(String(target))) {
+        throw Object.assign(new Error('cannot remove'), { code });
+      }
+      return realRmSync(target, options);
+    });
+  };
+
   it.each(['save-logs', 'save-logs-for-support'])(
     '%s fails visibly when the logs folder is missing',
     async (channel) => {
@@ -314,15 +338,9 @@ describe('log export redaction', () => {
   it('fails the export visibly when a leftover file cannot be removed', async () => {
     writeLog('tmp/stale.log', 'left over');
     const { handler } = saveHandler('save-logs-for-support');
-    const realRmSync = jest.requireActual('fs').rmSync;
-    const rmSpy = jest
-      .spyOn(jest.requireActual('fs'), 'rmSync')
-      .mockImplementation((target, options) => {
-        if (String(target).endsWith('stale.log')) {
-          throw Object.assign(new Error('locked'), { code: 'EACCES' });
-        }
-        return realRmSync(target, options);
-      });
+    const rmSpy = failRemoval('EACCES', (target) =>
+      target.endsWith('stale.log'),
+    );
     try {
       await expect(handler({}, {})).resolves.toEqual({ success: false });
     } finally {
@@ -336,7 +354,6 @@ describe('log export redaction', () => {
     dialog.showSaveDialog.mockResolvedValueOnce({ filePath: savedPath });
     const fs = jest.requireActual('fs');
     const realWriteFileSync = fs.writeFileSync;
-    const realRmSync = fs.rmSync;
     const writeSpy = jest
       .spyOn(fs, 'writeFileSync')
       .mockImplementation((target, ...rest) => {
@@ -346,15 +363,10 @@ describe('log export redaction', () => {
         }
         return realWriteFileSync(target, ...rest);
       });
-    const rmSpy = jest
-      .spyOn(fs, 'rmSync')
-      .mockImplementation((target, options) => {
-        const name = String(target);
-        if (name.endsWith('os_info.txt') || name === exportDir) {
-          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
-        }
-        return realRmSync(target, options);
-      });
+    const rmSpy = failRemoval(
+      'EBUSY',
+      (target) => target.endsWith('os_info.txt') || target === exportDir,
+    );
     try {
       await expect(handler({}, {})).resolves.toEqual({
         success: true,
@@ -473,16 +485,7 @@ describe('log export redaction', () => {
   it('removes the support zips when the export folder cannot be cleared', async () => {
     writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
     const { handler, logger } = saveHandler('cleanup-support-logs');
-    const fs = jest.requireActual('fs');
-    const realRmSync = fs.rmSync;
-    const rmSpy = jest
-      .spyOn(fs, 'rmSync')
-      .mockImplementation((target, options) => {
-        if (String(target) === exportDir) {
-          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
-        }
-        return realRmSync(target, options);
-      });
+    const rmSpy = failRemoval('EBUSY', (target) => target === exportDir);
     try {
       await expect(handler()).resolves.toEqual({ success: true });
     } finally {
