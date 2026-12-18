@@ -369,25 +369,67 @@ describe('log export redaction', () => {
     ).toContain('Could not clear the log export folder (EBUSY)');
   });
 
-  it('fails visibly and clears the export folder when the zip cannot be saved', async () => {
-    writeLog('electron.log', 'line\n');
-    const { handler, dialog, AdmZip, logger } = saveHandler('save-logs');
-    dialog.showSaveDialog.mockResolvedValueOnce({
-      filePath: join(mockRoot, 'read-only', 'pearl_logs.zip'),
-    });
-    AdmZip.mockImplementationOnce(() => ({
-      addLocalFile: jest.fn(),
-      writeZip: () => {
-        throw Object.assign(new Error('read-only'), { code: 'EACCES' });
-      },
-    }));
+  it.each([
+    ['the save dialog fails', 'EPERM'],
+    ['the zip cannot be written', 'EACCES'],
+  ])(
+    'fails visibly and clears the export folder when %s',
+    async (failure, code) => {
+      writeLog('electron.log', 'line\n');
+      const { handler, dialog, AdmZip, logger } = saveHandler('save-logs');
+      const error = Object.assign(new Error('fake-save-failure'), { code });
+      if (failure === 'the save dialog fails') {
+        dialog.showSaveDialog.mockRejectedValueOnce(error);
+      } else {
+        dialog.showSaveDialog.mockResolvedValueOnce({
+          filePath: join(mockRoot, 'read-only', 'pearl_logs.zip'),
+        });
+        AdmZip.mockImplementationOnce(() => ({
+          addLocalFile: jest.fn(),
+          writeZip: () => {
+            throw error;
+          },
+        }));
+      }
 
-    await expect(handler({}, {})).resolves.toEqual({ success: false });
+      await expect(handler({}, {})).resolves.toEqual({ success: false });
 
-    expect(existsSync(exportDir)).toBe(false);
+      expect(existsSync(exportDir)).toBe(false);
+      const logged = logger.electron.mock.calls.map(([message]) =>
+        String(message),
+      );
+      const saveFailure = logged.find((message) =>
+        message.startsWith(`Could not save the log export (${code})\n`),
+      );
+      expect(saveFailure).toContain(String(error.stack).split('\n')[1].trim());
+      expect(logged.join('\n')).not.toContain('fake-save-failure');
+    },
+  );
+
+  it('removes the support zips when the export folder cannot be cleared', async () => {
+    writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
+    const { handler, logger } = saveHandler('cleanup-support-logs');
+    const fs = jest.requireActual('fs');
+    const realRmSync = fs.rmSync;
+    const rmSpy = jest
+      .spyOn(fs, 'rmSync')
+      .mockImplementation((target, options) => {
+        if (String(target) === exportDir) {
+          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        }
+        return realRmSync(target, options);
+      });
+    try {
+      await expect(handler()).resolves.toEqual({ success: true });
+    } finally {
+      rmSpy.mockRestore();
+    }
+    expect(existsSync(join(exportDir, 'support-logs', 'pearl_logs.zip'))).toBe(
+      false,
+    );
     expect(
       logger.electron.mock.calls.map(([message]) => String(message)),
-    ).toContain('Could not save the log export (EACCES)');
+    ).toContain('Could not clear the log export folder (EBUSY)');
   });
 
   it('clears the export folder when an export fails', async () => {

@@ -111,7 +111,8 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable |
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
-| A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes, and a temporary folder that cannot then be cleared is logged by its error code without failing the save. No report when nothing failed. If the report itself cannot be written, the export fails |
+| A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes. No report when nothing failed. If the report itself cannot be written, the export fails |
+| The temporary export folder cannot be cleared (after a save, a failed export, or a support-ticket cleanup) | Logged by its error code; the save or cleanup still returns its result |
 
 ## Test-relevant notes
 

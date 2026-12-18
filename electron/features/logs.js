@@ -505,7 +505,9 @@ ipcMain.handle('save-logs', async (_, data) => {
       result = { success: true, dirPath: path.dirname(filePath) };
     }
   } catch (e) {
-    logger.electron(`Could not save the log export (${errorLabel(e)})`);
+    logger.electron(
+      `Could not save the log export (${errorLabel(e)})\n${stackFrames(e)}`,
+    );
   }
   clearExportFolder();
   return result;
