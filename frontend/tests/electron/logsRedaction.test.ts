@@ -96,15 +96,13 @@ afterAll(() => rmSync(mockRoot, { recursive: true, force: true }));
 
 describe('log export redaction', () => {
   it.each([false, true])(
-    'redacts seed phrase in old cli log lines (support: %s)',
+    'redacts a seed phrase in cli.log in both exports (support: %s)',
     (forSupport) => {
-      writeLog('cli.log', `old line restored ${fakes.seedPhrase}\n`);
+      writeLog('cli.log', `restored ${fakes.seedPhrase}\n`);
 
       loadLogs().prepareLogsForDebug({}, forSupport);
 
-      expect(exported('cli.log')).toBe(
-        'old line restored [REDACTED:seed_phrase]\n',
-      );
+      expect(exported('cli.log')).toBe('restored [REDACTED:seed_phrase]\n');
     },
   );
 
