@@ -201,7 +201,7 @@ Validates by attempting `AccountService.loginAccount(password)`. `checkPassword`
 
 ### Password attempt limiter (`usePasswordLimiter`)
 
-The middleware refuses password tries after too many wrong ones: `slowed` (wait `retry_after` seconds) or `locked` (until Pearl restarts). Every password prompt reads one shared React Query entry (`PASSWORD_LIMITER_KEY`):
+The middleware refuses password tries after too many wrong ones: `slowed` (wait `retry_after` seconds) or `locked` (until Pearl restarts, the password is reset with the recovery phrase, or a backup-wallet recovery completes). Every password prompt reads one shared React Query entry (`PASSWORD_LIMITER_KEY`):
 
 - **Status read:** `getPasswordLimiterStatus` runs each time a prompt mounts (`refetchOnMount: 'always'`, no retry). A failed read is logged with `logEvent` and never blocks the prompt: the state an earlier read cached is ignored while the latest read has failed. A refusal recorded by `useOnPasswordRefused` (marked `refused` in the entry) survives a failed read: `locked` until a read succeeds or a reset (see **Reset**), `slowed` until its wait ends.
 - **Refusal:** `useOnPasswordRefused` writes the refusal's `state` and `retry_after` into the entry, cancelling any status read in flight so it cannot overwrite it. A `slowed` refusal without a wait is stored as a one-second wait and the status is re-read.
@@ -209,11 +209,11 @@ The middleware refuses password tries after too many wrong ones: `slowed` (wait 
 - **Output:** `message` is `PASSWORD_ATTEMPTS_MESSAGE.locked` while locked, `PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)` while a wait remains, else `null`; `isBlocked` is `message !== null`; `isLocked` is whether the state is `locked`. The hook also returns `onRefused`.
 - **Reset:** `useOnPasswordLimiterReset` sets the entry to `open`. It is called after either way the middleware clears its limiter: `SetNewPasswordViaSRP` after a recovery-phrase password reset succeeds, and `ApproveWithBackupWallet` after `RecoveryService.completeRecovery` (backup-wallet recovery) succeeds.
 
-Prompts that use it show `message` in their error slot in place of their own error and disable submit while `isBlocked`:
+Prompts that use it show `message` in place of their own error, where the table below says, and disable submit while `isBlocked`:
 
 | Prompt | Where the message shows |
 |---|---|
-| `SetupWelcomeLogin` (Sign In) | a persistent error toast, removed when the message clears; while `isLocked` it shows `PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn` instead, which also points to the recovery options |
+| `SetupWelcomeLogin` (Sign In) | a persistent error toast, removed when the message clears; the recovery options stay available while it shows |
 | `BackupWalletPasswordModal` | the modal's error alert; the modal mounts only while open, so the status is read on open |
 | `EnterPasswordBeforeWithdrawal` | the error alert (a refusal from the withdrawal request itself returns to this prompt) |
 | `RecoveryModal` (via `useRecoverySeedPhrase`) | the password step's error alert |
