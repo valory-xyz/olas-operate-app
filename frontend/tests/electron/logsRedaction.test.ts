@@ -417,14 +417,15 @@ describe('log export redaction', () => {
   const failRemoval = (
     code: string,
     shouldFail: (target: string) => boolean,
+    method: 'rmSync' | 'unlinkSync' = 'rmSync',
   ) => {
     const fs = jest.requireActual('fs');
-    const realRmSync = fs.rmSync;
-    return jest.spyOn(fs, 'rmSync').mockImplementation((target, options) => {
+    const realRemove = fs[method];
+    return jest.spyOn(fs, method).mockImplementation((target, options) => {
       if (shouldFail(String(target))) {
         throw Object.assign(new Error('cannot remove'), { code });
       }
-      return realRmSync(target, options);
+      return realRemove(target, options);
     });
   };
 
@@ -442,8 +443,10 @@ describe('log export redaction', () => {
   it('fails the export visibly when a leftover file cannot be removed', async () => {
     writeLog('tmp/stale.log', 'left over');
     const { handler } = saveHandler('save-logs-for-support');
-    const rmSpy = failRemoval('EACCES', (target) =>
-      target.endsWith('stale.log'),
+    const rmSpy = failRemoval(
+      'EACCES',
+      (target) => target.endsWith('stale.log'),
+      'unlinkSync',
     );
     try {
       await expect(handler({}, {})).resolves.toEqual({ success: false });

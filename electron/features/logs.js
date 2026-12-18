@@ -288,9 +288,10 @@ function removeLeftoverFilesKeepingFolders() {
   fs.readdirSync(paths.osPearlTempDir).forEach((file) => {
     const filePath = path.join(paths.osPearlTempDir, file);
     try {
-      if (!fs.lstatSync(filePath).isDirectory())
-        fs.rmSync(filePath, { force: true });
+      // unlinkSync, not rmSync: Node 24's rmSync refuses a link to a folder.
+      if (!fs.lstatSync(filePath).isDirectory()) fs.unlinkSync(filePath);
     } catch (e) {
+      if (e?.code === 'ENOENT') return;
       logger.electron(
         `Could not remove ${file} left by an earlier log export (${errorLabel(e)})`,
       );
