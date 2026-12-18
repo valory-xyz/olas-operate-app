@@ -190,8 +190,8 @@ const backendUrl = () => `https://localhost:${middlewarePort()}`;
 
 const launchTokenUses = createLaunchTokenUses({
   stop: (token) => stopBackend(token),
+  holdForLogExports: holdLaunchTokenForExports,
 });
-launchTokenUses.holdForLogExports(holdLaunchTokenForExports);
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
