@@ -139,7 +139,6 @@ export const ApproveWithBackupWallet = () => {
     hasPendingTransactions,
   } = useTxnsCount(localTransactions);
 
-  // Completing recovery clears the middleware's password limiter, so clear the cached state with it.
   const onPasswordLimiterReset = useOnPasswordLimiterReset();
   const { mutateAsync: completeRecovery } = useMutation({
     mutationFn: async () => await RecoveryService.completeRecovery(),
