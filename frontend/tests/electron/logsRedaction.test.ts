@@ -700,6 +700,24 @@ describe('log export redaction', () => {
     );
   });
 
+  it('redacts every previous agent log and reports one it cannot read', () => {
+    writeLog('services/sc-1/prev_log.txt', `jwt ${fakes.jwt}\n`);
+    writeLog('services/sc-1/prev_log_2.txt', `restored ${fakes.seedPhrase}\n`);
+    mkdirSync(join(mockRoot, 'services/sc-1/prev_log_3.txt'), {
+      recursive: true,
+    });
+
+    loadLogs().prepareLogsForDebug({}, false);
+
+    expect(exported('sc-1_prev_agent.log')).toBe('jwt [REDACTED:token]\n');
+    expect(exported('sc-1_prev_agent_2.log')).toBe(
+      'restored [REDACTED:seed_phrase]\n',
+    );
+    expect(exported('redaction_report.txt')).toMatch(
+      /^sc-1_prev_agent_3\.log: (unreadable|redaction_failed)\n$/,
+    );
+  });
+
   it('zips no file a previous export left', () => {
     writeLog('tmp/stale.log', `left over ${fakes.jwt}`);
 
