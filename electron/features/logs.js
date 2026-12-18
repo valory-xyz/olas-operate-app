@@ -138,12 +138,27 @@ function withSafeEnvValuesOnly(debugData) {
 /** An error's code or class name, never its message, which can quote content or a held value. */
 const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
-/** An error's stack frames only: V8 puts the whole message, every line of it, above them. */
-const stackFrames = (e) =>
-  e?.stack
-    ?.split('\n')
+/**
+ * An error's stack frames only. V8 starts the stack with `String(e)`, the whole message, so that
+ * exact text is cut first; a stack that does not start with it gives no frames, as its message
+ * lines cannot be told from frames.
+ */
+const stackFrames = (e) => {
+  const stack = e?.stack;
+  if (typeof stack !== 'string') return '';
+  let head;
+  try {
+    head = String(e);
+  } catch {
+    return '';
+  }
+  if (!stack.startsWith(head)) return '';
+  return stack
+    .slice(head.length)
+    .split('\n')
     .filter((line) => /^\s+at /.test(line))
-    .join('\n') ?? '';
+    .join('\n');
+};
 
 /**
  * Writes one file into the export via the redactor; any failure leaves it out and names it in `exportRun.report`.
