@@ -262,14 +262,14 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
   description: `${KPI_DESC_PREFIX} An agent that provides on-chain wallet and agent capabilities for your AI agent`,
   image:
     'https://gateway.autonolas.tech/ipfs/bafybeidldvcrd7exlqwutoa5fj7nh6mjrkh7w6tuuwofwdifavvezj6g2e',
-  hash: 'bafybeiddyiplfcdu5roulfw2gpwiq4in7gipjzuhdhnnw24ugq5vycn3ym',
-  service_version: 'v0.1.26',
+  hash: 'bafybeiaiq2tmdmyjsbkgaasiet3vvqetfiu65424cgxtfjndwwmngjjzle',
+  service_version: 'v0.1.28-rc1',
   agent_release: {
     is_aea: false,
     repository: {
       owner: 'valory-xyz',
       name: 'connect',
-      version: 'v0.1.26',
+      version: 'v0.1.28-rc1',
     },
   },
   home_chain: MiddlewareChainMap.GNOSIS,
@@ -341,8 +341,7 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
       provision_type: EnvProvisionType.FIXED,
     },
     // Seconds a delivered mech request may stay unsettled before the nonce
-    // queue retries at the chain nonce; stays below the 21600s
-    // MECH_HARD_CANCEL_AFTER.
+    // queue retries at the chain nonce.
     MECH_SETTLE_TIMEOUT: {
       name: 'Mech settle timeout (s)',
       description: '',
