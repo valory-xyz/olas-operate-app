@@ -65,7 +65,7 @@ function holdLaunchTokenForExports(token) {
 /**
  * Reads the tail (last N bytes) of a log file to reduce size.
  * Keeps the most recent log entries which are usually most relevant for debugging.
- * A cut tail starts mid-line, so that partial first line is dropped.
+ * The first line of a cut tail is dropped, since it may start mid-line.
  */
 function readLogFileTail(filePath, maxBytes) {
   try {

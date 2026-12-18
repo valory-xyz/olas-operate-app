@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { wordlists } = require('ethers');
+const { escapeRegExp } = require('lodash');
 
 const { paths } = require('../constants');
 
@@ -51,8 +52,6 @@ const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
 
 /** The held-value kind of a user env variable. */
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
-
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
 const namedValuePattern = (name, flags) =>

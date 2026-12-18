@@ -96,7 +96,7 @@ Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernam
 
 Wallet addresses and unlabelled 64-hex values (transaction and block hashes) are kept. In `debug_data.json`, every env variable keeps its name, but its value shows only when the name is in `SAFE_ENV_NAMES` and the variable is not user-provisioned; otherwise it reads `[REDACTED:env:<NAME>]`.
 
-A support export cuts a log larger than its size limit to that limit's tail, and drops the partial first line the cut leaves, before redacting. Files (not folders) a previous export left in the temp folder are removed first, so the zip holds only files this run redacted; if one cannot be removed, the export fails with the usual error toast.
+A support export cuts a log larger than its size limit to that limit's tail, and drops the tail's first line, since it may start mid-line, before redacting. Files (not folders) a previous export left in the temp folder are removed first, so the zip holds only files this run redacted; if one cannot be removed, the export fails with the usual error toast.
 
 ## Failure / guard behavior
 
