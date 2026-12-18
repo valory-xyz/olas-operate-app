@@ -11,12 +11,13 @@ export const mockOnPasswordRefused = jest.fn();
 // Every field is derived from the state as the hook derives it, so a mock cannot return a result the hook would not.
 const limiterWith = (
   state: PasswordLimiterStatus['state'],
-  seconds = 0,
+  seconds: number,
 ): PasswordLimiterResult => {
+  // The hook shows a wait only while seconds remain, so a slowed state with none is open.
   const message =
     state === 'locked'
       ? PASSWORD_ATTEMPTS_MESSAGE.locked
-      : state === 'slowed'
+      : state === 'slowed' && seconds > 0
         ? PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)
         : null;
   return {
@@ -27,12 +28,12 @@ const limiterWith = (
   };
 };
 
-export const passwordLimiterOpen = () => limiterWith('open');
+export const passwordLimiterOpen = () => limiterWith('open', 0);
 
 export const passwordLimiterSlowed = (seconds: number) =>
   limiterWith('slowed', seconds);
 
-export const passwordLimiterLocked = () => limiterWith('locked');
+export const passwordLimiterLocked = () => limiterWith('locked', 0);
 
 export const blockedLimiterCases: [
   name: string,
