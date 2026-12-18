@@ -2,8 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { AccountService, LoginRejectedError } from '@/service/Account';
-import { getErrorMessage } from '@/utils';
-import { PasswordAttemptsError } from '@/utils/error';
+import { getErrorMessage, PasswordAttemptsError } from '@/utils';
 
 import { useElectronApi } from './useElectronApi';
 import { useOnPasswordRefused } from './usePasswordLimiter';
