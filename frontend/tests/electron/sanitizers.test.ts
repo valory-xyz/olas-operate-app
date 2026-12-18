@@ -201,19 +201,54 @@ describe('redact', () => {
     },
   );
 
+  /** Redacting 4x the input takes well under the 16x a quadratic step would (about 4x is linear); best of three. */
+  const growsLinearly = (
+    build: (n: number) => string,
+    size: number,
+    held: Sanitizers.HeldValue[] = [],
+  ) => {
+    const best = (text: string) =>
+      Math.min(
+        ...[0, 1, 2].map(() => {
+          const start = performance.now();
+          redact(text, held);
+          return performance.now() - start;
+        }),
+      );
+    return best(build(4 * size)) < 10 * best(build(size));
+  };
+
   it('stays linear over a long line of phrases', () => {
-    const text = `${fakes.seedPhrase}, `.repeat(50000);
-    const start = Date.now();
-    redact(text, []);
-    expect(Date.now() - start).toBeLessThan(5000);
+    expect(growsLinearly((n) => `${fakes.seedPhrase}, `.repeat(n), 6000)).toBe(
+      true,
+    );
   });
 
   it('stays linear with phrases among many held matches', () => {
-    const held = [{ kind: 'password', value: 'q' }];
-    const text = `${fakes.seedPhrase} ${'q,'.repeat(200)} `.repeat(4000);
-    const start = Date.now();
-    redact(text, held);
-    expect(Date.now() - start).toBeLessThan(5000);
+    expect(
+      growsLinearly(
+        (n) => `${fakes.seedPhrase} ${'q,'.repeat(200)} `.repeat(n),
+        500,
+        [{ kind: 'password', value: 'q' }],
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    `${'abandon '.repeat(11)}key=${'ab'.repeat(32)}`,
+    `${'abandon '.repeat(11)}secret token: sk_live_9f8e7d`,
+  ])('takes a labelled value a seed phrase overlaps: %s', (text) => {
+    expect(redact(text, [])).toBe(SEED_PHRASE);
+  });
+
+  it('redacts a short value glued to a long one after a BIP-39-word name', () => {
+    const held = [
+      { kind: 'env:ABOUT', value: 'xyz', name: 'ABOUT' },
+      { kind: 'env:LONGV', value: fakes.longHeldValue, name: 'LONGV' },
+    ];
+    expect(
+      redact(`${'abandon '.repeat(11)}ABOUT=xyz${fakes.longHeldValue}`, held),
+    ).toBe(`${SEED_PHRASE}[REDACTED:env:LONGV]`);
   });
 
   it('keeps a held short integer redacted after its own name', () => {
@@ -334,7 +369,11 @@ describe('redact', () => {
     );
 
     const failures = vectors.cases
-      .filter(({ input, expected }) => redact(input, vectors.held) !== expected)
+      .filter(
+        ({ input, expected }) =>
+          redact(input, vectors.held) !== expected ||
+          redact(expected, vectors.held) !== expected,
+      )
       .map(({ name }) => name);
 
     expect(vectors.cases.length).toBeGreaterThan(0);
