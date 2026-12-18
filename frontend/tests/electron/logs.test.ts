@@ -3,6 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 import type * as LogsFeature from '../../../electron/features/logs';
+import fakes from './fixtures/redaction_fakes.json';
 
 // The Electron modules `logs.js` loads; neither is installed for the frontend.
 jest.mock('electron', () => ({ ipcMain: { handle: jest.fn() } }), {
@@ -359,14 +360,11 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('logs a failed export by the cause code, never its message', async () => {
-    const { ExportFileError: RealExportFileError } = jest.requireActual<
-      typeof import('../../../electron/utils/sanitizers')
-    >('../../../electron/utils/sanitizers');
-    const secret = 'fake-launch-token-cause-0001';
+    const secret = fakes.launchToken;
     mockSanitizeLogs.mockImplementation(({ name }) => {
-      if (name === 'os_info.txt') throw new RealExportFileError('unreadable');
+      if (name === 'os_info.txt') throw new ExportFileError('unreadable');
       if (name === 'redaction_report.txt') {
-        throw new RealExportFileError(
+        throw new ExportFileError(
           'redaction_failed',
           Object.assign(new Error(`denied: ${secret}`), { code: 'EACCES' }),
         );

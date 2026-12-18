@@ -456,6 +456,15 @@ function removeTemporaryLogFiles() {
   }
 }
 
+/** Removes the export folder; a failure is logged by its code, so the caller can still answer. */
+function clearExportFolder() {
+  try {
+    removeTemporaryLogFiles();
+  } catch (e) {
+    logger.electron(`Could not clear the log export folder (${errorLabel(e)})`);
+  }
+}
+
 function getPearlLogsFileName() {
   const timestamp = new Date(Date.now())
     .toISOString()
@@ -472,13 +481,7 @@ function prepareLogsOrNull(data, forSupport) {
     const cause = e?.cause ?? e;
     const frames = stackFrames(cause);
     logger.electron(`Log export failed (${errorLabel(cause)})\n${frames}`);
-    try {
-      removeTemporaryLogFiles();
-    } catch (cleanupError) {
-      logger.electron(
-        `Could not clear the log export folder (${errorLabel(cleanupError)})`,
-      );
-    }
+    clearExportFolder();
     return null;
   }
 }
@@ -505,7 +508,7 @@ ipcMain.handle('save-logs', async (_, data) => {
   } else {
     result = { success: false };
   }
-  removeTemporaryLogFiles();
+  clearExportFolder();
   return result;
 });
 

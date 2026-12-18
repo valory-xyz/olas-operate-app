@@ -26,9 +26,11 @@ jest.mock(
     virtual: true,
   },
 );
-jest.mock('adm-zip', () => jest.fn(() => ({ addLocalFile: jest.fn() })), {
-  virtual: true,
-});
+jest.mock(
+  'adm-zip',
+  () => jest.fn(() => ({ addLocalFile: jest.fn(), writeZip: jest.fn() })),
+  { virtual: true },
+);
 jest.mock('../../../electron/logger', () => ({
   logger: { electron: jest.fn() },
 }));
@@ -317,6 +319,46 @@ describe('log export redaction', () => {
     } finally {
       rmSpy.mockRestore();
     }
+  });
+
+  it('saves the zip when a partial file and the export folder cannot be removed', async () => {
+    const { handler, logger } = saveHandler('save-logs');
+    const { dialog } = jest.requireMock('electron');
+    const savedPath = join(mockRoot, 'saved', 'pearl_logs.zip');
+    dialog.showSaveDialog.mockResolvedValue({ filePath: savedPath });
+    const fs = jest.requireActual('fs');
+    const realWriteFileSync = fs.writeFileSync;
+    const realRmSync = fs.rmSync;
+    const writeSpy = jest
+      .spyOn(fs, 'writeFileSync')
+      .mockImplementation((target, ...rest) => {
+        if (String(target).endsWith('os_info.txt')) {
+          realWriteFileSync(target, 'half of it');
+          throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+        }
+        return realWriteFileSync(target, ...rest);
+      });
+    const rmSpy = jest
+      .spyOn(fs, 'rmSync')
+      .mockImplementation((target, options) => {
+        const name = String(target);
+        if (name.endsWith('os_info.txt') || name === exportDir) {
+          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        }
+        return realRmSync(target, options);
+      });
+    try {
+      await expect(handler({}, {})).resolves.toEqual({
+        success: true,
+        dirPath: join(mockRoot, 'saved'),
+      });
+    } finally {
+      writeSpy.mockRestore();
+      rmSpy.mockRestore();
+    }
+    expect(
+      logger.electron.mock.calls.map(([message]) => String(message)),
+    ).toContain('Could not clear the log export folder (EBUSY)');
   });
 
   it('clears the export folder when an export fails', async () => {
