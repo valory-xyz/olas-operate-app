@@ -135,14 +135,53 @@ const heldRules = ({ kind, value, name }) => {
 const sortedHeldRules = (held) =>
   [...held]
     .sort((a, b) => (b.value?.length ?? 0) - (a.value?.length ?? 0))
-    .flatMap(heldRules);
+    .flatMap((value) =>
+      heldRules(value).map((rule) => ({ ...rule, kind: value.kind })),
+    );
 
-/** @param {HeldValue[]} held */
-const redactHeldValues = (text, held) =>
-  sortedHeldRules(held).reduce(
-    (result, { pattern, replace }) => result.replace(pattern, replace),
-    text,
-  );
+/**
+ * Each held-value match in `text`, earliest and longest first.
+ * @param {HeldValue[]} held
+ * @returns {{ start: number, end: number, replaced: string, kind: string }[]}
+ */
+const heldMatches = (text, held) =>
+  sortedHeldRules(held)
+    .flatMap(({ pattern, replace, kind }) =>
+      [...text.matchAll(pattern)].flatMap((match) => {
+        const args = [...match.slice(1), match.index, text];
+        if (match.groups) args.push(match.groups);
+        const replaced = replace(match[0], ...args);
+        if (replaced === match[0]) return [];
+        const start = match.index;
+        return [{ start, end: start + match[0].length, replaced, kind }];
+      }),
+    )
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+
+/**
+ * Replaces every held value in `text`; overlapping matches become one marker, of the earliest match's kind, so no part is left.
+ * @param {HeldValue[]} held
+ */
+const redactHeldValues = (text, held) => {
+  const groups = [];
+  heldMatches(text, held).forEach((match) => {
+    const last = groups.at(-1);
+    if (last && match.start < last.end) {
+      last.end = Math.max(last.end, match.end);
+      last.replaced = redactedMarker(last.kind);
+    } else {
+      groups.push({ ...match });
+    }
+  });
+  const parts = [];
+  let copied = 0;
+  groups.forEach(({ start, end, replaced }) => {
+    parts.push(text.slice(copied, start), replaced);
+    copied = end;
+  });
+  parts.push(text.slice(copied));
+  return parts.join('');
+};
 
 /**
  * Where in `text` a held value would be replaced, with the name before it for a short value.
@@ -150,15 +189,7 @@ const redactHeldValues = (text, held) =>
  * @returns {[number, number][]}
  */
 const heldSpans = (text, held) =>
-  sortedHeldRules(held).flatMap(({ pattern, replace }) =>
-    [...text.matchAll(pattern)].flatMap((match) => {
-      const args = [...match.slice(1), match.index, text];
-      if (match.groups) args.push(match.groups);
-      return replace(match[0], ...args) === match[0]
-        ? []
-        : [[match.index, match.index + match[0].length]];
-    }),
-  );
+  heldMatches(text, held).map(({ start, end }) => [start, end]);
 
 /**
  * Grows each span over every held value it touches, then merges spans that overlap; one sweep, so linear.
@@ -198,7 +229,8 @@ const widen = (spans, held) => {
 };
 
 /** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
-const redactSeedPhrases = (text, heldSpansOf = () => []) => {
+/** @param {HeldValue[]} held */
+const redactSeedPhrases = (text, held) => {
   const spans = [];
   let run = [];
   const closeRun = () => {
@@ -225,10 +257,10 @@ const redactSeedPhrases = (text, heldSpansOf = () => []) => {
   }
   closeRun();
 
+  if (spans.length === 0) return text;
   const parts = [];
   let copied = 0;
-  if (spans.length === 0) return text;
-  widen(spans, heldSpansOf()).forEach(([start, end]) => {
+  widen(spans, heldSpans(text, held)).forEach(([start, end]) => {
     parts.push(text.slice(copied, start), redactedMarker(SEED_PHRASE_KIND));
     copied = end;
   });
@@ -269,7 +301,11 @@ const redactTokens = (text) =>
 const redact = (text, held) =>
   redactTokens(
     redactPrivateKeys(
-      redactHeldValues(redactSeedPhrases(text, () => heldSpans(text, held)), held),
+      // Phrases again: a held value glued to a phrase's edge word hid that word until its marker went in.
+      redactSeedPhrases(
+        redactHeldValues(redactSeedPhrases(text, held), held),
+        held,
+      ),
     ),
   );
 

@@ -163,7 +163,35 @@ describe('redact', () => {
     ];
     expect(
       redact(`a fake-pass-0011-tail b USE_X402=no1 ${fakes.seedPhrase}`, held),
-    ).toBe(`a [REDACTED:password]-tail b USE_X402=no1 ${SEED_PHRASE}`);
+    ).toBe(`a [REDACTED:password] b USE_X402=no1 ${SEED_PHRASE}`);
+  });
+
+  it.each([
+    [
+      `${fakes.seedPhrase}${fakes.labelledPrivateKey.slice('private_key='.length)}`,
+      `${SEED_PHRASE}${PRIVATE_KEY}`,
+    ],
+    [`hunter2pw${fakes.seedPhrase}`, `[REDACTED:password]${SEED_PHRASE}`],
+  ])(
+    'redacts a seed phrase glued to a held value in one pass: %s',
+    (text, expected) => {
+      const held = [
+        {
+          kind: 'private_key',
+          value: fakes.labelledPrivateKey.slice('private_key='.length),
+        },
+        { kind: 'password', value: 'hunter2pw' },
+      ];
+      expect(redact(text, held)).toBe(expected);
+      expect(redact(expected, held)).toBe(expected);
+    },
+  );
+
+  it('stays linear over a long line of phrases', () => {
+    const text = `${fakes.seedPhrase}, `.repeat(50000);
+    const start = Date.now();
+    redact(text, []);
+    expect(Date.now() - start).toBeLessThan(5000);
   });
 
   it('stays linear with phrases among many held matches', () => {
