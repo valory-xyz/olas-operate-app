@@ -105,11 +105,14 @@ describe('redact', () => {
     );
   });
 
-  it('keeps a bare integer under a secret-shaped name, but not a quoted one', () => {
+  it('keeps a bare integer only under a token name, and never a quoted one', () => {
     expect(redact('chain_data.token=42 {"token": 42}', [])).toBe(
       'chain_data.token=42 {"token": 42}',
     );
     expect(redact('{"token": "42"}', [])).toBe(`{"token": "${TOKEN}"}`);
+    expect(redact('token_id=7 password=12345678 {"secret": 987654}', [])).toBe(
+      `token_id=7 password=${TOKEN} {"secret": ${TOKEN}}`,
+    );
     expect(redact('password=123abc token=4.2', [])).toBe(
       `password=${TOKEN} token=${TOKEN}`,
     );

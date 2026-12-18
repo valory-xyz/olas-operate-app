@@ -92,7 +92,7 @@ Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernam
 1. Seed phrases: any run of 12 or more whitespace-separated BIP-39 English words (`ethers` `wordlists.en`), so list words such as "seed phrase" before a mnemonic cannot keep it visible. They run first, so a held value that is a word of a phrase cannot split it, and a phrase that touches a held value (for a short value, its name too) takes all of it
 2. Held values: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`) and the user-entered env values in `debugData.services` and in each `services/<service>/config.json`, so they are held even while `debugData.services` is `null` (8+ characters anywhere; shorter only after their own name; addresses never)
 3. Private keys: 64 hex after `private_key`, `privateKey`, `key=`, `"key":`, or a file that is only a key
-4. Tokens: `Bearer <value>`, JWTs, and values under names containing `password`, `secret`, `token` or `api_key`, except a bare integer such as `chain_data.token=42`, which is an id (a quoted one is redacted)
+4. Tokens: `Bearer <value>`, JWTs, and values under names containing `password`, `secret`, `token` or `api_key`, except a bare integer under a name containing `token` (`chain_data.token=42`, `token_id=7`), which is an id; under `password`, `secret` or `api_key` names, or quoted, it is redacted
 
 Wallet addresses and unlabelled 64-hex values (transaction and block hashes) are kept. In `debug_data.json`, every env variable keeps its name, but its value shows only when the name is in `SAFE_ENV_NAMES` and the variable is not user-provisioned; otherwise it reads `[REDACTED:env:<NAME>]`.
 

@@ -255,7 +255,8 @@ const redactTokens = (text) =>
     .replace(JWT, redactedMarker(TOKEN_KIND))
     .replace(SECRET_NAMED_VALUE, (match, ...args) => {
       const groups = args.at(-1);
-      if (BARE_INTEGER.test(groups.bare ?? '')) return match;
+      const isTokenName = groups.label.toLowerCase().includes('token');
+      if (isTokenName && BARE_INTEGER.test(groups.bare ?? '')) return match;
       return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
     });
 
