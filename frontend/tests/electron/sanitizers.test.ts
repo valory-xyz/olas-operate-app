@@ -122,6 +122,37 @@ describe('redact', () => {
     expect(redact(`id-${fakes.jwt}`, [])).toBe(`id-${fakes.jwt}`);
   });
 
+  it('matches a held value literally, regex characters included', () => {
+    const held = [
+      { kind: 'env:K', value: fakes.metaUserEnvValue, name: 'K' },
+      { kind: 'env:A.B', value: 'k.1', name: 'A.B' },
+    ];
+    expect(redact(`x ${fakes.metaUserEnvValue} y`, held)).toBe(
+      'x [REDACTED:env:K] y',
+    );
+    expect(redact('fakeXkey A.B=k.1 AXB=k.1 A.B=kX1', held)).toBe(
+      'fakeXkey A.B=[REDACTED:env:A.B] AXB=k.1 A.B=kX1',
+    );
+  });
+
+  it('keeps a held short integer redacted after its own name', () => {
+    const held = [{ kind: 'env:MAX_BETS', value: '7', name: 'MAX_BETS' }];
+    expect(redact('MAX_BETS=7 chain_data.token=7', held)).toBe(
+      'MAX_BETS=[REDACTED:env:MAX_BETS] chain_data.token=7',
+    );
+  });
+
+  it.each([
+    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ${fakes.longHeldValue}`,
+    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ${fakes.jwt}`,
+    Array(12).fill(TOKEN).join(' '),
+    `restored ${fakes.seedPhrase} with ${fakes.longHeldValue}`,
+  ])('changes nothing more when redacting twice: %s', (text) => {
+    const held = [{ kind: 'env:FAKE_LONG', value: fakes.longHeldValue }];
+    const once = redact(text, held);
+    expect(redact(once, held)).toBe(once);
+  });
+
   it('redacts a held value wherever it appears', () => {
     const held = [{ kind: 'token', value: fakes.launchToken }];
     expect(redact(`header ${fakes.launchToken}`, held)).toBe(`header ${TOKEN}`);

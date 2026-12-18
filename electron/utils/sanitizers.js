@@ -141,7 +141,7 @@ const redactHeldValues = (text, held) =>
       text,
     );
 
-/** Replaces every run of at least `MIN_SEED_PHRASE_WORDS` whitespace-separated BIP-39 words. */
+/** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
 const redactSeedPhrases = (text) => {
   const spans = [];
   let run = [];
