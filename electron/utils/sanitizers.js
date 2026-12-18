@@ -57,8 +57,14 @@ const jsonEscaped = (value) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 
-/** A quoted value read past backslash-escaped characters, as JSON writes it, and read raw. */
-const QUOTED_READINGS = [`(?:\\\\.|[^"'\\\\\\n])*`, `[^"'\\n]*`];
+/**
+ * A quoted value, ending only at its own quote, read past backslash-escaped characters, as JSON
+ * writes it, and read raw. `[^\n]`, not `.`: JS `.` also stops at \r, U+2028 and U+2029, Python's does not.
+ */
+const QUOTED_READINGS = [
+  `(?:\\\\[^\\n]|(?!\\k<q2>)[^\\\\\\n])*`,
+  `(?:(?!\\k<q2>)[^\\n])*`,
+];
 
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted, once per quoted reading. */
 const namedValuePatterns = (name, flags) =>
@@ -254,19 +260,29 @@ const heldSpans = (text, held) => {
 };
 
 /**
+ * `spans` in order, with each run of overlapping spans as one.
+ * @param {[number, number][]} spans
+ * @returns {[number, number][]}
+ */
+const mergeOverlapping = (spans) => {
+  const merged = [];
+  [...spans]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([start, end]) => {
+      const last = merged.at(-1);
+      if (last && start < last[1]) last[1] = Math.max(last[1], end);
+      else merged.push([start, end]);
+    });
+  return merged;
+};
+
+/**
  * Grows each span over every held or label span it overlaps, then merges overlapping spans.
  * @param {[number, number][]} spans
  * @param {[number, number][]} covered
  */
 const widen = (spans, covered) => {
-  const groups = [];
-  [...covered]
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .forEach(([start, end]) => {
-      const last = groups.at(-1);
-      if (last && start < last[1]) last[1] = Math.max(last[1], end);
-      else groups.push([start, end]);
-    });
+  const groups = mergeOverlapping(covered);
   const merged = [];
   let first = 0;
   [...spans]
@@ -363,19 +379,20 @@ const redactPrivateKeys = (text) => {
   return text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
 };
 
-/** Replaces the union of the value spans both quoted readings find, so a raw value ending in a backslash cannot swallow the next one's name. */
-const redactSecretValues = (text) => {
-  const merged = [];
-  secretValueMatches(text)
-    .map((match) => match.indices.groups[match.groups.q2 ? 'quoted' : 'bare'])
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .forEach(([start, end]) => {
-      const last = merged.at(-1);
-      if (last && start < last.end) last.end = Math.max(last.end, end);
-      else merged.push({ start, end, replaced: redactedMarker(TOKEN_KIND) });
-    });
-  return splice(text, merged);
-};
+/** Replaces the union of the value spans both quoted readings find. */
+const redactSecretValues = (text) =>
+  splice(
+    text,
+    mergeOverlapping(
+      secretValueMatches(text).map(
+        (match) => match.indices.groups[match.groups.q2 ? 'quoted' : 'bare'],
+      ),
+    ).map(([start, end]) => ({
+      start,
+      end,
+      replaced: redactedMarker(TOKEN_KIND),
+    })),
+  );
 
 const redactTokens = (text) =>
   redactSecretValues(
