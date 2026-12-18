@@ -58,7 +58,7 @@ const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
 const namedValuePattern = (name, flags) =>
   new RegExp(
-    `(?<label>(?<![${NAME_CHARS}])(?<q1>["']?)${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
+    `(?<label>(?:(?<q1>["'])|(?<![${NAME_CHARS}]))${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
       `(?:(?<q2>["'])(?<quoted>[^"'\\n]*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
     flags,
   );
@@ -247,7 +247,7 @@ const heldSpans = (text, held) => {
   const plain = redactPlain(text, held);
   const newStarts = plain.segments.map(({ newStart }) => newStart);
   return [
-    ...heldMatches(text, held, false).map(({ start, end }) => [start, end]),
+    ...plain.segments.map(({ start, end }) => [start, end]),
     ...heldMatches(plain.text, held, true).map(({ start, end }) => [
       originalPosition(start, plain.segments, newStarts, false),
       originalPosition(end, plain.segments, newStarts, true),
