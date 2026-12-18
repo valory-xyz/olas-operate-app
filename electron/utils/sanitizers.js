@@ -52,20 +52,26 @@ const SECRET_NAME = `(?=[${NAME_CHARS}]*?(?:password|secret|token|api_key))[${NA
 
 const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
 
-/** `value` as it reads inside a JSON string. */
+/** `value` with its backslashes and double quotes backslash-escaped, as JSON writes them. */
 const jsonEscaped = (value) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 
-/** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
-const namedValuePattern = (name, flags) =>
-  new RegExp(
-    `(?<label>(?:(?<q1>["'])|(?<![${NAME_CHARS}]))${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
-      `(?:(?<q2>["'])(?<quoted>(?:\\\\.|[^"'\\\\\\n])*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
-    flags,
+/** A quoted value read past backslash-escaped characters, as JSON writes it, and read raw. */
+const QUOTED_READINGS = [`(?:\\\\.|[^"'\\\\\\n])*`, `[^"'\\n]*`];
+
+/** `name=value`, `name: value` and `"name": "value"`, value optionally quoted, once per quoted reading. */
+const namedValuePatterns = (name, flags) =>
+  QUOTED_READINGS.map(
+    (quoted) =>
+      new RegExp(
+        `(?<label>(?:(?<q1>["'])|(?<![${NAME_CHARS}]))${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
+          `(?:(?<q2>["'])(?<quoted>${quoted})\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
+        flags,
+      ),
   );
 
-const SECRET_NAMED_VALUE = namedValuePattern(SECRET_NAME, 'gi');
+const SECRET_NAMED_VALUES = namedValuePatterns(SECRET_NAME, 'gid');
 
 /** Addresses are kept: one under a name such as `staking_token` is public. */
 const replaceNamedValue = (match, groups, replacement) => {
@@ -124,18 +130,16 @@ const heldRules = ({ kind, value, name }) => {
   }
   const envName = name ?? kind.slice(ENV_KIND_PREFIX.length);
   if (!envName) return [];
-  return [
-    {
-      pattern: namedValuePattern(escapeRegExp(envName), 'g'),
-      named: true,
-      replace: (match, ...args) => {
-        const groups = args.at(-1);
-        return [value, escaped].includes(groups.quoted ?? groups.bare)
-          ? replaceNamedValue(match, groups, replacement)
-          : match;
-      },
+  return namedValuePatterns(escapeRegExp(envName), 'g').map((pattern) => ({
+    pattern,
+    named: true,
+    replace: (match, ...args) => {
+      const groups = args.at(-1);
+      return [value, escaped].includes(groups.quoted ?? groups.bare)
+        ? replaceNamedValue(match, groups, replacement)
+        : match;
     },
-  ];
+  }));
 };
 
 /** @param {HeldValue[]} held */
@@ -250,13 +254,13 @@ const heldSpans = (text, held) => {
 };
 
 /**
- * Grows each span over every held range it overlaps, then merges overlapping spans.
+ * Grows each span over every held or label span it overlaps, then merges overlapping spans.
  * @param {[number, number][]} spans
- * @param {[number, number][]} heldRanges
+ * @param {[number, number][]} covered
  */
-const widen = (spans, heldRanges) => {
+const widen = (spans, covered) => {
   const groups = [];
-  [...heldRanges]
+  [...covered]
     .sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .forEach(([start, end]) => {
       const last = groups.at(-1);
@@ -293,13 +297,17 @@ const replaceSecretValue = (match, groups) => {
   return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
 };
 
+/** The secret-name matches whose value is redacted, under either quoted reading. */
+const secretValueMatches = (text) =>
+  SECRET_NAMED_VALUES.flatMap((pattern) => [...text.matchAll(pattern)]).filter(
+    (match) => replaceSecretValue(match[0], match.groups) !== match[0],
+  );
+
 /** Spans the private-key and secret-name rules will replace. */
 const labelSpans = (text) =>
   [
     ...text.matchAll(LABELLED_KEY),
-    ...[...text.matchAll(SECRET_NAMED_VALUE)].filter(
-      (match) => replaceSecretValue(match[0], match.groups) !== match[0],
-    ),
+    ...secretValueMatches(text),
   ].map((match) => [match.index, match.index + match[0].length]);
 
 /**
@@ -355,13 +363,27 @@ const redactPrivateKeys = (text) => {
   return text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
 };
 
+/** Replaces the union of the value spans both quoted readings find, so a raw value ending in a backslash cannot swallow the next one's name. */
+const redactSecretValues = (text) => {
+  const merged = [];
+  secretValueMatches(text)
+    .map((match) => match.indices.groups[match.groups.q2 ? 'quoted' : 'bare'])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([start, end]) => {
+      const last = merged.at(-1);
+      if (last && start < last.end) last.end = Math.max(last.end, end);
+      else merged.push({ start, end, replaced: redactedMarker(TOKEN_KIND) });
+    });
+  return splice(text, merged);
+};
+
 const redactTokens = (text) =>
-  text
-    .replace(BEARER, keepLabel(TOKEN_KIND))
-    .replace(JWT, redactedMarker(TOKEN_KIND))
-    .replace(SECRET_NAMED_VALUE, (match, ...args) =>
-      replaceSecretValue(match, args.at(-1)),
-    );
+  redactSecretValues(
+    text
+      .replace(BEARER, keepLabel(TOKEN_KIND))
+      .replace(JWT, redactedMarker(TOKEN_KIND)),
+  );
+
 
 /**
  * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
