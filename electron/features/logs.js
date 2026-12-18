@@ -103,37 +103,42 @@ function debugDataServices(debugData) {
   return Array.isArray(services) ? services : [];
 }
 
+/** Read errors that mean there is no config: no such file, or a stray file where a service folder would be. */
+const NO_CONFIG_CODES = new Set(['ENOENT', 'ENOTDIR']);
+
+/** Names `name` in the report and logs its error by code or class name only. */
+function reportUnreadable(report, name, e) {
+  logger.electron(`Could not read ${name} for redaction: ${errorLabel(e)}`);
+  report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
+}
+
 /**
  * Each service's `config.json`, so env values are held even when the renderer sent no services.
- * @param {RedactionReportLine[]} report where a config that cannot be read is named, since its values then go unredacted
+ * @param {RedactionReportLine[]} report where a config that cannot be read is named
  */
 function servicesOnDisk(report) {
+  let serviceDirNames;
   try {
-    if (!fs.existsSync(paths.servicesDir)) return [];
-    return fs.readdirSync(paths.servicesDir).flatMap((serviceDirName) => {
-      const configPath = path.join(
-        paths.servicesDir,
-        serviceDirName,
-        SERVICE_CONFIG_FILE,
-      );
-      if (!fs.existsSync(configPath)) return [];
-      try {
-        return [JSON.parse(fs.readFileSync(configPath, 'utf-8'))];
-      } catch (e) {
-        const name = `${serviceDirName}/${SERVICE_CONFIG_FILE}`;
-        logger.electron(
-          `Could not read ${name} for redaction: ${errorLabel(e)}`,
-        );
-        report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
-        return [];
-      }
-    });
+    serviceDirNames = fs.readdirSync(paths.servicesDir).sort();
   } catch (e) {
-    const name = path.basename(paths.servicesDir);
-    logger.electron(`Could not list ${name} for redaction: ${errorLabel(e)}`);
-    report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
+    if (e?.code !== 'ENOENT') {
+      reportUnreadable(report, path.basename(paths.servicesDir), e);
+    }
     return [];
   }
+  return serviceDirNames.flatMap((serviceDirName) => {
+    const name = `${serviceDirName}/${SERVICE_CONFIG_FILE}`;
+    try {
+      return [
+        JSON.parse(
+          fs.readFileSync(path.join(paths.servicesDir, name), 'utf-8'),
+        ),
+      ];
+    } catch (e) {
+      if (!NO_CONFIG_CODES.has(e?.code)) reportUnreadable(report, name, e);
+      return [];
+    }
+  });
 }
 
 function serviceEnvEntries(services) {

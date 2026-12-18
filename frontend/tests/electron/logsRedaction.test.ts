@@ -88,6 +88,16 @@ const serviceWithEnv = (envVariables: Record<string, object>) => ({
   },
 });
 
+/** A service's `config.json` on disk, as the middleware writes it. */
+const writeServiceConfig = (
+  serviceDirName: string,
+  envVariables: Record<string, object>,
+) =>
+  writeLog(
+    `services/${serviceDirName}/config.json`,
+    JSON.stringify({ env_variables: envVariables }),
+  );
+
 beforeEach(() => {
   rmSync(mockRoot, { recursive: true, force: true });
   mkdirSync(join(mockRoot, 'services'), { recursive: true });
@@ -157,18 +167,10 @@ describe('log export redaction', () => {
   ])(
     'redacts user env values from config.json with %s',
     (_, data: Parameters<typeof LogsFeature.prepareLogsForDebug>[0]) => {
-      writeLog(
-        'services/sc-1/config.json',
-        JSON.stringify({
-          env_variables: {
-            GENAI_API_KEY: {
-              value: fakes.userEnvValue,
-              provision_type: 'user',
-            },
-            SERVICE_ID: { value: 'fixed-value-0001', provision_type: 'fixed' },
-          },
-        }),
-      );
+      writeServiceConfig('sc-1', {
+        GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+        SERVICE_ID: { value: 'fixed-value-0001', provision_type: 'fixed' },
+      });
       writeLog(
         'services/sc-1/deployment/agent/log.txt',
         `key ${fakes.userEnvValue} id fixed-value-0001\n`,
@@ -187,17 +189,9 @@ describe('log export redaction', () => {
   );
 
   it('holds user env values from debug data and from config.json together', () => {
-    writeLog(
-      'services/sc-2/config.json',
-      JSON.stringify({
-        env_variables: {
-          OTHER_API_KEY: {
-            value: fakes.otherUserEnvValue,
-            provision_type: 'user',
-          },
-        },
-      }),
-    );
+    writeServiceConfig('sc-2', {
+      OTHER_API_KEY: { value: fakes.otherUserEnvValue, provision_type: 'user' },
+    });
     writeLog(
       'electron.log',
       `env ${fakes.userEnvValue} ${fakes.otherUserEnvValue}\n`,
@@ -220,14 +214,9 @@ describe('log export redaction', () => {
   it('skips an unreadable config.json, logs only its error code, and still reads the others', () => {
     writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
     mkdirSync(join(mockRoot, 'services/sc-2/config.json'), { recursive: true });
-    writeLog(
-      'services/sc-3/config.json',
-      JSON.stringify({
-        env_variables: {
-          GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
-        },
-      }),
-    );
+    writeServiceConfig('sc-3', {
+      GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+    });
     writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
     let logs: typeof LogsFeature | undefined;
     let logger: { electron: jest.Mock } | undefined;
@@ -253,6 +242,76 @@ describe('log export redaction', () => {
     expect(logged.join('\n')).not.toContain(fakes.launchToken);
     expect(exported('redaction_report.txt')).toBe(
       'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
+    );
+  });
+
+  const loadLogsAndLogger = () => {
+    let logs: typeof LogsFeature | undefined;
+    let logger: { electron: jest.Mock } | undefined;
+    jest.isolateModules(() => {
+      logs = jest.requireActual<typeof LogsFeature>(
+        '../../../electron/features/logs',
+      );
+      logger = jest.requireMock('../../../electron/logger').logger;
+    });
+    return {
+      logs: logs as typeof LogsFeature,
+      logged: () =>
+        (logger as { electron: jest.Mock }).electron.mock.calls.map(
+          ([message]) => String(message),
+        ),
+    };
+  };
+
+  it('reports nothing when there is no services folder or a service has no config', () => {
+    rmSync(join(mockRoot, 'services'), { recursive: true, force: true });
+    loadLogs().prepareLogsForDebug({}, true);
+    expect(existsSync(join(exportDir, 'redaction_report.txt'))).toBe(false);
+
+    writeLog('services/.DS_Store', 'x');
+    mkdirSync(join(mockRoot, 'services/sc-1'), { recursive: true });
+    loadLogs().prepareLogsForDebug({}, true);
+    expect(existsSync(join(exportDir, 'redaction_report.txt'))).toBe(false);
+  });
+
+  it('reports a services folder it cannot list', () => {
+    rmSync(join(mockRoot, 'services'), { recursive: true, force: true });
+    writeLog('services', 'not a folder');
+    const { logs, logged } = loadLogsAndLogger();
+
+    logs.prepareLogsForDebug({}, true);
+
+    expect(exported('redaction_report.txt')).toBe('services: unreadable\n');
+    expect(logged()).toContain(
+      'Could not read services for redaction: ENOTDIR',
+    );
+  });
+
+  it('reports a config.json it may not read', () => {
+    writeServiceConfig('sc-1', {
+      GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+    });
+    const fs = jest.requireActual('fs');
+    const realReadFileSync = fs.readFileSync;
+    const readSpy = jest
+      .spyOn(fs, 'readFileSync')
+      .mockImplementation((target, ...rest) => {
+        if (String(target).endsWith('config.json')) {
+          throw Object.assign(new Error('denied'), { code: 'EACCES' });
+        }
+        return realReadFileSync(target, ...rest);
+      });
+    try {
+      const { logs, logged } = loadLogsAndLogger();
+      logs.prepareLogsForDebug({}, true);
+      expect(logged()).toContain(
+        'Could not read sc-1/config.json for redaction: EACCES',
+      );
+    } finally {
+      readSpy.mockRestore();
+    }
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1/config.json: unreadable\n',
     );
   });
 
