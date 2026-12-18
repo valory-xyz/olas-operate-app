@@ -114,6 +114,10 @@
       {
         "kind": "password",
         "value": "fakepw-trail\\"
+      },
+      {
+        "kind": "env:FAKE_BS",
+        "value": "ab\\"
       }
     ],
     "cases": [
@@ -666,6 +670,56 @@
         "name": "a held value ending in a backslash redacted whole as JSON writes it",
         "input": "{\"v\": \"fakepw-trail\\\\\"}",
         "expected": "{\"v\": \"[REDACTED:password]\"}"
+      },
+      {
+        "name": "a double-quoted secret value holding an apostrophe redacted",
+        "input": "{'password': \"pa'ss123\"}",
+        "expected": "{'password': \"[REDACTED:token]\"}"
+      },
+      {
+        "name": "an unbracketed double-quoted secret value holding an apostrophe redacted",
+        "input": "password=\"don't-tell-1\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a single-quoted secret value holding a double quote redacted",
+        "input": "{'api_key': 'ab\"cd1234'}",
+        "expected": "{'api_key': '[REDACTED:token]'}"
+      },
+      {
+        "name": "a short held value ending in a backslash redacted after its name, raw",
+        "input": "FAKE_BS=\"ab\\\"",
+        "expected": "FAKE_BS=\"[REDACTED:env:FAKE_BS]\""
+      },
+      {
+        "name": "a phrase takes a token value holding an escaped quote whole",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow token=\"abc\\\"def\"",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "a phrase takes a raw quoted value ending in a backslash whole",
+        "input": "password=\"legal winner thank year wave sausage worth useful legal winner thank yellow\\\"",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "an escape before U+2029 stays inside a quoted value",
+        "input": "token=\"ab\\\u2029cdef\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before a carriage return stays inside a quoted value",
+        "input": "password=\"ab\\\rcd\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before U+2029 and an escaped quote stay inside a quoted value",
+        "input": "token=\"ab\\\u2029c\\\"def\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before a carriage return and an escaped quote stay inside a quoted value",
+        "input": "password=\"ab\\\rc\\\"def\"",
+        "expected": "password=\"[REDACTED:token]\""
       }
     ]
   }

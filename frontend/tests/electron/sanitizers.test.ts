@@ -269,8 +269,11 @@ describe('redact', () => {
       'password="abc\\", token="secretvalue123"',
       `password="${TOKEN_MARKER}"${TOKEN_MARKER}"`,
     ],
+    [`{'password': "pa'ss123"}`, `{'password': "${TOKEN_MARKER}"}`],
+    [`{'api_key': 'ab"cd1234'}`, `{'api_key': '${TOKEN_MARKER}'}`],
+    ['token="ab\\\u2029cdef"', `token="${TOKEN_MARKER}"`],
   ])(
-    'redacts a raw quoted value ending in a backslash: %s',
+    'redacts a quoted value with a trailing backslash or the other quote: %s',
     (text, expected) => {
       expect(redact(text, [])).toBe(expected);
     },
