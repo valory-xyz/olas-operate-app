@@ -69,14 +69,14 @@ const submit = (password: string) => {
 describe('BackupWalletPasswordModal', () => {
   const onValidPassword = jest.fn();
   const onClose = jest.fn();
-  const renderModal = (open = true) =>
-    render(
-      <BackupWalletPasswordModal
-        open={open}
-        onValidPassword={onValidPassword}
-        onClose={onClose}
-      />,
-    );
+  const modal = (open = true) => (
+    <BackupWalletPasswordModal
+      open={open}
+      onValidPassword={onValidPassword}
+      onClose={onClose}
+    />
+  );
+  const renderModal = (open = true) => render(modal(open));
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -102,13 +102,7 @@ describe('BackupWalletPasswordModal', () => {
       const { rerender } = renderModal(false);
       expect(mockUsePasswordLimiter).not.toHaveBeenCalled();
 
-      rerender(
-        <BackupWalletPasswordModal
-          open
-          onValidPassword={onValidPassword}
-          onClose={onClose}
-        />,
-      );
+      rerender(modal());
 
       expect(mockUsePasswordLimiter).toHaveBeenCalled();
     });
@@ -140,13 +134,7 @@ describe('BackupWalletPasswordModal', () => {
       );
 
       mockUsePasswordLimiter.mockReturnValue(passwordLimiterSlowed(4));
-      rerender(
-        <BackupWalletPasswordModal
-          open
-          onValidPassword={onValidPassword}
-          onClose={onClose}
-        />,
-      );
+      rerender(modal());
 
       expect(screen.getByTestId('error-alert')).toHaveTextContent(
         PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
