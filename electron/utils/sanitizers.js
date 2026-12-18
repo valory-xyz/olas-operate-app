@@ -12,7 +12,8 @@ const ENV_KIND_PREFIX = 'env:';
 const MARKER_PREFIX = '[REDACTED:';
 /** User env values shorter than this are redacted only after their own name. */
 const MIN_ENV_VALUE_LENGTH = 8;
-const SEED_PHRASE_LENGTHS = new Set([12, 15, 18, 21, 24]);
+/** Shortest valid mnemonic; any longer run of BIP-39 words is redacted too. */
+const MIN_SEED_PHRASE_WORDS = 12;
 const BIP39_WORD_COUNT = 2048;
 
 const REPORT_REASON = Object.freeze({
@@ -140,12 +141,12 @@ const redactHeldValues = (text, held) =>
       text,
     );
 
-/** Replaces runs of whitespace-separated BIP-39 words of a valid mnemonic length. */
+/** Replaces every run of at least `MIN_SEED_PHRASE_WORDS` whitespace-separated BIP-39 words. */
 const redactSeedPhrases = (text) => {
   const spans = [];
   let run = [];
   const closeRun = () => {
-    if (SEED_PHRASE_LENGTHS.has(run.length)) {
+    if (run.length >= MIN_SEED_PHRASE_WORDS) {
       const last = run.at(-1);
       spans.push([run[0].index, last.index + last[0].length]);
     }
@@ -197,7 +198,6 @@ const redactTokens = (text) =>
     .replace(JWT, redactedMarker(TOKEN_KIND))
     .replace(SECRET_NAMED_VALUE, (match, ...args) => {
       const groups = args.at(-1);
-      // A bare integer under a secret-shaped name is an id (`chain_data.token=42`), not a secret.
       if (BARE_INTEGER.test(groups.bare ?? '')) return match;
       return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
     });
@@ -210,7 +210,7 @@ const redactTokens = (text) =>
  */
 const redact = (text, held) =>
   redactTokens(
-    redactPrivateKeys(redactSeedPhrases(redactHeldValues(text, held))),
+    redactPrivateKeys(redactHeldValues(redactSeedPhrases(text), held)),
   );
 
 /** A file left out of an export, with the reason `redaction_report.txt` gives. */

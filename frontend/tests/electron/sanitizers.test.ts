@@ -63,9 +63,23 @@ describe('redact', () => {
     );
   });
 
+  it.each([`${fakes.seedPhrase} zoo`, `seed phrase ${fakes.seedPhrase}`])(
+    'redacts a longer run of BIP-39 words whole: %s',
+    (text) => {
+      expect(redact(text, [])).toBe(SEED_PHRASE);
+    },
+  );
+
+  it('redacts a seed phrase that holds a held env value as one of its words', () => {
+    const held = [
+      { kind: 'env:FAKE_WORD', value: 'umbrella', name: 'FAKE_WORD' },
+    ];
+    const phrase = fakes.seedPhrase.replace('wave', 'umbrella');
+    expect(redact(`restored ${phrase}`, held)).toBe(`restored ${SEED_PHRASE}`);
+  });
+
   it.each([
     fakes.seedPhrase.split(' ').slice(0, 11).join(' '),
-    `${fakes.seedPhrase} zoo`,
     fakes.seedPhrase.replace('sausage', 'sausages'),
     fakes.seedPhrase.replace('wave ', 'wave, '),
     'The agent could not reach the RPC, retrying in five seconds',
@@ -96,6 +110,9 @@ describe('redact', () => {
       'chain_data.token=42 {"token": 42}',
     );
     expect(redact('{"token": "42"}', [])).toBe(`{"token": "${TOKEN}"}`);
+    expect(redact('password=123abc token=4.2', [])).toBe(
+      `password=${TOKEN} token=${TOKEN}`,
+    );
   });
 
   it('starts a JWT only where no base64url character precedes it', () => {
