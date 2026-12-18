@@ -161,7 +161,9 @@ describe('redact', () => {
 
   it.each([
     ['secret names', 'token'.repeat(40000)],
-    ['JWT starts', 'eyJ-'.repeat(50000)],
+    ['JWT starts after -', 'eyJ-'.repeat(50000)],
+    ['JWT starts after _', 'eyJ_'.repeat(50000)],
+    ['JWT starts after a letter', 'eyJa'.repeat(50000)],
   ])('stays fast on a long run of %s', (_, text) => {
     const start = performance.now();
     expect(redact(text, [])).toBe(text);
