@@ -161,39 +161,44 @@ const heldSpans = (text, held) =>
   );
 
 /**
- * Grows each span over every held value it touches, then merges spans that overlap.
+ * Grows each span over every held value it touches, then merges spans that overlap; one sweep, so linear.
  * @param {[number, number][]} spans
  * @param {[number, number][]} held
  */
 const widen = (spans, held) => {
-  const widened = spans.map(([spanStart, spanEnd]) => {
-    let [start, end] = [spanStart, spanEnd];
-    let grown = true;
-    while (grown) {
-      grown = false;
-      for (const [heldStart, heldEnd] of held) {
-        const touches = heldStart < end && heldEnd > start;
-        if (touches && (heldStart < start || heldEnd > end)) {
-          [start, end] = [Math.min(start, heldStart), Math.max(end, heldEnd)];
-          grown = true;
-        }
-      }
-    }
-    return [start, end];
-  });
-  const merged = [];
-  widened
+  const groups = [];
+  [...held]
     .sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .forEach(([start, end]) => {
+      const last = groups.at(-1);
+      if (last && start < last[1]) last[1] = Math.max(last[1], end);
+      else groups.push([start, end]);
+    });
+  const merged = [];
+  let first = 0;
+  [...spans]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([spanStart, spanEnd]) => {
+      let [start, end] = [spanStart, spanEnd];
+      while (first < groups.length && groups[first][1] <= start) first += 1;
+      for (let index = first; index < groups.length; index += 1) {
+        if (groups[index][0] >= end) break;
+        start = Math.min(start, groups[index][0]);
+        end = Math.max(end, groups[index][1]);
+      }
       const last = merged.at(-1);
-      if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-      else merged.push([start, end]);
+      if (last && start <= last[1]) {
+        last[0] = Math.min(last[0], start);
+        last[1] = Math.max(last[1], end);
+      } else {
+        merged.push([start, end]);
+      }
     });
   return merged;
 };
 
 /** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
-const redactSeedPhrases = (text, held = []) => {
+const redactSeedPhrases = (text, heldSpansOf = () => []) => {
   const spans = [];
   let run = [];
   const closeRun = () => {
@@ -222,7 +227,8 @@ const redactSeedPhrases = (text, held = []) => {
 
   const parts = [];
   let copied = 0;
-  widen(spans, held).forEach(([start, end]) => {
+  if (spans.length === 0) return text;
+  widen(spans, heldSpansOf()).forEach(([start, end]) => {
     parts.push(text.slice(copied, start), redactedMarker(SEED_PHRASE_KIND));
     copied = end;
   });
@@ -262,7 +268,7 @@ const redactTokens = (text) =>
 const redact = (text, held) =>
   redactTokens(
     redactPrivateKeys(
-      redactHeldValues(redactSeedPhrases(text, heldSpans(text, held)), held),
+      redactHeldValues(redactSeedPhrases(text, () => heldSpans(text, held)), held),
     ),
   );
 

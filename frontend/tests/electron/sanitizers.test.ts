@@ -152,6 +152,25 @@ describe('redact', () => {
     expect(redact('x able-Xy9#pass y', held)).toBe('x [REDACTED:password] y');
   });
 
+  it('keeps held values a seed phrase does not touch, overlapping ones included', () => {
+    const held = [
+      { kind: 'password', value: 'fake-pass-0011' },
+      { kind: 'password', value: 'pass-0011-tail' },
+      { kind: 'env:USE_X402', value: 'true', name: 'USE_X402' },
+    ];
+    expect(
+      redact(`a fake-pass-0011-tail b USE_X402=no1 ${fakes.seedPhrase}`, held),
+    ).toBe(`a [REDACTED:password]-tail b USE_X402=no1 ${SEED_PHRASE}`);
+  });
+
+  it('stays linear with phrases among many held matches', () => {
+    const held = [{ kind: 'password', value: 'q' }];
+    const text = `${fakes.seedPhrase} ${'q,'.repeat(200)} `.repeat(4000);
+    const start = Date.now();
+    redact(text, held);
+    expect(Date.now() - start).toBeLessThan(5000);
+  });
+
   it('keeps a held short integer redacted after its own name', () => {
     const held = [{ kind: 'env:MAX_BETS', value: '7', name: 'MAX_BETS' }];
     expect(redact('MAX_BETS=7 chain_data.token=7', held)).toBe(
