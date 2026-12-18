@@ -135,6 +135,23 @@ describe('redact', () => {
     );
   });
 
+  it.each([
+    `able-Xy9#pass ${fakes.seedPhrase}`,
+    `${fakes.seedPhrase} able-Xy9#pass`,
+    `${fakes.seedPhrase.split(' ').slice(0, 10).join(' ')} ocean tiger 77`,
+    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} ocean=abc`,
+    `${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')} yellow-able ${fakes.seedPhrase.split(' ').slice(0, 11).join(' ')}`,
+  ])('takes a held value a seed phrase touches whole: %s', (text) => {
+    const held = [
+      { kind: 'password', value: 'able-Xy9#pass' },
+      { kind: 'password', value: 'yellow-able' },
+      { kind: 'env:FAKE_EDGE', value: 'ocean tiger 77', name: 'FAKE_EDGE' },
+      { kind: 'env:ocean', value: 'abc', name: 'ocean' },
+    ];
+    expect(redact(text, held)).toBe(SEED_PHRASE);
+    expect(redact('x able-Xy9#pass y', held)).toBe('x [REDACTED:password] y');
+  });
+
   it('keeps a held short integer redacted after its own name', () => {
     const held = [{ kind: 'env:MAX_BETS', value: '7', name: 'MAX_BETS' }];
     expect(redact('MAX_BETS=7 chain_data.token=7', held)).toBe(

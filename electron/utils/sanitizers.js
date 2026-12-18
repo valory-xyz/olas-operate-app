@@ -132,17 +132,68 @@ const heldRules = ({ kind, value, name }) => {
 };
 
 /** @param {HeldValue[]} held */
-const redactHeldValues = (text, held) =>
+const sortedHeldRules = (held) =>
   [...held]
     .sort((a, b) => (b.value?.length ?? 0) - (a.value?.length ?? 0))
-    .flatMap(heldRules)
-    .reduce(
-      (result, { pattern, replace }) => result.replace(pattern, replace),
-      text,
-    );
+    .flatMap(heldRules);
+
+/** @param {HeldValue[]} held */
+const redactHeldValues = (text, held) =>
+  sortedHeldRules(held).reduce(
+    (result, { pattern, replace }) => result.replace(pattern, replace),
+    text,
+  );
+
+/**
+ * Where in `text` a held value would be replaced, with the name before it for a short value.
+ * @param {HeldValue[]} held
+ * @returns {[number, number][]}
+ */
+const heldSpans = (text, held) =>
+  sortedHeldRules(held).flatMap(({ pattern, replace }) =>
+    [...text.matchAll(pattern)].flatMap((match) => {
+      const args = [...match.slice(1), match.index, text];
+      if (match.groups) args.push(match.groups);
+      return replace(match[0], ...args) === match[0]
+        ? []
+        : [[match.index, match.index + match[0].length]];
+    }),
+  );
+
+/**
+ * Grows each span over every held value it touches, then merges spans that overlap.
+ * @param {[number, number][]} spans
+ * @param {[number, number][]} held
+ */
+const widen = (spans, held) => {
+  const widened = spans.map(([spanStart, spanEnd]) => {
+    let [start, end] = [spanStart, spanEnd];
+    let grown = true;
+    while (grown) {
+      grown = false;
+      for (const [heldStart, heldEnd] of held) {
+        const touches = heldStart < end && heldEnd > start;
+        if (touches && (heldStart < start || heldEnd > end)) {
+          [start, end] = [Math.min(start, heldStart), Math.max(end, heldEnd)];
+          grown = true;
+        }
+      }
+    }
+    return [start, end];
+  });
+  const merged = [];
+  widened
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([start, end]) => {
+      const last = merged.at(-1);
+      if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+      else merged.push([start, end]);
+    });
+  return merged;
+};
 
 /** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
-const redactSeedPhrases = (text) => {
+const redactSeedPhrases = (text, held = []) => {
   const spans = [];
   let run = [];
   const closeRun = () => {
@@ -171,7 +222,7 @@ const redactSeedPhrases = (text) => {
 
   const parts = [];
   let copied = 0;
-  spans.forEach(([start, end]) => {
+  widen(spans, held).forEach(([start, end]) => {
     parts.push(text.slice(copied, start), redactedMarker(SEED_PHRASE_KIND));
     copied = end;
   });
@@ -210,7 +261,9 @@ const redactTokens = (text) =>
  */
 const redact = (text, held) =>
   redactTokens(
-    redactPrivateKeys(redactHeldValues(redactSeedPhrases(text), held)),
+    redactPrivateKeys(
+      redactHeldValues(redactSeedPhrases(text, heldSpans(text, held)), held),
+    ),
   );
 
 /** A file left out of an export, with the reason `redaction_report.txt` gives. */
