@@ -272,12 +272,24 @@ describe('redact', () => {
     [`{'password': "pa'ss123"}`, `{'password': "${TOKEN_MARKER}"}`],
     [`{'api_key': 'ab"cd1234'}`, `{'api_key': '${TOKEN_MARKER}'}`],
     ['token="ab\\\u2029cdef"', `token="${TOKEN_MARKER}"`],
+    [
+      `password="abc', "api_key": 'sk-live-123'`,
+      `password="${TOKEN_MARKER}"api_key": '${TOKEN_MARKER}'`,
+    ],
   ])(
     'redacts a quoted value with a trailing backslash or the other quote: %s',
     (text, expected) => {
       expect(redact(text, [])).toBe(expected);
     },
   );
+
+  it('redacts a secret value that only starts with a held value whole', () => {
+    expect(
+      redact('password="hunter2xyzSUFFIX9"', [
+        { kind: 'password', value: 'hunter2xyz' },
+      ]),
+    ).toBe(`password="${TOKEN_MARKER}"`);
+  });
 
   it('redacts held values as JSON writes them', () => {
     const held = [

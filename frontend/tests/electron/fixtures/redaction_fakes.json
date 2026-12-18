@@ -720,6 +720,26 @@
         "name": "an escape before a carriage return and an escaped quote stay inside a quoted value",
         "input": "password=\"ab\\\rc\\\"def\"",
         "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a quoted value starting with a held value does not hide a later secret",
+        "input": "password=\"hunter2pw', \"api_key\": 'sk-live-123'",
+        "expected": "password=\"[REDACTED:token]\"api_key\": '[REDACTED:token]'"
+      },
+      {
+        "name": "a quoted value starting with a JWT does not hide a later secret",
+        "input": "token=\"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU', api_key='sk-live-123'\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a held value's suffix inside a quoted secret value redacted",
+        "input": "password=\"hunter2pwSUFFIX9\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a quoted value running over the other quote does not hide a later secret",
+        "input": "password=\"abc', \"api_key\": 'sk-live-123'",
+        "expected": "password=\"[REDACTED:token]\"api_key\": '[REDACTED:token]'"
       }
     ]
   }
