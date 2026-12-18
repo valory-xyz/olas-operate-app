@@ -10,6 +10,8 @@ const TOKEN_KIND = 'token';
 const SEED_PHRASE_KIND = 'seed_phrase';
 const ENV_KIND_PREFIX = 'env:';
 const MARKER_PREFIX = '[REDACTED:';
+/** One redaction marker; a value that is exactly one is already redacted. */
+const MARKER = /^\[REDACTED:[^\]\n]*\]$/;
 /** User env values shorter than this are redacted only after their own name. */
 const MIN_ENV_VALUE_LENGTH = 8;
 /** Shortest valid mnemonic; any longer run of BIP-39 words is redacted too. */
@@ -58,12 +60,13 @@ const jsonEscaped = (value) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 
 /**
- * A quoted value, ending only at its own quote, read past backslash-escaped characters, as JSON
- * writes it, and read raw. `[^\n]`, not `.`: JS `.` also stops at \r, U+2028 and U+2029, Python's does not.
+ * A quoted value ending at its own quote, read past backslash-escaped characters (as JSON writes
+ * it) and raw; and one ending at either quote, so a label it would run over is still found. `[^\n]`, not `.`: JS `.` also stops at \r, U+2028 and U+2029, Python's does not.
  */
 const QUOTED_READINGS = [
   `(?:\\\\[^\\n]|(?!\\k<q2>)[^\\\\\\n])*`,
   `(?:(?!\\k<q2>)[^\\n])*`,
+  `[^"'\\n]*`,
 ];
 
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted, once per quoted reading. */
@@ -82,7 +85,7 @@ const SECRET_NAMED_VALUES = namedValuePatterns(SECRET_NAME, 'gid');
 /** Addresses are kept: one under a name such as `staking_token` is public. */
 const replaceNamedValue = (match, groups, replacement) => {
   const value = groups.quoted ?? groups.bare;
-  if (!value || value.startsWith(MARKER_PREFIX) || ADDRESS.test(value)) {
+  if (!value || MARKER.test(value) || ADDRESS.test(value)) {
     return match;
   }
   const quote = groups.q2 ?? '';
