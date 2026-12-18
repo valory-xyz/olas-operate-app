@@ -235,6 +235,7 @@ export const SetupWelcomeLogin = () => {
   const {
     message: limiterMessage,
     isBlocked,
+    isLocked,
     onRefused,
   } = usePasswordLimiter();
 
@@ -246,13 +247,12 @@ export const SetupWelcomeLogin = () => {
     }
     message.error({
       key: PASSWORD_LIMITER_MESSAGE_KEY,
-      content:
-        limiterMessage === PASSWORD_ATTEMPTS_MESSAGE.locked
-          ? PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn
-          : limiterMessage,
+      content: isLocked
+        ? PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn
+        : limiterMessage,
       duration: 0,
     });
-  }, [limiterMessage, message]);
+  }, [isLocked, limiterMessage, message]);
   useEffect(
     () => () => message.destroy(PASSWORD_LIMITER_MESSAGE_KEY),
     [message],

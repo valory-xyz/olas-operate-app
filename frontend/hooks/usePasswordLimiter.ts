@@ -97,12 +97,12 @@ export const usePasswordLimiter = () => {
     secondsLeft > 0 ? ONE_SECOND_INTERVAL : null,
   );
 
-  const message =
-    data?.state === 'locked'
-      ? PASSWORD_ATTEMPTS_MESSAGE.locked
-      : secondsLeft > 0
-        ? PASSWORD_ATTEMPTS_MESSAGE.slowed(secondsLeft)
-        : null;
+  const isLocked = data?.state === 'locked';
+  const message = isLocked
+    ? PASSWORD_ATTEMPTS_MESSAGE.locked
+    : secondsLeft > 0
+      ? PASSWORD_ATTEMPTS_MESSAGE.slowed(secondsLeft)
+      : null;
 
-  return { message, isBlocked: message !== null, onRefused };
+  return { message, isBlocked: message !== null, isLocked, onRefused };
 };
