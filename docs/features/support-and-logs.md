@@ -89,7 +89,7 @@ The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` perf
 
 Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernames in home paths become `*******`, then `redact` replaces secrets with `[REDACTED:<kind>]`. The rules and their order are the middleware's (`operate/redaction.py`), and `frontend/tests/electron/sanitizers.test.ts` checks them against the pinned middleware's `operate/data/redaction_vectors.json`, so a change to the rules there needs the same change here:
 
-1. Held values: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`) and the user-entered env values in `debugData.services` (8+ characters anywhere; shorter only after their own name; addresses never)
+1. Held values: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`) and the user-entered env values in `debugData.services` and in each `services/<service>/config.json`, so they are held even while `debugData.services` is `null` (8+ characters anywhere; shorter only after their own name; addresses never)
 2. Seed phrases: 12/15/18/21/24 whitespace-separated BIP-39 English words (`ethers` `wordlists.en`)
 3. Private keys: 64 hex after `private_key`, `privateKey`, `key=`, `"key":`, or a file that is only a key
 4. Tokens: `Bearer <value>`, JWTs, and values under names containing `password`, `secret`, `token` or `api_key`
@@ -108,7 +108,8 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `SupportService.uploadFile` fails (network or non-ok response) | Returns `{ success: false, error }`, filtered out of upload tokens via `compact` |
 | `SupportService.createTicket` fails | Caught, sets `isError: true`, shows error modal with Discord link |
 | All uploads fail but ticket creation succeeds | Ticket created without attachments (empty `uploadTokens` array) |
-| `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable |
+| `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable; user env values are still redacted, from each service's `config.json` |
+| A service's `config.json` cannot be read | Its user env values are not held from disk (only from `debugData`); `electron.log` names the service and error code |
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
 | A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes. No report when nothing failed. If the report itself cannot be written, the export fails |
