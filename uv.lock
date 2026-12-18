@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=147b4d4e4e7c25854726a6cc7823641b1fbb3034" },
+    { name = "olas-operate-middleware", git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=56142fa2407e42561fe6bc356adccb18f3f38275" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1069,7 +1069,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 [[package]]
 name = "olas-operate-middleware"
 version = "0.15.63"
-source = { git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=147b4d4e4e7c25854726a6cc7823641b1fbb3034#147b4d4e4e7c25854726a6cc7823641b1fbb3034" }
+source = { git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=56142fa2407e42561fe6bc356adccb18f3f38275#56142fa2407e42561fe6bc356adccb18f3f38275" }
 dependencies = [
     { name = "aiohttp" },
     { name = "argon2-cffi" },
