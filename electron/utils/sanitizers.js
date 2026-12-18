@@ -41,7 +41,9 @@ const BEARER = new RegExp(
   `(?<label>\\bBearer${SPACE}+)[A-Za-z0-9\\-._~+/]+=*`,
   'gi',
 );
-const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
+// Starts only at the start of a run: a `\b` start backtracks quadratically on `eyJ-eyJ-…`.
+const JWT =
+  /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 // Keyword in a lookahead: inside the name itself the pattern backtracks quadratically.
 const SECRET_NAME = `(?=[${NAME_CHARS}]*?(?:password|secret|token|api_key))[${NAME_CHARS}]+`;
 

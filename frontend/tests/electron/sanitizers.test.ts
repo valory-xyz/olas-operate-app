@@ -159,8 +159,10 @@ describe('redact', () => {
     expect(redact('v fakeheld-rest-of-it', held)).toBe('v [REDACTED:env:LONG]');
   });
 
-  it('stays fast on a long run of secret names', () => {
-    const text = 'token'.repeat(40000);
+  it.each([
+    ['secret names', 'token'.repeat(40000)],
+    ['JWT starts', 'eyJ-'.repeat(50000)],
+  ])('stays fast on a long run of %s', (_, text) => {
     const start = performance.now();
     expect(redact(text, [])).toBe(text);
     // Linear takes milliseconds; the quadratic form takes tens of seconds.
