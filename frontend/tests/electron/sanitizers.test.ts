@@ -91,6 +91,13 @@ describe('redact', () => {
     );
   });
 
+  it('keeps a bare integer under a secret-shaped name, but not a quoted one', () => {
+    expect(redact('chain_data.token=42 {"token": 42}', [])).toBe(
+      'chain_data.token=42 {"token": 42}',
+    );
+    expect(redact('{"token": "42"}', [])).toBe(`{"token": "${TOKEN}"}`);
+  });
+
   it('starts a JWT only where no base64url character precedes it', () => {
     expect(redact(`GET /cb?code=${fakes.jwt}`, [])).toBe(
       `GET /cb?code=${TOKEN}`,

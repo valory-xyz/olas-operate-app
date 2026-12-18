@@ -29,6 +29,7 @@ const SPACE_CHARS =
 const SPACE = `[${SPACE_CHARS}]`;
 const HEX64 = '(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])';
 const ADDRESS = /^(?:0x)?[0-9a-fA-F]{40}$/;
+const BARE_INTEGER = /^[0-9]+$/;
 const WORD = /(?<![A-Za-z0-9_])[A-Za-z]+(?![A-Za-z0-9_])/g;
 const GAP = new RegExp(`^${SPACE}+$`);
 const LABELLED_KEY = new RegExp(
@@ -194,9 +195,12 @@ const redactTokens = (text) =>
   text
     .replace(BEARER, keepLabel(TOKEN_KIND))
     .replace(JWT, redactedMarker(TOKEN_KIND))
-    .replace(SECRET_NAMED_VALUE, (match, ...args) =>
-      replaceNamedValue(match, args.at(-1), redactedMarker(TOKEN_KIND)),
-    );
+    .replace(SECRET_NAMED_VALUE, (match, ...args) => {
+      const groups = args.at(-1);
+      // A bare integer under a secret-shaped name is an id (`chain_data.token=42`), not a secret.
+      if (BARE_INTEGER.test(groups.bare ?? '')) return match;
+      return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
+    });
 
 /**
  * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
