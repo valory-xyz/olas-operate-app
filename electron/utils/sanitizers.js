@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { wordlists } = require('ethers');
-const { escapeRegExp } = require('lodash');
+const { escapeRegExp, sortedLastIndexBy } = require('lodash');
 
 const { paths } = require('../constants');
 
@@ -52,20 +52,22 @@ const SECRET_NAME = `(?=[${NAME_CHARS}]*?(?:password|secret|token|api_key))[${NA
 
 const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
 
-/** The held-value kind of a user env variable. */
+/** `value` as it reads inside a JSON string. */
+const jsonEscaped = (value) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
 
 /** `name=value`, `name: value` and `"name": "value"`, value optionally quoted. */
 const namedValuePattern = (name, flags) =>
   new RegExp(
     `(?<label>(?:(?<q1>["'])|(?<![${NAME_CHARS}]))${name}\\k<q1>${SPACE}*[:=]${SPACE}*)` +
-      `(?:(?<q2>["'])(?<quoted>[^"'\\n]*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
+      `(?:(?<q2>["'])(?<quoted>(?:\\\\.|[^"'\\\\\\n])*)\\k<q2>|(?<bare>[^${SPACE_CHARS}"',;&(){}\\[\\]]+))`,
     flags,
   );
 
 const SECRET_NAMED_VALUE = namedValuePattern(SECRET_NAME, 'gi');
 
-/** Replaces a named value, keeping its name and quotes; addresses and markers are kept. */
+/** Addresses are kept: one under a name such as `staking_token` is public. */
 const replaceNamedValue = (match, groups, replacement) => {
   const value = groups.quoted ?? groups.bare;
   if (!value || value.startsWith(MARKER_PREFIX) || ADDRESS.test(value)) {
@@ -108,10 +110,14 @@ const heldRules = ({ kind, value, name }) => {
       },
     ];
   }
+  const escaped = jsonEscaped(value);
   if (!isEnv || value.length >= MIN_ENV_VALUE_LENGTH) {
     return [
       {
-        pattern: new RegExp(escapeRegExp(value), 'g'),
+        pattern: new RegExp(
+          `${escapeRegExp(escaped)}|${escapeRegExp(value)}`,
+          'g',
+        ),
         replace: () => replacement,
       },
     ];
@@ -124,7 +130,7 @@ const heldRules = ({ kind, value, name }) => {
       named: true,
       replace: (match, ...args) => {
         const groups = args.at(-1);
-        return (groups.quoted ?? groups.bare) === value
+        return [value, escaped].includes(groups.quoted ?? groups.bare)
           ? replaceNamedValue(match, groups, replacement)
           : match;
       },
@@ -136,8 +142,8 @@ const heldRules = ({ kind, value, name }) => {
 const sortedHeldRules = (held) =>
   [...held]
     .sort((a, b) => (b.value?.length ?? 0) - (a.value?.length ?? 0))
-    .flatMap((value) =>
-      heldRules(value).map((rule) => ({ ...rule, kind: value.kind })),
+    .flatMap((heldValue) =>
+      heldRules(heldValue).map((rule) => ({ ...rule, kind: heldValue.kind })),
     );
 
 /**
@@ -177,11 +183,10 @@ const splice = (text, replacements) => {
 };
 
 /**
- * `text` with plain held values replaced, overlapping ones as one marker of the earliest match's
- * kind, and where each replacement went.
  * @param {HeldValue[]} held
+ * @returns {{ text: string, segments: { start: number, end: number, newStart: number, newEnd: number }[] }} `text` with plain held values replaced, and where each replacement went
  */
-const redactPlain = (text, held) => {
+const spliceHeldValues = (text, held) => {
   const groups = [];
   heldMatches(text, held, false).forEach((match) => {
     const last = groups.at(-1);
@@ -207,19 +212,9 @@ const redactPlain = (text, held) => {
 };
 
 /** Maps a position in a spliced text back to the original; at or inside a replacement, to its original edge. */
-const originalPosition = (position, segments, newStarts, isEnd) => {
-  let index = -1;
-  let low = 0;
-  let high = newStarts.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (newStarts[middle] <= position) {
-      index = middle;
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
+const originalPosition = (position, segments, isEnd) => {
+  const index =
+    sortedLastIndexBy(segments, { newStart: position }, 'newStart') - 1;
   if (index < 0) return position;
   const { start, end, newStart, newEnd } = segments[index];
   if (position < newEnd) return isEnd && position > newStart ? end : start;
@@ -227,7 +222,7 @@ const originalPosition = (position, segments, newStarts, isEnd) => {
 };
 
 /**
- * Replaces every held value in `text`: plain values first, then short values after their name.
+ * Short values go second, on the plain output, so one glued to a long value is still found.
  * @param {HeldValue[]} held
  */
 const redactHeldValues = (text, held) =>
@@ -235,7 +230,7 @@ const redactHeldValues = (text, held) =>
     .filter((rule) => rule.named)
     .reduce(
       (result, { pattern, replace }) => result.replace(pattern, replace),
-      redactPlain(text, held).text,
+      spliceHeldValues(text, held).text,
     );
 
 /**
@@ -244,25 +239,24 @@ const redactHeldValues = (text, held) =>
  * @returns {[number, number][]}
  */
 const heldSpans = (text, held) => {
-  const plain = redactPlain(text, held);
-  const newStarts = plain.segments.map(({ newStart }) => newStart);
+  const plain = spliceHeldValues(text, held);
   return [
     ...plain.segments.map(({ start, end }) => [start, end]),
     ...heldMatches(plain.text, held, true).map(({ start, end }) => [
-      originalPosition(start, plain.segments, newStarts, false),
-      originalPosition(end, plain.segments, newStarts, true),
+      originalPosition(start, plain.segments, false),
+      originalPosition(end, plain.segments, true),
     ]),
   ];
 };
 
 /**
- * Grows each span over every held span it overlaps, then merges spans that overlap; one sweep, so linear.
+ * Grows each span over every held range it overlaps, then merges overlapping spans.
  * @param {[number, number][]} spans
- * @param {[number, number][]} held
+ * @param {[number, number][]} heldRanges
  */
-const widen = (spans, held) => {
+const widen = (spans, heldRanges) => {
   const groups = [];
-  [...held]
+  [...heldRanges]
     .sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .forEach(([start, end]) => {
       const last = groups.at(-1);
@@ -299,19 +293,19 @@ const replaceSecretValue = (match, groups) => {
   return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
 };
 
-/** Labelled keys and secret-name values the later rules replace; their labels (`key`, `token`, `secret`) are BIP-39 words. */
-const labelSpans = (text) => [
-  ...[...text.matchAll(LABELLED_KEY)].map((match) => [
-    match.index,
-    match.index + match[0].length,
-  ]),
-  ...[...text.matchAll(SECRET_NAMED_VALUE)]
-    .filter((match) => replaceSecretValue(match[0], match.groups) !== match[0])
-    .map((match) => [match.index, match.index + match[0].length]),
-];
+/** Spans the private-key and secret-name rules will replace. */
+const labelSpans = (text) =>
+  [
+    ...text.matchAll(LABELLED_KEY),
+    ...[...text.matchAll(SECRET_NAMED_VALUE)].filter(
+      (match) => replaceSecretValue(match[0], match.groups) !== match[0],
+    ),
+  ].map((match) => [match.index, match.index + match[0].length]);
 
-/** List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one. */
-/** @param {HeldValue[]} held */
+/**
+ * List words such as "seed phrase" before a mnemonic join its run, so a whole run is replaced, not only an exact-length one.
+ * @param {HeldValue[]} held
+ */
 const redactSeedPhrases = (text, held) => {
   const spans = [];
   let run = [];
@@ -426,7 +420,7 @@ const replaceUsernames = (logs) => {
  * @param {string} [options.filePath] - The file to read the log data from.
  * @param {string} [options.data] - The log data to use when no file path is given.
  * @param {string} [options.destPath] - Where the redacted file is written.
- * @param {HeldValue[]} options.held - Values to redact; env values that are addresses are kept, and short ones are redacted only after their name.
+ * @param {HeldValue[]} options.held - Values to redact.
  * @returns {string|null} - The path of the written file, or null if `filePath` does not exist.
  * @throws {TypeError} when `held` is not an array.
  * @throws {ExportFileError} when the file cannot be read or redacted; nothing is written then.
