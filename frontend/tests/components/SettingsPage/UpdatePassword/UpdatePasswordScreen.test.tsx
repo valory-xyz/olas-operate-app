@@ -14,6 +14,7 @@ import {
   mockOnPasswordRefused,
   mockUsePasswordLimiter,
   passwordLimiterOpen,
+  passwordLimiterSlowed,
 } from '../../../helpers/passwordLimiterMock';
 
 // ---------------------------------------------------------------------------
@@ -143,6 +144,39 @@ describe('UpdatePasswordScreen', () => {
         expect(getSubmitButton()).toBeDisabled();
       },
     );
+
+    it('goes from a wrong password to the countdown and back to the field error once open', async () => {
+      AccountService.updateAccount.mockRejectedValue(
+        new Error(
+          `Failed to update password: ${ERROR_CODE.MSG_INVALID_PASSWORD}`,
+        ),
+      );
+      const { rerender } = render(<UpdatePasswordScreen />);
+      await fillValidForm();
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+      await waitFor(() =>
+        expect(
+          screen.getByText(INCORRECT_PASSWORD_MESSAGE),
+        ).toBeInTheDocument(),
+      );
+
+      const countdown = passwordLimiterSlowed(4);
+      mockUsePasswordLimiter.mockReturnValue(countdown);
+      rerender(<UpdatePasswordScreen />);
+      expect(screen.getByText(countdown.message!)).toBeInTheDocument();
+      expect(
+        screen.queryByText(INCORRECT_PASSWORD_MESSAGE),
+      ).not.toBeInTheDocument();
+      expect(getSubmitButton()).toBeDisabled();
+
+      mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+      rerender(<UpdatePasswordScreen />);
+      expect(screen.queryByText(countdown.message!)).not.toBeInTheDocument();
+      expect(screen.getByText(INCORRECT_PASSWORD_MESSAGE)).toBeInTheDocument();
+      expect(getSubmitButton()).toBeEnabled();
+    });
 
     it('records a refused try instead of showing an error', async () => {
       const refusal = new PasswordAttemptsError('slowed', 5);
