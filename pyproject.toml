@@ -1,6 +1,6 @@
 [project]
 name = "olas-operate-app"
-version = "1.11.3-rc98"
+version = "1.11.3-rc101"
 description = ""
 authors = [
     { name = "David Vilela", email = "dvilelaf@gmail.com" },
@@ -13,7 +13,7 @@ dependencies = [
     "open-aea-ledger-cosmos==2.2.10",
     "open-aea-ledger-ethereum==2.2.10",
     "open-aea-cli-ipfs==2.2.10",
-    "olas-operate-middleware @ git+https://github.com/valory-xyz/olas-operate-middleware.git@fc2a0c6d4dddcc0f24ddfaea515e840b6e58ac0b",
+    "olas-operate-middleware",
 ]
 
 [dependency-groups]
@@ -28,3 +28,6 @@ package = false
 # provenance we had under Poetry). Drop this only if we want to
 # opt every release into uv-managed interpreters.
 python-preference = "only-system"
+
+[tool.uv.sources]
+olas-operate-middleware = { git = "https://github.com/valory-xyz/olas-operate-middleware.git", rev = "fc2a0c6d4dddcc0f24ddfaea515e840b6e58ac0b" }
