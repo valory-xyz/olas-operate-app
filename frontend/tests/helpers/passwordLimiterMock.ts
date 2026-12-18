@@ -1,5 +1,6 @@
 import { PASSWORD_ATTEMPTS_MESSAGE } from '../../constants/errors';
 import type { usePasswordLimiter } from '../../hooks/usePasswordLimiter';
+import type { PasswordLimiterStatus } from '../../service/Account';
 
 type PasswordLimiterResult = ReturnType<typeof usePasswordLimiter>;
 
@@ -7,24 +8,31 @@ type PasswordLimiterResult = ReturnType<typeof usePasswordLimiter>;
 export const mockUsePasswordLimiter = jest.fn();
 export const mockOnPasswordRefused = jest.fn();
 
-// `isBlocked` is derived as the hook derives it, so a mock cannot pair a message with an open limiter.
+// Every field is derived from the state as the hook derives it, so a mock cannot return a result the hook would not.
 const limiterWith = (
-  message: string | null,
-  isLocked = false,
-): PasswordLimiterResult => ({
-  message,
-  isBlocked: message !== null,
-  isLocked,
-  onRefused: mockOnPasswordRefused,
-});
+  state: PasswordLimiterStatus['state'],
+  seconds = 0,
+): PasswordLimiterResult => {
+  const message =
+    state === 'locked'
+      ? PASSWORD_ATTEMPTS_MESSAGE.locked
+      : state === 'slowed'
+        ? PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)
+        : null;
+  return {
+    message,
+    isBlocked: message !== null,
+    isLocked: state === 'locked',
+    onRefused: mockOnPasswordRefused,
+  };
+};
 
-export const passwordLimiterOpen = () => limiterWith(null);
+export const passwordLimiterOpen = () => limiterWith('open');
 
 export const passwordLimiterSlowed = (seconds: number) =>
-  limiterWith(PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds));
+  limiterWith('slowed', seconds);
 
-export const passwordLimiterLocked = () =>
-  limiterWith(PASSWORD_ATTEMPTS_MESSAGE.locked, true);
+export const passwordLimiterLocked = () => limiterWith('locked');
 
 export const blockedLimiterCases: [
   name: string,
