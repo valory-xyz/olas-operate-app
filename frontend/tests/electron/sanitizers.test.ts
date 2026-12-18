@@ -207,15 +207,19 @@ describe('redact', () => {
     size: number,
     held: Sanitizers.HeldValue[] = [],
   ) => {
-    const best = (text: string) =>
-      Math.min(
-        ...[0, 1, 2].map(() => {
+    // Best of 5, after a warm-up run, so JIT and GC pauses do not count.
+    const best = (text: string) => {
+      redact(text, held);
+      return Math.min(
+        ...[0, 1, 2, 3, 4].map(() => {
           const start = performance.now();
           redact(text, held);
           return performance.now() - start;
         }),
       );
-    return best(build(4 * size)) < 10 * best(build(size));
+    };
+    const small = best(build(size));
+    return best(build(4 * size)) < 10 * small;
   };
 
   it('stays linear over a long line of phrases', () => {
