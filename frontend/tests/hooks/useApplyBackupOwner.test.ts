@@ -82,6 +82,6 @@ describe('useApplyBackupOwner', () => {
       queryClient.getQueryData<PasswordLimiterStatus>(
         REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
       ),
-    ).toEqual({ state: 'locked', retry_after: null });
+    ).toEqual({ state: 'locked', retry_after: null, refused: true });
   });
 });

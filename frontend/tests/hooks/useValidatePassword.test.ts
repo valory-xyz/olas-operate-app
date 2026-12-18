@@ -207,7 +207,7 @@ describe('useValidatePassword', () => {
       expect(mockLogEvent).not.toHaveBeenCalled();
       expect(
         queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
-      ).toEqual({ state: 'slowed', retry_after: 5 });
+      ).toEqual({ state: 'slowed', retry_after: 5, refused: true });
     });
   });
 });

@@ -349,7 +349,7 @@ describe('useWithdrawFunds (PearlWallet)', () => {
       await waitFor(() => {
         expect(
           queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
-        ).toEqual({ state: 'slowed', retry_after: 4 });
+        ).toEqual({ state: 'slowed', retry_after: 4, refused: true });
       });
       expect(result.current.isError).toBe(false);
       expect(result.current.isLoading).toBe(false);
