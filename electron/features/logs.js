@@ -7,6 +7,10 @@ const AdmZip = require('adm-zip');
 const { logger } = require('../logger');
 const { isMac, paths } = require('../constants');
 const {
+  listPreviousAgentLogs,
+  previousAgentLogName,
+} = require('../utils/agentLogs');
+const {
   ExportFileError,
   REPORT_REASON,
   TOKEN_KIND,
@@ -471,16 +475,16 @@ function prepareLogsForDebug(data, forSupport = false) {
 
       exportOcbLogs(exportRun, { agentDir, serviceDirName });
 
-      // Previous log (skip for support logs)
+      // Previous logs (skip for support logs)
       if (!forSupport) {
         try {
-          const prevAgentLogFilePath = path.join(servicePath, 'prev_log.txt');
-          if (fs.existsSync(prevAgentLogFilePath)) {
-            exportFile(exportRun, {
-              name: `${serviceDirName}_prev_agent.log`,
-              filePath: prevAgentLogFilePath,
-            });
-          }
+          listPreviousAgentLogs(servicePath).forEach(
+            ({ generation, filePath }) =>
+              exportFile(exportRun, {
+                name: previousAgentLogName(serviceDirName, generation),
+                filePath,
+              }),
+          );
         } catch (e) {
           logger.electron(e);
         }
