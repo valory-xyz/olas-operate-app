@@ -413,7 +413,7 @@ describe('log export redaction', () => {
       });
   };
 
-  /** Makes `rmSync` throw `code` for every target `shouldFail` picks. */
+  /** Makes `fs[method]` throw `code` for every target `shouldFail` picks. */
   const failRemoval = (
     code: string,
     shouldFail: (target: string) => boolean,
@@ -443,7 +443,7 @@ describe('log export redaction', () => {
   it('fails the export visibly when a leftover file cannot be removed', async () => {
     writeLog('tmp/stale.log', 'left over');
     const { handler } = saveHandler('save-logs-for-support');
-    const rmSpy = failRemoval(
+    const unlinkSpy = failRemoval(
       'EACCES',
       (target) => target.endsWith('stale.log'),
       'unlinkSync',
@@ -451,7 +451,23 @@ describe('log export redaction', () => {
     try {
       await expect(handler({}, {})).resolves.toEqual({ success: false });
     } finally {
-      rmSpy.mockRestore();
+      unlinkSpy.mockRestore();
+    }
+  });
+
+  it('finishes the export when a leftover file is already gone', async () => {
+    writeLog('tmp/stale.log', 'left over');
+    writeLog('electron.log', 'line\n');
+    const { handler } = saveHandler('save-logs-for-support');
+    const unlinkSpy = failRemoval(
+      'ENOENT',
+      (target) => target.endsWith('stale.log'),
+      'unlinkSync',
+    );
+    try {
+      await expect(handler({}, {})).resolves.toMatchObject({ success: true });
+    } finally {
+      unlinkSpy.mockRestore();
     }
   });
 
@@ -642,10 +658,19 @@ describe('log export redaction', () => {
     writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
     writeLog('tmp/stale.log', 'left over');
     symlinkSync(join(mockRoot, 'missing-target'), join(exportDir, 'dangling'));
+    writeLog('linked-folder/kept.txt', 'kept');
+    symlinkSync(
+      join(mockRoot, 'linked-folder'),
+      join(exportDir, 'folder-link'),
+    );
 
     loadLogs().prepareLogsForDebug({}, false);
 
     const left = readdirSync(exportDir);
+    expect(left).not.toContain('folder-link');
+    expect(
+      readFileSync(join(mockRoot, 'linked-folder', 'kept.txt'), 'utf-8'),
+    ).toBe('kept');
     expect(left).toContain('support-logs');
     expect(left).not.toContain('stale.log');
     expect(left).not.toContain('dangling');
@@ -713,8 +738,8 @@ describe('log export redaction', () => {
     expect(exported('sc-1_prev_agent_2.log')).toBe(
       'restored [REDACTED:seed_phrase]\n',
     );
-    expect(exported('redaction_report.txt')).toMatch(
-      /^sc-1_prev_agent_3\.log: (unreadable|redaction_failed)\n$/,
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1_prev_agent_3.log: unreadable\n',
     );
   });
 

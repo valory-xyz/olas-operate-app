@@ -476,7 +476,6 @@ function prepareLogsForDebug(data, forSupport = false) {
 
       exportOcbLogs(exportRun, { agentDir, serviceDirName });
 
-      // Previous logs (skip for support logs)
       if (!forSupport) {
         try {
           listPreviousAgentLogs(servicePath).forEach(
