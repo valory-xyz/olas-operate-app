@@ -110,6 +110,10 @@
       {
         "kind": "password",
         "value": "zoo#"
+      },
+      {
+        "kind": "password",
+        "value": "fakepw-trail\\"
       }
     ],
     "cases": [
@@ -647,6 +651,21 @@
         "name": "two phrases that touch at a held value become one marker",
         "input": "legal winner thank year wave sausage worth useful legal winner thank zoo#able legal winner thank year wave sausage worth useful legal winner thank",
         "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "a raw quoted secret value ending in a backslash redacted",
+        "input": "password=\"abc\\\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a raw quoted secret value ending in a backslash does not hide the next secret",
+        "input": "password=\"abc\\\", token=\"secretvalue123\"",
+        "expected": "password=\"[REDACTED:token]\"[REDACTED:token]\""
+      },
+      {
+        "name": "a held value ending in a backslash redacted whole as JSON writes it",
+        "input": "{\"v\": \"fakepw-trail\\\\\"}",
+        "expected": "{\"v\": \"[REDACTED:password]\"}"
       }
     ]
   }

@@ -263,6 +263,19 @@ describe('redact', () => {
     );
   });
 
+  it.each([
+    ['password="abc\\"', `password="${TOKEN_MARKER}"`],
+    [
+      'password="abc\\", token="secretvalue123"',
+      `password="${TOKEN_MARKER}"${TOKEN_MARKER}"`,
+    ],
+  ])(
+    'redacts a raw quoted value ending in a backslash: %s',
+    (text, expected) => {
+      expect(redact(text, [])).toBe(expected);
+    },
+  );
+
   it('redacts held values as JSON writes them', () => {
     const held = [
       { kind: 'password', value: 'fake"quote\\pw' },
