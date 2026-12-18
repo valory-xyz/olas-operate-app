@@ -4,6 +4,7 @@ import {
   BackupWalletService,
   WEB3AUTH_STATUS_TIMEOUT_MS,
 } from '../../service/BackupWalletService';
+import { PasswordAttemptsError } from '../../utils/error';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -143,6 +144,25 @@ describe('BackupWalletService.applyBackupOwner', () => {
     ).rejects.toMatchObject({
       code: 'NETWORK_ERROR',
       message: 'Password is not valid.',
+    });
+  });
+
+  it('throws PasswordAttemptsError on a 429 too_many_attempts', async () => {
+    mockFetch({
+      ok: false,
+      status: 429,
+      body: { error: 'too_many_attempts', state: 'slowed', retry_after: 5 },
+    });
+
+    const attempt = BackupWalletService.applyBackupOwner({
+      backup_owner: '0xABC',
+      password: 'pw',
+    });
+
+    await expect(attempt).rejects.toBeInstanceOf(PasswordAttemptsError);
+    await expect(attempt).rejects.toMatchObject({
+      state: 'slowed',
+      retryAfter: 5,
     });
   });
 

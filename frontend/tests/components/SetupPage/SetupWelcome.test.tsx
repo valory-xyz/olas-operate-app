@@ -519,7 +519,9 @@ describe('SetupWelcomeLogin', () => {
 
       fireEvent.submit(screen.getByTestId('login-form'));
 
-      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      await waitFor(() =>
+        expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn),
+      );
       expect(getContinue()).toBeDisabled();
 
       const recoveryOptions = screen.getByRole('button', {
@@ -536,7 +538,9 @@ describe('SetupWelcomeLogin', () => {
         retry_after: null,
       });
       const { unmount } = renderSetupWelcomeLogin();
-      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      await waitFor(() =>
+        expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn),
+      );
       mockMessageDestroy.mockClear();
 
       unmount();
@@ -574,7 +578,9 @@ describe('SetupWelcomeLogin', () => {
       );
       fireEvent.submit(screen.getByTestId('login-form'));
 
-      await waitFor(() => expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.locked));
+      await waitFor(() =>
+        expectLimiterToast(PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn),
+      );
       expect(getContinue()).toBeDisabled();
     });
   });

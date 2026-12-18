@@ -15,6 +15,9 @@ export const PASSWORD_ATTEMPTS_MESSAGE = {
   slowed: (seconds: number) =>
     `Too many attempts. Try again in ${seconds} seconds.`,
   locked: 'Too many attempts. Restart Pearl to try again.',
+  /** Sign In also offers recovery, which clears the lock. */
+  lockedSignIn:
+    'Too many attempts. Restart Pearl, or use the recovery options below.',
 } as const;
 
 export const INCORRECT_PASSWORD_MESSAGE =

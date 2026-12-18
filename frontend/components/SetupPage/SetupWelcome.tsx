@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 
-import { PAGES, SETUP_SCREEN } from '@/constants';
+import { PAGES, PASSWORD_ATTEMPTS_MESSAGE, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
   useBackupSignerState,
@@ -246,7 +246,10 @@ export const SetupWelcomeLogin = () => {
     }
     message.error({
       key: PASSWORD_LIMITER_MESSAGE_KEY,
-      content: limiterMessage,
+      content:
+        limiterMessage === PASSWORD_ATTEMPTS_MESSAGE.locked
+          ? PASSWORD_ATTEMPTS_MESSAGE.lockedSignIn
+          : limiterMessage,
       duration: 0,
     });
   }, [limiterMessage, message]);
