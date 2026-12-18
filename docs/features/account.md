@@ -203,7 +203,7 @@ Validates by attempting `AccountService.loginAccount(password)`. `checkPassword`
 
 The middleware refuses password tries after too many wrong ones: `slowed` (wait `retry_after` seconds) or `locked` (until Pearl restarts). Every password prompt reads one shared React Query entry (`PASSWORD_LIMITER_KEY`):
 
-- **Status read:** `getPasswordLimiterStatus` runs each time a prompt mounts (`refetchOnMount: 'always'`, no retry). A failed read is logged with `logEvent` and never blocks the prompt.
+- **Status read:** `getPasswordLimiterStatus` runs each time a prompt mounts (`refetchOnMount: 'always'`, no retry). A failed read is logged with `logEvent` and never blocks the prompt: the state an earlier read cached is ignored while the latest read has failed. A refusal recorded by `useOnPasswordRefused` (marked `refused` in the entry) still blocks until a read succeeds.
 - **Refusal:** `useOnPasswordRefused` writes the refusal's `state` and `retry_after` into the entry, cancelling any status read in flight so it cannot overwrite it. A `slowed` refusal without a wait is stored as a one-second wait and the status is re-read.
 - **Countdown:** the deadline is the entry's update time plus `retry_after`, so every open prompt shows the same remaining seconds. When it reaches zero the status is re-read.
 - **Output:** `message` is `PASSWORD_ATTEMPTS_MESSAGE.locked` while locked, `PASSWORD_ATTEMPTS_MESSAGE.slowed(seconds)` while a wait remains, else `null`; `isBlocked` is `message !== null`. The hook also returns `onRefused`.

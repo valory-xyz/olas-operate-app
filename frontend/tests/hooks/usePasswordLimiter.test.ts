@@ -312,6 +312,52 @@ describe('usePasswordLimiter', () => {
     );
   });
 
+  it('a failed status read does not block on a locked status read earlier', async () => {
+    mockGetStatus.mockResolvedValue(LOCKED);
+    const wrapper = createQueryClientWrapper();
+    const first = renderHook(() => usePasswordLimiter(), { wrapper });
+    await waitFor(() =>
+      expect(first.result.current.message).toBe(
+        PASSWORD_ATTEMPTS_MESSAGE.locked,
+      ),
+    );
+    first.unmount();
+
+    mockGetStatus.mockRejectedValue(new Error('unreachable'));
+    const second = renderHook(() => usePasswordLimiter(), { wrapper });
+
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(second.result.current.message).toBeNull());
+    expect(second.result.current.isBlocked).toBe(false);
+  });
+
+  it('a failed status read keeps a locked refusal recorded earlier', async () => {
+    mockGetStatus.mockResolvedValue(OPEN);
+    const wrapper = createQueryClientWrapper();
+    const first = renderHook(() => usePasswordLimiter(), { wrapper });
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await first.result.current.onRefused(
+        new PasswordAttemptsError('locked', null),
+      );
+    });
+    first.unmount();
+
+    mockGetStatus.mockRejectedValue(new Error('unreachable'));
+    const second = renderHook(() => usePasswordLimiter(), { wrapper });
+
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(mockLogEvent).toHaveBeenCalledWith(
+        'Password limiter status read failed: unreachable',
+      ),
+    );
+    expect(second.result.current.message).toBe(
+      PASSWORD_ATTEMPTS_MESSAGE.locked,
+    );
+    expect(second.result.current.isBlocked).toBe(true);
+  });
+
   it('a recovery-phrase reset opens a locked limiter', async () => {
     mockGetStatus.mockResolvedValue(LOCKED);
     const { result } = renderHook(

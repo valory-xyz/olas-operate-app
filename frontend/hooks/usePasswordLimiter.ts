@@ -13,6 +13,9 @@ import { useElectronApi } from './useElectronApi';
 // A one-second stand-in wait for a slowed refusal without `retry_after`; the re-read replaces it.
 const UNKNOWN_WAIT_SECONDS = 1;
 
+/** The cached limiter state; `refused` marks one this app recorded from a refusal rather than read. */
+type LimiterEntry = PasswordLimiterStatus & { refused?: true };
+
 const secondsUntil = (deadline: number | null) =>
   deadline === null
     ? 0
@@ -27,9 +30,10 @@ export const useOnPasswordRefused = () => {
       // A status read still in flight predates this refusal and must not overwrite it.
       await queryClient.cancelQueries({ queryKey });
       const hasNoWait = error.state === 'slowed' && !error.retryAfter;
-      queryClient.setQueryData<PasswordLimiterStatus>(queryKey, {
+      queryClient.setQueryData<LimiterEntry>(queryKey, {
         state: error.state,
         retry_after: hasNoWait ? UNKNOWN_WAIT_SECONDS : error.retryAfter,
+        refused: true,
       });
       if (hasNoWait) await queryClient.invalidateQueries({ queryKey });
     },
@@ -53,7 +57,12 @@ export const useOnPasswordLimiterReset = () => {
 /** Too-many-attempts state shared by every password prompt; a failed status read never blocks. */
 export const usePasswordLimiter = () => {
   const { logEvent } = useElectronApi();
-  const { data, dataUpdatedAt, refetch } = useQuery({
+  const {
+    data: entry,
+    dataUpdatedAt,
+    isError,
+    refetch,
+  } = useQuery<LimiterEntry>({
     queryKey: REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY,
     queryFn: async () => {
       try {
@@ -68,6 +77,8 @@ export const usePasswordLimiter = () => {
     refetchOnMount: 'always',
     retry: false,
   });
+  // A failed read keeps the last successful read cached: ignore it, but not a refusal recorded here.
+  const data = isError && !entry?.refused ? undefined : entry;
   const onRefused = useOnPasswordRefused();
   const [, tick] = useReducer((count: number) => count + 1, 0);
 
