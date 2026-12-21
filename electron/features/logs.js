@@ -91,7 +91,9 @@ function readLogFileTail(filePath, maxBytes) {
       firstNewline === -1 ? '' : content.slice(firstNewline + 1);
     return `[File truncated - original size: ${(stats.size / 1024 / 1024).toFixed(2)}MB, showing last ${(maxBytes / 1024 / 1024).toFixed(2)}MB]\n${wholeLines}`;
   } catch (e) {
-    logger.electron(`Error reading log file tail ${filePath}: ${e.message}`);
+    logger.electron(
+      `Could not read the tail of ${path.basename(filePath)}, reading it whole (${errorLabel(e)})`,
+    );
     // Fallback to reading whole file.
     return fs.readFileSync(filePath, 'utf-8');
   }
@@ -264,7 +266,7 @@ function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
     }
   } catch (e) {
     logger.electron(
-      `Failed to export OCB log ${ocbLogFilePath} for ${serviceDirName}: ${e?.stack ?? e}`,
+      `Failed to export the OCB log for ${serviceDirName} (${errorLabel(e)})\n${stackFrames(e)}`,
     );
   }
 
@@ -279,9 +281,60 @@ function exportOcbLogs(exportRun, { agentDir, serviceDirName }) {
     }
   } catch (e) {
     logger.electron(
-      `Failed to export OCB log ${prevOcbLogFilePath} for ${serviceDirName}: ${e?.stack ?? e}`,
+      `Failed to export the previous OCB log for ${serviceDirName} (${errorLabel(e)})\n${stackFrames(e)}`,
     );
   }
+}
+
+/** One service's agent, OCB and previous agent logs; throws when its folder cannot be read. */
+function exportOneServiceLogs(exportRun, serviceDirName) {
+  const servicePath = path.join(paths.servicesDir, serviceDirName);
+  if (!fs.existsSync(servicePath)) return;
+  if (!fs.statSync(servicePath).isDirectory()) return;
+
+  const agentDir = path.join(servicePath, 'deployment', 'agent');
+  const agentLogFilePath = path.join(agentDir, 'log.txt');
+  if (fs.existsSync(agentLogFilePath)) {
+    exportFile(exportRun, {
+      name: `${serviceDirName}_agent.log`,
+      filePath: agentLogFilePath,
+      sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
+    });
+  }
+
+  exportOcbLogs(exportRun, { agentDir, serviceDirName });
+
+  if (exportRun.forSupport) return;
+  listPreviousAgentLogs(servicePath).forEach(({ generation, filePath }) =>
+    exportFile(exportRun, {
+      name: previousAgentLogName(serviceDirName, generation),
+      filePath,
+    }),
+  );
+}
+
+/** Every service's logs; a service, or the services folder, that cannot be read is named in the report and the rest still export. */
+function exportServiceLogs(exportRun) {
+  const leaveOut = (name, e) => {
+    exportRun.report.push(`${name}: ${REPORT_REASON.UNREADABLE}`);
+    logger.electron(
+      `Left ${name} out of the log export: ${REPORT_REASON.UNREADABLE} (${errorLabel(e)})`,
+    );
+  };
+  let serviceDirNames;
+  try {
+    serviceDirNames = fs.readdirSync(paths.servicesDir);
+  } catch (e) {
+    if (e?.code !== 'ENOENT') leaveOut(path.basename(paths.servicesDir), e);
+    return;
+  }
+  serviceDirNames.forEach((serviceDirName) => {
+    try {
+      exportOneServiceLogs(exportRun, serviceDirName);
+    } catch (e) {
+      leaveOut(serviceDirName, e);
+    }
+  });
 }
 
 /** Removes files, never folders, left in the export folder; throws when one cannot be removed. */
@@ -405,7 +458,7 @@ function prepareLogsForDebug(data, forSupport = false) {
       });
     }
   } catch (e) {
-    logger.electron(e);
+    logger.electron(`Could not export bridge.json (${errorLabel(e)})`);
   }
 
   // agent_runner.log wraps agent runner process even before agent started, so can check issues with executable start
@@ -418,7 +471,7 @@ function prepareLogsForDebug(data, forSupport = false) {
       });
     }
   } catch (e) {
-    logger.electron(e);
+    logger.electron(`Could not export agent_runner.log (${errorLabel(e)})`);
   }
 
   // tm.log wraps tendermint logs
@@ -431,7 +484,7 @@ function prepareLogsForDebug(data, forSupport = false) {
       });
     }
   } catch (e) {
-    logger.electron(e);
+    logger.electron(`Could not export tm.log (${errorLabel(e)})`);
   }
 
   if (isMac) {
@@ -448,59 +501,18 @@ function prepareLogsForDebug(data, forSupport = false) {
           });
         }
       } catch (e) {
-        logger.electron(e);
+        logger.electron(`Could not export ${name} (${errorLabel(e)})`);
       }
     });
   }
 
-  // Agent logs
-  try {
-    fs.readdirSync(paths.servicesDir).forEach((serviceDirName) => {
-      const servicePath = path.join(paths.servicesDir, serviceDirName);
-      if (!fs.existsSync(servicePath)) return;
-      if (!fs.statSync(servicePath).isDirectory()) return;
-
-      const agentDir = path.join(servicePath, 'deployment', 'agent');
-
-      // Most recent agent log
-      try {
-        const agentLogFilePath = path.join(agentDir, 'log.txt');
-        if (fs.existsSync(agentLogFilePath)) {
-          exportFile(exportRun, {
-            name: `${serviceDirName}_agent.log`,
-            filePath: agentLogFilePath,
-            sizeLimit: FILE_SIZE_LIMITS.ONE_MB,
-          });
-        }
-      } catch (e) {
-        logger.electron(e);
-      }
-
-      exportOcbLogs(exportRun, { agentDir, serviceDirName });
-
-      if (!forSupport) {
-        try {
-          listPreviousAgentLogs(servicePath).forEach(
-            ({ generation, filePath }) =>
-              exportFile(exportRun, {
-                name: previousAgentLogName(serviceDirName, generation),
-                filePath,
-              }),
-          );
-        } catch (e) {
-          logger.electron(e);
-        }
-      }
-    });
-  } catch (e) {
-    logger.electron(e);
-  }
+  exportServiceLogs(exportRun);
 
   if (exportRun.report.length > 0) {
     // Not through exportFile: a report that cannot be written must fail the export, not vanish.
     sanitizeLogs({
       name: REDACTION_REPORT_FILE,
-      data: `${exportRun.report.join('\n')}\n`,
+      data: `${[...new Set(exportRun.report)].join('\n')}\n`,
       held: exportRun.held,
     });
   }
@@ -588,20 +600,20 @@ ipcMain.handle('save-logs', async (_, data) => {
 ipcMain.handle('save-logs-for-support', async (_, data) => {
   const zip = prepareLogsOrNull(data, true);
   if (!zip) return { success: false };
-  const supportLogsDir = path.join(paths.osPearlTempDir, 'support-logs');
-
-  // Ensure the directory exists
-  if (!fs.existsSync(supportLogsDir)) {
+  try {
+    const supportLogsDir = path.join(paths.osPearlTempDir, 'support-logs');
     fs.mkdirSync(supportLogsDir, { recursive: true });
+    const fileName = getPearlLogsFileName();
+    const filePath = path.join(supportLogsDir, fileName);
+    zip.writeZip(filePath);
+    return { success: true, filePath, fileName };
+  } catch (e) {
+    logger.electron(
+      `Could not save the log export for support (${errorLabel(e)})\n${stackFrames(e)}`,
+    );
+    clearExportFolder();
+    return { success: false };
   }
-
-  // Generate filename with timestamp
-  const fileName = getPearlLogsFileName();
-  const filePath = path.join(supportLogsDir, fileName);
-
-  // Write the zip file
-  zip.writeZip(filePath);
-  return { success: true, filePath, fileName };
 });
 
 /**
@@ -623,7 +635,7 @@ ipcMain.handle('cleanup-support-logs', async () => {
           logger.electron(`Cleaned up Support log file: ${file}`);
         } catch (error) {
           logger.electron(
-            `Failed to delete Support log file ${file}: ${error.message}`,
+            `Failed to delete Support log file ${file} (${errorLabel(error)})`,
           );
         }
       });
@@ -634,14 +646,14 @@ ipcMain.handle('cleanup-support-logs', async () => {
         logger.electron('Cleaned up Support logs directory');
       } catch (error) {
         logger.electron(
-          `Could not remove Support logs directory: ${error.message}`,
+          `Could not remove Support logs directory (${errorLabel(error)})`,
         );
       }
     }
 
     return { success: true };
   } catch (error) {
-    logger.electron(`Error cleaning up Support logs: ${error.message}`);
+    logger.electron(`Error cleaning up Support logs (${errorLabel(error)})`);
     return { success: false, error: error.message };
   }
 });
@@ -666,7 +678,7 @@ ipcMain.handle('read-file', async (_, filePath) => {
       mimeType: 'application/zip',
     };
   } catch (error) {
-    logger.electron(`Error reading file: ${error.message}`);
+    logger.electron(`Error reading file (${errorLabel(error)})`);
     return { success: false, error: error.message };
   }
 });

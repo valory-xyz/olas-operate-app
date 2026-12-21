@@ -113,6 +113,8 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
 | A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes. No report when nothing failed. If the report itself cannot be written, the export fails |
+| A service folder (or the services folder) cannot be inspected or listed when collecting agent logs | That service's agent, OCB and previous logs are left out; `redaction_report.txt` lists `<service>: unreadable` (or `services: unreadable`, once), and `electron.log` adds the error's code or class name; the other services and the rest of the export still go in |
+| The support zip cannot be written (no space, no permission) | `save-logs-for-support` logs the error code, clears the export folder and returns `{ success: false }` |
 | The temporary export folder cannot be cleared (after a save, a failed export, or a support-ticket cleanup) | Logged by its error code; the save or cleanup still returns its result |
 
 ## Test-relevant notes

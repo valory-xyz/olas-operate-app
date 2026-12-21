@@ -286,6 +286,75 @@ describe('log export redaction', () => {
     );
   });
 
+  it('logs a services folder it cannot list by error code, never its message', () => {
+    rmSync(join(mockRoot, 'services'), { recursive: true, force: true });
+    writeLog('services', 'not a folder');
+    const { logs, logged } = loadLogsAndLogger();
+
+    logs.prepareLogsForDebug({}, true);
+
+    expect(logged()).toContain(
+      'Left services out of the log export: unreadable (ENOTDIR)',
+    );
+    expect(logged().join('\n')).not.toContain(mockRoot);
+  });
+
+  /** Makes `fs[method]` throw `code`, with a message naming the target, for every target `shouldFail` picks. */
+  const failFsCall = (
+    method: 'statSync' | 'readdirSync',
+    code: string,
+    shouldFail: (target: string) => boolean,
+  ) => {
+    const fs = jest.requireActual('fs');
+    const realCall = fs[method];
+    return jest.spyOn(fs, method).mockImplementation((target, ...rest) => {
+      if (shouldFail(String(target))) {
+        throw Object.assign(new Error(`${code}: denied, '${target}'`), {
+          code,
+        });
+      }
+      return realCall(target, ...rest);
+    });
+  };
+
+  it.each([
+    ['its folder cannot be inspected', false, 'statSync' as const],
+    ['its folder cannot be inspected', true, 'statSync' as const],
+    ['its folder cannot be listed', false, 'readdirSync' as const],
+  ])(
+    'exports the other service when the first one fails because %s, and names it in the report (support: %s)',
+    (_, forSupport, method) => {
+      ['sc-1', 'sc-2'].forEach((name) => {
+        writeLog(`services/${name}/deployment/agent/log.txt`, `${name} now\n`);
+        writeLog(`services/${name}/prev_log.txt`, `${name} before\n`);
+      });
+      // Fails the first service listed, so the other one is exported after it.
+      const [failed, other] = readdirSync(join(mockRoot, 'services'));
+      const spy = failFsCall(
+        method,
+        'EACCES',
+        (target) => target === join(mockRoot, 'services', failed),
+      );
+      const { logs, logged } = loadLogsAndLogger();
+      try {
+        logs.prepareLogsForDebug({}, forSupport);
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(exported(`${other}_agent.log`)).toBe(`${other} now\n`);
+      const prevName = `${other}_prev_agent.log`;
+      expect(
+        existsSync(join(exportDir, prevName)) ? exported(prevName) : null,
+      ).toBe(forSupport ? null : `${other} before\n`);
+      expect(exported('redaction_report.txt')).toBe(`${failed}: unreadable\n`);
+      expect(logged()).toContain(
+        `Left ${failed} out of the log export: unreadable (EACCES)`,
+      );
+      expect(logged().join('\n')).not.toContain(mockRoot);
+    },
+  );
+
   it('reports a config.json it may not read', () => {
     writeServiceConfig('sc-1', {
       GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
@@ -689,6 +758,142 @@ describe('log export redaction', () => {
       false,
     );
     expect(logged()).toContain('Could not clear the log export folder (EBUSY)');
+  });
+
+  it.each(['the support folder cannot be made', 'the zip cannot be written'])(
+    'save-logs-for-support fails visibly and clears the export folder when %s',
+    async (failure) => {
+      writeLog('electron.log', 'line\n');
+      const { handler, AdmZip, logged } = saveHandler('save-logs-for-support');
+      const error = Object.assign(
+        new Error(`EACCES: denied, '${join(exportDir, 'support-logs')}'`),
+        { code: 'EACCES' },
+      );
+      const fs = jest.requireActual('fs');
+      const realMkdirSync = fs.mkdirSync;
+      const mkdirSpy = jest
+        .spyOn(fs, 'mkdirSync')
+        .mockImplementation((target, options) => {
+          if (
+            failure === 'the support folder cannot be made' &&
+            String(target).endsWith('support-logs')
+          ) {
+            throw error;
+          }
+          return realMkdirSync(target, options);
+        });
+      AdmZip.mockImplementationOnce(() => ({
+        addLocalFile: jest.fn(),
+        writeZip: () => {
+          throw error;
+        },
+      }));
+      try {
+        await expect(handler({}, {})).resolves.toEqual({ success: false });
+      } finally {
+        mkdirSpy.mockRestore();
+      }
+
+      expect(existsSync(exportDir)).toBe(false);
+      expect(
+        logged().some((message) =>
+          message.startsWith(
+            'Could not save the log export for support (EACCES)\n',
+          ),
+        ),
+      ).toBe(true);
+      expect(logged().join('\n')).not.toContain(mockRoot);
+    },
+  );
+
+  it.each([
+    ['save-logs', { filePath: join(mockRoot, 'saved', 'pearl_logs.zip') }],
+    ['save-logs-for-support', undefined],
+  ])('%s zips only files from the export folder', async (channel, saveAs) => {
+    writeLog('electron.log', 'line\n');
+    writeLog('cli.log', 'cli line\n');
+    writeLog('services/sc-1/deployment/agent/log.txt', 'agent line\n');
+    writeLog('services/sc-1/deployment/agent/ocb/ocb.log', 'ocb line\n');
+    const { handler, dialog, AdmZip } = saveHandler(channel);
+    if (saveAs) dialog.showSaveDialog.mockResolvedValueOnce(saveAs);
+
+    await expect(handler({}, {})).resolves.toMatchObject({ success: true });
+
+    const [zip] = AdmZip.mock.results.map(({ value }) => value);
+    const zipped = zip.addLocalFile.mock.calls.map(([file]: [string]) => file);
+    expect(zipped).toEqual(
+      expect.arrayContaining([
+        join(exportDir, 'electron.log'),
+        join(exportDir, 'sc-1_agent.log'),
+        join(exportDir, 'sc-1_ocb.log'),
+      ]),
+    );
+    zipped.forEach((file: string) => expect(join(file, '..')).toBe(exportDir));
+    expect(Object.keys(zip).sort()).toEqual(['addLocalFile', 'writeZip']);
+  });
+
+  it('logs a support log cleanup failure by error code, never its message', async () => {
+    writeLog('tmp/support-logs/pearl_logs.zip', 'zip');
+    const { handler, logged } = saveHandler('cleanup-support-logs');
+    const supportLogsDir = join(exportDir, 'support-logs');
+    const rmSpy = failRemoval('EBUSY', (target) =>
+      [exportDir, supportLogsDir].includes(target),
+    );
+    const unlinkSpy = failRemoval(
+      'EPERM',
+      (target) => target.endsWith('pearl_logs.zip'),
+      'unlinkSync',
+    );
+    try {
+      await expect(handler()).resolves.toEqual({ success: true });
+    } finally {
+      rmSpy.mockRestore();
+      unlinkSpy.mockRestore();
+    }
+    expect(logged()).toEqual(
+      expect.arrayContaining([
+        'Failed to delete Support log file pearl_logs.zip (EPERM)',
+        'Could not remove Support logs directory (EBUSY)',
+      ]),
+    );
+    expect(logged().join('\n')).not.toContain('cannot remove');
+  });
+
+  it('logs a file it cannot read for upload by error code, never its message', async () => {
+    const { handler, logged } = saveHandler('read-file');
+
+    await expect(handler({}, mockRoot)).resolves.toMatchObject({
+      success: false,
+    });
+    expect(logged()).toEqual(['Error reading file (EISDIR)']);
+  });
+
+  it('logs a log tail it cannot read by error code, never its message, and exports the log whole', () => {
+    writeLog('electron.log', `${'x'.repeat(ONE_MB)}\nlast line\n`);
+    const fs = jest.requireActual('fs');
+    const realOpenSync = fs.openSync;
+    const openSpy = jest
+      .spyOn(fs, 'openSync')
+      .mockImplementation((target, ...rest) => {
+        if (String(target).endsWith('electron.log')) {
+          throw Object.assign(new Error(`EMFILE: too many, '${mockRoot}'`), {
+            code: 'EMFILE',
+          });
+        }
+        return realOpenSync(target, ...rest);
+      });
+    const { logs, logged } = loadLogsAndLogger();
+    try {
+      logs.prepareLogsForDebug({}, true);
+    } finally {
+      openSpy.mockRestore();
+    }
+
+    expect(exported('electron.log')).toBe(`${'x'.repeat(ONE_MB)}\nlast line\n`);
+    expect(logged()).toContain(
+      'Could not read the tail of electron.log, reading it whole (EMFILE)',
+    );
+    expect(logged().join('\n')).not.toContain(mockRoot);
   });
 
   it('clears the export folder when an export fails', async () => {

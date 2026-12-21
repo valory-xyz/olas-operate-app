@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -419,8 +426,23 @@ describe('prepareLogsForDebug redaction report', () => {
   });
 
   it('passes os_info.txt through the redactor', () => {
-    prepareLogsForDebug({}, true);
-    expect(exportedNames()).toContain('os_info.txt');
-    expect(existsSync(join(mockRoot, 'tmp', 'os_info.txt'))).toBe(false);
+    const { sanitizeLogs } = jest.requireActual<
+      typeof import('../../../electron/utils/sanitizers')
+    >('../../../electron/utils/sanitizers');
+    mockSanitizeLogs.mockImplementation(sanitizeLogs);
+    let logs: typeof LogsFeature | undefined;
+    jest.isolateModules(() => {
+      logs = jest.requireActual<typeof LogsFeature>(
+        '../../../electron/features/logs',
+      );
+    });
+    // A held word os_info.txt always carries shows the redactor ran on it.
+    logs?.holdLaunchTokenForExports('OS Platform');
+
+    logs?.prepareLogsForDebug({}, true);
+
+    const osInfo = readFileSync(join(mockRoot, 'tmp', 'os_info.txt'), 'utf-8');
+    expect(osInfo).toContain('[REDACTED:token]:');
+    expect(osInfo).not.toContain('OS Platform');
   });
 });
