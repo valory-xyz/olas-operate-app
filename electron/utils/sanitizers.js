@@ -9,6 +9,7 @@ const PRIVATE_KEY_KIND = 'private_key';
 const PASSWORD_KIND = 'password';
 const TOKEN_KIND = 'token';
 const SEED_PHRASE_KIND = 'seed_phrase';
+const UNPARSEABLE_KIND = 'unparseable';
 const KEY_SECRET_KIND = 'key_secret';
 const ENV_KIND_PREFIX = 'env:';
 const MARKER_PREFIX = '[REDACTED:';
@@ -20,6 +21,7 @@ const KNOWN_MARKER = new RegExp(
     TOKEN_KIND,
     KEY_SECRET_KIND,
     SEED_PHRASE_KIND,
+    UNPARSEABLE_KIND,
   ]
     .map(escapeRegExp)
     .join('|')}|${escapeRegExp(ENV_KIND_PREFIX)}[A-Za-z0-9_]+)\\]`,
