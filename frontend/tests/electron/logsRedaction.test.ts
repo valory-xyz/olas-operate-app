@@ -728,7 +728,7 @@ describe('log export redaction', () => {
     const { handler, dialog, AdmZip, logged } = saveHandler('save-logs');
     dialog.showSaveDialog.mockResolvedValueOnce({
       canceled: true,
-      filePath: undefined,
+      filePath: '',
     });
 
     await expect(handler({}, {})).resolves.toEqual({ success: false });

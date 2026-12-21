@@ -461,7 +461,7 @@ describe('redact', () => {
       )
       .map(({ name }) => name);
 
-  // A copy, so the rules stay pinned while the pinned middleware predates the vectors (D18).
+  // A copy, so the rules stay pinned whichever middleware is installed.
   it('matches the middleware vectors copied into the fixture', () => {
     const copied = fakes.middlewareVectors as Vectors;
     expect(copied.cases.length).toBeGreaterThan(0);
