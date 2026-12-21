@@ -6,13 +6,25 @@ const { escapeRegExp, sortedLastIndexBy } = require('lodash');
 const { paths } = require('../constants');
 
 const PRIVATE_KEY_KIND = 'private_key';
+const PASSWORD_KIND = 'password';
 const TOKEN_KIND = 'token';
 const SEED_PHRASE_KIND = 'seed_phrase';
+const KEY_SECRET_KIND = 'key_secret';
 const ENV_KIND_PREFIX = 'env:';
 const MARKER_PREFIX = '[REDACTED:';
 /** A marker the redactor writes; a held value inside one is part of that marker, not a fresh match. */
-const KNOWN_MARKER =
-  /\[REDACTED:(?:private_key|password|token|key_secret|seed_phrase|env:[A-Za-z0-9_]+)\]/g;
+const KNOWN_MARKER = new RegExp(
+  `${escapeRegExp(MARKER_PREFIX)}(?:${[
+    PRIVATE_KEY_KIND,
+    PASSWORD_KIND,
+    TOKEN_KIND,
+    KEY_SECRET_KIND,
+    SEED_PHRASE_KIND,
+  ]
+    .map(escapeRegExp)
+    .join('|')}|${escapeRegExp(ENV_KIND_PREFIX)}[A-Za-z0-9_]+)\\]`,
+  'g',
+);
 /** One redaction marker; a value that is exactly one is already redacted. */
 const MARKER = /^\[REDACTED:[^\]\n]*\]$/;
 /** User env values shorter than this are redacted only after their own name. */
@@ -81,7 +93,7 @@ const pythonReprBody = (value) => {
   }).join('');
 };
 
-/** `value` as written, JSON-escaped and as Python's `repr` writes it; longest first. */
+/** Longest first, so the joined alternation takes a whole escaped form before a shorter form inside it. */
 const writtenForms = (value) =>
   [...new Set([value, jsonEscaped(value), pythonReprBody(value)])].sort(
     (a, b) => b.length - a.length || (a < b ? -1 : 1),

@@ -400,12 +400,48 @@ describe('redact', () => {
     );
   });
 
-  it("redacts a held value as Python's repr writes it, control characters escaped", () => {
-    const value = 'fake\tpw\u2028-0001';
-    expect(
-      redact("pw 'fake\\tpw\\u2028-0001'", [{ kind: 'password', value }]),
-    ).toBe("pw '[REDACTED:password]'");
+  it.each([
+    [
+      'a tab and a line separator',
+      'fake\tpw\u2028-0001',
+      "'fake\\tpw\\u2028-0001'",
+    ],
+    ['a no-break space', 'a\u00a0b-pw-0001', "'a\\xa0b-pw-0001'"],
+    ['a delete character', 'a\u007fb-pw-0001', "'a\\x7fb-pw-0001'"],
+    ['a carriage return', 'a\rb-pw-0001', "'a\\rb-pw-0001'"],
+    ['a backslash', 'a\\b-pw-0001', "'a\\\\b-pw-0001'"],
+    [
+      'an astral format character',
+      'a\u{e0001}b-pw-0001',
+      "'a\\U000e0001b-pw-0001'",
+    ],
+  ])(
+    "redacts a held value with %s as Python's repr writes it",
+    (_, value, written) => {
+      expect(redact(`pw ${written}`, [{ kind: 'password', value }])).toBe(
+        "pw '[REDACTED:password]'",
+      );
+    },
+  );
+
+  it("redacts a short env value after its name as Python's repr writes it", () => {
+    const held = [{ kind: 'env:FOO', value: 'a\tb', name: 'FOO' }];
+    expect(redact("{'FOO': 'a\\tb'}", held)).toBe(
+      "{'FOO': '[REDACTED:env:FOO]'}",
+    );
   });
+
+  it.each([
+    ['ends at its closing bracket', 'password]', '[REDACTED:password]'],
+    ['starts at its opening bracket', '[REDACTED', '[REDACTED:token]'],
+  ])(
+    'keeps a marker whole when a held value inside it %s',
+    (_, value, marker) => {
+      const held = [{ kind: 'password', value }];
+      expect(redact(marker, held)).toBe(marker);
+      expect(redact(`x ${value} y`, held)).toBe('x [REDACTED:password] y');
+    },
+  );
 
   it.each([`${KEY_HEX}\n`, `${fakes.txHash}\n`])(
     'keeps a text that is only an unlabelled 64-hex value: %j',
