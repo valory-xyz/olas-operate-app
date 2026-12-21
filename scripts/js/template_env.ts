@@ -14,7 +14,8 @@ const stringValues = (node: unknown): string[] => {
 export const declaredEnvNames = (
   serviceYamlDocuments: unknown[],
 ): Set<string> => {
-  const overrides = serviceYamlDocuments;
+  // The first document is the service itself; the middleware reads only the overrides after it.
+  const [, ...overrides] = serviceYamlDocuments;
   const names = new Set<string>();
   stringValues(overrides).forEach((value) => {
     const name = ENV_PLACEHOLDER.exec(value)?.[2];
