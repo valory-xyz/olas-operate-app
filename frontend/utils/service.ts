@@ -104,8 +104,8 @@ export const templateForHomeChain = (
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
+  agentConfig: Pick<AgentConfig, 'isPhasedOut'>,
   updatedStakingProgramId?: StakingProgramId,
-  agentConfig?: Pick<AgentConfig, 'isPhasedOut'>,
 ): Promise<void> => {
   const partialServiceTemplate: DeepPartial<ServiceTemplate> = {};
 
@@ -125,8 +125,7 @@ export const updateServiceIfNeeded = async (
     foundTemplate,
     service.home_chain,
   );
-  // Compared against the stored package, a phased-out agent shows no package change.
-  const serviceTemplate: ServiceTemplate = agentConfig?.isPhasedOut
+  const serviceTemplate: ServiceTemplate = agentConfig.isPhasedOut
     ? {
         ...homeChainTemplate,
         hash: service.hash,

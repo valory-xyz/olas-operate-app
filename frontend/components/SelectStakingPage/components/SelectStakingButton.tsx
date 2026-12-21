@@ -73,8 +73,8 @@ export const SelectStakingButton = ({
           await updateServiceIfNeeded(
             selectedService,
             selectedAgentType,
-            stakingProgramId,
             selectedAgentConfig,
+            stakingProgramId,
           );
         } catch (error) {
           console.error(error);

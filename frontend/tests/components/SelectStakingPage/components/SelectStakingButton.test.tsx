@@ -187,8 +187,8 @@ describe('SelectStakingButton', () => {
           expect(mockUpdateServiceIfNeeded).toHaveBeenCalledWith(
             { service_config_id: 'sc-existing' },
             agentType,
-            'pearl_beta',
             selectedAgentConfig,
+            'pearl_beta',
           ),
         );
       },

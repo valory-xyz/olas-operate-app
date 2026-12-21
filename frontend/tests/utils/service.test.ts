@@ -152,6 +152,9 @@ const TEMPLATE_AGENT_RELEASE = {
 
 const SERVICE_CONFIG_ID = 'sc-aa001122-bb33-cc44-dd55-eeff66778899';
 
+/** The agent config of an agent Pearl still creates and updates. */
+const ACTIVE = { isPhasedOut: false };
+
 const BUILD_RPC = {
   [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
   [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
@@ -358,7 +361,7 @@ describe('template sync, then withdrawal-only mode', () => {
       },
     } as unknown as Service;
 
-    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+    await updateServiceIfNeeded(service, AgentMap.Polystrat, ACTIVE);
     await enableWithdrawalOnlyMode(service, AgentMap.Polystrat);
 
     expect(mockPutService).toHaveBeenCalledTimes(1);
@@ -382,7 +385,7 @@ describe('template sync, then withdrawal-only mode', () => {
       },
     } as unknown as Service;
 
-    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+    await updateServiceIfNeeded(service, AgentMap.Polystrat, ACTIVE);
 
     expect(mockPutService).toHaveBeenCalledTimes(1);
     const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
@@ -399,7 +402,7 @@ describe('template sync, then withdrawal-only mode', () => {
       envVariables: { MECH_TOOL: { value: 'prediction-offline-v1' } },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.Basius);
+    await updateServiceIfNeeded(service, AgentMap.Basius, ACTIVE);
 
     expect(mockPutService).toHaveBeenCalledTimes(1);
     const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
@@ -420,7 +423,7 @@ describe('template sync, then withdrawal-only mode', () => {
       envVariables: dropped,
     });
 
-    await updateServiceIfNeeded(service, AgentMap.Modius);
+    await updateServiceIfNeeded(service, AgentMap.Modius, ACTIVE);
 
     expect(mockPutService).toHaveBeenCalledTimes(1);
     const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
@@ -442,7 +445,7 @@ describe('template sync, then withdrawal-only mode', () => {
       },
     } as unknown as Service;
 
-    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+    await updateServiceIfNeeded(service, AgentMap.Polystrat, ACTIVE);
 
     const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
     expect(partialServiceTemplate.env_variables.DISABLE_TRADING).toEqual(
@@ -474,8 +477,8 @@ describe('updateServiceIfNeeded', () => {
       await updateServiceIfNeeded(
         service,
         AgentMap.Basius,
-        STAKING_PROGRAM_IDS.PearlBeta,
         { isPhasedOut: true },
+        STAKING_PROGRAM_IDS.PearlBeta,
       );
 
       expect(mockUpdateService).toHaveBeenCalledTimes(1);
@@ -508,8 +511,8 @@ describe('updateServiceIfNeeded', () => {
         await updateServiceIfNeeded(
           service,
           AgentMap.Basius,
-          STAKING_PROGRAM_IDS.PearlBeta,
           { isPhasedOut },
+          STAKING_PROGRAM_IDS.PearlBeta,
         );
 
         const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
@@ -521,6 +524,7 @@ describe('updateServiceIfNeeded', () => {
       await updateServiceIfNeeded(
         oldPackageService(),
         AgentMap.Basius,
+        ACTIVE,
         STAKING_PROGRAM_IDS.PearlBeta,
       );
 
@@ -532,7 +536,7 @@ describe('updateServiceIfNeeded', () => {
 
   it('does not update when no template is matched', async () => {
     const service = createService({ name: 'Unknown service' });
-    await updateServiceIfNeeded(service, AgentMap.PredictTrader);
+    await updateServiceIfNeeded(service, AgentMap.PredictTrader, ACTIVE);
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
@@ -543,7 +547,7 @@ describe('updateServiceIfNeeded', () => {
       hash: 'bafy-stale-hash',
     });
 
-    await updateServiceIfNeeded(service, AgentMap.Polystrat);
+    await updateServiceIfNeeded(service, AgentMap.Polystrat, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledTimes(1);
     const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
@@ -558,7 +562,7 @@ describe('updateServiceIfNeeded', () => {
 
   it('does not update when the service already matches the template', async () => {
     const service = createService();
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
@@ -567,7 +571,7 @@ describe('updateServiceIfNeeded', () => {
       hash: 'bafybeiold000000000000000000000000000000000000000000000000000',
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -582,7 +586,7 @@ describe('updateServiceIfNeeded', () => {
       name: 'Old Agents.Fun Name',
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -597,7 +601,7 @@ describe('updateServiceIfNeeded', () => {
       description: 'Agents.Fun @2252_raver',
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -616,7 +620,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -641,7 +645,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -666,7 +670,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -692,7 +696,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -718,7 +722,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
@@ -732,7 +736,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
@@ -748,7 +752,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).not.toHaveBeenCalled();
     expect(mockPutService).toHaveBeenCalledWith({
@@ -790,7 +794,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -827,7 +831,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -845,7 +849,7 @@ describe('updateServiceIfNeeded', () => {
       }),
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -871,7 +875,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
@@ -886,7 +890,7 @@ describe('updateServiceIfNeeded', () => {
       service_public_id: 'valory/old-service:0.0.1',
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
@@ -895,7 +899,7 @@ describe('updateServiceIfNeeded', () => {
       hash_history: { '1700000000': 'bafybeiold' },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
     expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
@@ -907,7 +911,7 @@ describe('updateServiceIfNeeded', () => {
       }),
     });
 
-    await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+    await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
     expect(mockUpdateService).toHaveBeenCalledWith({
       serviceConfigId: SERVICE_CONFIG_ID,
       partialServiceTemplate: {
@@ -946,7 +950,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.Connect);
+    await updateServiceIfNeeded(service, AgentMap.Connect, ACTIVE);
 
     // Already narrowed, so there is nothing to push back.
     const pushed = mockUpdateService.mock.calls[0]?.[0]?.partialServiceTemplate;
@@ -972,7 +976,7 @@ describe('updateServiceIfNeeded', () => {
       },
     });
 
-    await updateServiceIfNeeded(service, AgentMap.Connect);
+    await updateServiceIfNeeded(service, AgentMap.Connect, ACTIVE);
 
     const pushed = mockUpdateService.mock.calls[0][0].partialServiceTemplate;
     expect(pushed.env_variables.FUND_REQUIREMENTS.value).toBe(
@@ -990,6 +994,7 @@ describe('updateServiceIfNeeded', () => {
     await updateServiceIfNeeded(
       service,
       AgentMap.AgentsFun,
+      ACTIVE,
       'staking-program-v3' as StakingProgramId,
     );
 
@@ -1017,6 +1022,7 @@ describe('updateServiceIfNeeded', () => {
     await updateServiceIfNeeded(
       service,
       AgentMap.AgentsFun,
+      ACTIVE,
       'staking-program-v3' as StakingProgramId,
     );
 
@@ -1044,7 +1050,7 @@ describe('updateServiceIfNeeded', () => {
         }),
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).toHaveBeenCalledWith({
         serviceConfigId: SERVICE_CONFIG_ID,
@@ -1063,7 +1069,7 @@ describe('updateServiceIfNeeded', () => {
         }),
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
@@ -1078,7 +1084,7 @@ describe('updateServiceIfNeeded', () => {
         }),
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).toHaveBeenCalledTimes(1);
       expect(mockUpdateService).toHaveBeenCalledWith({
@@ -1105,6 +1111,7 @@ describe('updateServiceIfNeeded', () => {
       await updateServiceIfNeeded(
         service,
         AgentMap.AgentsFun,
+        ACTIVE,
         'staking-program-v3' as StakingProgramId,
       );
 
@@ -1136,7 +1143,7 @@ describe('updateServiceIfNeeded', () => {
         },
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).toHaveBeenCalledTimes(1);
       expect(mockUpdateService).toHaveBeenCalledWith({
@@ -1166,7 +1173,7 @@ describe('updateServiceIfNeeded', () => {
         },
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).toHaveBeenCalledWith({
         serviceConfigId: SERVICE_CONFIG_ID,
@@ -1193,7 +1200,7 @@ describe('updateServiceIfNeeded', () => {
       });
 
       await expect(
-        updateServiceIfNeeded(service, AgentMap.AgentsFun),
+        updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE),
       ).resolves.toBeUndefined();
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
@@ -1210,7 +1217,7 @@ describe('updateServiceIfNeeded', () => {
         },
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).toHaveBeenCalledWith({
         serviceConfigId: SERVICE_CONFIG_ID,
@@ -1234,7 +1241,7 @@ describe('updateServiceIfNeeded', () => {
         },
       });
 
-      await updateServiceIfNeeded(service, AgentMap.AgentsFun);
+      await updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE);
 
       expect(mockUpdateService).not.toHaveBeenCalled();
     });
@@ -1253,7 +1260,7 @@ describe('updateServiceIfNeeded', () => {
       });
 
       await expect(
-        updateServiceIfNeeded(service, AgentMap.AgentsFun),
+        updateServiceIfNeeded(service, AgentMap.AgentsFun, ACTIVE),
       ).rejects.toThrow('update failed');
       expect(mockPutService).not.toHaveBeenCalled();
     });

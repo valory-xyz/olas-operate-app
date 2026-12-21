@@ -80,8 +80,8 @@ export const ConfirmSwitchButton = ({
         await updateServiceIfNeeded(
           selectedService,
           selectedAgentType,
-          stakingProgramIdToMigrateTo,
           selectedAgentConfig,
+          stakingProgramIdToMigrateTo,
         );
       } else {
         // create service if it doesn't exist

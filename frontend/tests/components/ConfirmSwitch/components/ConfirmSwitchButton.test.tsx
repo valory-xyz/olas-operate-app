@@ -103,8 +103,8 @@ describe('ConfirmSwitchButton', () => {
             service_config_id: DEFAULT_SERVICE_CONFIG_ID,
           }),
           AgentMap.PredictTrader,
-          DEFAULT_STAKING_PROGRAM_ID,
           selectedAgentConfig,
+          DEFAULT_STAKING_PROGRAM_ID,
         ),
       );
     },
