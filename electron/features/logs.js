@@ -654,7 +654,7 @@ ipcMain.handle('cleanup-support-logs', async () => {
     return { success: true };
   } catch (error) {
     logger.electron(`Error cleaning up Support logs (${errorLabel(error)})`);
-    return { success: false, error: error.message };
+    return { success: false, error: errorLabel(error) };
   }
 });
 
@@ -679,7 +679,10 @@ ipcMain.handle('read-file', async (_, filePath) => {
     };
   } catch (error) {
     logger.electron(`Error reading file (${errorLabel(error)})`);
-    return { success: false, error: error.message };
+    return {
+      success: false,
+      error: `Could not read the file (${errorLabel(error)})`,
+    };
   }
 });
 

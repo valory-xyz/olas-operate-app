@@ -859,11 +859,37 @@ describe('log export redaction', () => {
     expect(logged().join('\n')).not.toContain('cannot remove');
   });
 
+  it('returns a support log cleanup failure by error code, never its message', async () => {
+    const { handler, logged } = saveHandler('cleanup-support-logs');
+    const fs = jest.requireActual('fs');
+    const realExistsSync = fs.existsSync;
+    const existsSpy = jest
+      .spyOn(fs, 'existsSync')
+      .mockImplementation((target, ...rest) => {
+        if (String(target).endsWith('support-logs')) {
+          throw Object.assign(new Error(`EACCES: denied, '${mockRoot}'`), {
+            code: 'EACCES',
+          });
+        }
+        return realExistsSync(target, ...rest);
+      });
+    try {
+      await expect(handler()).resolves.toEqual({
+        success: false,
+        error: 'EACCES',
+      });
+    } finally {
+      existsSpy.mockRestore();
+    }
+    expect(logged()).toContain('Error cleaning up Support logs (EACCES)');
+  });
+
   it('logs a file it cannot read for upload by error code, never its message', async () => {
     const { handler, logged } = saveHandler('read-file');
 
-    await expect(handler({}, mockRoot)).resolves.toMatchObject({
+    await expect(handler({}, mockRoot)).resolves.toEqual({
       success: false,
+      error: 'Could not read the file (EISDIR)',
     });
     expect(logged()).toEqual(['Error reading file (EISDIR)']);
   });
