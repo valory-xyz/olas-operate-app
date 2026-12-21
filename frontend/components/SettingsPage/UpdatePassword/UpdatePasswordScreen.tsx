@@ -16,11 +16,17 @@ import {
   usePasswordSetupValidity,
 } from '@/components/ui/forms';
 import { PAGES, SETUP_SCREEN } from '@/constants';
-import { ERROR_CODE } from '@/constants/errors';
+import { ERROR_CODE, INCORRECT_PASSWORD_MESSAGE } from '@/constants/errors';
 import { SettingsScreenMap } from '@/constants/screen';
 import { useMessageApi } from '@/context/MessageProvider';
-import { usePageState, useSettings, useSetup } from '@/hooks';
+import {
+  usePageState,
+  usePasswordLimiter,
+  useSettings,
+  useSetup,
+} from '@/hooks';
 import { AccountService } from '@/service/Account';
+import { PasswordAttemptsError } from '@/utils/error';
 
 const { Title, Text } = Typography;
 
@@ -35,6 +41,11 @@ export const UpdatePasswordScreen = () => {
   const { goto: gotoPage } = usePageState();
   const messageApi = useMessageApi();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    message: limiterMessage,
+    isBlocked,
+    onRefused,
+  } = usePasswordLimiter();
 
   const currentPassword = Form.useWatch('currentPassword', form);
   const { isValid: passwordsValid } = usePasswordSetupValidity(form);
@@ -51,6 +62,10 @@ export const UpdatePasswordScreen = () => {
       messageApi.success('Password has been updated');
       goto(SettingsScreenMap.Main);
     } catch (error) {
+      if (error instanceof PasswordAttemptsError) {
+        onRefused(error);
+        return;
+      }
       const message =
         error instanceof Error ? error.message : 'Failed to update password';
 
@@ -58,7 +73,7 @@ export const UpdatePasswordScreen = () => {
         form.setFields([
           {
             name: 'currentPassword',
-            errors: ['Incorrect password. Please try again.'],
+            errors: [INCORRECT_PASSWORD_MESSAGE],
           },
         ]);
       } else {
@@ -114,6 +129,9 @@ export const UpdatePasswordScreen = () => {
               name="currentPassword"
               label={<FormLabel>Current password</FormLabel>}
               rules={[{ required: true }]}
+              // While tries are refused, shown in place of the field's own errors.
+              validateStatus={limiterMessage ? 'error' : undefined}
+              help={limiterMessage ?? undefined}
               extra={
                 <Button
                   type="link"
@@ -138,7 +156,7 @@ export const UpdatePasswordScreen = () => {
                 size="large"
                 type="primary"
                 htmlType="submit"
-                disabled={!isFormValid}
+                disabled={!isFormValid || isBlocked}
                 loading={isSubmitting}
                 style={{ width: '100%' }}
               >

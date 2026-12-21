@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
+import { PasswordAttemptsError } from '../../../utils/error';
+
 // ---------------------------------------------------------------------------
 // Module mocks
 // ---------------------------------------------------------------------------
@@ -21,6 +23,11 @@ jest.mock('../../../service/Wallet', () => ({
   },
 }));
 
+const mockOnPasswordRefused = jest.fn();
+jest.mock('../../../hooks', () => ({
+  useOnPasswordRefused: () => mockOnPasswordRefused,
+}));
+
 const mockGetErrorMessage = jest.fn();
 jest.mock('../../../utils', () => ({
   getErrorMessage: (...args: unknown[]) => mockGetErrorMessage(...args),
@@ -29,6 +36,7 @@ jest.mock('../../../utils', () => ({
 // Capture useMutation config
 type MutationConfig = {
   mutationFn: (password: string) => Promise<unknown>;
+  onError: (error: Error) => void;
 };
 
 let capturedMutationConfig: MutationConfig | null = null;
@@ -106,6 +114,23 @@ describe('useRecoverySeedPhrase', () => {
         capturedMutationConfig!.mutationFn('bad-password'),
       ).rejects.toThrow('Failed to login');
     });
+
+    it('records a too-many-attempts refusal for the password limiter', () => {
+      const refusal = new PasswordAttemptsError('slowed', 5);
+      renderHook(() => useRecoverySeedPhrase());
+
+      capturedMutationConfig!.onError(refusal);
+
+      expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal);
+    });
+
+    it('records nothing for any other failure', () => {
+      renderHook(() => useRecoverySeedPhrase());
+
+      capturedMutationConfig!.onError(new Error('Password is not valid.'));
+
+      expect(mockOnPasswordRefused).not.toHaveBeenCalled();
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -172,6 +197,18 @@ describe('useRecoverySeedPhrase', () => {
   // -------------------------------------------------------------------------
 
   describe('errorMessage', () => {
+    it('leaves a too-many-attempts refusal to the password limiter', () => {
+      mockMutationState = {
+        ...mockMutationState,
+        isError: true,
+        error: new PasswordAttemptsError('slowed', 5),
+      };
+
+      const { result } = renderHook(() => useRecoverySeedPhrase());
+
+      expect(result.current.errorMessage).toBeNull();
+    });
+
     it('returns null when isError is false', () => {
       mockMutationState = { ...mockMutationState, isError: false };
       const { result } = renderHook(() => useRecoverySeedPhrase());

@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui';
 import { CardFlex } from '@/components/ui/CardFlex';
 import { REACT_QUERY_KEYS } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
+import { useOnPasswordLimiterReset } from '@/hooks';
 import { RecoveryService } from '@/service/Recovery';
 import { Nullable } from '@/types';
 import {
@@ -138,8 +139,10 @@ export const ApproveWithBackupWallet = () => {
     hasPendingTransactions,
   } = useTxnsCount(localTransactions);
 
+  const onPasswordLimiterReset = useOnPasswordLimiterReset();
   const { mutateAsync: completeRecovery } = useMutation({
     mutationFn: async () => await RecoveryService.completeRecovery(),
+    onSuccess: () => onPasswordLimiterReset(),
   });
 
   // Initialize local transactions when safeSwapTransactions length changes

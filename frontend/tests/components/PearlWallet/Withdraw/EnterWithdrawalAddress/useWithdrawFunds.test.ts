@@ -9,6 +9,8 @@ import {
 } from '../../../../../config/tokens';
 import { AddressZero } from '../../../../../constants/address';
 import { EvmChainIdMap } from '../../../../../constants/chains';
+import { ERROR_CODE } from '../../../../../constants/errors';
+import { REACT_QUERY_KEYS } from '../../../../../constants/reactQueryKeys';
 import { usePearlWallet } from '../../../../../context/PearlWalletProvider';
 import {
   BACKUP_SIGNER_ADDRESS,
@@ -45,10 +47,10 @@ jest.mock('../../../../../utils/middlewareHelpers', () => ({
 
 const mockUsePearlWallet = usePearlWallet as jest.Mock;
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { mutations: { retry: false } },
-  });
+const createQueryClient = () =>
+  new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+const createWrapper = (queryClient = createQueryClient()) => {
   // eslint-disable-next-line react/display-name
   return ({ children }: PropsWithChildren) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
@@ -298,6 +300,74 @@ describe('useWithdrawFunds (PearlWallet)', () => {
     });
     expect(result.current.error).toEqual(errorBody);
     consoleSpy.mockRestore();
+  });
+
+  describe('a too-many-attempts refusal', () => {
+    const respondWith = (status: number, body: Record<string, unknown>) => {
+      mockUsePearlWallet.mockReturnValue({
+        walletChainId: EvmChainIdMap.Gnosis,
+        amountsToWithdraw: { [TokenSymbolMap.XDAI]: { amount: 1 } },
+        availableAssets: [],
+      });
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => body,
+      });
+    };
+
+    const authorize = async () => {
+      const queryClient = createQueryClient();
+      const { result } = renderHook(() => useWithdrawFunds(), {
+        wrapper: createWrapper(queryClient),
+      });
+      await act(async () => {
+        await result.current.onAuthorizeWithdrawal(
+          BACKUP_SIGNER_ADDRESS,
+          'password123',
+        );
+      });
+      return { result, queryClient };
+    };
+
+    beforeEach(() => {
+      jest.spyOn(console, 'error').mockImplementation();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('is recorded for the password prompts and returns to the prompt', async () => {
+      respondWith(429, {
+        error: ERROR_CODE.TOO_MANY_ATTEMPTS,
+        state: 'slowed',
+        retry_after: 4,
+      });
+      const { result, queryClient } = await authorize();
+
+      await waitFor(() => {
+        expect(
+          queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+        ).toEqual({ state: 'slowed', retry_after: 4, refused: true });
+      });
+      expect(result.current.isError).toBe(false);
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it('a 429 without the too-many-attempts code stays a withdrawal failure', async () => {
+      const errorBody = { error: 'rate_limited' };
+      respondWith(429, errorBody);
+      const { result, queryClient } = await authorize();
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
+      expect(result.current.error).toEqual(errorBody);
+      expect(
+        queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+      ).toBeUndefined();
+    });
   });
 
   it('skips tokens not in chain config', async () => {

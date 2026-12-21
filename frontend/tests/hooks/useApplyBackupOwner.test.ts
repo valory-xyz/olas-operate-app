@@ -6,6 +6,7 @@ import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import { useApplyBackupOwner } from '../../hooks/useApplyBackupOwner';
 import { BackupWalletService } from '../../service/BackupWalletService';
 import { BackupOwnerStatus } from '../../types';
+import { PasswordAttemptsError } from '../../utils/error';
 import {
   BACKUP_SIGNER_ADDRESS,
   BACKUP_SIGNER_ADDRESS_2,
@@ -63,6 +64,25 @@ describe('useApplyBackupOwner', () => {
         .catch(() => undefined),
     );
 
+    expect(queryClient.getQueryData(KEY)).toBeUndefined();
+    expect(
+      queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+    ).toBeUndefined();
+  });
+
+  it('records a refused password try so every prompt shows the wait', async () => {
+    mockApply.mockRejectedValue(new PasswordAttemptsError('locked', null));
+    const { queryClient, result } = setup();
+
+    await act(() =>
+      result.current
+        .mutateAsync({ backup_owner: BACKUP_SIGNER_ADDRESS_2, password: 'pw' })
+        .catch(() => undefined),
+    );
+
+    expect(
+      queryClient.getQueryData(REACT_QUERY_KEYS.PASSWORD_LIMITER_KEY),
+    ).toEqual({ state: 'locked', retry_after: null, refused: true });
     expect(queryClient.getQueryData(KEY)).toBeUndefined();
   });
 });

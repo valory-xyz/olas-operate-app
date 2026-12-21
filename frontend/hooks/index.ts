@@ -54,6 +54,7 @@ export * from './useOnboardingSurvey';
 export * from './useOnlineStatus';
 export * from './useOnRampContext';
 export * from './usePageState';
+export * from './usePasswordLimiter';
 export * from './usePause';
 export * from './usePrestartCheck';
 export * from './useRecoveryPhraseBackup';
