@@ -520,6 +520,31 @@ describe('updateServiceIfNeeded', () => {
       },
     );
 
+    it.each([
+      [true, false],
+      [false, true],
+    ])(
+      'adds a fixed env key the stored service lacks only when the agent is not phased out (phased out: %s)',
+      async (isPhasedOut, sendsEnv) => {
+        const service = createServiceFromTemplate(BASIUS_SERVICE_TEMPLATE);
+        delete service.env_variables.STAKING_CHAIN;
+
+        await updateServiceIfNeeded(
+          service,
+          AgentMap.Basius,
+          { isPhasedOut },
+          STAKING_PROGRAM_IDS.PearlBeta,
+        );
+
+        const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
+        expect('env_variables' in partialServiceTemplate).toBe(sendsEnv);
+        expect(
+          partialServiceTemplate.env_variables?.STAKING_CHAIN !== undefined,
+        ).toBe(sendsEnv);
+        expect(mockPutService).not.toHaveBeenCalled();
+      },
+    );
+
     it('still moves the same service to the template package when not phased out', async () => {
       await updateServiceIfNeeded(
         oldPackageService(),
