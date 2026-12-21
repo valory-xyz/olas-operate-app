@@ -1,4 +1,7 @@
 import { SERVICE_TEMPLATES } from '../../frontend/constants/serviceTemplates';
+import { loadAll } from 'js-yaml';
+
+import { undeclaredEnvNames } from './template_env';
 
 let hasErrors = false;
 
@@ -23,6 +26,21 @@ async function checkUrl(url: string, retries = 3, delayMs = 2000): Promise<boole
     }
   }
   return false;
+}
+
+async function fetchText(url: string, retries = 3, delayMs = 2000): Promise<string | null> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (response.ok) return await response.text();
+    } catch {
+      // ignore — retry below
+    }
+    if (attempt < retries) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+    }
+  }
+  return null;
 }
 
 async function checkServiceTemplates(): Promise<void> {
@@ -89,11 +107,24 @@ async function checkServiceTemplates(): Promise<void> {
       }
 
       const serviceYamlUrl = `https://gateway.autonolas.tech/ipfs/${hash}/${strippedKey}/service.yaml`;
-      const yamlAccessible = await checkUrl(serviceYamlUrl);
-      if (!yamlAccessible) {
+      const serviceYaml = await fetchText(serviceYamlUrl);
+      if (serviceYaml === null) {
         logError(`❌ Service YAML not accessible: ${serviceYamlUrl}`);
+        continue;
+      }
+      console.log(`✅ Service YAML accessible: ${strippedKey}/service.yaml`);
+
+      // Check 4: the middleware refuses a template variable its package does not declare
+      const undeclared = undeclaredEnvNames(
+        Object.keys(template.env_variables),
+        loadAll(serviceYaml),
+      );
+      if (undeclared.length > 0) {
+        logError(
+          `❌ Env variables not declared by ${strippedKey}/service.yaml: ${undeclared.join(', ')}`,
+        );
       } else {
-        console.log(`✅ Service YAML accessible: ${strippedKey}/service.yaml`);
+        console.log('✅ Every env variable is declared by the package');
       }
     } catch (error) {
       logError(`❌ Error fetching packages.json: ${error}`);
