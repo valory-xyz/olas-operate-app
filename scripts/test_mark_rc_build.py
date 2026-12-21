@@ -112,8 +112,6 @@ class MarkRcBuildTest(unittest.TestCase):
         texts = {workflow.name: workflow.read_text("utf-8") for workflow in RELEASE_WORKFLOWS}
         checks = {name: WORKFLOW_RC_CHECK.findall(text) for name, text in texts.items()}
         workflows_with_rc_check = {name for name, found in checks.items() if found}
-        if not workflows_with_rc_check and not IN_CI:
-            self.skipTest("no release workflow has the RC check yet")
         self.assertEqual(
             workflows_with_rc_check, set(texts), "every release workflow needs the RC check"
         )
@@ -132,7 +130,7 @@ class MarkRcBuildTest(unittest.TestCase):
 
     @unittest.skipUnless(RUN_CROSS_CHECK, "olas-operate-middleware not installed")
     def test_marker_is_the_pinned_middlewares(self) -> None:
-        """Against the installed middleware."""
+        """The marker file name is the one the installed middleware looks for."""
         constants = importlib.import_module("operate.constants")
         self.assertEqual(constants.RC_BUILD_MARKER, MARKER)
 

@@ -52,7 +52,6 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
   },
 };
 
-// Optimus ships the `service/valory/optimus` package.
 const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'

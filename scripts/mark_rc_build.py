@@ -18,7 +18,7 @@
 #
 # ------------------------------------------------------------------------------
 
-"""Print the PyInstaller arguments that add the RC marker to the middleware bundle: for an RC tag only, after creating the marker file."""
+"""The marker that lets a Pearl RC build's middleware accept agent prereleases."""
 
 import re
 import sys

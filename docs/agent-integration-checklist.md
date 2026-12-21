@@ -347,7 +347,7 @@ Include the following in your PR description so reviewers can verify the integra
 
 ## Agent Releases
 
-An agent release needs only a Pearl release, with no middleware PR. The middleware accepts a template's package when its `agent_release` names a published GitHub release of a repository in its `TRUSTED_AGENT_REPOS`, and its `hash` is a `service/…` entry in the `dev` section of `packages/packages.json` at that tag. It checks this on every create, and on every update that changes the hash or the release.
+A release of an agent whose repository is already in the middleware's `TRUSTED_AGENT_REPOS` needs only a Pearl release, with no middleware PR; a repository not yet listed needs the `TRUSTED_AGENT_REPOS` step of Phase 4 first. Agents.fun (`valory-xyz/meme-ooorr`) and Pett AI (`valory-xyz/pettai-agent`) are not listed: Pearl has retired both (`isAddingNewBlocked`, `isPhasedOut`), so it sends neither a create nor a package change for them, and `scripts/js/check_trusted_agent_repos.ts` fails CI if an agent Pearl can still create or start is not listed. The middleware accepts a template's package when its `agent_release` names a published GitHub release of a repository in its `TRUSTED_AGENT_REPOS`, and its `hash` is a `service/…` entry in the `dev` section of `packages/packages.json` at that tag. It checks this on every create, and on every update that changes the hash or the release.
 
 1. **Agent release:** publish the agent's GitHub release (not a draft). A Pearl RC build also accepts a prerelease, so QA can test against the agent's RC tag; a production build accepts only full releases.
 2. **Template (this repo):** move the template to that release — `hash`, `service_version`, `agent_release.repository.version`.
