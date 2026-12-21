@@ -16,12 +16,7 @@ const main = async () => {
 
   const differences = compareRpcDefaults(
     appRpcDefaults(),
-    parseMiddlewareRpcDefaults(
-      runMiddlewarePrinter(
-        RPC_DEFAULTS_PRINTER,
-        withoutRpcVariables(process.env),
-      ),
-    ),
+    parseMiddlewareRpcDefaults(runMiddlewarePrinter(RPC_DEFAULTS_PRINTER)),
   );
   if (differences.length > 0) {
     throw new Error(['Default RPCs differ:', ...differences].join('\n'));

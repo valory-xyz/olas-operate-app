@@ -10,31 +10,36 @@ function logError(msg: string) {
   hasErrors = true;
 }
 
-/** The first OK response, or why the last try failed (an HTTP status or the error), so a 404 reads differently from a timeout. */
-async function fetchWithRetry(
+const FETCH_TIMEOUT_MS = 15_000;
+const FETCH_RETRIES = 3;
+const FETCH_RETRY_DELAY_MS = 2_000;
+
+/** `read` of the first OK response, retried with it, or why the last try failed (an HTTP status or the error), so a 404 reads differently from a timeout. */
+async function fetchWithRetry<T>(
   url: string,
+  read: (response: Response) => Promise<T>,
   init: RequestInit = {},
-  retries = 3,
-  delayMs = 2000,
-): Promise<{ response: Response } | { failure: string }> {
+): Promise<{ value: T } | { failure: string }> {
   let failure = 'not tried';
-  for (let attempt = 1; attempt <= retries; attempt++) {
+  for (let attempt = 1; attempt <= FETCH_RETRIES; attempt++) {
     try {
-      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
-      if (response.ok) return { response };
+      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (response.ok) return { value: await read(response) };
       failure = `HTTP ${response.status}`;
     } catch (error) {
       failure = String(error);
     }
-    if (attempt < retries) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+    if (attempt < FETCH_RETRIES) {
+      await new Promise((resolve) => setTimeout(resolve, FETCH_RETRY_DELAY_MS * attempt));
     }
   }
   return { failure };
 }
 
-async function checkUrl(url: string): Promise<boolean> {
-  return 'response' in (await fetchWithRetry(url, { method: 'HEAD' }));
+/** Why `url` cannot be reached, or `null` when it can. */
+async function urlFailure(url: string): Promise<string | null> {
+  const result = await fetchWithRetry(url, async () => true, { method: 'HEAD' });
+  return 'failure' in result ? result.failure : null;
 }
 
 async function checkServiceTemplates(): Promise<void> {
@@ -63,9 +68,9 @@ async function checkServiceTemplates(): Promise<void> {
     ];
 
     for (const url of releaseUrls) {
-      const accessible = await checkUrl(url);
-      if (!accessible) {
-        logError(`❌ Release file not accessible: ${url}`);
+      const failure = await urlFailure(url);
+      if (failure !== null) {
+        logError(`❌ Release file not accessible (${failure}): ${url}`);
       } else {
         console.log(`✅ Release file accessible: ${url.split('/').pop()}`);
       }
@@ -101,12 +106,12 @@ async function checkServiceTemplates(): Promise<void> {
       }
 
       const serviceYamlUrl = `https://gateway.autonolas.tech/ipfs/${hash}/${strippedKey}/service.yaml`;
-      const serviceYamlFetch = await fetchWithRetry(serviceYamlUrl);
-      if (!('response' in serviceYamlFetch)) {
+      const serviceYamlFetch = await fetchWithRetry(serviceYamlUrl, (response) => response.text());
+      if ('failure' in serviceYamlFetch) {
         logError(`❌ Service YAML not accessible (${serviceYamlFetch.failure}): ${serviceYamlUrl}`);
         continue;
       }
-      const serviceYaml = await serviceYamlFetch.response.text();
+      const serviceYaml = serviceYamlFetch.value;
       console.log(`✅ Service YAML accessible: ${strippedKey}/service.yaml`);
 
       // Check 4: the middleware refuses a template variable its package does not declare

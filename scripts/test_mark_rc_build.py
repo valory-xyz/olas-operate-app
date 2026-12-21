@@ -124,7 +124,6 @@ class MarkRcBuildTest(unittest.TestCase):
                     self.assertIn(PYINSTALLER_CALLS[name], text)
 
     def test_makefile_passes_the_marker_to_the_windows_bundle(self) -> None:
-        """The `pearl_win` target appends the arguments to its PyInstaller call."""
         makefile = (REPO_ROOT / "Makefile").read_text("utf-8")
         self.assertIn("--name pearl_win $(PYINSTALLER_RC_ARGS)", makefile)
 

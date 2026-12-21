@@ -4,17 +4,13 @@ import path from 'path';
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
 /** The stdout of a `scripts/print_middleware_*.py` printer, run against the middleware pinned in `uv.lock`. */
-export const runMiddlewarePrinter = (
-  script: string,
-  env?: NodeJS.ProcessEnv,
-): string =>
+export const runMiddlewarePrinter = (script: string): string =>
   execFileSync(
     'uv',
     ['run', '--locked', 'python', path.join(REPO_ROOT, 'scripts', script)],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
-      env,
       stdio: ['ignore', 'pipe', 'inherit'],
     },
   );
