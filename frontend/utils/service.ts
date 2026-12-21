@@ -100,9 +100,11 @@ export const templateForHomeChain = (
     ? narrowFundRequirementsToHomeChain(template, homeChain)
     : template;
 
+/** For a phased-out agent, hash, agent_release and env stay as stored: the middleware refuses a new release for a repo it no longer trusts. */
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
+  agentConfig: Pick<AgentConfig, 'isPhasedOut'>,
   updatedStakingProgramId?: StakingProgramId,
 ): Promise<void> => {
   const partialServiceTemplate: DeepPartial<ServiceTemplate> = {};
@@ -119,10 +121,19 @@ export const updateServiceIfNeeded = async (
   // the narrowing done at creation — leaving the agent reporting deficits for
   // chains this instance does not run on. Narrow to this service's home chain
   // first, so the value compared (and any value sent) is the per-chain one.
-  const serviceTemplate = templateForHomeChain(
+  const homeChainTemplate = templateForHomeChain(
     foundTemplate,
     service.home_chain,
   );
+  const serviceTemplate: ServiceTemplate = agentConfig.isPhasedOut
+    ? {
+        ...homeChainTemplate,
+        hash: service.hash,
+        agent_release: service.agent_release,
+        env_variables:
+          service.env_variables as ServiceTemplate['env_variables'],
+      }
+    : homeChainTemplate;
 
   // Check if the hash is different
   if (service.hash !== serviceTemplate.hash) {

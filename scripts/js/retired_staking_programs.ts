@@ -4,6 +4,9 @@ import {
   isSupportedMiddlewareChain,
   MIDDLEWARE_CHAIN_IDS,
 } from '../../frontend/constants/chains';
+import { parseMiddlewarePrinterJson } from './middleware_printer';
+
+export const STAKING_LISTS_PRINTER = 'print_middleware_staking_lists.py';
 
 /** The middleware's programmes and retired ids, keyed by middleware chain name, e.g. "base". */
 export type MiddlewareStakingLists = Record<
@@ -34,14 +37,7 @@ const isStringArray = (value: unknown): value is string[] =>
 export const parseMiddlewareStakingLists = (
   raw: string,
 ): MiddlewareStakingLists => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (error) {
-    throw new Error('print_middleware_staking_lists.py did not print JSON', {
-      cause: error,
-    });
-  }
+  const parsed = parseMiddlewarePrinterJson(STAKING_LISTS_PRINTER, raw);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error('Middleware staking lists are not a JSON object');
   }

@@ -86,6 +86,7 @@ const renderAndSelect = () => {
 const servicesState = (selectedService?: unknown) => ({
   selectedService,
   selectedAgentType: 'trader',
+  selectedAgentConfig: { isPhasedOut: false },
   isLoading: false,
   refetch: jest.fn(),
   updateSelectedServiceConfigId: jest.fn(),
@@ -165,5 +166,32 @@ describe('SelectStakingButton', () => {
       );
       expect(mockOnDummyServiceCreation).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['memeooorr', true],
+      ['trader', false],
+    ])(
+      "passes the agent config, so the sync keeps a phased-out agent's package (%s, phased out: %s)",
+      async (agentType, isPhasedOut) => {
+        const selectedAgentConfig = { isPhasedOut };
+        mockUseServices.mockReturnValue({
+          ...servicesState({ service_config_id: 'sc-existing' }),
+          selectedAgentType: agentType,
+          selectedAgentConfig,
+        });
+        mockUpdateServiceIfNeeded.mockResolvedValue(undefined);
+
+        renderAndSelect();
+
+        await waitFor(() =>
+          expect(mockUpdateServiceIfNeeded).toHaveBeenCalledWith(
+            { service_config_id: 'sc-existing' },
+            agentType,
+            selectedAgentConfig,
+            'pearl_beta',
+          ),
+        );
+      },
+    );
   });
 });
