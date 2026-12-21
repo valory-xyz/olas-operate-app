@@ -6,7 +6,10 @@ import {
 } from '../../constants';
 import { AddressZero } from '../../constants/address';
 import { EnvProvisionMap } from '../../constants/envVariables';
-import { BASIUS_SERVICE_TEMPLATE } from '../../constants/serviceTemplates/service/babydegen';
+import {
+  BASIUS_SERVICE_TEMPLATE,
+  MODIUS_SERVICE_TEMPLATE,
+} from '../../constants/serviceTemplates/service/babydegen';
 import {
   CONNECT_SERVICE_TEMPLATE,
   connectFundRequirementsFor,
@@ -70,6 +73,7 @@ jest.mock('../../constants/serviceTemplates', () => {
       } = require('../../constants/serviceTemplates/service/trader');
       const {
         BASIUS_SERVICE_TEMPLATE: basiusTemplate,
+        MODIUS_SERVICE_TEMPLATE: modiusTemplate,
       } = require('../../constants/serviceTemplates/service/babydegen');
       return [
         {
@@ -120,6 +124,7 @@ jest.mock('../../constants/serviceTemplates', () => {
         connectTemplate,
         polystratTemplate,
         basiusTemplate,
+        modiusTemplate,
       ];
     },
   };
@@ -405,6 +410,35 @@ describe('template sync, then withdrawal-only mode', () => {
     const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
     expect(partialServiceTemplate.env_variables).not.toHaveProperty(
       'MECH_TOOL',
+    );
+  });
+
+  it('drops the stored variables the Modius template no longer sets', async () => {
+    const dropped = [
+      'STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS',
+      'MIN_SWAP_AMOUNT_THRESHOLD',
+      'SELECTED_STRATEGIES',
+    ];
+    const service = createServiceFromTemplate(
+      MODIUS_SERVICE_TEMPLATE,
+      MiddlewareChainMap.MODE,
+      {
+        envVariables: {
+          STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS: { value: 'Unused' },
+          MIN_SWAP_AMOUNT_THRESHOLD: { value: '15' },
+          SELECTED_STRATEGIES: {
+            value: '["balancer_pools_search", "asset_lending"]',
+          },
+        },
+      },
+    );
+
+    await updateServiceIfNeeded(service, AgentMap.Modius);
+
+    expect(mockPutService).toHaveBeenCalledTimes(1);
+    const [{ partialServiceTemplate }] = mockPutService.mock.calls[0];
+    dropped.forEach((name) =>
+      expect(partialServiceTemplate.env_variables).not.toHaveProperty(name),
     );
   });
 

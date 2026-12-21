@@ -141,19 +141,6 @@ export const MODIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       value: '',
       provision_type: EnvProvisionType.COMPUTED,
     },
-    STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
-      // Unused, refactored - remove
-      name: 'Staking activity checker contract address',
-      description: '',
-      value: 'Unused',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    MIN_SWAP_AMOUNT_THRESHOLD: {
-      name: 'Minimum swap amount threshold',
-      description: '',
-      value: '15',
-      provision_type: EnvProvisionType.FIXED,
-    },
     ALLOWED_CHAINS: {
       name: 'Allowed chains',
       description: '',
@@ -171,12 +158,6 @@ export const MODIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       description: '',
       value:
         '{"mode":{"0x0000000000000000000000000000000000000000":"ETH","0xd988097fb8612cc24eeC14542bC03424c656005f":"USDC"}}',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    SELECTED_STRATEGIES: {
-      name: 'Selected strategies',
-      description: '',
-      value: '["balancer_pools_search", "asset_lending"]',
       provision_type: EnvProvisionType.FIXED,
     },
     INIT_FALLBACK_GAS: {
