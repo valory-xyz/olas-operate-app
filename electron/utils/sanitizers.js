@@ -31,7 +31,7 @@ const SPACE_CHARS =
   '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
 const SPACE = `[${SPACE_CHARS}]`;
 const HEX64 = '(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])';
-const ADDRESS = /^(?:0x)?[0-9a-fA-F]{40}$/;
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const BARE_INTEGER = /^[0-9]+$/;
 const WORD = /(?<![A-Za-z0-9_])[A-Za-z]+(?![A-Za-z0-9_])/g;
 const GAP = new RegExp(`^${SPACE}+$`);
@@ -82,10 +82,10 @@ const namedValuePatterns = (name, flags) =>
 
 const SECRET_NAMED_VALUES = namedValuePatterns(SECRET_NAME, 'gid');
 
-/** Addresses are kept: one under a name such as `staking_token` is public. */
+/** Replaces the value of a named-value match, keeping its name and quotes. */
 const replaceNamedValue = (match, groups, replacement) => {
   const value = groups.quoted ?? groups.bare;
-  if (!value || MARKER.test(value) || ADDRESS.test(value)) {
+  if (!value || MARKER.test(value)) {
     return match;
   }
   const quote = groups.q2 ?? '';
@@ -309,10 +309,16 @@ const widen = (spans, covered) => {
   return merged;
 };
 
-/** Redacts a secret-shaped name's value; a bare integer under a token name is an id, and kept. */
+/** Redacts a secret-shaped name's value; under a token name a bare integer is an id and a `0x` address a contract, and both are kept. */
 const replaceSecretValue = (match, groups) => {
   const isTokenName = groups.label.toLowerCase().includes('token');
-  if (isTokenName && BARE_INTEGER.test(groups.bare ?? '')) return match;
+  const value = groups.quoted || groups.bare || '';
+  if (
+    isTokenName &&
+    (BARE_INTEGER.test(groups.bare ?? '') || ADDRESS.test(value))
+  ) {
+    return match;
+  }
   return replaceNamedValue(match, groups, redactedMarker(TOKEN_KIND));
 };
 
@@ -406,12 +412,12 @@ const redactTokens = (text) =>
 
 
 /**
- * The middleware's redaction rules; their order and exceptions are in docs/features/support-and-logs.md.
+ * Every redaction rule, applied once in order.
  * @param {string} text
  * @param {HeldValue[]} held
  * @returns {string}
  */
-const redact = (text, held) =>
+const redactOnce = (text, held) =>
   redactTokens(
     redactPrivateKeys(
       // Phrases again: a held value glued to a phrase's edge word hid that word until its marker went in.
@@ -421,6 +427,25 @@ const redact = (text, held) =>
       ),
     ),
   );
+
+/** Passes until the output stops changing; a replaced value can expose a secret written right after it. */
+const MAX_PASSES = 4;
+
+/**
+ * The middleware's redaction rules, repeated until a pass changes nothing; their order and exceptions are in docs/features/support-and-logs.md.
+ * @param {string} text
+ * @param {HeldValue[]} held
+ * @returns {string}
+ */
+const redact = (text, held) => {
+  let current = text;
+  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+    const next = redactOnce(current, held);
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+};
 
 /** A file left out of an export, with the reason `redaction_report.txt` gives. */
 class ExportFileError extends Error {

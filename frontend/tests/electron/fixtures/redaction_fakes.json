@@ -740,6 +740,46 @@
         "name": "a quoted value running over the other quote does not hide a later secret",
         "input": "password=\"abc', \"api_key\": 'sk-live-123'",
         "expected": "password=\"[REDACTED:token]\"api_key\": '[REDACTED:token]'"
+      },
+      {
+        "name": "40-hex value under a password name redacted",
+        "input": "password=abababababababababababababababababababab",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "0x 40-hex value under a password name redacted",
+        "input": "password=0xabababababababababababababababababababab",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "40-hex value under an api_key name redacted",
+        "input": "\"api_key\": \"abababababababababababababababababababab\"",
+        "expected": "\"api_key\": \"[REDACTED:token]\""
+      },
+      {
+        "name": "40-hex value under a secret header redacted",
+        "input": "X-Secret: abababababababababababababababababababab",
+        "expected": "X-Secret: [REDACTED:token]"
+      },
+      {
+        "name": "40-hex value without 0x under a token name redacted",
+        "input": "\"token\": \"abababababababababababababababababababab\"",
+        "expected": "\"token\": \"[REDACTED:token]\""
+      },
+      {
+        "name": "held key directly before a held value",
+        "input": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeffake8888",
+        "expected": "[REDACTED:private_key][REDACTED:env:FAKE_EIGHT]"
+      },
+      {
+        "name": "labelled key directly before a seed phrase",
+        "input": "key=7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7czoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo",
+        "expected": "key=[REDACTED:private_key][REDACTED:seed_phrase]"
+      },
+      {
+        "name": "labelled key directly before another labelled key",
+        "input": "key=7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7ckey=7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d",
+        "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]"
       }
     ]
   }
