@@ -13,14 +13,14 @@ const response = (status: number, body = '') =>
     text: async () => body,
   }) as Response;
 
+const fetchMock = jest.fn();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+
 describe('fetchWithRetry', () => {
-  const fetchMock = jest.fn();
-
-  beforeEach(() => {
-    fetchMock.mockReset();
-    global.fetch = fetchMock as unknown as typeof fetch;
-  });
-
   it('retries a body read that fails, inside the same attempt loop', async () => {
     fetchMock.mockResolvedValue(response(200, 'yaml'));
     const read = jest
@@ -54,22 +54,60 @@ describe('fetchWithRetry', () => {
       }),
     ).resolves.toEqual({ failure: 'Error: timed out' });
   });
+
+  it('gives every attempt its own 15 s timeout, which a caller signal does not replace', async () => {
+    const timeoutSpy = jest.spyOn(AbortSignal, 'timeout');
+    const callerSignal = new AbortController().signal;
+    fetchMock.mockResolvedValue(response(200, 'ok'));
+
+    await fetchWithRetry('https://x/file', (r) => r.text(), {
+      init: { signal: callerSignal },
+    });
+
+    expect(timeoutSpy).toHaveBeenCalledWith(15_000);
+    expect(fetchMock.mock.calls[0][1].signal).toBe(
+      timeoutSpy.mock.results[0].value,
+    );
+    timeoutSpy.mockRestore();
+  });
+
+  it('backs off linearly between tries and does not wait after the last one', async () => {
+    jest.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue(response(503));
+      const done = jest.fn();
+      fetchWithRetry('https://x/down', async () => 'never', {
+        retryDelayMs: 100,
+      }).then(done);
+
+      await jest.advanceTimersByTimeAsync(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(99);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(199);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledWith({ failure: 'HTTP 503' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('urlFailure', () => {
-  beforeEach(() => {
-    global.fetch = jest.fn() as unknown as typeof fetch;
-  });
-
   it('is null for a reachable URL, sending HEAD', async () => {
-    (global.fetch as jest.Mock).mockResolvedValue(response(200));
+    fetchMock.mockResolvedValue(response(200));
 
     await expect(urlFailure('https://x/file', 0)).resolves.toBeNull();
-    expect((global.fetch as jest.Mock).mock.calls[0][1].method).toBe('HEAD');
+    expect(fetchMock.mock.calls[0][1].method).toBe('HEAD');
   });
 
   it('is the failure reason otherwise', async () => {
-    (global.fetch as jest.Mock).mockResolvedValue(response(503));
+    fetchMock.mockResolvedValue(response(503));
 
     await expect(urlFailure('https://x/file', 0)).resolves.toBe('HTTP 503');
   });
