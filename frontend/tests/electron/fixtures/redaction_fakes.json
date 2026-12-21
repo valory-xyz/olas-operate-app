@@ -836,6 +836,11 @@
         "name": "a held value inside text shaped like an unknown marker redacted",
         "input": "[REDACTED:REDACTED]",
         "expected": "[[REDACTED:password]:[REDACTED:password]]"
+      },
+      {
+        "name": "the unparseable marker kept under a held value inside it",
+        "input": "[REDACTED:unparseable] (TypeError at x.py:1)",
+        "expected": "[REDACTED:unparseable] (TypeError at x.py:1)"
       }
     ]
   }
