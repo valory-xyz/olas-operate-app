@@ -87,7 +87,7 @@ The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` perf
 
 ### Redaction of both exports
 
-Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernames in home paths become `*******`, then `redact` replaces secrets with `[REDACTED:<kind>]`.
+Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: `redact` replaces secrets with `[REDACTED:<kind>]`, then usernames in home paths become `*******`.
 
 - Rules, in order, repeated until a pass changes nothing (details and exceptions: the "Redaction (`operate/redaction.py`)" section of the middleware's `CLAUDE.md`, their one full description):
   1. Seed phrases: runs of 12 or more BIP-39 words
