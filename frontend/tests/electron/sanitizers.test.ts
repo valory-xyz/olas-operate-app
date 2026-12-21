@@ -390,6 +390,16 @@ describe('redact', () => {
 
   const KEY_HEX = fakes.labelledPrivateKey.split('=0x')[1];
 
+  it.each([
+    ['before', (key: string) => `ab${key}`, `ab${PRIVATE_KEY_MARKER}`],
+    ['after', (key: string) => `${key}ab`, `${PRIVATE_KEY_MARKER}ab`],
+  ])('redacts a held key with hex right %s it', (_, glued, expected) => {
+    const key = `0x${KEY_HEX}`;
+    expect(redact(glued(key), [{ kind: 'private_key', value: key }])).toBe(
+      expected,
+    );
+  });
+
   it.each([`${KEY_HEX}\n`, `${fakes.txHash}\n`])(
     'keeps a text that is only an unlabelled 64-hex value: %j',
     (text) => {

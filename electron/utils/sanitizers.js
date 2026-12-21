@@ -428,7 +428,7 @@ const redactOnce = (text, held) =>
 const MAX_PASSES = 4;
 
 /**
- * The middleware's redaction rules, repeated until a pass changes nothing; their order and exceptions are in docs/features/support-and-logs.md.
+ * The middleware's redaction rules, repeated until a pass changes nothing; described in the "Redaction (`operate/redaction.py`)" section of its CLAUDE.md.
  * @param {string} text
  * @param {HeldValue[]} held
  * @returns {string}

@@ -89,7 +89,14 @@ The button uses a two-step pattern: `onClick` sets a flag, then `useEffect` perf
 
 Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernames in home paths become `*******`, then `redact` replaces secrets with `[REDACTED:<kind>]`.
 
-- Rules: the middleware's, in its order. Their one full description is the "Redaction (`operate/redaction.py`)" section of the middleware's `CLAUDE.md`; `electron/utils/sanitizers.js` implements the same rules, so a change there needs the same change here
+- Rules, in order, repeated until a pass changes nothing (details and exceptions: the "Redaction (`operate/redaction.py`)" section of the middleware's `CLAUDE.md`, their one full description):
+  1. Seed phrases: runs of 12 or more BIP-39 words
+  2. Held values: wherever they appear (short env values only after their name)
+  3. Private keys: 64 hex after a key label
+  4. Seed phrases again
+  5. Tokens: `Bearer`, JWTs, and values under `password`, `secret`, `token` or `api_key` names
+- Kept: wallet addresses, and unlabelled 64-hex values (tx and block hashes), even a text that is only one
+- A change to the middleware's rules needs the same change in `electron/utils/sanitizers.js`
 - Cases: `frontend/tests/electron/sanitizers.test.ts` checks `redact` against the pinned middleware's `operate/data/redaction_vectors.json` and against `middlewareVectors` in `frontend/tests/electron/fixtures/redaction_fakes.json`, which must equal it; copy the file into the fixture on every pin bump
 - Held values, which the app collects itself: the launch token (`holdLaunchTokenForExports`, from `electron/main.js`), and the user-entered env values in `debugData.services` and in each `services/<service>/config.json`, so they are held even while `debugData.services` is `null`
 - `debug_data.json`: every env variable keeps its name, but its value shows only when the name is in `SAFE_ENV_NAMES` and the variable is not user-provisioned; otherwise it reads `[REDACTED:env:<NAME>]`
