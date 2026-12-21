@@ -349,13 +349,13 @@ Include the following in your PR description so reviewers can verify the integra
 
 A release of an agent whose repository is already in the middleware's `TRUSTED_AGENT_REPOS` needs only a Pearl release, with no middleware PR; a repository not yet listed needs the `TRUSTED_AGENT_REPOS` step of Phase 4 first. Agents.fun (`valory-xyz/meme-ooorr`) and Pett AI (`valory-xyz/pettai-agent`) are not listed: Pearl has retired both (`isAddingNewBlocked`, `isPhasedOut`), so it sends neither a create nor a package change for them, and `scripts/js/check_trusted_agent_repos.ts` fails CI if an agent Pearl can still create or start is not listed. The middleware accepts a template's package when its `agent_release` names a published GitHub release of a repository in its `TRUSTED_AGENT_REPOS`, and its `hash` is a `service/…` entry in the `dev` section of `packages/packages.json` at that tag. It checks this on every create, and on every update that changes the hash or the release.
 
-1. **Agent release:** publish the agent's GitHub release (not a draft). A Pearl RC build also accepts a prerelease, so QA can test against the agent's RC tag; a production build accepts only full releases.
+1. **Agent release:** publish the agent's GitHub release (not a draft). Only a CI build from a Pearl RC tag (`vX.Y.Z-rcN`, which carries the `pearl_rc_build` marker) also accepts a prerelease, so QA can test against the agent's RC tag. Every other build — `yarn dev` and other source runs, local PyInstaller builds, production — accepts only full releases.
 2. **Template (this repo):** move the template to that release — `hash`, `service_version`, `agent_release.repository.version`.
-3. **Env variables:** every variable the template sets must be declared in the package's `service.yaml` as a whole-value `${NAME…}` placeholder; the middleware refuses any other. Values and provision types are not compared.
+3. **Env variables:** every variable the template sets must be declared as a whole-value `${NAME…}` placeholder in an *override* document of the package's `service.yaml` (any document after the first; a placeholder only in the first document does not count); the middleware refuses any other. A declared name is still refused if it is one the middleware forbids (`PATH`, `HOME`, `NODE_OPTIONS`, the `*_PROXY` and CA-bundle variables, and any name starting `LD_`, `DYLD_` or `PYTHON`, in any case), and each value must be a string of at most 16 KiB. Values are not compared against the package's defaults, nor provision types. `scripts/js/check_service_templates.ts` checks the declaration part in CI.
 4. **Release candidates:** each later RC tag of the same agent version repeats 1–3.
 5. **Final release:** once QA approves the Pearl release candidate, point the template at the stable agent tag.
 
-A release that is deleted or marked prerelease later stops being accepted for new creates and for updates that move to it; installs already on it keep running.
+A release that is deleted later stops being accepted for new creates and for updates that move to it; so does one marked prerelease later, in every build except a Pearl RC build. Installs already on it keep running.
 
 A production release cannot ship a git pin: `scripts/check_middleware_pin.py` fails the `middleware-pin` CI job on `release/*` PRs and the first job of `production-release.yml`, before any tag or build.
 
@@ -377,7 +377,7 @@ Once Phase 5 PR is submitted, notify Valory (support@valory.zendesk.com) so they
 
 - [ ] Wait for Valory to notify you that your Pearl test branch is ready
 - [ ] Fork that branch into your own repository
-- [ ] Build and run Pearl locally from your fork
+- [ ] Build and run Pearl locally from your fork. A local build accepts only full agent releases, so point your template at a published, non-prerelease tag (a prerelease works only in a CI build from a Pearl RC tag)
 - [ ] Confirm your agent appears in the agent selection list
 
 The scenarios below (6.3–6.6) are the **minimum required test cases**. All of them must pass before handing off to Valory. Your agent may have additional flows that require testing beyond what is listed — document any extra scenarios and their results in the handoff summary.
