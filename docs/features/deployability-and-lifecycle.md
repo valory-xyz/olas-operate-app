@@ -206,7 +206,7 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
    └── Auto-Run (`useSafeEligibility`): no UI. Throws SafeEligibilityError(status) or rethrows; `useAutoRunStartOperations` maps a refusal to AGENT_BLOCKED, and a failed check or LinkedWalletUnreadable to INFRA_FAILED (skip this turn)
 
 2. If service exists:
-   ├── updateServiceIfNeeded(service, agentType)
+   ├── updateServiceIfNeeded(service, agentType, agentConfig)
    ├── If withdrawalOnly → enableWithdrawalOnlyMode(service, agentType)
    │     (see staking-and-rewards.md → "Retired staking programs")
    ├── runPrestartCheck(service.service_config_id)

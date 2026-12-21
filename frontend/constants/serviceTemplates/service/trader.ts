@@ -80,12 +80,6 @@ export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
       value: '',
       provision_type: EnvProvisionType.COMPUTED,
     },
-    MECH_REQUEST_PRICE: {
-      name: 'Mech request price',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
     USE_MECH_MARKETPLACE: {
       name: 'Use Mech marketplace',
       description: '',
@@ -258,12 +252,6 @@ export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
     },
     MECH_CONTRACT_ADDRESS: {
       name: 'Mech contract address',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
-    MECH_REQUEST_PRICE: {
-      name: 'Mech request price',
       description: '',
       value: '',
       provision_type: EnvProvisionType.COMPUTED,

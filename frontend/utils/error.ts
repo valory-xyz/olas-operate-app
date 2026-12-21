@@ -1,4 +1,4 @@
-import { BACKUP_OWNER_ERROR_CODE } from '@/constants/errors';
+import { BACKUP_OWNER_ERROR_CODE, ERROR_CODE } from '@/constants/errors';
 import { BackupOwnerErrorCode } from '@/types/BackupWallet';
 import type { BlockingBackupSignerStatus } from '@/utils/safe';
 
@@ -8,9 +8,36 @@ export type ApiErrorResponse = {
   [key: string]: unknown;
 };
 
-/**
- * Parses the API error response.
- */
+export type PasswordAttemptsState = 'slowed' | 'locked';
+
+/** The middleware refused a password try without checking it: too many wrong tries. */
+export class PasswordAttemptsError extends Error {
+  constructor(
+    readonly state: PasswordAttemptsState,
+    /** Seconds until the next try is checked; `null` when there is no wait to count down. */
+    readonly retryAfter: number | null,
+  ) {
+    super('Too many attempts');
+    this.name = 'PasswordAttemptsError';
+  }
+}
+
+/** The refusal a 429 `too_many_attempts` response carries, else `null`. */
+export const toPasswordAttemptsError = (
+  status: number,
+  errorDetails: ApiErrorResponse | null,
+): PasswordAttemptsError | null => {
+  if (status !== 429) return null;
+  if (errorDetails?.error !== ERROR_CODE.TOO_MANY_ATTEMPTS) return null;
+  const { state, retry_after } = errorDetails;
+  if (state !== 'slowed' && state !== 'locked') return null;
+  return new PasswordAttemptsError(
+    state,
+    typeof retry_after === 'number' ? retry_after : null,
+  );
+};
+
+/** Parses the API error response; a 429 `too_many_attempts` with a known `state` throws `PasswordAttemptsError`. */
 export const parseApiError = async (
   response: Response,
   fallbackMessage = 'Something went wrong',
@@ -26,6 +53,12 @@ export const parseApiError = async (
   } catch {
     // silently ignore parse failure
   }
+
+  const passwordAttemptsError = toPasswordAttemptsError(
+    response.status,
+    errorDetails,
+  );
+  if (passwordAttemptsError) throw passwordAttemptsError;
 
   const apiError = errorDetails?.error || errorDetails?.message;
   throw createError(apiError || fallbackMessage, errorDetails);
