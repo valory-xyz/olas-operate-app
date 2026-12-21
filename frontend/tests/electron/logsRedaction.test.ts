@@ -575,12 +575,12 @@ describe('log export redaction', () => {
     },
   );
 
-  /** The real `adm-zip`, installed for Electron at the repository root. */
+  /** The real `adm-zip`, at the version the app ships. */
   const RealAdmZip = jest.requireActual<
     new (zipPath?: string) => {
       getEntries: () => { entryName: string; getData: () => Buffer }[];
     }
-  >('../../../node_modules/adm-zip');
+  >('adm-zip');
 
   /** Each entry of the zip at `zipPath`, by name, as text. */
   const zipEntries = (zipPath: string): Record<string, string> =>
