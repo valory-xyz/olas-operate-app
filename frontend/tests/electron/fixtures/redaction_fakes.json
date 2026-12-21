@@ -122,6 +122,18 @@
       {
         "kind": "env:FAKE_HEX40",
         "value": "9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b"
+      },
+      {
+        "kind": "password",
+        "value": "fake'both\"pw-0001"
+      },
+      {
+        "kind": "password",
+        "value": "REDACTED"
+      },
+      {
+        "kind": "password",
+        "value": "key_secret"
       }
     ],
     "cases": [
@@ -799,6 +811,31 @@
         "name": "five labelled keys glued together redacted",
         "input": "key=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
         "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]"
+      },
+      {
+        "name": "held value with both quote kinds as Python repr writes it",
+        "input": "pw 'fake\\'both\"pw-0001'",
+        "expected": "pw '[REDACTED:password]'"
+      },
+      {
+        "name": "held value with both quote kinds in a printed dict",
+        "input": "{'p': 'fake\\'both\"pw-0001'}",
+        "expected": "{'p': '[REDACTED:password]'}"
+      },
+      {
+        "name": "a held value that is a marker's word, outside a marker, redacted once",
+        "input": "x REDACTED y",
+        "expected": "x [REDACTED:password] y"
+      },
+      {
+        "name": "a held value inside an existing marker kept as that marker",
+        "input": "k [REDACTED:key_secret] and key_secret",
+        "expected": "k [REDACTED:key_secret] and [REDACTED:password]"
+      },
+      {
+        "name": "a held value inside text shaped like an unknown marker redacted",
+        "input": "[REDACTED:REDACTED]",
+        "expected": "[[REDACTED:password]:[REDACTED:password]]"
       }
     ]
   }
