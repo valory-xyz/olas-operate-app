@@ -7,6 +7,7 @@ import {
   BackupOwnerStatus,
   Web3AuthStatusResponse,
 } from '@/types/BackupWallet';
+import { toPasswordAttemptsError } from '@/utils/error';
 
 export type ApplyBackupOwnerRequest = {
   backup_owner: string;
@@ -91,6 +92,8 @@ const applyBackupOwner = async (
   }).then(async (res) => {
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
+      const refusal = toPasswordAttemptsError(res.status, errorData);
+      if (refusal) throw refusal;
       const message = errorData.error ?? 'Failed to apply backup owner';
       if (message === ALREADY_LINKED_MESSAGE) {
         throw new BackupWalletError(message, 'ALREADY_LINKED');

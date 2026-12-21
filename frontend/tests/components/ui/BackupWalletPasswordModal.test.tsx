@@ -8,7 +8,16 @@ import {
 
 import { BackupWalletPasswordModal } from '../../../components/ui/BackupWalletPasswordModal';
 import { BACKUP_WALLET_LINK_FAILED_MESSAGE } from '../../../constants/backupWallet';
+import { PASSWORD_ATTEMPTS_MESSAGE } from '../../../constants/errors';
+import { PasswordAttemptsError } from '../../../utils/error';
 import { expectRequiredMarkAfter } from '../../helpers/formLabel';
+import {
+  blockedLimiterCases,
+  mockOnPasswordRefused,
+  mockUsePasswordLimiter,
+  passwordLimiterOpen,
+  passwordLimiterSlowed,
+} from '../../helpers/passwordLimiterMock';
 
 const mockCheckPassword = jest.fn();
 
@@ -16,6 +25,10 @@ jest.mock('../../../hooks/useValidatePassword', () => ({
   useValidatePassword: () => ({
     checkPassword: mockCheckPassword,
   }),
+}));
+
+jest.mock('../../../hooks/usePasswordLimiter', () => ({
+  usePasswordLimiter: () => mockUsePasswordLimiter(),
 }));
 
 jest.mock('../../../components/ui/Alert', () => ({
@@ -56,18 +69,92 @@ const submit = (password: string) => {
 describe('BackupWalletPasswordModal', () => {
   const onValidPassword = jest.fn();
   const onClose = jest.fn();
-  const renderModal = (open = true) =>
-    render(
-      <BackupWalletPasswordModal
-        open={open}
-        onValidPassword={onValidPassword}
-        onClose={onClose}
-      />,
-    );
+  const modal = (open = true) => (
+    <BackupWalletPasswordModal
+      open={open}
+      onValidPassword={onValidPassword}
+      onClose={onClose}
+    />
+  );
+  const renderModal = (open = true) => render(modal(open));
 
   beforeEach(() => {
     jest.clearAllMocks();
     onValidPassword.mockResolvedValue(undefined);
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+  });
+
+  describe('too many attempts', () => {
+    it.each(blockedLimiterCases)(
+      'shows %s in the error slot and disables Continue',
+      (_case, limiter, message) => {
+        mockUsePasswordLimiter.mockReturnValue(limiter());
+        renderModal();
+
+        expect(screen.getByTestId('error-alert')).toHaveTextContent(message);
+        expect(
+          screen.getByRole('button', { name: /Continue/i }),
+        ).toBeDisabled();
+      },
+    );
+
+    it('reads the limiter state only once opened', () => {
+      const { rerender } = renderModal(false);
+      expect(mockUsePasswordLimiter).not.toHaveBeenCalled();
+
+      rerender(modal());
+
+      expect(mockUsePasswordLimiter).toHaveBeenCalled();
+    });
+
+    it('shows nothing new for a refused try; the limiter shows it', async () => {
+      mockCheckPassword.mockResolvedValue('refused');
+      renderModal();
+
+      await act(async () => submit('pass'));
+
+      await waitFor(() => expect(mockCheckPassword).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: /Continue/i }),
+        ).not.toHaveClass('ant-btn-loading'),
+      );
+      expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+      expect(onValidPassword).not.toHaveBeenCalled();
+    });
+
+    it('the countdown replaces an earlier wrong-password message', async () => {
+      mockCheckPassword.mockResolvedValue('invalid');
+      const { rerender } = renderModal();
+      submit('wrong');
+      await waitFor(() =>
+        expect(screen.getByTestId('error-alert')).toHaveTextContent(
+          'Password is not valid. Please try again.',
+        ),
+      );
+
+      mockUsePasswordLimiter.mockReturnValue(passwordLimiterSlowed(4));
+      rerender(modal());
+
+      expect(screen.getByTestId('error-alert')).toHaveTextContent(
+        PASSWORD_ATTEMPTS_MESSAGE.slowed(4),
+      );
+    });
+
+    it('records a refusal from the backup wallet request', async () => {
+      const refusal = new PasswordAttemptsError('locked', null);
+      mockCheckPassword.mockResolvedValue('valid');
+      onValidPassword.mockRejectedValue(refusal);
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      renderModal();
+
+      submit('pass');
+
+      await waitFor(() =>
+        expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal),
+      );
+      expect(screen.queryByTestId('error-alert')).not.toBeInTheDocument();
+    });
   });
 
   it('renders nothing when closed', () => {

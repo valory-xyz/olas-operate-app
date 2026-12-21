@@ -1,12 +1,24 @@
 export const ERROR_CODE = {
   INSUFFICIENT_SIGNER_GAS: 'INSUFFICIENT_SIGNER_GAS',
   SERVICE_PACKAGE_DOWNLOAD_FAILED: 'SERVICE_PACKAGE_DOWNLOAD_FAILED',
+  // The `error` of a 429 from a password-checking route.
+  TOO_MANY_ATTEMPTS: 'too_many_attempts',
   // Substrings of the wrapped backend error returned from PUT /api/account.
   // Middleware emits "Failed to update password: <literal>", so checks
   // should use Error#message.includes(...) — not equality.
   MSG_INVALID_PASSWORD: 'Password is not valid.',
   MSG_INVALID_MNEMONIC: 'Seed phrase is not valid.',
 } as const;
+
+/** Shown in a password prompt while the middleware refuses password tries. */
+export const PASSWORD_ATTEMPTS_MESSAGE = {
+  slowed: (seconds: number) =>
+    `Too many attempts. Try again in ${seconds} seconds.`,
+  locked: 'Too many attempts. Restart Pearl to try again.',
+} as const;
+
+export const INCORRECT_PASSWORD_MESSAGE =
+  'Incorrect password. Please try again.';
 
 /** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
 export const BACKUP_OWNER_ERROR_CODE = {

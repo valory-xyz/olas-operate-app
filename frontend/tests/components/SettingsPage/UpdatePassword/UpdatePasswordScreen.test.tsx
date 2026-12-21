@@ -3,8 +3,19 @@ import { act } from 'react';
 
 import { UpdatePasswordScreen } from '../../../../components/SettingsPage/UpdatePassword';
 import { PAGES, SETUP_SCREEN } from '../../../../constants';
-import { ERROR_CODE } from '../../../../constants/errors';
+import {
+  ERROR_CODE,
+  INCORRECT_PASSWORD_MESSAGE,
+} from '../../../../constants/errors';
 import { SettingsScreenMap } from '../../../../constants/screen';
+import { PasswordAttemptsError } from '../../../../utils/error';
+import {
+  blockedLimiterCases,
+  mockOnPasswordRefused,
+  mockUsePasswordLimiter,
+  passwordLimiterOpen,
+  passwordLimiterSlowed,
+} from '../../../helpers/passwordLimiterMock';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -23,6 +34,7 @@ jest.mock('../../../../hooks', () => ({
   }),
   useSetup: () => ({ goto: mockSetupGoto }),
   usePageState: () => ({ goto: mockPageGoto }),
+  usePasswordLimiter: () => mockUsePasswordLimiter(),
 }));
 
 jest.mock('../../../../context/MessageProvider', () => ({
@@ -110,6 +122,80 @@ describe('UpdatePasswordScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     AccountService.updateAccount.mockResolvedValue({});
+    mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+  });
+
+  const fillValidForm = () =>
+    act(async () => {
+      fillField('Current password', 'oldpassword');
+      fillField('New password', 'newpassword123!');
+      fillField('Confirm new password', 'newpassword123!');
+    });
+
+  describe('too many attempts', () => {
+    it.each(blockedLimiterCases)(
+      'shows %s as the current password error and disables the CTA',
+      async (_case, limiter, message) => {
+        mockUsePasswordLimiter.mockReturnValue(limiter());
+        render(<UpdatePasswordScreen />);
+        await fillValidForm();
+
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(getSubmitButton()).toBeDisabled();
+      },
+    );
+
+    it('goes from a wrong password to the countdown and back to the field error once open', async () => {
+      AccountService.updateAccount.mockRejectedValue(
+        new Error(
+          `Failed to update password: ${ERROR_CODE.MSG_INVALID_PASSWORD}`,
+        ),
+      );
+      const { rerender } = render(<UpdatePasswordScreen />);
+      await fillValidForm();
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+      await waitFor(() =>
+        expect(
+          screen.getByText(INCORRECT_PASSWORD_MESSAGE),
+        ).toBeInTheDocument(),
+      );
+
+      const countdown = passwordLimiterSlowed(4);
+      mockUsePasswordLimiter.mockReturnValue(countdown);
+      rerender(<UpdatePasswordScreen />);
+      expect(screen.getByText(countdown.message!)).toBeInTheDocument();
+      expect(
+        screen.queryByText(INCORRECT_PASSWORD_MESSAGE),
+      ).not.toBeInTheDocument();
+      expect(getSubmitButton()).toBeDisabled();
+
+      mockUsePasswordLimiter.mockReturnValue(passwordLimiterOpen());
+      rerender(<UpdatePasswordScreen />);
+      expect(screen.queryByText(countdown.message!)).not.toBeInTheDocument();
+      expect(screen.getByText(INCORRECT_PASSWORD_MESSAGE)).toBeInTheDocument();
+      expect(getSubmitButton()).toBeEnabled();
+    });
+
+    it('records a refused try instead of showing an error', async () => {
+      const refusal = new PasswordAttemptsError('slowed', 5);
+      AccountService.updateAccount.mockRejectedValue(refusal);
+      render(<UpdatePasswordScreen />);
+      await fillValidForm();
+
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+
+      await waitFor(() =>
+        expect(mockOnPasswordRefused).toHaveBeenCalledWith(refusal),
+      );
+      expect(mockError).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText(INCORRECT_PASSWORD_MESSAGE),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('renders the form with title, description, and info alert', () => {
@@ -268,7 +354,7 @@ describe('UpdatePasswordScreen', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('Incorrect password. Please try again.'),
+          screen.getByText(INCORRECT_PASSWORD_MESSAGE),
         ).toBeInTheDocument();
       });
     });

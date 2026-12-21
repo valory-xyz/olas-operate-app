@@ -1,4 +1,11 @@
-import { getErrorMessage, parseApiError } from '../../utils/error';
+import {
+  getErrorMessage,
+  parseApiError,
+  PasswordAttemptsError,
+} from '../../utils/error';
+
+const makeResponse = (status: number, body: unknown) =>
+  ({ status, json: jest.fn().mockResolvedValue(body) }) as unknown as Response;
 
 describe('parseApiError', () => {
   it('throws with error field from response JSON', async () => {
@@ -55,6 +62,109 @@ describe('parseApiError', () => {
     await expect(parseApiError(response)).rejects.toThrow(
       'Something went wrong',
     );
+  });
+});
+
+describe('parseApiError with too many password attempts', () => {
+  it('maps a slowed 429 to PasswordAttemptsError with its wait', async () => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      state: 'slowed',
+      retry_after: 5,
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toMatchObject({ state: 'slowed', retryAfter: 5 });
+  });
+
+  it('maps a locked 429 to PasswordAttemptsError with no wait', async () => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      state: 'locked',
+      retry_after: null,
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toMatchObject({ state: 'locked', retryAfter: null });
+  });
+
+  it('builds PasswordAttemptsError whatever error the caller would build', async () => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      state: 'slowed',
+      retry_after: 5,
+    });
+    const createError = jest.fn((message: string) => new Error(message));
+
+    const error = await parseApiError(response, 'x', createError).catch(
+      (e: unknown) => e,
+    );
+
+    expect(error).toBeInstanceOf(PasswordAttemptsError);
+    expect(createError).not.toHaveBeenCalled();
+  });
+
+  it('maps a slowed 429 whose wait is not a number to no wait', async () => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      state: 'slowed',
+      retry_after: '5',
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toMatchObject({ state: 'slowed', retryAfter: null });
+  });
+
+  it.each([
+    ['an open', { state: 'open' }],
+    ['a missing', {}],
+  ])('does not map too_many_attempts with %s state', async (_case, details) => {
+    const response = makeResponse(429, {
+      error: 'too_many_attempts',
+      retry_after: null,
+      ...details,
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toEqual(new Error('too_many_attempts'));
+  });
+
+  it('only too_many_attempts maps to PasswordAttemptsError', async () => {
+    const response = makeResponse(429, { error: 'rate_limited' });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toEqual(new Error('rate_limited'));
+  });
+
+  it('does not map too_many_attempts on a status other than 429', async () => {
+    const response = makeResponse(401, {
+      error: 'too_many_attempts',
+      state: 'locked',
+      retry_after: null,
+    });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(PasswordAttemptsError);
+  });
+
+  it('wrong password keeps the existing message', async () => {
+    const response = makeResponse(401, { error: 'Password is not valid.' });
+
+    const error = await parseApiError(response).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(PasswordAttemptsError);
+    expect(error).toEqual(new Error('Password is not valid.'));
   });
 });
 
