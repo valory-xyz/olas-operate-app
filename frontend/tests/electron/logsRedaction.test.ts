@@ -234,35 +234,33 @@ describe('log export redaction', () => {
           ([message]) => String(message),
         ),
     };
-
-    it('skips an unreadable config.json, logs only its error code or class name, and still reads the others', () => {
-      writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
-      mkdirSync(join(mockRoot, 'services/sc-2/config.json'), {
-        recursive: true,
-      });
-      writeServiceConfig('sc-3', {
-        GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
-      });
-      writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
-      const { logs, logged } = loadLogsAndLogger();
-
-      logs.prepareLogsForDebug({}, true);
-
-      expect(exported('electron.log')).toBe(
-        'env [REDACTED:env:GENAI_API_KEY]\n',
-      );
-      expect(logged()).toEqual(
-        expect.arrayContaining([
-          'Could not read sc-1/config.json for redaction: SyntaxError',
-          'Could not read sc-2/config.json for redaction: EISDIR',
-        ]),
-      );
-      expect(logged().join('\n')).not.toContain(fakes.launchToken);
-      expect(exported('redaction_report.txt')).toBe(
-        'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
-      );
-    });
   };
+
+  it('skips an unreadable config.json, logs only its error code or class name, and still reads the others', () => {
+    writeLog('services/sc-1/config.json', `{"broken": "${fakes.launchToken}`);
+    mkdirSync(join(mockRoot, 'services/sc-2/config.json'), {
+      recursive: true,
+    });
+    writeServiceConfig('sc-3', {
+      GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+    });
+    writeLog('electron.log', `env ${fakes.userEnvValue}\n`);
+    const { logs, logged } = loadLogsAndLogger();
+
+    logs.prepareLogsForDebug({}, true);
+
+    expect(exported('electron.log')).toBe('env [REDACTED:env:GENAI_API_KEY]\n');
+    expect(logged()).toEqual(
+      expect.arrayContaining([
+        'Could not read sc-1/config.json for redaction: SyntaxError',
+        'Could not read sc-2/config.json for redaction: EISDIR',
+      ]),
+    );
+    expect(logged().join('\n')).not.toContain(fakes.launchToken);
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
+    );
+  });
 
   it('reports nothing when there is no services folder or a service has no config', () => {
     rmSync(join(mockRoot, 'services'), { recursive: true, force: true });

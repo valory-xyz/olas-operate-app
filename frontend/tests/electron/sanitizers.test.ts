@@ -461,7 +461,10 @@ describe('redact', () => {
 
     expect(vectors.cases.length).toBeGreaterThan(0);
     expect(vectorFailures(vectors)).toEqual([]);
-    expect(fakes.middlewareVectors).toEqual(vectors);
+    expect(fakes.middlewareVectors).toEqual({
+      held: vectors.held,
+      cases: vectors.cases,
+    });
   });
 });
 
