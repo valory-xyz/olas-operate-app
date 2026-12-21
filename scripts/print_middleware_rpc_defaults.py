@@ -18,26 +18,16 @@
 #
 # ------------------------------------------------------------------------------
 
-"""Print the pinned middleware's service allowlist file and default RPCs, as JSON."""
+"""Print the pinned middleware's default RPCs, as JSON."""
 
 import json
 
 from operate.ledger import DEFAULT_RPCS
-from operate.services.service_allowlist import SERVICE_ALLOWLIST_PATH
 
 
 def main() -> None:
-    """Print `{"allowlist": <file text>, "default_rpcs": {chain: rpc}}` to stdout."""
-    print(
-        json.dumps(
-            {
-                "allowlist": SERVICE_ALLOWLIST_PATH.read_text(encoding="utf-8"),
-                "default_rpcs": {
-                    chain.value: rpc for chain, rpc in DEFAULT_RPCS.items()
-                },
-            }
-        )
-    )
+    """Print `{chain: rpc}` to stdout."""
+    print(json.dumps({chain.value: rpc for chain, rpc in DEFAULT_RPCS.items()}))
 
 
 if __name__ == "__main__":

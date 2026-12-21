@@ -159,6 +159,7 @@ describe('useStartService', () => {
       expect(mockUpdateServiceIfNeeded).toHaveBeenCalledWith(
         existingService,
         AgentMap.PredictTrader,
+        expect.objectContaining({ evmHomeChainId: EvmChainIdMap.Gnosis }),
       );
       expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
       expect(returned).toBe(existingService);

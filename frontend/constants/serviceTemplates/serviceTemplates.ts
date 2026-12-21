@@ -218,12 +218,6 @@ export const PETT_AI_SERVICE_TEMPLATE: ServiceTemplate = {
       value: '',
       provision_type: EnvProvisionType.COMPUTED,
     },
-    ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
-      name: 'Staking activity checker contract address',
-      description: '',
-      value: '',
-      provision_type: EnvProvisionType.COMPUTED,
-    },
     SAFE_CONTRACT_ADDRESSES: {
       name: 'Config safe contract addresses',
       description: '',

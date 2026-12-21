@@ -94,11 +94,15 @@ describe('parseMiddlewareStakingLists', () => {
   });
 
   it.each([
-    ['empty output', '', 'did not print JSON'],
+    [
+      'empty output',
+      '',
+      'print_middleware_staking_lists.py did not print JSON',
+    ],
     [
       'non-JSON output',
       'Traceback (most recent call last):',
-      'did not print JSON',
+      'print_middleware_staking_lists.py did not print JSON',
     ],
     ['an empty JSON array', '[]', 'not a JSON object'],
     [
