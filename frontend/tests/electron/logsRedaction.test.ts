@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import {
   existsSync,
   mkdirSync,
@@ -569,6 +572,74 @@ describe('log export redaction', () => {
 
       await expect(handler({}, {})).resolves.toEqual({ success: false });
       expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+    },
+  );
+
+  /** The real `adm-zip`, installed for Electron at the repository root. */
+  const RealAdmZip = jest.requireActual<
+    new (zipPath?: string) => {
+      getEntries: () => { entryName: string; getData: () => Buffer }[];
+    }
+  >('../../../node_modules/adm-zip');
+
+  /** Each entry of the zip at `zipPath`, by name, as text. */
+  const zipEntries = (zipPath: string): Record<string, string> =>
+    Object.fromEntries(
+      new RealAdmZip(zipPath)
+        .getEntries()
+        .map((entry) => [entry.entryName, entry.getData().toString('utf-8')]),
+    );
+
+  it.each(['save-logs', 'save-logs-for-support'])(
+    '%s writes a real zip holding only the redacted export files',
+    async (channel) => {
+      const privateKeyHex = fakes.labelledPrivateKey.split('=0x')[1];
+      writeLog('cli.log', `restored ${fakes.seedPhrase}\n`);
+      writeLog('electron.log', `${fakes.labelledPrivateKey}\n`);
+      writeLog(
+        'services/sc-1/deployment/agent/log.txt',
+        `calling model with ${fakes.userEnvValue}\n`,
+      );
+      const savedZip = join(mockRoot, 'saved', 'pearl_logs.zip');
+      mkdirSync(join(mockRoot, 'saved'));
+      const { handler, dialog, AdmZip } = saveHandler(channel);
+      AdmZip.mockImplementation(() => new RealAdmZip());
+      dialog.showSaveDialog.mockResolvedValue({ filePath: savedZip });
+
+      const result = await handler(
+        {},
+        {
+          debugData: serviceWithEnv({
+            GENAI_API_KEY: {
+              value: fakes.userEnvValue,
+              provision_type: 'user',
+            },
+          }),
+        },
+      );
+
+      expect(result.success).toBe(true);
+      const entries = zipEntries(
+        channel === 'save-logs' ? savedZip : result.filePath,
+      );
+      expect(Object.keys(entries)).toEqual(
+        expect.arrayContaining([
+          'cli.log',
+          'electron.log',
+          'sc-1_agent.log',
+          'os_info.txt',
+        ]),
+      );
+      Object.entries(entries).forEach(([name, content]) => {
+        expect(name).not.toMatch(/[\\/]/);
+        expect(content).not.toContain(fakes.seedPhrase);
+        expect(content).not.toContain(privateKeyHex);
+        expect(content).not.toContain(fakes.userEnvValue);
+      });
+      expect(entries['cli.log']).toBe('restored [REDACTED:seed_phrase]\n');
+      expect(entries['sc-1_agent.log']).toBe(
+        'calling model with [REDACTED:env:GENAI_API_KEY]\n',
+      );
     },
   );
 
