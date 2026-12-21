@@ -1,27 +1,16 @@
 import { AgentMap } from '../../../constants/agent';
 import { SERVICE_TEMPLATES } from '../../../constants/serviceTemplates';
 
-describe('MECH_TOOL, which neither the optimus nor the basius package declares', () => {
-  it.each([AgentMap.Optimus, AgentMap.Basius])(
-    'is not set by the %s template',
-    (agentType) => {
-      const template = SERVICE_TEMPLATES.find(
-        (candidate) => candidate.agentType === agentType,
-      );
-      expect(template).toBeDefined();
-      expect(template?.env_variables).not.toHaveProperty('MECH_TOOL');
-    },
-  );
-});
-
-describe('Modius variables the optimus package does not declare', () => {
+describe('variables the agent packages do not declare', () => {
   it.each([
-    'STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS',
-    'MIN_SWAP_AMOUNT_THRESHOLD',
-    'SELECTED_STRATEGIES',
-  ])('%s is not set by the Modius template', (name) => {
+    [AgentMap.Optimus, 'MECH_TOOL'],
+    [AgentMap.Basius, 'MECH_TOOL'],
+    [AgentMap.Modius, 'STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS'],
+    [AgentMap.Modius, 'MIN_SWAP_AMOUNT_THRESHOLD'],
+    [AgentMap.Modius, 'SELECTED_STRATEGIES'],
+  ])('the %s template does not set %s', (agentType, name) => {
     const template = SERVICE_TEMPLATES.find(
-      (candidate) => candidate.agentType === AgentMap.Modius,
+      (candidate) => candidate.agentType === agentType,
     );
     expect(template).toBeDefined();
     expect(template?.env_variables).not.toHaveProperty(name);

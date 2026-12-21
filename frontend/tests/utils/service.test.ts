@@ -30,7 +30,7 @@ import {
   updateServiceIfNeeded,
   withServiceHomeChain,
 } from '../../utils/service';
-import { makeChainConfig } from '../helpers/factories';
+import { makeChainConfig, makeService } from '../helpers/factories';
 import {
   mockCreateService,
   mockPutService,
@@ -214,10 +214,8 @@ describe('isValidServiceId', () => {
   });
 });
 
-/** A stored service as Pearl created it from `template`. */
 const createServiceFromTemplate = (
   template: ServiceTemplate,
-  chain: keyof typeof BUILD_RPC,
   {
     stakingProgramId = template.configurations[template.home_chain]
       ?.staking_program_id,
@@ -226,23 +224,26 @@ const createServiceFromTemplate = (
   }: {
     stakingProgramId?: StakingProgramId;
     hash?: string;
-    envVariables?: Record<string, unknown>;
+    envVariables?: Record<string, Partial<Service['env_variables'][string]>>;
   } = {},
 ) =>
-  ({
+  makeService({
     service_config_id: SERVICE_CONFIG_ID,
     name: template.name,
     hash,
     description: template.description,
     home_chain: template.home_chain,
-    env_variables: { ...template.env_variables, ...envVariables },
-    chain_configs: chainConfig(chain, {
+    env_variables: {
+      ...template.env_variables,
+      ...envVariables,
+    } as Service['env_variables'],
+    chain_configs: chainConfig(template.home_chain as keyof typeof BUILD_RPC, {
       staking_program_id: stakingProgramId,
       fund_requirements:
         template.configurations[template.home_chain]?.fund_requirements,
     }),
     agent_release: template.agent_release,
-  }) as unknown as Service;
+  });
 
 /** A Polystrat service in sync with its template, with `user_params` overrides. */
 const createPolystratService = ({
@@ -254,20 +255,16 @@ const createPolystratService = ({
   disableTrading?: string;
   hash?: string;
 } = {}) =>
-  createServiceFromTemplate(
-    PREDICT_POLYMARKET_SERVICE_TEMPLATE,
-    MiddlewareChainMap.POLYGON,
-    {
-      stakingProgramId,
-      hash,
-      envVariables: {
-        DISABLE_TRADING: {
-          ...PREDICT_POLYMARKET_SERVICE_TEMPLATE.env_variables.DISABLE_TRADING,
-          value: disableTrading,
-        },
+  createServiceFromTemplate(PREDICT_POLYMARKET_SERVICE_TEMPLATE, {
+    stakingProgramId,
+    hash,
+    envVariables: {
+      DISABLE_TRADING: {
+        ...PREDICT_POLYMARKET_SERVICE_TEMPLATE.env_variables.DISABLE_TRADING,
+        value: disableTrading,
       },
     },
-  );
+  });
 
 describe('isInWithdrawalOnlyMode', () => {
   it.each([
@@ -398,11 +395,9 @@ describe('template sync, then withdrawal-only mode', () => {
   });
 
   it('drops a stored MECH_TOOL the Basius template no longer sets', async () => {
-    const service = createServiceFromTemplate(
-      BASIUS_SERVICE_TEMPLATE,
-      MiddlewareChainMap.BASE,
-      { envVariables: { MECH_TOOL: { value: 'prediction-offline-v1' } } },
-    );
+    const service = createServiceFromTemplate(BASIUS_SERVICE_TEMPLATE, {
+      envVariables: { MECH_TOOL: { value: 'prediction-offline-v1' } },
+    });
 
     await updateServiceIfNeeded(service, AgentMap.Basius);
 
@@ -421,11 +416,9 @@ describe('template sync, then withdrawal-only mode', () => {
         value: '["balancer_pools_search", "asset_lending"]',
       },
     };
-    const service = createServiceFromTemplate(
-      MODIUS_SERVICE_TEMPLATE,
-      MiddlewareChainMap.MODE,
-      { envVariables: dropped },
-    );
+    const service = createServiceFromTemplate(MODIUS_SERVICE_TEMPLATE, {
+      envVariables: dropped,
+    });
 
     await updateServiceIfNeeded(service, AgentMap.Modius);
 

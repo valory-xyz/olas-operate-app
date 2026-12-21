@@ -68,7 +68,7 @@ class MarkRcBuildTest(unittest.TestCase):
     """mark_rc_build and main: only an RC tag's bundle gets the marker."""
 
     def test_rc_tag_adds_the_marker(self) -> None:
-        """The marker the middleware looks for is created and added at the bundle root."""
+        """Multi-digit versions and RC numbers count too."""
         for tag in ("v1.17.0-rc1", "v10.0.12-rc23"):
             with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
                 self.assertEqual(mark_rc_build(tag, Path(tmp)), ADD_MARKER)
@@ -108,7 +108,7 @@ class MarkRcBuildTest(unittest.TestCase):
                 self.assertEqual((Path(tmp) / "pearl_rc_build").is_file(), marked)
 
     def test_release_workflows_gate_and_pass_the_marker(self) -> None:
-        """A workflow that drifts from RC_TAG_PATTERN, or drops the hand-off, ships an RC bundle without the marker."""
+        """A workflow that drifts from RC_TAG_PATTERN, ungates Mark RC build, or drops the arguments from its build call fails."""
         texts = {workflow.name: workflow.read_text("utf-8") for workflow in RELEASE_WORKFLOWS}
         checks = {name: WORKFLOW_RC_CHECK.findall(text) for name, text in texts.items()}
         workflows_with_rc_check = {name for name, found in checks.items() if found}
@@ -124,7 +124,7 @@ class MarkRcBuildTest(unittest.TestCase):
                     self.assertIn(PYINSTALLER_CALLS[name], text)
 
     def test_makefile_passes_the_marker_to_the_windows_bundle(self) -> None:
-        """release_win.yml has no PyInstaller call of its own to check."""
+        """The `pearl_win` target appends the arguments to its PyInstaller call."""
         makefile = (REPO_ROOT / "Makefile").read_text("utf-8")
         self.assertIn("--name pearl_win $(PYINSTALLER_RC_ARGS)", makefile)
 
