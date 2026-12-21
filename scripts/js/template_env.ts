@@ -24,7 +24,6 @@ export const declaredEnvNames = (
   return names;
 };
 
-/** The template's env variable names its package does not declare, sorted. */
 export const undeclaredEnvNames = (
   templateEnvNames: string[],
   serviceYamlDocuments: unknown[],

@@ -1,4 +1,7 @@
 import { CHAIN_CONFIG } from '../../frontend/config/chains';
+import { parseMiddlewarePrinterJson } from './middleware_printer';
+
+export const RPC_DEFAULTS_PRINTER = 'print_middleware_rpc_defaults.py';
 
 /** Pearl's default RPC per middleware chain, for every chain it configures. */
 export const appRpcDefaults = (): Record<string, string> =>
@@ -32,14 +35,7 @@ const isStringRecord = (value: unknown): value is Record<string, string> =>
 export const parseMiddlewareRpcDefaults = (
   raw: string,
 ): Record<string, string> => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (error) {
-    throw new Error('print_middleware_rpc_defaults.py did not print JSON', {
-      cause: error,
-    });
-  }
+  const parsed = parseMiddlewarePrinterJson(RPC_DEFAULTS_PRINTER, raw);
   if (!isStringRecord(parsed)) {
     throw new Error('The middleware default RPCs are not a name-to-URL object');
   }

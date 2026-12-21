@@ -23,6 +23,7 @@ const DOCUMENTS: unknown[] = [
       STORE_PATH: '${STORE_PATH:str:}',
       NESTED: ['${IN_A_LIST:list:[]}'],
       EMBEDDED: 'prefix-${NOT_WHOLE_VALUE:str:}',
+      SUFFIXED: '${TAILED:str:x}-tail',
       UNNAMED: '${str:default}',
       NUMBER: 8453,
       EMPTY: null,
