@@ -178,6 +178,28 @@ jobs:
           cat prod.env
           echo GH_TOKEN=$GH_TOKEN >> prod.env
       - run: rm -rf /dist
+      - name: Check for an RC tag
+        id: rc_tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+$ ]]; then
+            echo "is_rc=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mark RC build
+        # mark_rc_build.py repeats this pattern, under unit test, as a second guard.
+        if: steps.rc_tag.outputs.is_rc == 'true'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          RC_ARGS=$(python scripts/mark_rc_build.py "$RELEASE_TAG")
+          if [ -z "$RC_ARGS" ]; then
+            echo "::error::$RELEASE_TAG passed the RC check but mark_rc_build.py added no marker"
+            exit 1
+          fi
+          echo "PYINSTALLER_RC_ARGS=$RC_ARGS" >> "$GITHUB_ENV"
+
       - name: "Build, notarize, publish"
         env:
           PUBLISH_FOR_PULL_REQUEST: true

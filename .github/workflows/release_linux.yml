@@ -55,6 +55,28 @@ jobs:
         # installing the stale lock.
         run: uv sync --locked
 
+      - name: Check for an RC tag
+        id: rc_tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+$ ]]; then
+            echo "is_rc=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mark RC build
+        # mark_rc_build.py repeats this pattern, under unit test, as a second guard.
+        if: steps.rc_tag.outputs.is_rc == 'true'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          RC_ARGS=$(python scripts/mark_rc_build.py "$RELEASE_TAG")
+          if [ -z "$RC_ARGS" ]; then
+            echo "::error::$RELEASE_TAG passed the RC check but mark_rc_build.py added no marker"
+            exit 1
+          fi
+          echo "PYINSTALLER_RC_ARGS=$RC_ARGS" >> "$GITHUB_ENV"
+
       - name: Build with PyInstaller
         # `uv run --locked` re-asserts uv.lock matches pyproject.toml
         # before exec, for consistency with `uv sync --locked` above.
@@ -64,7 +86,7 @@ jobs:
           uv run --locked pyinstaller operate/tendermint.py --onefile
           cp dist/tendermint dist/tendermint_bin
 
-          uv run --locked pyinstaller --collect-data eth_account --collect-all aea --collect-all autonomy --collect-all operate --collect-all aea_ledger_ethereum --collect-all aea_ledger_cosmos --hidden-import aea_ledger_ethereum --hidden-import aea_ledger_cosmos operate/pearl.py --onedir --name pearl_${{ env.OS_ARCH }}
+          uv run --locked pyinstaller --collect-data eth_account --collect-all aea --collect-all autonomy --collect-all operate --collect-all aea_ledger_ethereum --collect-all aea_ledger_cosmos --hidden-import aea_ledger_ethereum --hidden-import aea_ledger_cosmos operate/pearl.py --onedir --name pearl_${{ env.OS_ARCH }} ${PYINSTALLER_RC_ARGS}
 
       # Package middleware with tar to preserve signatures and extended attributes
       - name: Package middleware with tar

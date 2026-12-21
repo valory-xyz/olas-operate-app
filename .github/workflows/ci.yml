@@ -140,8 +140,11 @@ jobs:
       - name: Check retired staking flags against the pinned middleware
         run: cd frontend && npx tsx ../scripts/js/check_retired_staking_programs.ts
 
-      - name: Check the service allowlist and default RPCs against the pinned middleware
-        run: cd frontend && npx tsx ../scripts/js/check_service_allowlist.ts
+      - name: Check the default RPCs against the pinned middleware
+        run: cd frontend && npx tsx ../scripts/js/check_rpc_defaults.ts
+
+      - name: Test the RC build marker against the pinned middleware
+        run: uv run --locked python -m unittest scripts/test_mark_rc_build.py
 
   frontend-tests:
     name: Frontend Tests
