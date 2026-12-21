@@ -3,13 +3,12 @@ import {
   parseMiddlewareTrustedRepos,
 } from '../../../scripts/js/trusted_agent_repos';
 import { AgentMap, AgentType } from '../../constants/agent';
+import { AgentConfig } from '../../types/Agent';
+import { makeAgentRelease } from '../helpers/factories';
 
 const template = (agentType: AgentType, owner: string, name: string) => ({
   agentType,
-  agent_release: {
-    is_aea: true,
-    repository: { owner, name, version: 'v1.0.0' },
-  },
+  agent_release: makeAgentRelease({ owner, name }),
 });
 
 describe('parseMiddlewareTrustedRepos', () => {
@@ -22,7 +21,11 @@ describe('parseMiddlewareTrustedRepos', () => {
   });
 
   it.each([
-    ['not JSON', 'nope', 'did not print JSON'],
+    [
+      'not JSON',
+      'nope',
+      'print_middleware_trusted_agent_repos.py did not print JSON',
+    ],
     ['an object', '{"valory-xyz": "trader"}', 'not [owner, name] pairs'],
     ['a short pair', '[["valory-xyz"]]', 'not [owner, name] pairs'],
     ['a non-string part', '[["valory-xyz", 1]]', 'not [owner, name] pairs'],
@@ -45,9 +48,7 @@ describe('compareTrustedRepos', () => {
   });
 
   it('fails an untrusted agent Pearl can still create or start', () => {
-    const flags: Partial<
-      Record<AgentType, { isAddingNewBlocked?: boolean; isPhasedOut?: boolean }>
-    > = {
+    const flags: Partial<Record<AgentType, Partial<AgentConfig>>> = {
       [AgentMap.Modius]: { isAddingNewBlocked: true },
       [AgentMap.Basius]: { isPhasedOut: true },
     };

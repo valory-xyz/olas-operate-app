@@ -67,7 +67,7 @@ describe('parseMiddlewareRpcDefaults', () => {
   });
 
   it.each([
-    ['not JSON', 'nope', 'did not print JSON'],
+    ['not JSON', 'nope', 'print_middleware_rpc_defaults.py did not print JSON'],
     ['not an object', JSON.stringify(['https://g']), 'name-to-URL'],
     ['null', 'null', 'name-to-URL'],
     ['a scalar', JSON.stringify('https://g'), 'name-to-URL'],
