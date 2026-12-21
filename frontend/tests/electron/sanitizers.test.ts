@@ -400,6 +400,13 @@ describe('redact', () => {
     );
   });
 
+  it("redacts a held value as Python's repr writes it, control characters escaped", () => {
+    const value = 'fake\tpw\u2028-0001';
+    expect(
+      redact("pw 'fake\\tpw\\u2028-0001'", [{ kind: 'password', value }]),
+    ).toBe("pw '[REDACTED:password]'");
+  });
+
   it.each([`${KEY_HEX}\n`, `${fakes.txHash}\n`])(
     'keeps a text that is only an unlabelled 64-hex value: %j',
     (text) => {

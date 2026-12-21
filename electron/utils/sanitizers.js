@@ -10,6 +10,9 @@ const TOKEN_KIND = 'token';
 const SEED_PHRASE_KIND = 'seed_phrase';
 const ENV_KIND_PREFIX = 'env:';
 const MARKER_PREFIX = '[REDACTED:';
+/** A marker the redactor writes; a held value inside one is part of that marker, not a fresh match. */
+const KNOWN_MARKER =
+  /\[REDACTED:(?:private_key|password|token|key_secret|seed_phrase|env:[A-Za-z0-9_]+)\]/g;
 /** One redaction marker; a value that is exactly one is already redacted. */
 const MARKER = /^\[REDACTED:[^\]\n]*\]$/;
 /** User env values shorter than this are redacted only after their own name. */
@@ -59,6 +62,30 @@ const redactedMarker = (kind) => `${MARKER_PREFIX}${kind}]`;
 const jsonEscaped = (value) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
 const envKind = (name) => `${ENV_KIND_PREFIX}${name}`;
+
+// Python's `str.isprintable` is false for these, so its `repr` escapes them (a space excepted).
+const NON_PRINTABLE = /^[\p{C}\p{Z}]$/u;
+const hexDigits = (code, width) => code.toString(16).padStart(width, '0');
+
+/** `value` as Python's `repr` writes it inside its quotes, as the middleware logs a value in a dict or `{x!r}`. */
+const pythonReprBody = (value) => {
+  const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+  const named = { '\\': '\\\\', '\t': '\\t', '\n': '\\n', '\r': '\\r', [quote]: `\\${quote}` };
+  return Array.from(value, (char) => {
+    if (named[char]) return named[char];
+    if (char === ' ' || !NON_PRINTABLE.test(char)) return char;
+    const code = char.codePointAt(0);
+    if (code < 0x100) return `\\x${hexDigits(code, 2)}`;
+    if (code < 0x10000) return `\\u${hexDigits(code, 4)}`;
+    return `\\U${hexDigits(code, 8)}`;
+  }).join('');
+};
+
+/** `value` as written, JSON-escaped and as Python's `repr` writes it; longest first. */
+const writtenForms = (value) =>
+  [...new Set([value, jsonEscaped(value), pythonReprBody(value)])].sort(
+    (a, b) => b.length - a.length || (a < b ? -1 : 1),
+  );
 
 /**
  * A quoted value ending at its own quote, read past backslash-escaped characters (as JSON writes
@@ -126,14 +153,11 @@ const heldRules = ({ kind, value, name }) => {
       },
     ];
   }
-  const escaped = jsonEscaped(value);
+  const written = writtenForms(value);
   if (!isEnv || value.length >= MIN_ENV_VALUE_LENGTH) {
     return [
       {
-        pattern: new RegExp(
-          `${escapeRegExp(escaped)}|${escapeRegExp(value)}`,
-          'g',
-        ),
+        pattern: new RegExp(written.map(escapeRegExp).join('|'), 'g'),
         replace: () => replacement,
       },
     ];
@@ -145,7 +169,7 @@ const heldRules = ({ kind, value, name }) => {
     named: true,
     replace: (match, ...args) => {
       const groups = args.at(-1);
-      return [value, escaped].includes(groups.quoted ?? groups.bare)
+      return written.includes(groups.quoted ?? groups.bare)
         ? replaceNamedValue(match, groups, replacement)
         : match;
     },
@@ -166,11 +190,18 @@ const sortedHeldRules = (held) =>
  * @param {boolean} named
  * @returns {{ start: number, end: number, replaced: string, kind: string }[]}
  */
-const heldMatches = (text, held, named) =>
-  sortedHeldRules(held)
+const heldMatches = (text, held, named) => {
+  const markers = [...text.matchAll(KNOWN_MARKER)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]);
+  return sortedHeldRules(held)
     .filter((rule) => Boolean(rule.named) === named)
     .flatMap(({ pattern, replace, kind }) =>
       [...text.matchAll(pattern)].flatMap((match) => {
+        if (insideMarker(match.index, match.index + match[0].length, markers)) {
+          return [];
+        }
         const args = [...match.slice(1), match.index, text];
         if (match.groups) args.push(match.groups);
         const replaced = replace(match[0], ...args);
@@ -180,6 +211,16 @@ const heldMatches = (text, held, named) =>
       }),
     )
     .sort((a, b) => a.start - b.start || b.end - a.end);
+};
+
+/**
+ * Whether `start`..`end` lies within one of `markers`, which are in order and never overlap.
+ * @param {[number, number][]} markers
+ */
+const insideMarker = (start, end, markers) => {
+  const index = sortedLastIndexBy(markers, [start], ([markerStart]) => markerStart) - 1;
+  return index >= 0 && end <= markers[index][1];
+};
 
 /**
  * `text` with each `{ start, end, replaced }` span, in order and not overlapping, replaced.
