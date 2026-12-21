@@ -81,7 +81,7 @@ export const ConfirmSwitchButton = ({
           selectedService,
           selectedAgentType,
           stakingProgramIdToMigrateTo,
-          { keepPackage: !!selectedAgentConfig.isPhasedOut },
+          selectedAgentConfig,
         );
       } else {
         // create service if it doesn't exist

@@ -171,12 +171,13 @@ describe('SelectStakingButton', () => {
       ['memeooorr', true],
       ['trader', false],
     ])(
-      'keeps the stored package only for a phased-out agent (%s: %s)',
-      async (agentType, keepPackage) => {
+      "passes the agent config, so the sync keeps a phased-out agent's package (%s, phased out: %s)",
+      async (agentType, isPhasedOut) => {
+        const selectedAgentConfig = { isPhasedOut };
         mockUseServices.mockReturnValue({
           ...servicesState({ service_config_id: 'sc-existing' }),
           selectedAgentType: agentType,
-          selectedAgentConfig: { isPhasedOut: keepPackage },
+          selectedAgentConfig,
         });
         mockUpdateServiceIfNeeded.mockResolvedValue(undefined);
 
@@ -187,7 +188,7 @@ describe('SelectStakingButton', () => {
             { service_config_id: 'sc-existing' },
             agentType,
             'pearl_beta',
-            { keepPackage },
+            selectedAgentConfig,
           ),
         );
       },

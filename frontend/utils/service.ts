@@ -100,17 +100,12 @@ export const templateForHomeChain = (
     ? narrowFundRequirementsToHomeChain(template, homeChain)
     : template;
 
-/**
- * Syncs a stored service with its template. With `keepPackage` (an agent Pearl
- * has phased out), the package stays as stored: the middleware refuses a new
- * `hash` / `agent_release` for an agent whose repository it no longer trusts,
- * and the template's env set belongs to the new package.
- */
+/** For a phased-out agent, hash, agent_release and env stay as stored: the middleware refuses a new release for a repo it no longer trusts. */
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
   updatedStakingProgramId?: StakingProgramId,
-  { keepPackage = false }: { keepPackage?: boolean } = {},
+  agentConfig?: Pick<AgentConfig, 'isPhasedOut'>,
 ): Promise<void> => {
   const partialServiceTemplate: DeepPartial<ServiceTemplate> = {};
 
@@ -126,13 +121,23 @@ export const updateServiceIfNeeded = async (
   // the narrowing done at creation — leaving the agent reporting deficits for
   // chains this instance does not run on. Narrow to this service's home chain
   // first, so the value compared (and any value sent) is the per-chain one.
-  const serviceTemplate = templateForHomeChain(
+  const homeChainTemplate = templateForHomeChain(
     foundTemplate,
     service.home_chain,
   );
+  // Compared against the stored package, a phased-out agent shows no package change.
+  const serviceTemplate: ServiceTemplate = agentConfig?.isPhasedOut
+    ? {
+        ...homeChainTemplate,
+        hash: service.hash,
+        agent_release: service.agent_release,
+        env_variables:
+          service.env_variables as ServiceTemplate['env_variables'],
+      }
+    : homeChainTemplate;
 
   // Check if the hash is different
-  if (!keepPackage && service.hash !== serviceTemplate.hash) {
+  if (service.hash !== serviceTemplate.hash) {
     partialServiceTemplate.hash = serviceTemplate.hash;
   }
 
@@ -187,15 +192,12 @@ export const updateServiceIfNeeded = async (
 
   // Detect env vars present on the service but no longer in the template.
   // PATCH merges env_variables and cannot remove keys — handle these via PUT below.
-  const hasStaleEnvVariables =
-    !keepPackage &&
-    Object.keys(service.env_variables).some(
-      (key) => !(key in serviceTemplate.env_variables),
-    );
+  const hasStaleEnvVariables = Object.keys(service.env_variables).some(
+    (key) => !(key in serviceTemplate.env_variables),
+  );
 
   // Stale keys defer the env to the PUT below, unless the hash changes: the new package's fixed values must ride the PATCH.
   if (
-    !keepPackage &&
     !isEmpty(envVariablesToUpdate) &&
     (!hasStaleEnvVariables || partialServiceTemplate.hash !== undefined)
   ) {
@@ -226,10 +228,7 @@ export const updateServiceIfNeeded = async (
   }
 
   // Check if the agent release was updated
-  if (
-    !keepPackage &&
-    !isEqual(service.agent_release, serviceTemplate.agent_release)
-  ) {
+  if (!isEqual(service.agent_release, serviceTemplate.agent_release)) {
     partialServiceTemplate.agent_release = serviceTemplate.agent_release;
   }
 

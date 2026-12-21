@@ -74,7 +74,7 @@ export const SelectStakingButton = ({
             selectedService,
             selectedAgentType,
             stakingProgramId,
-            { keepPackage: !!selectedAgentConfig.isPhasedOut },
+            selectedAgentConfig,
           );
         } catch (error) {
           console.error(error);

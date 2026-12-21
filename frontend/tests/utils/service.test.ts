@@ -452,7 +452,7 @@ describe('template sync, then withdrawal-only mode', () => {
 });
 
 describe('updateServiceIfNeeded', () => {
-  describe('with keepPackage (a phased-out agent)', () => {
+  describe('for a phased-out agent', () => {
     const oldPackageService = () =>
       createServiceFromTemplate(BASIUS_SERVICE_TEMPLATE, {
         hash: 'bafybeiold',
@@ -475,7 +475,7 @@ describe('updateServiceIfNeeded', () => {
         service,
         AgentMap.Basius,
         STAKING_PROGRAM_IDS.PearlBeta,
-        { keepPackage: true },
+        { isPhasedOut: true },
       );
 
       expect(mockUpdateService).toHaveBeenCalledTimes(1);
@@ -490,7 +490,34 @@ describe('updateServiceIfNeeded', () => {
       expect(mockPutService).not.toHaveBeenCalled();
     });
 
-    it('still moves the same service to the template package without it', async () => {
+    it.each([
+      [true, false],
+      [false, true],
+    ])(
+      'sends a changed fixed env value only when the agent is not phased out (phased out: %s)',
+      async (isPhasedOut, sendsEnv) => {
+        const service = createServiceFromTemplate(BASIUS_SERVICE_TEMPLATE, {
+          envVariables: {
+            STAKING_CHAIN: {
+              ...BASIUS_SERVICE_TEMPLATE.env_variables.STAKING_CHAIN,
+              value: 'mode',
+            },
+          },
+        });
+
+        await updateServiceIfNeeded(
+          service,
+          AgentMap.Basius,
+          STAKING_PROGRAM_IDS.PearlBeta,
+          { isPhasedOut },
+        );
+
+        const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
+        expect('env_variables' in partialServiceTemplate).toBe(sendsEnv);
+      },
+    );
+
+    it('still moves the same service to the template package when not phased out', async () => {
       await updateServiceIfNeeded(
         oldPackageService(),
         AgentMap.Basius,
