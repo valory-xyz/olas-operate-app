@@ -116,9 +116,12 @@ function reportUnreadable(report, name, e) {
 
 /**
  * Each service's `config.json`, so env values are held even when the renderer sent no services.
- * @param {RedactionReportLine[]} report where a config that cannot be read is named
+ * A config that cannot be read is named in `report`; if the renderer did not send that service either,
+ * its logs go out with no env values of its own held, and the report says so.
+ * @param {RedactionReportLine[]} report
+ * @param {Set<string>} sentIds the `service_config_id`s the renderer sent
  */
-function servicesOnDisk(report) {
+function servicesOnDisk(report, sentIds) {
   let serviceDirNames;
   try {
     serviceDirNames = fs.readdirSync(paths.servicesDir).sort();
@@ -137,7 +140,12 @@ function servicesOnDisk(report) {
         ),
       ];
     } catch (e) {
-      if (!NO_CONFIG_CODES.has(e?.code)) reportUnreadable(report, name, e);
+      if (!NO_CONFIG_CODES.has(e?.code)) {
+        reportUnreadable(report, name, e);
+        if (!sentIds.has(serviceDirName)) {
+          report.push(`${serviceDirName}: ${REPORT_REASON.ENV_VALUES_NOT_HELD}`);
+        }
+      }
       return [];
     }
   });
@@ -359,13 +367,14 @@ function prepareLogsForDebug(data, forSupport = false) {
   removeLeftoverFilesKeepingFolders();
   /** @type {RedactionReportLine[]} */
   const report = [];
+  const sentServices = debugDataServices(data.debugData);
+  const sentIds = new Set(
+    sentServices.map((service) => service?.service_config_id),
+  );
   const exportRun = {
     held: [
       ...heldForExports,
-      ...userEnvValues([
-        ...debugDataServices(data.debugData),
-        ...servicesOnDisk(report),
-      ]),
+      ...userEnvValues([...sentServices, ...servicesOnDisk(report, sentIds)]),
     ],
     report,
     unremoved: [],
@@ -679,10 +688,7 @@ ipcMain.handle('read-file', async (_, filePath) => {
     };
   } catch (error) {
     logger.electron(`Error reading file (${errorLabel(error)})`);
-    return {
-      success: false,
-      error: `Could not read the file (${errorLabel(error)})`,
-    };
+    return { success: false };
   }
 });
 

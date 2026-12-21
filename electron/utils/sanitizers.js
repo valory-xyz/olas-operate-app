@@ -36,6 +36,7 @@ const BIP39_WORD_COUNT = 2048;
 const REPORT_REASON = Object.freeze({
   UNREADABLE: 'unreadable',
   REDACTION_FAILED: 'redaction_failed',
+  ENV_VALUES_NOT_HELD: 'env_values_not_held',
 });
 const REPORT_REASONS = new Set(Object.values(REPORT_REASON));
 /** @typedef {typeof REPORT_REASON[keyof typeof REPORT_REASON]} ReportReason */
@@ -513,19 +514,20 @@ class ExportFileError extends Error {
 }
 
 const replaceUsernames = (logs) => {
+  // A username ends at the next separator, line break or quote (on Unix, any whitespace).
   // Sanitize Unix-style paths: /Users/username or /home/username
-  const unixUsernameRegex = /\/(Users|home)\/([^/\\]+)/g;
+  const unixUsernameRegex = /\/(Users|home)\/([^/\\\s]+)/g;
   let sanitizedData = logs.replace(unixUsernameRegex, '/$1/*******');
 
   // Sanitize Windows-style paths (JSON strings)
-  const windowsEscapedRegex = /([A-Za-z]:)\\\\Users\\\\([^\\\\]+)/g;
+  const windowsEscapedRegex = /([A-Za-z]:)\\\\Users\\\\([^\\\\\r\n"]+)/g;
   sanitizedData = sanitizedData.replace(
     windowsEscapedRegex,
     '$1\\\\Users\\\\*******',
   );
 
   // Windows single backslashes: C:\Users\username
-  const windowsBackslashRegex = /([A-Za-z]:)\\Users\\([^\\]+)/g;
+  const windowsBackslashRegex = /([A-Za-z]:)\\Users\\([^\\\r\n"]+)/g;
   return sanitizedData.replace(windowsBackslashRegex, '$1\\Users\\*******');
 };
 
@@ -563,7 +565,7 @@ function sanitizeLogs({
 
   let sanitizedData;
   try {
-    sanitizedData = redact(replaceUsernames(logs), held);
+    sanitizedData = replaceUsernames(redact(logs, held));
   } catch (e) {
     throw new ExportFileError(REPORT_REASON.REDACTION_FAILED, e);
   }

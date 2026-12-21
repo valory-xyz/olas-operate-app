@@ -173,7 +173,10 @@ describe('log export redaction', () => {
   it.each([
     ['no debug data', {}],
     ['services loading', { debugData: { services: null } }],
-    ['no services fetched', { debugData: { services: 'undefined' } }],
+    [
+      'no services fetched',
+      { debugData: { services: { services: 'undefined' } } },
+    ],
   ])(
     'redacts user env values from config.json with %s',
     (_, data: Parameters<typeof LogsFeature.prepareLogsForDebug>[0]) => {
@@ -261,7 +264,30 @@ describe('log export redaction', () => {
     );
     expect(logged().join('\n')).not.toContain(fakes.launchToken);
     expect(exported('redaction_report.txt')).toBe(
-      'sc-1/config.json: unreadable\nsc-2/config.json: unreadable\n',
+      [
+        'sc-1/config.json: unreadable',
+        'sc-1: env_values_not_held',
+        'sc-2/config.json: unreadable',
+        'sc-2: env_values_not_held',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('does not report env values as not held for an unreadable config of a service the renderer sent', () => {
+    writeLog('services/sc-1/config.json', '{"broken": ');
+
+    loadLogs().prepareLogsForDebug(
+      {
+        debugData: serviceWithEnv({
+          GENAI_API_KEY: { value: fakes.userEnvValue, provision_type: 'user' },
+        }),
+      },
+      true,
+    );
+
+    expect(exported('redaction_report.txt')).toBe(
+      'sc-1/config.json: unreadable\n',
     );
   });
 
@@ -382,7 +408,7 @@ describe('log export redaction', () => {
       readSpy.mockRestore();
     }
     expect(exported('redaction_report.txt')).toBe(
-      'sc-1/config.json: unreadable\n',
+      'sc-1/config.json: unreadable\nsc-1: env_values_not_held\n',
     );
   });
 
@@ -958,10 +984,7 @@ describe('log export redaction', () => {
   it('logs a file it cannot read for upload by error code, never its message', async () => {
     const { handler, logged } = saveHandler('read-file');
 
-    await expect(handler({}, mockRoot)).resolves.toEqual({
-      success: false,
-      error: 'Could not read the file (EISDIR)',
-    });
+    await expect(handler({}, mockRoot)).resolves.toEqual({ success: false });
     expect(logged()).toEqual(['Error reading file (EISDIR)']);
   });
 

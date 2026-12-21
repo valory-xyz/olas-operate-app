@@ -91,7 +91,7 @@ Every file in either zip, `os_info.txt` included, passes `sanitizeLogs`: usernam
 
 - Rules, in order, repeated until a pass changes nothing (details and exceptions: the "Redaction (`operate/redaction.py`)" section of the middleware's `CLAUDE.md`, their one full description):
   1. Seed phrases: runs of 12 or more BIP-39 words
-  2. Held values: wherever they appear (short env values only after their name)
+  2. Held values: wherever they appear, except inside an existing redaction marker (short env values only after their name)
   3. Private keys: 64 hex after a key label
   4. Seed phrases again
   5. Tokens: `Bearer`, JWTs, and values under `password`, `secret`, `token` or `api_key` names
@@ -114,7 +114,7 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `SupportService.createTicket` fails | Caught, sets `isError: true`, shows error modal with Discord link |
 | All uploads fail but ticket creation succeeds | Ticket created without attachments (empty `uploadTokens` array) |
 | `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable; user env values are still redacted, from each service's `config.json` |
-| A service's `config.json` (or the services folder) cannot be read | Its user env values are not held from disk (only from `debugData`); `redaction_report.txt` lists `<service>/config.json: unreadable` (or `services: unreadable`), and `electron.log` adds the error's code or class name (never its message); a missing `config.json`, or a stray file in the services folder, is not an error |
+| A service's `config.json` (or the services folder) cannot be read | Its user env values are not held from disk (only from `debugData`); `redaction_report.txt` lists `<service>/config.json: unreadable` (or `services: unreadable`), followed by `<service>: env_values_not_held` when the renderer did not send that service either, since its logs then go out with only the pattern rules, and `electron.log` adds the error's code or class name (never its message); a missing `config.json`, or a stray file in the services folder, is not an error |
 | `saveLogs` (export) returns `{ success: false }` | Toast: "Save logs failed or cancelled" |
 | `useFallbackLogs` — services fetch fails | React Query retries once, then `isServicesFetched: true` with `undefined` services |
 | A file in an export cannot be read, redacted or written | Left out of the zip (a partial copy that cannot be deleted is skipped when zipping); `redaction_report.txt` lists it as `<file name>: unreadable` or `<file name>: redaction_failed` (a write failure counts as `redaction_failed`; no content); the export finishes. No report when nothing failed. If the report itself cannot be written, the export fails |

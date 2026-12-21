@@ -409,6 +409,7 @@ describe('redact', () => {
     ['a no-break space', 'a\u00a0b-pw-0001', "'a\\xa0b-pw-0001'"],
     ['a delete character', 'a\u007fb-pw-0001', "'a\\x7fb-pw-0001'"],
     ['a carriage return', 'a\rb-pw-0001', "'a\\rb-pw-0001'"],
+    ['a newline', 'a\nb-pw-0001', "'a\\nb-pw-0001'"],
     ['a backslash', 'a\\b-pw-0001', "'a\\\\b-pw-0001'"],
     [
       'an astral format character',
@@ -442,6 +443,13 @@ describe('redact', () => {
       expect(redact(`x ${value} y`, held)).toBe('x [REDACTED:password] y');
     },
   );
+
+  it('redacts a held value that starts inside a marker and runs past its end', () => {
+    const held = [{ kind: 'password', value: 'password] tail-0001' }];
+    expect(redact('[REDACTED:password] tail-0001', held)).toBe(
+      '[REDACTED:[REDACTED:password]',
+    );
+  });
 
   it.each([`${KEY_HEX}\n`, `${fakes.txHash}\n`])(
     'keeps a text that is only an unlabelled 64-hex value: %j',
@@ -556,6 +564,19 @@ describe('sanitizeLogs', () => {
     expect(readFileSync(written as string, 'utf-8')).toBe(
       `/home/*******/.operate ${TOKEN_MARKER}`,
     );
+  });
+
+  it('redacts a held value a home path runs into before hiding the username', () => {
+    const value = 'sk-AbCdEf/GhIjKlMnOpQrSt';
+    const written = sanitizeLogs({
+      name: 'electron.log',
+      data: `HOME is /home/alice\n[agent] using api key ${value}\n`,
+      held: [{ kind: 'env:OPENAI_API_KEY', value }],
+    });
+
+    const exported = readFileSync(written as string, 'utf-8');
+    expect(exported).not.toContain('GhIjKlMnOpQrSt');
+    expect(exported).toContain('[REDACTED:env:OPENAI_API_KEY]');
   });
 
   it('returns null for a missing file', () => {
