@@ -41,6 +41,7 @@ export const SelectStakingButton = ({
   const {
     selectedService,
     selectedAgentType,
+    selectedAgentConfig,
     isLoading: isServicesLoading,
     refetch: refetchServices,
     updateSelectedServiceConfigId,
@@ -73,6 +74,7 @@ export const SelectStakingButton = ({
             selectedService,
             selectedAgentType,
             stakingProgramId,
+            { keepPackage: !!selectedAgentConfig.isPhasedOut },
           );
         } catch (error) {
           console.error(error);

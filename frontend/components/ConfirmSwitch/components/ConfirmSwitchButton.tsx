@@ -34,6 +34,7 @@ export const ConfirmSwitchButton = ({
     isFetched: isServicesLoaded,
     selectedService,
     selectedAgentType,
+    selectedAgentConfig,
     overrideSelectedServiceStatus,
   } = useServices();
   const { setIsPaused: setIsBalancePollingPaused } = useBalanceContext();
@@ -80,6 +81,7 @@ export const ConfirmSwitchButton = ({
           selectedService,
           selectedAgentType,
           stakingProgramIdToMigrateTo,
+          { keepPackage: !!selectedAgentConfig.isPhasedOut },
         );
       } else {
         // create service if it doesn't exist

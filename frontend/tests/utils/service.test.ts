@@ -452,6 +452,57 @@ describe('template sync, then withdrawal-only mode', () => {
 });
 
 describe('updateServiceIfNeeded', () => {
+  describe('with keepPackage (a phased-out agent)', () => {
+    const oldPackageService = () =>
+      createServiceFromTemplate(BASIUS_SERVICE_TEMPLATE, {
+        hash: 'bafybeiold',
+        envVariables: { STALE_VARIABLE: { value: 'legacy' } },
+      });
+
+    it('sends the staking program but not the hash, agent_release or env', async () => {
+      const service = {
+        ...oldPackageService(),
+        agent_release: {
+          ...BASIUS_SERVICE_TEMPLATE.agent_release,
+          repository: {
+            ...BASIUS_SERVICE_TEMPLATE.agent_release.repository,
+            version: 'v0.0.1',
+          },
+        },
+      };
+
+      await updateServiceIfNeeded(
+        service,
+        AgentMap.Basius,
+        STAKING_PROGRAM_IDS.PearlBeta,
+        { keepPackage: true },
+      );
+
+      expect(mockUpdateService).toHaveBeenCalledTimes(1);
+      const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
+      expect(partialServiceTemplate).not.toHaveProperty('hash');
+      expect(partialServiceTemplate).not.toHaveProperty('agent_release');
+      expect(partialServiceTemplate).not.toHaveProperty('env_variables');
+      expect(
+        partialServiceTemplate.configurations[service.home_chain]
+          .staking_program_id,
+      ).toBe(STAKING_PROGRAM_IDS.PearlBeta);
+      expect(mockPutService).not.toHaveBeenCalled();
+    });
+
+    it('still moves the same service to the template package without it', async () => {
+      await updateServiceIfNeeded(
+        oldPackageService(),
+        AgentMap.Basius,
+        STAKING_PROGRAM_IDS.PearlBeta,
+      );
+
+      const [{ partialServiceTemplate }] = mockUpdateService.mock.calls[0];
+      expect(partialServiceTemplate.hash).toBe(BASIUS_SERVICE_TEMPLATE.hash);
+      expect(mockPutService).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('does not update when no template is matched', async () => {
     const service = createService({ name: 'Unknown service' });
     await updateServiceIfNeeded(service, AgentMap.PredictTrader);

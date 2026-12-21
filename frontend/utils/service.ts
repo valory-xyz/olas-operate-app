@@ -100,10 +100,17 @@ export const templateForHomeChain = (
     ? narrowFundRequirementsToHomeChain(template, homeChain)
     : template;
 
+/**
+ * Syncs a stored service with its template. With `keepPackage` (an agent Pearl
+ * has phased out), the package stays as stored: the middleware refuses a new
+ * `hash` / `agent_release` for an agent whose repository it no longer trusts,
+ * and the template's env set belongs to the new package.
+ */
 export const updateServiceIfNeeded = async (
   service: Service,
   agentType: AgentType,
   updatedStakingProgramId?: StakingProgramId,
+  { keepPackage = false }: { keepPackage?: boolean } = {},
 ): Promise<void> => {
   const partialServiceTemplate: DeepPartial<ServiceTemplate> = {};
 
@@ -125,7 +132,7 @@ export const updateServiceIfNeeded = async (
   );
 
   // Check if the hash is different
-  if (service.hash !== serviceTemplate.hash) {
+  if (!keepPackage && service.hash !== serviceTemplate.hash) {
     partialServiceTemplate.hash = serviceTemplate.hash;
   }
 
@@ -180,12 +187,15 @@ export const updateServiceIfNeeded = async (
 
   // Detect env vars present on the service but no longer in the template.
   // PATCH merges env_variables and cannot remove keys — handle these via PUT below.
-  const hasStaleEnvVariables = Object.keys(service.env_variables).some(
-    (key) => !(key in serviceTemplate.env_variables),
-  );
+  const hasStaleEnvVariables =
+    !keepPackage &&
+    Object.keys(service.env_variables).some(
+      (key) => !(key in serviceTemplate.env_variables),
+    );
 
   // Stale keys defer the env to the PUT below, unless the hash changes: the new package's fixed values must ride the PATCH.
   if (
+    !keepPackage &&
     !isEmpty(envVariablesToUpdate) &&
     (!hasStaleEnvVariables || partialServiceTemplate.hash !== undefined)
   ) {
@@ -216,7 +226,10 @@ export const updateServiceIfNeeded = async (
   }
 
   // Check if the agent release was updated
-  if (!isEqual(service.agent_release, serviceTemplate.agent_release)) {
+  if (
+    !keepPackage &&
+    !isEqual(service.agent_release, serviceTemplate.agent_release)
+  ) {
     partialServiceTemplate.agent_release = serviceTemplate.agent_release;
   }
 

@@ -57,6 +57,7 @@ const renderButton = () => {
     isFetched: true,
     selectedService: makeService(),
     selectedAgentType: AgentMap.PredictTrader,
+    selectedAgentConfig: { isPhasedOut: false },
     overrideSelectedServiceStatus: jest.fn(),
   });
   (useBalanceContext as jest.Mock).mockReturnValue({ setIsPaused: jest.fn() });
