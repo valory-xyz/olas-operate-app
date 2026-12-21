@@ -118,6 +118,10 @@
       {
         "kind": "env:FAKE_BS",
         "value": "ab\\"
+      },
+      {
+        "kind": "env:FAKE_HEX40",
+        "value": "9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b"
       }
     ],
     "cases": [
@@ -237,9 +241,9 @@
         "expected": "{\"key\": \"[REDACTED:private_key]\"}"
       },
       {
-        "name": "whole key file content",
+        "name": "a line that is only 64 hex kept",
         "input": "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n",
-        "expected": "[REDACTED:private_key]\n"
+        "expected": "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n"
       },
       {
         "name": "transaction hash kept",
@@ -597,9 +601,9 @@
         "expected": "abc1legal winner thank year wave sausage worth useful legal winner thank yellow"
       },
       {
-        "name": "key file with leading spaces",
+        "name": "a line that is only 64 hex, after spaces, kept",
         "input": "  6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n",
-        "expected": "  [REDACTED:private_key]\n"
+        "expected": "  6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n"
       },
       {
         "name": "a kept token id after 11 BIP-39 words is not taken into the phrase",
@@ -780,6 +784,21 @@
         "name": "labelled key directly before another labelled key",
         "input": "key=7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7ckey=7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d",
         "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]"
+      },
+      {
+        "name": "user env value of 40 hex without 0x held",
+        "input": "value 9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b set",
+        "expected": "value [REDACTED:env:FAKE_HEX40] set"
+      },
+      {
+        "name": "held private key right after a hex character",
+        "input": "sig ab0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expected": "sig ab[REDACTED:private_key]"
+      },
+      {
+        "name": "five labelled keys glued together redacted",
+        "input": "key=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+        "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]"
       }
     ]
   }
