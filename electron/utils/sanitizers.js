@@ -35,13 +35,14 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const BARE_INTEGER = /^[0-9]+$/;
 const WORD = /(?<![A-Za-z0-9_])[A-Za-z]+(?![A-Za-z0-9_])/g;
 const GAP = new RegExp(`^${SPACE}+$`);
+// A label may follow 64 hex it is glued to; `(?=[pk])` first, as that lookbehind is slow to try at every position of a hex run.
+const KEY_LABEL_START = `(?=[pk])(?:(?<![${NAME_CHARS}])|(?<=[0-9a-fA-F]{64}))`;
 const LABELLED_KEY = new RegExp(
-  `(?<label>(?<![${NAME_CHARS}])private_?key["']?${SPACE}*[:=]${SPACE}*["']?` +
-    `|(?<![${NAME_CHARS}])key${SPACE}*=${SPACE}*["']?` +
+  `(?<label>${KEY_LABEL_START}private_?key["']?${SPACE}*[:=]${SPACE}*["']?` +
+    `|${KEY_LABEL_START}key${SPACE}*=${SPACE}*["']?` +
     `|["']key["']${SPACE}*:${SPACE}*["']?)${HEX64}`,
   'gi',
 );
-const KEY_FILE = new RegExp(`^(?<lead>${SPACE}*)${HEX64}(?<trail>${SPACE}*)$`);
 const BEARER = new RegExp(
   `(?<label>\\bBearer${SPACE}+)[A-Za-z0-9\\-._~+/]+=*`,
   'gi',
@@ -118,7 +119,7 @@ const heldRules = ({ kind, value, name }) => {
     return [
       {
         pattern: new RegExp(
-          `(?<![0-9a-fA-F])(?:0x)?${digits}(?![0-9a-fA-F])`,
+          `(?:0x)?${digits}`,
           'gi',
         ),
         replace: () => replacement,
@@ -380,13 +381,8 @@ const keepLabel =
   (match, ...args) =>
     `${args.at(-1).label}${redactedMarker(kind)}`;
 
-const redactPrivateKeys = (text) => {
-  const keyFile = KEY_FILE.exec(text);
-  if (keyFile) {
-    return `${keyFile.groups.lead}${redactedMarker(PRIVATE_KEY_KIND)}${keyFile.groups.trail}`;
-  }
-  return text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
-};
+const redactPrivateKeys = (text) =>
+  text.replace(LABELLED_KEY, keepLabel(PRIVATE_KEY_KIND));
 
 /** Replaces the union of the value spans both quoted readings find. */
 const redactSecretValues = (text) =>
@@ -419,12 +415,12 @@ const redactTokens = (text) =>
  */
 const redactOnce = (text, held) =>
   redactTokens(
-    redactPrivateKeys(
-      // Phrases again: a held value glued to a phrase's edge word hid that word until its marker went in.
-      redactSeedPhrases(
+    // Phrases again: a held value or key glued to a phrase's edge word hid that word until its marker went in.
+    redactSeedPhrases(
+      redactPrivateKeys(
         redactHeldValues(redactSeedPhrases(text, held), held),
-        held,
       ),
+      held,
     ),
   );
 
