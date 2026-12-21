@@ -58,17 +58,27 @@ describe('fetchWithRetry', () => {
   it('gives every attempt its own 15 s timeout, which a caller signal does not replace', async () => {
     const timeoutSpy = jest.spyOn(AbortSignal, 'timeout');
     const callerSignal = new AbortController().signal;
-    fetchMock.mockResolvedValue(response(200, 'ok'));
+    fetchMock
+      .mockRejectedValueOnce(new Error('x'))
+      .mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValueOnce(response(200, 'ok'));
 
-    await fetchWithRetry('https://x/file', (r) => r.text(), {
-      init: { signal: callerSignal },
-    });
+    try {
+      await fetchWithRetry('https://x/file', (r) => r.text(), {
+        init: { signal: callerSignal },
+        retryDelayMs: 0,
+      });
 
-    expect(timeoutSpy).toHaveBeenCalledWith(15_000);
-    expect(fetchMock.mock.calls[0][1].signal).toBe(
-      timeoutSpy.mock.results[0].value,
-    );
-    timeoutSpy.mockRestore();
+      expect(timeoutSpy).toHaveBeenCalledTimes(3);
+      expect(timeoutSpy).toHaveBeenCalledWith(15_000);
+      [0, 1, 2].forEach((i) =>
+        expect(fetchMock.mock.calls[i][1].signal).toBe(
+          timeoutSpy.mock.results[i].value,
+        ),
+      );
+    } finally {
+      timeoutSpy.mockRestore();
+    }
   });
 
   it('backs off linearly between tries and does not wait after the last one', async () => {
