@@ -26,6 +26,8 @@ type AgentRelease = {
     name: string;
     version: string;
   };
+  /** Non-AEA runners only: the runner takes the key password on stdin. */
+  password_stdin?: boolean;
 };
 
 type EnvVariable = {

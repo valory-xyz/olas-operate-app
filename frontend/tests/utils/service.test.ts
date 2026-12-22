@@ -952,6 +952,60 @@ describe('updateServiceIfNeeded', () => {
     expect(updatePayload).not.toHaveProperty('hash_history');
   });
 
+  describe('Connect agent_release.password_stdin', () => {
+    const { password_stdin: _, ...releaseWithoutStdin } =
+      CONNECT_SERVICE_TEMPLATE.agent_release;
+    const connectService = (agent_release: typeof releaseWithoutStdin) =>
+      createService({
+        name: 'Connect',
+        home_chain: MiddlewareChainMap.ROBINHOOD,
+        hash: CONNECT_SERVICE_TEMPLATE.hash,
+        agent_release,
+        chain_configs: chainConfig(MiddlewareChainMap.ROBINHOOD, {
+          fund_requirements:
+            CONNECT_SERVICE_TEMPLATE.configurations[
+              MiddlewareChainMap.ROBINHOOD
+            ]?.fund_requirements,
+        }),
+        env_variables: {
+          FUND_REQUIREMENTS: {
+            value: connectFundRequirementsFor(MiddlewareChainMap.ROBINHOOD),
+            provision_type: EnvProvisionMap.FIXED,
+          },
+        },
+      });
+
+    it('declares that the Connect runner takes the password on stdin', () => {
+      expect(CONNECT_SERVICE_TEMPLATE.agent_release.password_stdin).toBe(true);
+    });
+
+    it('sends the template agent_release once to a service stored without it', async () => {
+      await updateServiceIfNeeded(
+        connectService(releaseWithoutStdin),
+        AgentMap.Connect,
+        ACTIVE,
+      );
+
+      const pushed = mockUpdateService.mock.calls[0][0].partialServiceTemplate;
+      expect(pushed.agent_release).toEqual({
+        ...releaseWithoutStdin,
+        password_stdin: true,
+      });
+    });
+
+    it('sends no agent_release once the middleware returns it with the field', async () => {
+      await updateServiceIfNeeded(
+        connectService(CONNECT_SERVICE_TEMPLATE.agent_release),
+        AgentMap.Connect,
+        ACTIVE,
+      );
+
+      const pushed =
+        mockUpdateService.mock.calls[0]?.[0]?.partialServiceTemplate;
+      expect(pushed?.agent_release).toBeUndefined();
+    });
+  });
+
   it('narrows Connect FUND_REQUIREMENTS to the service home chain', async () => {
     // Connect runs one instance per chain. FUND_REQUIREMENTS is FIXED, so
     // without narrowing this diff would re-push the every-chain map on every
