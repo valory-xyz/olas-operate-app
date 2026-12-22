@@ -14,8 +14,7 @@ import {
 import { PAGES } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import {
-  isBlockingStatus,
-  isPrestartCheckBlocking,
+  getBlockingPrestartCheck,
   useActiveStakingContractDetails,
   useAgentFundingRequests,
   useAgentRunning,
@@ -146,15 +145,14 @@ export const AgentDisabledAlert = () => {
       };
     }
 
-    if (
-      !isServiceRunning &&
-      !isChecking &&
-      isBlockingStatus(prestartCheck) &&
-      isPrestartCheckBlocking(prestartCheck, selectedAgentConfig)
-    ) {
+    const blockingPrestartCheck = getBlockingPrestartCheck(
+      prestartCheck,
+      selectedAgentConfig,
+    );
+    if (!isServiceRunning && !isChecking && blockingPrestartCheck) {
       const issues =
-        prestartCheck.status === 'failed'
-          ? prestartCheck.issues
+        blockingPrestartCheck.status === 'failed'
+          ? blockingPrestartCheck.issues
           : [prestartCheckErrorIssue(selectedAgentConfig.displayName)];
       return {
         key: 'prestart-check',

@@ -18,8 +18,7 @@ import { isNoStakingProgram } from '@/utils/stakingProgram';
 import { useElectronApi } from './useElectronApi';
 import {
   BlockingPrestartCheck,
-  isBlockingStatus,
-  isPrestartCheckBlocking,
+  getBlockingPrestartCheck,
   prestartCheckQuery,
 } from './usePrestartCheck';
 
@@ -44,11 +43,9 @@ export const runPrestartCheck = async (
   const result = await queryClient.fetchQuery(
     prestartCheckQuery(serviceConfigId),
   );
-  if (
-    isBlockingStatus(result) &&
-    isPrestartCheckBlocking(result, agentConfig)
-  ) {
-    throw new PrestartCheckFailedError(result);
+  const blocking = getBlockingPrestartCheck(result, agentConfig);
+  if (blocking) {
+    throw new PrestartCheckFailedError(blocking);
   }
   if (result.status === 'error') {
     console.error(

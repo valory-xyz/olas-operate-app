@@ -5,8 +5,9 @@ import { createElement, PropsWithChildren } from 'react';
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
 import {
-  isBlockingStatus,
+  getBlockingPrestartCheck,
   isPrestartCheckBlocking,
+  PrestartCheck,
   prestartCheckQuery,
   usePrestartCheck,
 } from '../../hooks/usePrestartCheck';
@@ -36,18 +37,23 @@ const renderUsePrestartCheck = (
       createElement(QueryClientProvider, { client: queryClient }, children),
   });
 
-describe('isBlockingStatus', () => {
-  it.each([
-    ['failed', true],
-    ['error', true],
-    ['passed', false],
-    ['not_supported', false],
-  ] as const)('%s is a blocking status: %s', (status, expected) => {
-    expect(isBlockingStatus({ status, issues: [] })).toBe(expected);
+describe('getBlockingPrestartCheck', () => {
+  it('returns the result that blocks, so the caller can read it', () => {
+    const polystrat = AGENT_CONFIG[AgentMap.Polystrat];
+    const error: PrestartCheck = { status: 'error', issues: [] };
+    expect(getBlockingPrestartCheck(FAILED, polystrat)).toBe(FAILED);
+    expect(getBlockingPrestartCheck(error, polystrat)).toBe(error);
   });
 
-  it('is false before any check ran', () => {
-    expect(isBlockingStatus(undefined)).toBe(false);
+  it('returns nothing for a result that does not block', () => {
+    const omenstrat = AGENT_CONFIG[AgentMap.PredictTrader];
+    expect(
+      getBlockingPrestartCheck({ status: 'error', issues: [] }, omenstrat),
+    ).toBeUndefined();
+    expect(
+      getBlockingPrestartCheck({ status: 'passed', issues: [] }, omenstrat),
+    ).toBeUndefined();
+    expect(getBlockingPrestartCheck(undefined, omenstrat)).toBeUndefined();
   });
 });
 

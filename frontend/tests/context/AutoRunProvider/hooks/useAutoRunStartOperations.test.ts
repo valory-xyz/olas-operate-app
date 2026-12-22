@@ -4,7 +4,6 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment';
-import { REACT_QUERY_KEYS } from '../../../../constants/reactQueryKeys';
 import {
   AUTO_RUN_HEALTH_METRIC,
   AUTO_RUN_START_STATUS,
@@ -15,6 +14,7 @@ import {
   runPrestartCheck,
 } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
+import { AgentConfig } from '../../../../types/Agent';
 import * as delayModule from '../../../../utils/delay';
 import {
   SafeCreationError,
@@ -36,10 +36,12 @@ jest.mock('../../../../utils/delay', () =>
 jest.mock('../../../../service/Services', () => ({
   ServicesService: {
     getDeployment: jest.fn(),
+    getPrestartCheck: jest.fn(),
   },
 }));
 
 const mockGetDeployment = ServicesService.getDeployment as jest.Mock;
+const mockGetPrestartCheck = ServicesService.getPrestartCheck as jest.Mock;
 
 const mockSleepAwareDelay = delayModule.sleepAwareDelay as jest.Mock;
 const mockWithTimeout = delayModule.withTimeout as jest.Mock;
@@ -424,43 +426,75 @@ describe('useAutoRunStartOperations', () => {
       expect(calls[calls.length - 1][0]).toBe(false);
     });
 
-    it('starts an agent without a prestart check whose check could not complete', async () => {
-      const consoleSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-      const agentConfig = AGENT_CONFIG[AgentMap.PredictTrader];
-      const queryClient = createTestQueryClient();
-      queryClient.setQueryDefaults(
-        REACT_QUERY_KEYS.PRESTART_CHECK_KEY(DEFAULT_SERVICE_CONFIG_ID),
-        {
-          queryFn: () => ({
-            status: 'error',
-            issues: [],
-            detail: 'Failed to fetch',
-          }),
-        },
-      );
-      // The real gate auto-run's startService calls, with this agent's config.
-      const startService = jest.fn(() =>
-        runPrestartCheck(queryClient, DEFAULT_SERVICE_CONFIG_ID, agentConfig),
-      );
-      const params = makeHookParams({ startService });
-      const { result } = renderHook(() => useAutoRunStartOperations(params));
-
-      let startResult: { status: string; reason?: string } | undefined;
-      await act(async () => {
-        startResult = await result.current.startAgentWithRetries(
-          DEFAULT_SERVICE_CONFIG_ID,
+    describe('with the real gate auto-run starts through', () => {
+      const runWithAgent = async (
+        agentType: typeof AgentMap.PredictTrader | typeof AgentMap.Polystrat,
+      ) => {
+        mockGetPrestartCheck.mockRejectedValue(new Error('Failed to fetch'));
+        const queryClient = createTestQueryClient();
+        // The gate useStartService runs, with the config auto-run passes it.
+        const startService = jest.fn(
+          ({ agentConfig }: { agentConfig: AgentConfig }) =>
+            runPrestartCheck(
+              queryClient,
+              DEFAULT_SERVICE_CONFIG_ID,
+              agentConfig,
+            ),
         );
+        const params = makeHookParams({
+          configuredAgents: [
+            makeAutoRunAgentMeta(agentType, AGENT_CONFIG[agentType]),
+          ],
+          startService,
+        });
+        const { result } = renderHook(() => useAutoRunStartOperations(params));
+
+        let startResult: { status: string; reason?: string } | undefined;
+        await act(async () => {
+          startResult = await result.current.startAgentWithRetries(
+            DEFAULT_SERVICE_CONFIG_ID,
+          );
+        });
+        return { startResult, params, startService };
+      };
+
+      it('starts an agent without a prestart check whose check request failed', async () => {
+        const consoleSpy = jest
+          .spyOn(console, 'error')
+          .mockImplementation(() => {});
+
+        const { startResult, params, startService } = await runWithAgent(
+          AgentMap.PredictTrader,
+        );
+
+        expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.STARTED);
+        expect(startService).toHaveBeenCalledTimes(1);
+        expect(params.notifySkipOnce).not.toHaveBeenCalled();
+        expect(params.recordMetric).not.toHaveBeenCalledWith(
+          AUTO_RUN_HEALTH_METRIC.START_ERRORS,
+        );
+        expect(
+          consoleSpy.mock.calls.some(([message]) =>
+            String(message).includes('starts anyway'),
+          ),
+        ).toBe(true);
+        consoleSpy.mockRestore();
       });
 
-      expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.STARTED);
-      expect(startService).toHaveBeenCalledTimes(1);
-      expect(params.notifySkipOnce).not.toHaveBeenCalled();
-      expect(params.recordMetric).not.toHaveBeenCalledWith(
-        AUTO_RUN_HEALTH_METRIC.START_ERRORS,
-      );
-      consoleSpy.mockRestore();
+      it('retries Polystrat whose check request failed, without skipping it', async () => {
+        const consoleSpy = jest
+          .spyOn(console, 'error')
+          .mockImplementation(() => {});
+
+        const { startResult, params, startService } = await runWithAgent(
+          AgentMap.Polystrat,
+        );
+
+        expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.INFRA_FAILED);
+        expect(startService.mock.calls.length).toBeGreaterThan(1);
+        expect(params.notifySkipOnce).not.toHaveBeenCalled();
+        consoleSpy.mockRestore();
+      });
     });
 
     it('retries a check that could not complete, like any start error', async () => {
