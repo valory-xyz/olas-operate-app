@@ -35,25 +35,15 @@ export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
   gcTime: Infinity,
 });
 
-const isFailedOrError = (
-  result: PrestartCheck | undefined,
-): result is BlockingPrestartCheck =>
-  result?.status === 'failed' || result?.status === 'error';
-
 /** `failed` blocks every agent; `error` blocks only an agent with `hasPrestartCheck`. */
 export const getBlockingPrestartCheck = (
   result: PrestartCheck | undefined,
   agentConfig: AgentConfig,
 ): BlockingPrestartCheck | undefined =>
-  isFailedOrError(result) &&
-  (result.status === 'failed' || agentConfig.hasPrestartCheck)
+  result?.status === 'failed' ||
+  (result?.status === 'error' && agentConfig.hasPrestartCheck)
     ? result
     : undefined;
-
-export const isPrestartCheckBlocking = (
-  result: PrestartCheck | undefined,
-  agentConfig: AgentConfig,
-): boolean => getBlockingPrestartCheck(result, agentConfig) !== undefined;
 
 /** The last start's prestart check of a service; never runs the check itself. */
 export const usePrestartCheck = (serviceConfigId?: ServiceConfigId) => {
