@@ -89,7 +89,7 @@ export const useStartService = () => {
 
       // If service exists, ensure it's up to date and start it
       if (service) {
-        await updateServiceIfNeeded(service, agentType);
+        await updateServiceIfNeeded(service, agentType, agentConfig);
         // After the template sync, so the withdrawal-only values are the last word.
         if (withdrawalOnly) {
           if (

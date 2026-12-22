@@ -41,6 +41,7 @@ export const SelectStakingButton = ({
   const {
     selectedService,
     selectedAgentType,
+    selectedAgentConfig,
     isLoading: isServicesLoading,
     refetch: refetchServices,
     updateSelectedServiceConfigId,
@@ -72,6 +73,7 @@ export const SelectStakingButton = ({
           await updateServiceIfNeeded(
             selectedService,
             selectedAgentType,
+            selectedAgentConfig,
             stakingProgramId,
           );
         } catch (error) {

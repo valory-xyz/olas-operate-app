@@ -15,3 +15,16 @@ describe('Polystrat template DISABLE_TRADING', () => {
     });
   });
 });
+
+describe('MECH_REQUEST_PRICE, which the trader package does not declare', () => {
+  it.each([AgentMap.PredictTrader, AgentMap.Polystrat])(
+    'is not set by the %s template',
+    (agentType) => {
+      const template = SERVICE_TEMPLATES.find(
+        (candidate) => candidate.agentType === agentType,
+      );
+      expect(template).toBeDefined();
+      expect(template?.env_variables).not.toHaveProperty('MECH_REQUEST_PRICE');
+    },
+  );
+});

@@ -13,6 +13,7 @@ import {
   runPrestartCheck,
 } from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
+import { updateServiceIfNeeded } from '../../../../utils';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   DEFAULT_STAKING_PROGRAM_ID,
@@ -50,13 +51,15 @@ jest.mock(
 
 const mockRunPrestartCheck = runPrestartCheck as jest.Mock;
 const mockStartService = ServicesService.startService as jest.Mock;
+const mockUpdateServiceIfNeeded = updateServiceIfNeeded as jest.Mock;
 
-const renderButton = () => {
+const renderButton = (selectedAgentConfig = { isPhasedOut: false }) => {
   (useServices as jest.Mock).mockReturnValue({
     setPaused: jest.fn(),
     isFetched: true,
     selectedService: makeService(),
     selectedAgentType: AgentMap.PredictTrader,
+    selectedAgentConfig,
     overrideSelectedServiceStatus: jest.fn(),
   });
   (useBalanceContext as jest.Mock).mockReturnValue({ setIsPaused: jest.fn() });
@@ -87,6 +90,25 @@ describe('ConfirmSwitchButton', () => {
     );
     expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
   });
+
+  it.each([true, false])(
+    "passes the agent config, so the sync keeps a phased-out agent's package (phased out: %s)",
+    async (isPhasedOut) => {
+      const selectedAgentConfig = { isPhasedOut };
+      renderButton(selectedAgentConfig);
+
+      await waitFor(() =>
+        expect(mockUpdateServiceIfNeeded).toHaveBeenCalledWith(
+          expect.objectContaining({
+            service_config_id: DEFAULT_SERVICE_CONFIG_ID,
+          }),
+          AgentMap.PredictTrader,
+          selectedAgentConfig,
+          DEFAULT_STAKING_PROGRAM_ID,
+        ),
+      );
+    },
+  );
 
   it('does not start when the prestart check blocks it', async () => {
     const consoleSpy = jest
