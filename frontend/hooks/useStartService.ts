@@ -38,11 +38,19 @@ export class PrestartCheckFailedError extends Error {
 export const runPrestartCheck = async (
   queryClient: QueryClient,
   serviceConfigId: ServiceConfigId,
+  agentConfig: AgentConfig,
 ) => {
   const result = await queryClient.fetchQuery(
     prestartCheckQuery(serviceConfigId),
   );
-  if (isPrestartCheckBlocking(result)) {
+  if (result.status === 'error' && !agentConfig.hasPrestartCheck) {
+    console.error(
+      `Prestart check of ${serviceConfigId} couldn't finish; ${agentConfig.displayName} starts anyway`,
+      result.detail,
+    );
+    return;
+  }
+  if (isPrestartCheckBlocking(result, agentConfig)) {
     throw new PrestartCheckFailedError(result);
   }
 };
@@ -105,7 +113,11 @@ export const useStartService = () => {
           }
           await enableWithdrawalOnlyMode(service, agentType);
         }
-        await runPrestartCheck(queryClient, service.service_config_id);
+        await runPrestartCheck(
+          queryClient,
+          service.service_config_id,
+          agentConfig,
+        );
         await ServicesService.startService(service.service_config_id);
         return service;
       }
@@ -145,7 +157,11 @@ export const useStartService = () => {
         deploy: false, // TODO: deprecated will remove
         useMechMarketplace,
       });
-      await runPrestartCheck(queryClient, serviceToStart.service_config_id);
+      await runPrestartCheck(
+        queryClient,
+        serviceToStart.service_config_id,
+        agentConfig,
+      );
       await ServicesService.startService(serviceToStart.service_config_id);
       return serviceToStart;
     },

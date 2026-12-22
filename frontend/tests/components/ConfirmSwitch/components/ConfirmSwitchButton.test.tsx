@@ -79,7 +79,8 @@ describe('ConfirmSwitchButton', () => {
   });
 
   it('runs the prestart check before starting on the new contract', async () => {
-    renderButton();
+    const selectedAgentConfig = { isPhasedOut: false };
+    renderButton(selectedAgentConfig);
 
     await waitFor(() =>
       expect(screen.getByText('modal: COMPLETED')).toBeInTheDocument(),
@@ -87,6 +88,7 @@ describe('ConfirmSwitchButton', () => {
     expect(mockRunPrestartCheck).toHaveBeenCalledWith(
       {},
       DEFAULT_SERVICE_CONFIG_ID,
+      selectedAgentConfig,
     );
     expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
   });

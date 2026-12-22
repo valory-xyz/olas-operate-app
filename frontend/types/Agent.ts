@@ -105,6 +105,8 @@ export type AgentConfig = {
    * (e.g. Persona for agentsFun)
    */
   requiresSetup: boolean;
+  /** Pearl checks Polymarket before a start; an unfinished check blocks only these agents. */
+  hasPrestartCheck: boolean;
   /**
    * Enables feature of agents paying for api keys usage
    * instead of asking users to manually provide them

@@ -551,14 +551,50 @@ describe('AgentDisabledAlert', () => {
       expect(screen.queryByText('low-balance')).not.toBeInTheDocument();
     });
 
-    it('shows that Pearl could not check, for a check that did not complete', () => {
-      setup({ prestartCheck: { status: 'error', issues: [] } });
+    const POLYSTRAT = { displayName: 'Polystrat', hasPrestartCheck: true };
 
-      expect(
-        screen.getByText(
-          "issue: Couldn't check the agent / Pearl couldn't check whether the Trader agent can run on this network. Check your internet connection and try starting the agent again.",
-        ),
-      ).toBeInTheDocument();
+    it.each([
+      [
+        'a check that did not complete',
+        { status: 'error', issues: [] } as PrestartCheck,
+      ],
+      [
+        'a check request that failed',
+        {
+          status: 'error',
+          issues: [],
+          detail: 'Failed to fetch',
+        } as PrestartCheck,
+      ],
+    ])(
+      'shows that Pearl could not finish the check, for %s of Polystrat',
+      (_, prestartCheck) => {
+        setup({ agentConfig: POLYSTRAT, prestartCheck });
+
+        expect(
+          screen.getByText(
+            "issue: Couldn't finish the check / Pearl couldn't finish checking whether Polystrat can reach Polymarket. Try starting the agent again. If this keeps happening, contact support.",
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(/internet connection/),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('shows no banner for an unfinished check of an agent without a prestart check', () => {
+      setup({
+        agentConfig: { hasPrestartCheck: false },
+        prestartCheck: {
+          status: 'error',
+          issues: [],
+          detail: 'Failed to fetch',
+        },
+      });
+
+      expect(screen.queryByText(/^issue:/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Polymarket/)).not.toBeInTheDocument();
+      expect(screen.getByText('low-balance')).toBeInTheDocument();
     });
 
     it.each(['passed', 'not_supported'] as const)(
