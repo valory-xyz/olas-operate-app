@@ -15,7 +15,7 @@ export type BlockingPrestartCheck = Extract<
   { status: 'failed' | 'error' }
 >;
 
-/** A failed request resolves to `error`, which blocks only an agent with a prestart check. */
+/** A failed request resolves to `error`. */
 export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
   queryKey: REACT_QUERY_KEYS.PRESTART_CHECK_KEY(serviceConfigId),
   queryFn: async (): Promise<PrestartCheck> => {
@@ -37,10 +37,7 @@ export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
   gcTime: Infinity,
 });
 
-/**
- * `failed` blocks every agent. `error` blocks only an agent with a prestart
- * check: for any other agent a check that couldn't finish can't be about it.
- */
+/** An unfinished check (`error`) can only be about an agent that has one. */
 export const isPrestartCheckBlocking = (
   result: PrestartCheck | undefined,
   agentConfig: AgentConfig,

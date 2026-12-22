@@ -458,7 +458,27 @@ describe('useStartService', () => {
       });
 
       expect(mockStartService).toHaveBeenCalledWith(MOCK_SERVICE_CONFIG_ID_2);
+      expect(
+        consoleSpy.mock.calls.some(([message]) =>
+          String(message).includes("couldn't finish"),
+        ),
+      ).toBe(true);
       consoleSpy.mockRestore();
+    });
+
+    it('does not start a new Polystrat service on an error result', async () => {
+      mockGetPrestartCheck.mockResolvedValue({ status: 'error', issues: [] });
+      const { result } = renderStartService();
+
+      await expect(
+        result.current.startService({
+          ...polystratInput,
+          service: null,
+          createServiceIfMissing: true,
+          stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
+        }),
+      ).rejects.toThrow(PrestartCheckFailedError);
+      expect(mockStartService).not.toHaveBeenCalled();
     });
 
     it('keeps the last result for the alerts, per service', async () => {
