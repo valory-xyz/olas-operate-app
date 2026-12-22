@@ -466,13 +466,15 @@ describe('useStartService', () => {
       consoleSpy.mockRestore();
     });
 
-    it('does not start a new Polystrat service on an error result', async () => {
+    it('does not start a new service with a prestart check on an error result', async () => {
       mockGetPrestartCheck.mockResolvedValue({ status: 'error', issues: [] });
       const { result } = renderStartService();
 
       await expect(
         result.current.startService({
-          ...polystratInput,
+          // The mocked templates hold PredictTrader only; the config decides.
+          ...baseInput,
+          agentConfig: polystratInput.agentConfig,
           service: null,
           createServiceIfMissing: true,
           stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
