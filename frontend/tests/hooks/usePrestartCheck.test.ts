@@ -37,26 +37,6 @@ const renderUsePrestartCheck = (
   });
 
 describe('getBlockingPrestartCheck', () => {
-  it('returns the result that blocks, so the caller can read it', () => {
-    const polystrat = AGENT_CONFIG[AgentMap.Polystrat];
-    const error: PrestartCheck = { status: 'error', issues: [] };
-    expect(getBlockingPrestartCheck(FAILED, polystrat)).toBe(FAILED);
-    expect(getBlockingPrestartCheck(error, polystrat)).toBe(error);
-  });
-
-  it('returns nothing for a result that does not block', () => {
-    const omenstrat = AGENT_CONFIG[AgentMap.PredictTrader];
-    expect(
-      getBlockingPrestartCheck({ status: 'error', issues: [] }, omenstrat),
-    ).toBeUndefined();
-    expect(
-      getBlockingPrestartCheck({ status: 'passed', issues: [] }, omenstrat),
-    ).toBeUndefined();
-    expect(getBlockingPrestartCheck(undefined, omenstrat)).toBeUndefined();
-  });
-});
-
-describe('getBlockingPrestartCheck by status and agent', () => {
   const POLYSTRAT = AGENT_CONFIG[AgentMap.Polystrat];
   const OMENSTRAT = AGENT_CONFIG[AgentMap.PredictTrader];
 
@@ -67,11 +47,11 @@ describe('getBlockingPrestartCheck by status and agent', () => {
     ['not_supported', false],
   ] as const)(
     '%s blocks an agent with a prestart check: %s',
-    (status, expected) => {
-      expect(
-        getBlockingPrestartCheck({ status, issues: [] }, POLYSTRAT) !==
-          undefined,
-      ).toBe(expected);
+    (status, blocks) => {
+      const result: PrestartCheck = { status, issues: [] };
+      expect(getBlockingPrestartCheck(result, POLYSTRAT)).toBe(
+        blocks ? result : undefined,
+      );
     },
   );
 
@@ -82,24 +62,22 @@ describe('getBlockingPrestartCheck by status and agent', () => {
     ['not_supported', false],
   ] as const)(
     '%s blocks an agent without a prestart check: %s',
-    (status, expected) => {
-      expect(
-        getBlockingPrestartCheck({ status, issues: [] }, OMENSTRAT) !==
-          undefined,
-      ).toBe(expected);
+    (status, blocks) => {
+      const result: PrestartCheck = { status, issues: [] };
+      expect(getBlockingPrestartCheck(result, OMENSTRAT)).toBe(
+        blocks ? result : undefined,
+      );
     },
   );
 
-  it('failed blocks regardless of the flag', () => {
+  it('returns a failed check for every agent, flag or not', () => {
     for (const config of Object.values(AGENT_CONFIG)) {
-      expect(getBlockingPrestartCheck(FAILED, config) !== undefined).toBe(true);
+      expect(getBlockingPrestartCheck(FAILED, config)).toBe(FAILED);
     }
   });
 
-  it('does not block before any check ran', () => {
-    expect(getBlockingPrestartCheck(undefined, POLYSTRAT) !== undefined).toBe(
-      false,
-    );
+  it('returns nothing before any check ran', () => {
+    expect(getBlockingPrestartCheck(undefined, POLYSTRAT)).toBeUndefined();
   });
 });
 
