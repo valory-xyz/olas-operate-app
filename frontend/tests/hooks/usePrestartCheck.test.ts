@@ -5,6 +5,7 @@ import { createElement, PropsWithChildren } from 'react';
 import { AGENT_CONFIG } from '../../config/agents';
 import { AgentMap } from '../../constants/agent';
 import {
+  isBlockingStatus,
   isPrestartCheckBlocking,
   prestartCheckQuery,
   usePrestartCheck,
@@ -34,6 +35,21 @@ const renderUsePrestartCheck = (
     wrapper: ({ children }: PropsWithChildren) =>
       createElement(QueryClientProvider, { client: queryClient }, children),
   });
+
+describe('isBlockingStatus', () => {
+  it.each([
+    ['failed', true],
+    ['error', true],
+    ['passed', false],
+    ['not_supported', false],
+  ] as const)('%s is a blocking status: %s', (status, expected) => {
+    expect(isBlockingStatus({ status, issues: [] })).toBe(expected);
+  });
+
+  it('is false before any check ran', () => {
+    expect(isBlockingStatus(undefined)).toBe(false);
+  });
+});
 
 describe('isPrestartCheckBlocking', () => {
   const POLYSTRAT = AGENT_CONFIG[AgentMap.Polystrat];

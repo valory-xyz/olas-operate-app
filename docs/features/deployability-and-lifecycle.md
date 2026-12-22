@@ -209,14 +209,14 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
    ├── updateServiceIfNeeded(service, agentType, agentConfig)
    ├── If withdrawalOnly → enableWithdrawalOnlyMode(service, agentType)
    │     (see staking-and-rewards.md → "Retired staking programs")
-   ├── runPrestartCheck(service.service_config_id)
+   ├── runPrestartCheck(queryClient, service.service_config_id, agentConfig)
    └── ServicesService.startService(service.service_config_id)
 
 3. If no service and createServiceIfMissing:
    ├── Find SERVICE_TEMPLATE for agentType (throw if missing)
    ├── Find STAKING_PROGRAM for chain + programId (throw if missing)
    ├── ServicesService.createService({ stakingProgramId, serviceTemplate, useMechMarketplace })
-   ├── runPrestartCheck(newService.service_config_id)
+   ├── runPrestartCheck(queryClient, newService.service_config_id, agentConfig)
    └── ServicesService.startService(newService.service_config_id)
 
 4. If no service and !createServiceIfMissing:

@@ -51,6 +51,9 @@ jest.mock('../../../../../../../hooks', () => ({
   ).useRunsInsideEvictionWindow,
   useServices: jest.fn(),
   useStakingProgram: jest.fn(),
+  isBlockingStatus: jest.requireActual(
+    '../../../../../../../hooks/usePrestartCheck',
+  ).isBlockingStatus,
   isPrestartCheckBlocking: jest.requireActual(
     '../../../../../../../hooks/usePrestartCheck',
   ).isPrestartCheckBlocking,

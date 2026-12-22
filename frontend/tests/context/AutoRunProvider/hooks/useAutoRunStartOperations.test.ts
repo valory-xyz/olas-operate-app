@@ -4,12 +4,16 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment';
+import { REACT_QUERY_KEYS } from '../../../../constants/reactQueryKeys';
 import {
   AUTO_RUN_HEALTH_METRIC,
   AUTO_RUN_START_STATUS,
 } from '../../../../context/AutoRunProvider/constants';
 import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStartOperations';
-import { PrestartCheckFailedError } from '../../../../hooks/useStartService';
+import {
+  PrestartCheckFailedError,
+  runPrestartCheck,
+} from '../../../../hooks/useStartService';
 import { ServicesService } from '../../../../service/Services';
 import * as delayModule from '../../../../utils/delay';
 import {
@@ -22,6 +26,7 @@ import {
   makeAutoRunAgentMeta,
   makeFailedPrestartCheck,
 } from '../../../helpers/factories';
+import { createTestQueryClient } from '../../../helpers/queryClient';
 
 jest.mock('../../../../utils/delay', () =>
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -417,6 +422,45 @@ describe('useAutoRunStartOperations', () => {
       );
       const calls = (params.onAutoRunStartStateChange as jest.Mock).mock.calls;
       expect(calls[calls.length - 1][0]).toBe(false);
+    });
+
+    it('starts an agent without a prestart check whose check could not complete', async () => {
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const agentConfig = AGENT_CONFIG[AgentMap.PredictTrader];
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryDefaults(
+        REACT_QUERY_KEYS.PRESTART_CHECK_KEY(DEFAULT_SERVICE_CONFIG_ID),
+        {
+          queryFn: () => ({
+            status: 'error',
+            issues: [],
+            detail: 'Failed to fetch',
+          }),
+        },
+      );
+      // The real gate auto-run's startService calls, with this agent's config.
+      const startService = jest.fn(() =>
+        runPrestartCheck(queryClient, DEFAULT_SERVICE_CONFIG_ID, agentConfig),
+      );
+      const params = makeHookParams({ startService });
+      const { result } = renderHook(() => useAutoRunStartOperations(params));
+
+      let startResult: { status: string; reason?: string } | undefined;
+      await act(async () => {
+        startResult = await result.current.startAgentWithRetries(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      });
+
+      expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.STARTED);
+      expect(startService).toHaveBeenCalledTimes(1);
+      expect(params.notifySkipOnce).not.toHaveBeenCalled();
+      expect(params.recordMetric).not.toHaveBeenCalledWith(
+        AUTO_RUN_HEALTH_METRIC.START_ERRORS,
+      );
+      consoleSpy.mockRestore();
     });
 
     it('retries a check that could not complete, like any start error', async () => {

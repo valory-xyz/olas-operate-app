@@ -14,6 +14,7 @@ import {
 import { PAGES } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import {
+  isBlockingStatus,
   isPrestartCheckBlocking,
   useActiveStakingContractDetails,
   useAgentFundingRequests,
@@ -148,6 +149,7 @@ export const AgentDisabledAlert = () => {
     if (
       !isServiceRunning &&
       !isChecking &&
+      isBlockingStatus(prestartCheck) &&
       isPrestartCheckBlocking(prestartCheck, selectedAgentConfig)
     ) {
       const issues =
