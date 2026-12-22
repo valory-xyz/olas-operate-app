@@ -144,8 +144,12 @@ export const TRADER_SERVICE_HASH =
 export const MODIUS_SERVICE_HASH =
   'bafybeicrpqmggwurhkxiakuxzuxhdzm2x5zqyfvwcned56eikomkufma4i';
 
+export const POLYSTRAT_SERVICE_HASH =
+  'bafybeid3qmpkmwcvnxwpmtyvhzxkuvhtnlvmvpvvlwkjlyqhqmdwqnbvbe';
+
 export const TRADER_SERVICE_NAME = 'Trader Agent';
 export const MODIUS_SERVICE_NAME = 'Optimus';
+export const POLYSTRAT_SERVICE_NAME = 'Polystrat';
 
 export const makeMasterEoa = (
   address: Address = DEFAULT_EOA_ADDRESS,

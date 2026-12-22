@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, PropsWithChildren } from 'react';
 
+import { AgentMap } from '../../constants/agent';
 import {
+  hasPrestartCheck,
   isPrestartCheckBlocking,
   prestartCheckQuery,
   usePrestartCheck,
@@ -32,6 +34,12 @@ const renderUsePrestartCheck = (
     wrapper: ({ children }: PropsWithChildren) =>
       createElement(QueryClientProvider, { client: queryClient }, children),
   });
+
+describe('hasPrestartCheck', () => {
+  it.each(Object.values(AgentMap))('%s', (agentType) => {
+    expect(hasPrestartCheck(agentType)).toBe(agentType === 'polymarket_trader');
+  });
+});
 
 describe('isPrestartCheckBlocking', () => {
   it.each([

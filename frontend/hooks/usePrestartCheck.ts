@@ -1,6 +1,6 @@
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 
-import { REACT_QUERY_KEYS } from '@/constants';
+import { AgentMap, AgentType, REACT_QUERY_KEYS } from '@/constants';
 import { ServicesService } from '@/service/Services';
 import { PrestartCheckResult, ServiceConfigId } from '@/types';
 
@@ -13,6 +13,14 @@ export type BlockingPrestartCheck = Extract<
   PrestartCheck,
   { status: 'failed' | 'error' }
 >;
+
+/**
+ * Polystrat is the only agent with a prestart check: the shared runner binary
+ * reports on Polymarket reachability, and for any other agent the check has
+ * nothing to look at.
+ */
+export const hasPrestartCheck = (agentType: AgentType) =>
+  agentType === AgentMap.Polystrat;
 
 /** A failed request resolves to `error`, so it blocks the start. */
 export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({

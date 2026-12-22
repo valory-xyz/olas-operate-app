@@ -170,6 +170,7 @@ export const UpdateAgentProvider = ({ children }: PropsWithChildren) => {
   }, [goto]);
 
   const confirmUpdateModal = useConfirmUpdateModal({
+    agentType: selectedAgentType,
     confirmCallback: confirmUpdateCallback,
   });
 

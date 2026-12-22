@@ -209,14 +209,14 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
    ├── updateServiceIfNeeded(service, agentType)
    ├── If withdrawalOnly → enableWithdrawalOnlyMode(service, agentType)
    │     (see staking-and-rewards.md → "Retired staking programs")
-   ├── runPrestartCheck(service.service_config_id)
+   ├── runPrestartCheck(service.service_config_id, agentType)
    └── ServicesService.startService(service.service_config_id)
 
 3. If no service and createServiceIfMissing:
    ├── Find SERVICE_TEMPLATE for agentType (throw if missing)
    ├── Find STAKING_PROGRAM for chain + programId (throw if missing)
    ├── ServicesService.createService({ stakingProgramId, serviceTemplate, useMechMarketplace })
-   ├── runPrestartCheck(newService.service_config_id)
+   ├── runPrestartCheck(newService.service_config_id, agentType)
    └── ServicesService.startService(newService.service_config_id)
 
 4. If no service and !createServiceIfMissing:
@@ -225,7 +225,7 @@ Shared by both manual start (`useServiceDeployment`) and auto-run:
 
 Past step 0, `useStartService` always creates the safe first (step 1) before any service operations.
 
-**Prestart check.** Before every start, `runPrestartCheck` runs the agent's own checks (`GET /api/v2/service/{id}/prestart_check`) via `queryClient.fetchQuery(prestartCheckQuery(id))`. `failed` and `error` throw `PrestartCheckFailedError` before the on-chain start; `passed` and `not_supported` go on. A failed request counts as `error`, with its cause in `detail` and the error message. The cached result (`gcTime: Infinity`, so it lasts until the next start replaces it) drives the run button's "Checking" state and the alerts (see `services.md`). The contract switch (`ConfirmSwitchButton`) and the settings restart (`useConfirmModal`) start the service directly, so they call the exported `runPrestartCheck` themselves.
+**Prestart check.** Before a start, `runPrestartCheck` runs the agent's own checks (`GET /api/v2/service/{id}/prestart_check`) via `queryClient.fetchQuery(prestartCheckQuery(id))`. Only Polystrat has such checks (`hasPrestartCheck`), so every other agent skips the request and drops any result stored for its service, and no caller has to repeat the condition. `failed` and `error` throw `PrestartCheckFailedError` before the on-chain start; `passed` and `not_supported` go on. A failed request counts as `error`, with its cause in `detail` and the error message. The cached result (`gcTime: Infinity`, so it lasts until the next start replaces it) drives the run button's "Checking" state and the alerts (see `services.md`). The contract switch (`ConfirmSwitchButton`) and the settings restart (`useConfirmModal`) start the service directly, so they call the exported `runPrestartCheck` themselves, each passing the agent type it already has.
 
 ### Manual deployment workflow (`useServiceDeployment`)
 

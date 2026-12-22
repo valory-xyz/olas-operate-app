@@ -77,6 +77,11 @@ jest.mock('../../constants/serviceTemplates', () => {
         hash: factories.MODIUS_SERVICE_HASH,
         name: factories.MODIUS_SERVICE_NAME,
       },
+      {
+        agentType: AgentMap.Polystrat,
+        hash: factories.POLYSTRAT_SERVICE_HASH,
+        name: factories.POLYSTRAT_SERVICE_NAME,
+      },
     ],
   };
 });
@@ -110,6 +115,9 @@ const baseInput = {
 } as unknown as Parameters<
   ReturnType<typeof useStartService>['startService']
 >[0];
+
+/** Polystrat is the only agent whose start runs a prestart check. */
+const polystratInput = { ...baseInput, agentType: AgentMap.Polystrat };
 
 describe('useStartService', () => {
   beforeEach(() => {
@@ -182,14 +190,14 @@ describe('useStartService', () => {
 
       const { result } = renderStartService();
       await result.current.startService({
-        ...baseInput,
+        ...polystratInput,
         service: existingService,
         withdrawalOnly: true,
       });
 
       expect(mockEnableWithdrawalOnlyMode).toHaveBeenCalledWith(
         existingService,
-        baseInput.agentType,
+        polystratInput.agentType,
       );
       expect(callOrder).toEqual([
         'updateService',
@@ -207,7 +215,7 @@ describe('useStartService', () => {
       const { result } = renderStartService();
       await expect(
         result.current.startService({
-          ...baseInput,
+          ...polystratInput,
           service: existingService,
           withdrawalOnly: true,
         }),
@@ -315,7 +323,7 @@ describe('useStartService', () => {
 
       const { result } = renderStartService();
       await result.current.startService({
-        ...baseInput,
+        ...polystratInput,
         service: existingService,
       });
 
@@ -336,7 +344,7 @@ describe('useStartService', () => {
       });
       const { result } = renderStartService();
       await result.current.startService({
-        ...baseInput,
+        ...polystratInput,
         service: existingService,
       });
 
@@ -349,7 +357,7 @@ describe('useStartService', () => {
         mockGetPrestartCheck.mockResolvedValue(checkResult);
         const { result } = renderStartService();
         const start = result.current.startService({
-          ...baseInput,
+          ...polystratInput,
           service: existingService,
         });
 
@@ -364,7 +372,10 @@ describe('useStartService', () => {
       const { result } = renderStartService();
 
       await expect(
-        result.current.startService({ ...baseInput, service: existingService }),
+        result.current.startService({
+          ...polystratInput,
+          service: existingService,
+        }),
       ).rejects.toMatchObject({
         result: { status: 'error', issues: [], detail: 'Failed to fetch' },
         message: 'Prestart check error: Failed to fetch',
@@ -379,7 +390,10 @@ describe('useStartService', () => {
       const { result } = renderStartService(queryClient);
 
       await expect(
-        result.current.startService({ ...baseInput, service: existingService }),
+        result.current.startService({
+          ...polystratInput,
+          service: existingService,
+        }),
       ).rejects.toThrow(PrestartCheckFailedError);
 
       expect(
@@ -395,10 +409,13 @@ describe('useStartService', () => {
       const { result } = renderStartService(queryClient);
 
       await expect(
-        result.current.startService({ ...baseInput, service: existingService }),
+        result.current.startService({
+          ...polystratInput,
+          service: existingService,
+        }),
       ).rejects.toThrow(PrestartCheckFailedError);
       await result.current.startService({
-        ...baseInput,
+        ...polystratInput,
         service: existingService,
       });
 
@@ -417,7 +434,7 @@ describe('useStartService', () => {
 
       await expect(
         result.current.startService({
-          ...baseInput,
+          ...polystratInput,
           service: null,
           createServiceIfMissing: true,
           stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
@@ -427,6 +444,57 @@ describe('useStartService', () => {
         MOCK_SERVICE_CONFIG_ID_2,
       );
       expect(mockStartService).not.toHaveBeenCalled();
+    });
+
+    it.each([AgentMap.PredictTrader, AgentMap.Modius] as const)(
+      'starts %s without reaching the check endpoint',
+      async (agentType) => {
+        const { result } = renderStartService();
+        await result.current.startService({
+          ...baseInput,
+          agentType,
+          service: existingService,
+        });
+
+        expect(mockGetPrestartCheck).not.toHaveBeenCalled();
+        expect(mockStartService).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      },
+    );
+
+    it('starts a created service of an unchecked agent without the check', async () => {
+      const { result } = renderStartService();
+      await result.current.startService({
+        ...baseInput,
+        service: null,
+        createServiceIfMissing: true,
+        stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
+      });
+
+      expect(mockGetPrestartCheck).not.toHaveBeenCalled();
+      expect(mockStartService).toHaveBeenCalledWith(MOCK_SERVICE_CONFIG_ID_2);
+    });
+
+    it('drops a stored result so it cannot block an unchecked agent', async () => {
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(
+        REACT_QUERY_KEYS.PRESTART_CHECK_KEY(DEFAULT_SERVICE_CONFIG_ID),
+        makeFailedPrestartCheck(),
+      );
+      const { result } = renderStartService(queryClient);
+
+      await result.current.startService({
+        ...baseInput,
+        service: existingService,
+      });
+
+      expect(
+        queryClient.getQueryData(
+          REACT_QUERY_KEYS.PRESTART_CHECK_KEY(DEFAULT_SERVICE_CONFIG_ID),
+        ),
+      ).toBeUndefined();
+      expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
     });
   });
 

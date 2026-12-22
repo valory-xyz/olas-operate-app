@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { ConfirmSwitchButton } from '../../../../components/ConfirmSwitch/components/ConfirmSwitchButton';
-import { AgentMap } from '../../../../constants/agent';
+import { AgentMap, AgentType } from '../../../../constants/agent';
 import {
   useBalanceContext,
   useServices,
@@ -51,12 +51,12 @@ jest.mock(
 const mockRunPrestartCheck = runPrestartCheck as jest.Mock;
 const mockStartService = ServicesService.startService as jest.Mock;
 
-const renderButton = () => {
+const renderButton = (selectedAgentType: AgentType = AgentMap.Polystrat) => {
   (useServices as jest.Mock).mockReturnValue({
     setPaused: jest.fn(),
     isFetched: true,
     selectedService: makeService(),
-    selectedAgentType: AgentMap.PredictTrader,
+    selectedAgentType,
     overrideSelectedServiceStatus: jest.fn(),
   });
   (useBalanceContext as jest.Mock).mockReturnValue({ setIsPaused: jest.fn() });
@@ -75,18 +75,24 @@ describe('ConfirmSwitchButton', () => {
     mockStartService.mockResolvedValue(undefined);
   });
 
-  it('runs the prestart check before starting on the new contract', async () => {
-    renderButton();
+  it.each([AgentMap.Polystrat, AgentMap.PredictTrader] as const)(
+    'runs the prestart check of %s before starting on the new contract',
+    async (selectedAgentType) => {
+      renderButton(selectedAgentType);
 
-    await waitFor(() =>
-      expect(screen.getByText('modal: COMPLETED')).toBeInTheDocument(),
-    );
-    expect(mockRunPrestartCheck).toHaveBeenCalledWith(
-      {},
-      DEFAULT_SERVICE_CONFIG_ID,
-    );
-    expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
-  });
+      await waitFor(() =>
+        expect(screen.getByText('modal: COMPLETED')).toBeInTheDocument(),
+      );
+      // The switching agent decides whether a check runs, so its type travels
+      // with the request.
+      expect(mockRunPrestartCheck).toHaveBeenCalledWith(
+        {},
+        DEFAULT_SERVICE_CONFIG_ID,
+        selectedAgentType,
+      );
+      expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
+    },
+  );
 
   it('does not start when the prestart check blocks it', async () => {
     const consoleSpy = jest

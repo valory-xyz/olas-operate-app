@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { MechType } from '@/config/mechs';
 import { STAKING_PROGRAMS } from '@/config/stakingPrograms';
-import { AgentType, StakingProgramId } from '@/constants';
+import { AgentType, REACT_QUERY_KEYS, StakingProgramId } from '@/constants';
 import { SERVICE_TEMPLATES } from '@/constants/serviceTemplates';
 import { ServicesService } from '@/service/Services';
 import { AgentConfig } from '@/types/Agent';
@@ -18,6 +18,7 @@ import { isNoStakingProgram } from '@/utils/stakingProgram';
 import { useElectronApi } from './useElectronApi';
 import {
   BlockingPrestartCheck,
+  hasPrestartCheck,
   isPrestartCheckBlocking,
   prestartCheckQuery,
 } from './usePrestartCheck';
@@ -34,11 +35,23 @@ export class PrestartCheckFailedError extends Error {
   }
 }
 
-/** Throws `PrestartCheckFailedError` when the check blocks the start. */
+/**
+ * Runs the prestart check of the agents that have one and throws
+ * `PrestartCheckFailedError` when it blocks the start. An agent without a
+ * check neither reaches the endpoint nor leaves a result the alerts can read.
+ */
 export const runPrestartCheck = async (
   queryClient: QueryClient,
   serviceConfigId: ServiceConfigId,
+  agentType: AgentType,
 ) => {
+  if (!hasPrestartCheck(agentType)) {
+    queryClient.removeQueries({
+      queryKey: REACT_QUERY_KEYS.PRESTART_CHECK_KEY(serviceConfigId),
+    });
+    return;
+  }
+
   const result = await queryClient.fetchQuery(
     prestartCheckQuery(serviceConfigId),
   );
@@ -105,7 +118,11 @@ export const useStartService = () => {
           }
           await enableWithdrawalOnlyMode(service, agentType);
         }
-        await runPrestartCheck(queryClient, service.service_config_id);
+        await runPrestartCheck(
+          queryClient,
+          service.service_config_id,
+          agentType,
+        );
         await ServicesService.startService(service.service_config_id);
         return service;
       }
@@ -145,7 +162,11 @@ export const useStartService = () => {
         deploy: false, // TODO: deprecated will remove
         useMechMarketplace,
       });
-      await runPrestartCheck(queryClient, serviceToStart.service_config_id);
+      await runPrestartCheck(
+        queryClient,
+        serviceToStart.service_config_id,
+        agentType,
+      );
       await ServicesService.startService(serviceToStart.service_config_id);
       return serviceToStart;
     },

@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 
 import { useConfirmUpdateModal } from '../../../../components/UpdateAgentPage/hooks/useConfirmModal';
+import { AgentMap } from '../../../../constants/agent';
 import { useService } from '../../../../hooks/useService';
 import {
   PrestartCheckFailedError,
@@ -69,7 +70,10 @@ describe('useConfirmUpdateModal', () => {
 
   it('starts with open=false and pending=false', () => {
     const { result } = renderHook(() =>
-      useConfirmUpdateModal({ confirmCallback: jest.fn() }),
+      useConfirmUpdateModal({
+        agentType: AgentMap.Polystrat,
+        confirmCallback: jest.fn(),
+      }),
     );
     expect(result.current.open).toBe(false);
     expect(result.current.pending).toBe(false);
@@ -78,7 +82,7 @@ describe('useConfirmUpdateModal', () => {
   it('calls confirmCallback and shows success message on confirm', async () => {
     const confirmCallback = jest.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>
-      useConfirmUpdateModal({ confirmCallback }),
+      useConfirmUpdateModal({ agentType: AgentMap.Polystrat, confirmCallback }),
     );
 
     act(() => {
@@ -108,7 +112,7 @@ describe('useConfirmUpdateModal', () => {
       .fn()
       .mockRejectedValue(new Error('Update failed'));
     const { result } = renderHook(() =>
-      useConfirmUpdateModal({ confirmCallback }),
+      useConfirmUpdateModal({ agentType: AgentMap.Polystrat, confirmCallback }),
     );
 
     act(() => {
@@ -126,7 +130,7 @@ describe('useConfirmUpdateModal', () => {
   it('sets pending=false after confirm regardless of outcome', async () => {
     const confirmCallback = jest.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>
-      useConfirmUpdateModal({ confirmCallback }),
+      useConfirmUpdateModal({ agentType: AgentMap.Polystrat, confirmCallback }),
     );
 
     await act(async () => {
@@ -137,33 +141,41 @@ describe('useConfirmUpdateModal', () => {
   });
 
   describe('restartIfServiceRunning', () => {
-    it('restarts service when service is running', async () => {
-      mockUseService.mockReturnValue({
-        isServiceRunning: true,
-        service: { service_config_id: DEFAULT_SERVICE_CONFIG_ID },
-      } as ReturnType<typeof useService>);
+    it.each([AgentMap.Polystrat, AgentMap.PredictTrader] as const)(
+      'restarts service when service is running, checking as %s',
+      async (agentType) => {
+        mockUseService.mockReturnValue({
+          isServiceRunning: true,
+          service: { service_config_id: DEFAULT_SERVICE_CONFIG_ID },
+        } as ReturnType<typeof useService>);
 
-      const confirmCallback = jest.fn().mockResolvedValue(undefined);
-      const { result } = renderHook(() =>
-        useConfirmUpdateModal({ confirmCallback }),
-      );
+        const confirmCallback = jest.fn().mockResolvedValue(undefined);
+        const { result } = renderHook(() =>
+          useConfirmUpdateModal({ agentType, confirmCallback }),
+        );
 
-      await act(async () => {
-        await result.current.confirm();
-      });
+        await act(async () => {
+          await result.current.confirm();
+        });
 
-      // Allow fire-and-forget restart to complete
-      await new Promise((r) => setTimeout(r, 0));
+        // Allow fire-and-forget restart to complete
+        await new Promise((r) => setTimeout(r, 0));
 
-      expect(mockStopDeployment).toHaveBeenCalledWith(
-        DEFAULT_SERVICE_CONFIG_ID,
-      );
-      expect(mockRunPrestartCheck).toHaveBeenCalledWith(
-        {},
-        DEFAULT_SERVICE_CONFIG_ID,
-      );
-      expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
-    });
+        expect(mockStopDeployment).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+        // The restarting agent decides whether a check runs, so its type
+        // travels with the request.
+        expect(mockRunPrestartCheck).toHaveBeenCalledWith(
+          {},
+          DEFAULT_SERVICE_CONFIG_ID,
+          agentType,
+        );
+        expect(mockStartService).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      },
+    );
 
     it('leaves the agent stopped when its prestart check blocks the restart', async () => {
       const consoleSpy = jest
@@ -179,6 +191,7 @@ describe('useConfirmUpdateModal', () => {
 
       const { result } = renderHook(() =>
         useConfirmUpdateModal({
+          agentType: AgentMap.Polystrat,
           confirmCallback: jest.fn().mockResolvedValue(undefined),
         }),
       );
@@ -202,7 +215,10 @@ describe('useConfirmUpdateModal', () => {
 
       const confirmCallback = jest.fn().mockResolvedValue(undefined);
       const { result } = renderHook(() =>
-        useConfirmUpdateModal({ confirmCallback }),
+        useConfirmUpdateModal({
+          agentType: AgentMap.Polystrat,
+          confirmCallback,
+        }),
       );
 
       await act(async () => {
@@ -227,7 +243,10 @@ describe('useConfirmUpdateModal', () => {
 
       const confirmCallback = jest.fn().mockResolvedValue(undefined);
       const { result } = renderHook(() =>
-        useConfirmUpdateModal({ confirmCallback }),
+        useConfirmUpdateModal({
+          agentType: AgentMap.Polystrat,
+          confirmCallback,
+        }),
       );
 
       await act(async () => {
