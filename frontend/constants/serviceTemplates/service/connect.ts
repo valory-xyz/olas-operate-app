@@ -271,7 +271,6 @@ export const CONNECT_SERVICE_TEMPLATE: ServiceTemplate = {
       name: 'connect',
       version: 'v0.1.28',
     },
-    password_stdin: true,
   },
   home_chain: MiddlewareChainMap.GNOSIS,
   configurations: CONNECT_CONFIGURATIONS,
