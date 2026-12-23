@@ -105,7 +105,7 @@ export type AgentConfig = {
    * (e.g. Persona for agentsFun)
    */
   requiresSetup: boolean;
-  /** The middleware runs a real prestart check for this agent (Polymarket reachability). */
+  /** A prestart check that couldn't finish (`error`) blocks this agent's start. */
   hasPrestartCheck: boolean;
   /**
    * Enables feature of agents paying for api keys usage
