@@ -96,7 +96,7 @@ export const ConfirmSwitchButton = ({
       }
 
       // start service after updating or creating
-      await runPrestartCheck(queryClient, serviceConfigId);
+      await runPrestartCheck(queryClient, serviceConfigId, selectedAgentConfig);
       await ServicesService.startService(serviceConfigId);
       setContractSwitchStatus('COMPLETED');
     } catch (error) {
