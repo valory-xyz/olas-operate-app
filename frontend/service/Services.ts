@@ -338,7 +338,7 @@ const withdrawSafe = async ({
     throw await response.json().catch(() => ({}));
   });
 
-/** Runs the agent's own checks of whether it can start on this machine. */
+/** Asks the middleware to check the hosts the service's package declares; it launches nothing. */
 const getPrestartCheck = async (
   serviceConfigId: ServiceConfigId,
 ): Promise<PrestartCheckResult> =>

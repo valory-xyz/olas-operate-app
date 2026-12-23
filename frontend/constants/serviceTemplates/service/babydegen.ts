@@ -40,14 +40,14 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeibgousa3gmyfrskmabybrrewe5hlnssx2hluzdtqie76wtnuox73e',
-  service_version: 'v0.13.13',
+  hash: 'bafybeie7dfrqdbs3khwlccjvj2bp4vowalujpkhdou76qqkatopoxheix4',
+  service_version: 'v0.13.14',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.13',
+      version: 'v0.13.14',
     },
   },
 };
@@ -56,14 +56,14 @@ const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeibc4ha6rwbcbjst7raxiy7qobr3oxjono7cfhchzmfirbmb7osnoe',
-  service_version: 'v0.13.13',
+  hash: 'bafybeih3lhulbatpg3axacdvfbmn6rraqrw6n27lwazwp27ebpmzluwmri',
+  service_version: 'v0.13.14',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.13',
+      version: 'v0.13.14',
     },
   },
 };

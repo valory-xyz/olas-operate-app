@@ -169,7 +169,7 @@ const chainConfig = (
   overrides: Parameters<typeof makeChainConfig>[1] = {},
 ) => makeChainConfig(chain, { rpc: BUILD_RPC[chain], ...overrides });
 
-const OUTDATED_BASE_RPC = 'https://rpc-gate.autonolas.tech/base-rpc/';
+const OUTDATED_BASE_RPC = 'https://proxy.autonolas.tech/base-rpc/';
 
 const createService = (overrides: Record<string, unknown> = {}) =>
   ({

@@ -2,7 +2,7 @@ import { useIsFetching, useQuery } from '@tanstack/react-query';
 
 import { REACT_QUERY_KEYS } from '@/constants';
 import { ServicesService } from '@/service/Services';
-import { PrestartCheckResult, ServiceConfigId } from '@/types';
+import { AgentConfig, PrestartCheckResult, ServiceConfigId } from '@/types';
 
 /** `detail` is set when the request itself failed. */
 export type PrestartCheck =
@@ -14,7 +14,6 @@ export type BlockingPrestartCheck = Extract<
   { status: 'failed' | 'error' }
 >;
 
-/** A failed request resolves to `error`, so it blocks the start. */
 export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
   queryKey: REACT_QUERY_KEYS.PRESTART_CHECK_KEY(serviceConfigId),
   queryFn: async (): Promise<PrestartCheck> => {
@@ -36,10 +35,15 @@ export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
   gcTime: Infinity,
 });
 
-export const isPrestartCheckBlocking = (
-  result?: PrestartCheck,
-): result is BlockingPrestartCheck =>
-  result?.status === 'failed' || result?.status === 'error';
+/** `failed` blocks every agent; `error` blocks only an agent with `hasPrestartCheck`. */
+export const getBlockingPrestartCheck = (
+  result: PrestartCheck | undefined,
+  agentConfig: AgentConfig,
+): BlockingPrestartCheck | undefined =>
+  result?.status === 'failed' ||
+  (result?.status === 'error' && agentConfig.hasPrestartCheck)
+    ? result
+    : undefined;
 
 /** The last start's prestart check of a service; never runs the check itself. */
 export const usePrestartCheck = (serviceConfigId?: ServiceConfigId) => {

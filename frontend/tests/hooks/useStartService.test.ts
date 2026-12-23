@@ -105,11 +105,25 @@ const existingService = {
 
 const baseInput = {
   agentType: AgentMap.PredictTrader,
-  agentConfig: { evmHomeChainId: EvmChainIdMap.Gnosis },
+  agentConfig: {
+    evmHomeChainId: EvmChainIdMap.Gnosis,
+    displayName: 'Omenstrat',
+    hasPrestartCheck: false,
+  },
   createSafeIfNeeded: mockCreateSafeIfNeeded,
 } as unknown as Parameters<
   ReturnType<typeof useStartService>['startService']
 >[0];
+
+const polystratInput = {
+  ...baseInput,
+  agentType: AgentMap.Polystrat,
+  agentConfig: {
+    ...baseInput.agentConfig,
+    displayName: 'Polystrat',
+    hasPrestartCheck: true,
+  },
+};
 
 describe('useStartService', () => {
   beforeEach(() => {
@@ -345,12 +359,12 @@ describe('useStartService', () => {
     });
 
     it.each([makeFailedPrestartCheck(), { status: 'error', issues: [] }])(
-      'does not start when the check is $status',
+      'does not start Polystrat when the check is $status',
       async (checkResult) => {
         mockGetPrestartCheck.mockResolvedValue(checkResult);
         const { result } = renderStartService();
         const start = result.current.startService({
-          ...baseInput,
+          ...polystratInput,
           service: existingService,
         });
 
@@ -360,16 +374,112 @@ describe('useStartService', () => {
       },
     );
 
-    it('does not start when the check request fails', async () => {
+    it('does not start Polystrat when the check request fails', async () => {
       mockGetPrestartCheck.mockRejectedValue(new Error('Failed to fetch'));
       const { result } = renderStartService();
 
       await expect(
-        result.current.startService({ ...baseInput, service: existingService }),
+        result.current.startService({
+          ...polystratInput,
+          service: existingService,
+        }),
       ).rejects.toMatchObject({
         result: { status: 'error', issues: [], detail: 'Failed to fetch' },
         message: 'Prestart check error: Failed to fetch',
       });
+      expect(mockStartService).not.toHaveBeenCalled();
+    });
+
+    it('does not start a non-Polymarket agent on a failed check', async () => {
+      mockGetPrestartCheck.mockResolvedValue(makeFailedPrestartCheck());
+      const { result } = renderStartService();
+
+      await expect(
+        result.current.startService({
+          ...baseInput,
+          service: existingService,
+        }),
+      ).rejects.toThrow(PrestartCheckFailedError);
+      expect(mockStartService).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'an error result',
+        () =>
+          mockGetPrestartCheck.mockResolvedValue({
+            status: 'error',
+            issues: [],
+          }),
+      ],
+      [
+        'a failed request',
+        () =>
+          mockGetPrestartCheck.mockRejectedValue(new Error('Failed to fetch')),
+      ],
+    ])(
+      'starts a non-Polymarket agent on %s, logging it',
+      async (_, arrange) => {
+        const consoleSpy = jest
+          .spyOn(console, 'error')
+          .mockImplementation(() => {});
+        arrange();
+        const { result } = renderStartService();
+
+        await result.current.startService({
+          ...baseInput,
+          service: existingService,
+        });
+
+        expect(mockStartService).toHaveBeenCalledWith(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+        expect(
+          consoleSpy.mock.calls.some(([message]) =>
+            String(message).includes("couldn't finish"),
+          ),
+        ).toBe(true);
+        consoleSpy.mockRestore();
+      },
+    );
+
+    it('starts a new non-Polymarket service on an error result', async () => {
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGetPrestartCheck.mockResolvedValue({ status: 'error', issues: [] });
+      const { result } = renderStartService();
+
+      await result.current.startService({
+        ...baseInput,
+        service: null,
+        createServiceIfMissing: true,
+        stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
+      });
+
+      expect(mockStartService).toHaveBeenCalledWith(MOCK_SERVICE_CONFIG_ID_2);
+      expect(
+        consoleSpy.mock.calls.some(([message]) =>
+          String(message).includes("couldn't finish"),
+        ),
+      ).toBe(true);
+      consoleSpy.mockRestore();
+    });
+
+    it('does not start a new service with a prestart check on an error result', async () => {
+      mockGetPrestartCheck.mockResolvedValue({ status: 'error', issues: [] });
+      const { result } = renderStartService();
+
+      await expect(
+        result.current.startService({
+          // The mocked templates hold PredictTrader only; the config decides.
+          ...baseInput,
+          agentConfig: polystratInput.agentConfig,
+          service: null,
+          createServiceIfMissing: true,
+          stakingProgramId: DEFAULT_STAKING_PROGRAM_ID,
+        }),
+      ).rejects.toThrow(PrestartCheckFailedError);
       expect(mockStartService).not.toHaveBeenCalled();
     });
 

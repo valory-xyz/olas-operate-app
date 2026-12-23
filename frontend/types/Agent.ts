@@ -105,6 +105,8 @@ export type AgentConfig = {
    * (e.g. Persona for agentsFun)
    */
   requiresSetup: boolean;
+  /** A prestart check that couldn't finish (`error`) blocks this agent's start. */
+  hasPrestartCheck: boolean;
   /**
    * Enables feature of agents paying for api keys usage
    * instead of asking users to manually provide them
