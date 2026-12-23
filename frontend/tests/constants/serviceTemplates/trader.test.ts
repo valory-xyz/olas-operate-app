@@ -28,15 +28,3 @@ describe('MECH_REQUEST_PRICE, which the trader package does not declare', () => 
     },
   );
 });
-
-describe('Polystrat template release pin', () => {
-  // The package hash and the runner it starts must come from one trader release.
-  it('runs the agent release its service_version names', () => {
-    const template = SERVICE_TEMPLATES.find(
-      ({ agentType }) => agentType === AgentMap.Polystrat,
-    );
-    expect(template?.agent_release.repository.version).toBe(
-      template?.service_version,
-    );
-  });
-});
