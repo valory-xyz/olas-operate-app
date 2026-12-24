@@ -12,6 +12,8 @@ Pearl is a cross-platform Electron desktop application for running autonomous ag
 
 The frontend is embedded in Electron via Next.js; they communicate with the Python backend through IPC channels and local HTTP.
 
+Owns Pearl's screens, the Electron shell and each agent's service template. Backend logic belongs in `olas-operate-middleware`. New agent-specific behaviour belongs in the agent's repo; Pearl displays what the agent reports.
+
 ## Development Commands
 
 **Prerequisites:** Node.js 22.23.4+ (`.nvmrc`), Yarn 1.22+, Python 3.14 (`pyproject.toml`: `>=3.14,<3.15`), uv 0.13.4+.
