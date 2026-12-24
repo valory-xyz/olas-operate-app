@@ -1056,7 +1056,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "olas-operate-middleware", git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=ac45ca79c600270687ecff1c28332a0c48d1a1aa" },
+    { name = "olas-operate-middleware", specifier = "==0.15.77" },
     { name = "open-aea-cli-ipfs", specifier = "==2.2.10" },
     { name = "open-aea-ledger-cosmos", specifier = "==2.2.10" },
     { name = "open-aea-ledger-ethereum", specifier = "==2.2.10" },
@@ -1069,7 +1069,7 @@ dev = [{ name = "pyinstaller", specifier = "==6.20.0" }]
 [[package]]
 name = "olas-operate-middleware"
 version = "0.15.77"
-source = { git = "https://github.com/valory-xyz/olas-operate-middleware.git?rev=ac45ca79c600270687ecff1c28332a0c48d1a1aa#ac45ca79c600270687ecff1c28332a0c48d1a1aa" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "argon2-cffi" },
@@ -1088,6 +1088,10 @@ dependencies = [
     { name = "requests" },
     { name = "uvicorn" },
     { name = "werkzeug" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1e/fd/504967820644448a3733cffd8f28a8531d301150fc6622bb221f5279663b/olas_operate_middleware-0.15.77.tar.gz", hash = "sha256:736ce4e2751541d9957f757168040da04666ed8817937e99d3c09fffb890839b", size = 401971, upload-time = "2026-12-24T11:12:59.511Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8d/43/97212052e460fd750691e9bd41f4365c923b0721115e51575a808aed6ee0/olas_operate_middleware-0.15.77-py3-none-any.whl", hash = "sha256:9dc367622e6c73627c40806fecb5958705a0c3aeeba0b98cd0a7b8d2b1412b4c", size = 462480, upload-time = "2026-12-24T11:12:58.216Z" },
 ]
 
 [[package]]
