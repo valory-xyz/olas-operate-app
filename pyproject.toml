@@ -13,7 +13,7 @@ dependencies = [
     "open-aea-ledger-cosmos==2.2.10",
     "open-aea-ledger-ethereum==2.2.10",
     "open-aea-cli-ipfs==2.2.10",
-    "olas-operate-middleware==0.15.76",
+    "olas-operate-middleware==0.15.77",
 ]
 
 [dependency-groups]
@@ -30,4 +30,4 @@ package = false
 python-preference = "only-system"
 
 [tool.uv.sources]
-olas-operate-middleware = { git = "https://github.com/valory-xyz/olas-operate-middleware.git", rev = "32936b5bd103b18767d032bbf61eecb19016f31e" }
+olas-operate-middleware = { git = "https://github.com/valory-xyz/olas-operate-middleware.git", rev = "5d3401be54d12d8ce88135c7ce353dbdfd8c080b" }
