@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { UpdateBackupWalletConfirmScreen } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletConfirmScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
+import { copyToClipboard } from '../../../../../utils/copyToClipboard';
 import {
   boxShadowsOf,
   CARD_LARGE_SHADOW,
@@ -83,9 +84,13 @@ jest.mock('../../../../../components/ui', () => ({
     .ElevatedCard,
 }));
 
-jest.mock('../../../../../utils', () => ({
-  ...jest.requireActual('../../../../../utils'),
+jest.mock('../../../../../utils/copyToClipboard', () => ({
   copyToClipboard: jest.fn().mockResolvedValue(undefined),
+}));
+
+const mockMessageError = jest.fn();
+jest.mock('../../../../../context/MessageProvider', () => ({
+  useMessageApi: () => ({ success: jest.fn(), error: mockMessageError }),
 }));
 
 // ---------------------------------------------------------------------------
@@ -255,5 +260,53 @@ describe('UpdateBackupWalletConfirmScreen — retry branching', () => {
 
     const card = container.querySelector('.ant-card') as HTMLElement;
     expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW);
+  });
+});
+
+describe('UpdateBackupWalletConfirmScreen — address boxes', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it.each([
+    ['current', 0, CURRENT_ADDRESS],
+    ['new', 1, NEW_ADDRESS],
+  ])('copies the %s address from its own box', (_, index, address) => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Copy address' })[index],
+    );
+
+    expect(copyToClipboard).toHaveBeenCalledTimes(1);
+    expect(copyToClipboard).toHaveBeenCalledWith(address);
+  });
+
+  it.each([
+    ['current', 0],
+    ['new', 1],
+  ])('says so when copying the %s address fails', async (_, index) => {
+    jest.mocked(copyToClipboard).mockRejectedValueOnce(new Error('denied'));
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Copy address' })[index],
+    );
+
+    await waitFor(() =>
+      expect(mockMessageError).toHaveBeenCalledWith(
+        "Couldn't copy the address. Please copy it manually.",
+      ),
+    );
+  });
+
+  it('keeps both addresses at the default text size', () => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    [CURRENT_ADDRESS, NEW_ADDRESS].forEach((address) =>
+      expect(
+        screen.getByDisplayValue(address).closest('.ant-input-affix-wrapper'),
+      ).not.toHaveClass('text-sm'),
+    );
   });
 });
