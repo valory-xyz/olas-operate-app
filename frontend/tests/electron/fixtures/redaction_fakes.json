@@ -1,0 +1,847 @@
+{
+  "note": "Fake values only; none of these is or was ever a real secret.",
+  "launchToken": "fake-launch-token-base64url-0001",
+  "userEnvValue": "fake-genai-api-key-0001",
+  "otherUserEnvValue": "fake-other-api-key-0002",
+  "metaUserEnvValue": "fake+key.0001$(x)",
+  "longHeldValue": "fake-long-value-0001",
+  "shortUserEnvValue": "true",
+  "seedPhrase": "legal winner thank year wave sausage worth useful legal winner thank yellow",
+  "labelledPrivateKey": "private_key=0x1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+  "jwt": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU",
+  "txHash": "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+  "address": "0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+  "labelledKeyHex": "abababababababababababababababababababababababababababababababab",
+  "secretTokenValue": "sk_live_9f8e7d",
+  "middlewareVectors": {
+    "held": [
+      {
+        "kind": "env:ABOUT",
+        "value": "xyz"
+      },
+      {
+        "kind": "password",
+        "value": "zoo-aaaa-bbbb-cccc"
+      },
+      {
+        "kind": "password",
+        "value": "aaaa-bbbb"
+      },
+      {
+        "kind": "env:FAKE_EIGHT",
+        "value": "fake8888"
+      },
+      {
+        "kind": "env:FAKE_SHORT",
+        "value": "abc"
+      },
+      {
+        "kind": "password",
+        "value": "hunter2pw"
+      },
+      {
+        "kind": "password",
+        "value": "fake-pass-0011"
+      },
+      {
+        "kind": "password",
+        "value": "pass-0011-tail"
+      },
+      {
+        "kind": "password",
+        "value": "adj-0001#"
+      },
+      {
+        "kind": "password",
+        "value": "#adj-0002"
+      },
+      {
+        "kind": "password",
+        "value": "able-Xy9#pass"
+      },
+      {
+        "kind": "env:FAKE_EDGE",
+        "value": "ocean tiger 77"
+      },
+      {
+        "kind": "env:ocean",
+        "value": "abc"
+      },
+      {
+        "kind": "env:FAKE_LONG",
+        "value": "fake-long-value-0001"
+      },
+      {
+        "kind": "private_key",
+        "value": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      },
+      {
+        "kind": "env:GENAI_API_KEY",
+        "value": "fake-genai-key-0001"
+      },
+      {
+        "kind": "env:USE_X402",
+        "value": "true"
+      },
+      {
+        "kind": "token",
+        "value": "fake-launch-token-0001"
+      },
+      {
+        "kind": "env:FAKE_WORD",
+        "value": "umbrella"
+      },
+      {
+        "kind": "env:PRIORITY_MECH_ADDRESS",
+        "value": "0xCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCd"
+      },
+      {
+        "kind": "password",
+        "value": "fake\"quote\\pw"
+      },
+      {
+        "kind": "password",
+        "value": "yellow-able"
+      },
+      {
+        "kind": "env:FAKE_QUOTE",
+        "value": "a\"b"
+      },
+      {
+        "kind": "password",
+        "value": "zoo#"
+      },
+      {
+        "kind": "password",
+        "value": "fakepw-trail\\"
+      },
+      {
+        "kind": "env:FAKE_BS",
+        "value": "ab\\"
+      },
+      {
+        "kind": "env:FAKE_HEX40",
+        "value": "9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b"
+      },
+      {
+        "kind": "password",
+        "value": "fake'both\"pw-0001"
+      },
+      {
+        "kind": "password",
+        "value": "REDACTED"
+      },
+      {
+        "kind": "password",
+        "value": "key_secret"
+      }
+    ],
+    "cases": [
+      {
+        "name": "held private key with 0x",
+        "input": "signer 0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expected": "signer [REDACTED:private_key]"
+      },
+      {
+        "name": "held private key without 0x, upper case",
+        "input": "signer 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "expected": "signer [REDACTED:private_key]"
+      },
+      {
+        "name": "held user env value anywhere",
+        "input": "calling model with fake-genai-key-0001",
+        "expected": "calling model with [REDACTED:env:GENAI_API_KEY]"
+      },
+      {
+        "name": "held user env value after its name, JSON",
+        "input": "{\"GENAI_API_KEY\": \"fake-genai-key-0001\"}",
+        "expected": "{\"GENAI_API_KEY\": \"[REDACTED:env:GENAI_API_KEY]\"}"
+      },
+      {
+        "name": "short user env value after its name",
+        "input": "USE_X402=true",
+        "expected": "USE_X402=[REDACTED:env:USE_X402]"
+      },
+      {
+        "name": "short user env value after its name, JSON",
+        "input": "{\"USE_X402\": \"true\"}",
+        "expected": "{\"USE_X402\": \"[REDACTED:env:USE_X402]\"}"
+      },
+      {
+        "name": "short user env value elsewhere kept",
+        "input": "healthy: true",
+        "expected": "healthy: true"
+      },
+      {
+        "name": "held token",
+        "input": "launch fake-launch-token-0001 read",
+        "expected": "launch [REDACTED:token] read"
+      },
+      {
+        "name": "seed phrase of 12 words",
+        "input": "recovered legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "recovered [REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase of 15 words",
+        "input": "words: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon address.",
+        "expected": "words: [REDACTED:seed_phrase]."
+      },
+      {
+        "name": "seed phrase of 24 words",
+        "input": "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase across lines",
+        "input": "legal winner\nthank year wave sausage worth useful legal winner thank yellow",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "11 BIP-39 words kept",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank",
+        "expected": "legal winner thank year wave sausage worth useful legal winner thank"
+      },
+      {
+        "name": "13 BIP-39 words redacted whole",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow zoo",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase after list words redacted with them",
+        "input": "seed phrase legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase of 24 words after list words redacted with them",
+        "input": "seed phrase letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase holding a held user env value redacted whole",
+        "input": "restored legal winner thank year umbrella sausage worth useful legal winner thank yellow",
+        "expected": "restored [REDACTED:seed_phrase]"
+      },
+      {
+        "name": "12 words with one not on the list kept",
+        "input": "legal winner thank year wave sausages worth useful legal winner thank yellow",
+        "expected": "legal winner thank year wave sausages worth useful legal winner thank yellow"
+      },
+      {
+        "name": "ordinary English text kept",
+        "input": "The agent could not reach the RPC, retrying in five seconds",
+        "expected": "The agent could not reach the RPC, retrying in five seconds"
+      },
+      {
+        "name": "labelled private_key",
+        "input": "private_key=0x1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+        "expected": "private_key=[REDACTED:private_key]"
+      },
+      {
+        "name": "labelled privateKey in JSON",
+        "input": "{\"privateKey\": \"2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e\"}",
+        "expected": "{\"privateKey\": \"[REDACTED:private_key]\"}"
+      },
+      {
+        "name": "labelled key=",
+        "input": "key=3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "expected": "key=[REDACTED:private_key]"
+      },
+      {
+        "name": "labelled \"key\":",
+        "input": "{\"key\": \"0x4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c\"}",
+        "expected": "{\"key\": \"[REDACTED:private_key]\"}"
+      },
+      {
+        "name": "a line that is only 64 hex kept",
+        "input": "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n",
+        "expected": "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n"
+      },
+      {
+        "name": "transaction hash kept",
+        "input": "tx sent: 0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+        "expected": "tx sent: 0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+      },
+      {
+        "name": "wallet address kept",
+        "input": "Master Safe 0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb funded",
+        "expected": "Master Safe 0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb funded"
+      },
+      {
+        "name": "address under a token name kept",
+        "input": "staking_token=0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+        "expected": "staking_token=0xAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb"
+      },
+      {
+        "name": "bearer token",
+        "input": "Authorization: Bearer fake.bearer-value_01",
+        "expected": "Authorization: Bearer [REDACTED:token]"
+      },
+      {
+        "name": "non-ASCII letter after a secret name kept",
+        "input": "password\u017f=\u017flegaltruezoo=",
+        "expected": "password\u017f=\u017flegaltruezoo="
+      },
+      {
+        "name": "non-ASCII bearer value kept",
+        "input": "Bearer \u0130 winner",
+        "expected": "Bearer \u0130 winner"
+      },
+      {
+        "name": "secret name followed by a no-break space redacted",
+        "input": "password:\u00a0fake-pass",
+        "expected": "password:\u00a0[REDACTED:token]"
+      },
+      {
+        "name": "upper-case secret name with a non-ASCII letter kept",
+        "input": "PASSWORD\u017f:fake-pass",
+        "expected": "PASSWORD\u017f:fake-pass"
+      },
+      {
+        "name": "no-break space ends a bare secret value",
+        "input": "password=fake\u00a0rest",
+        "expected": "password=[REDACTED:token]\u00a0rest"
+      },
+      {
+        "name": "bearer token after a no-break space",
+        "input": "Bearer\u00a0fake.bearer-01",
+        "expected": "Bearer\u00a0[REDACTED:token]"
+      },
+      {
+        "name": "bearer token right after a non-ASCII letter",
+        "input": "\u00e9Bearer fake.bearer-01",
+        "expected": "\u00e9Bearer [REDACTED:token]"
+      },
+      {
+        "name": "labelled private key after a no-break space",
+        "input": "private_key:\u00a0fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+        "expected": "private_key:\u00a0[REDACTED:private_key]"
+      },
+      {
+        "name": "key label with a Kelvin sign kept",
+        "input": "\u212aey=fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+        "expected": "\u212aey=fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+      },
+      {
+        "name": "JWT",
+        "input": "session eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU issued",
+        "expected": "session [REDACTED:token] issued"
+      },
+      {
+        "name": "JWT after = in a query string",
+        "input": "GET /cb?code=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU",
+        "expected": "GET /cb?code=[REDACTED:token]"
+      },
+      {
+        "name": "JWT-like run joined by - to a longer run is kept",
+        "input": "id-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU",
+        "expected": "id-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU"
+      },
+      {
+        "name": "api_key name=value",
+        "input": "api_key=fakeapikey01",
+        "expected": "api_key=[REDACTED:token]"
+      },
+      {
+        "name": "password name: value",
+        "input": "password: fake-pass",
+        "expected": "password: [REDACTED:token]"
+      },
+      {
+        "name": "secret in JSON",
+        "input": "{\"client_secret\": \"fake-secret\"}",
+        "expected": "{\"client_secret\": \"[REDACTED:token]\"}"
+      },
+      {
+        "name": "token name any case in python repr",
+        "input": "{'Access_Token': 'fake-access'}",
+        "expected": "{'Access_Token': '[REDACTED:token]'}"
+      },
+      {
+        "name": "already redacted value kept",
+        "input": "password=[REDACTED:password]",
+        "expected": "password=[REDACTED:password]"
+      },
+      {
+        "name": "user env value that is an address kept",
+        "input": "priority mech 0xCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCd",
+        "expected": "priority mech 0xCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCd"
+      },
+      {
+        "name": "seed phrase with a capital first word",
+        "input": "restored Legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "restored [REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase in capitals",
+        "input": "restored LEGAL WINNER THANK YEAR WAVE SAUSAGE WORTH USEFUL LEGAL WINNER THANK YELLOW",
+        "expected": "restored [REDACTED:seed_phrase]"
+      },
+      {
+        "name": "secret name inside a URL query",
+        "input": "GET https://rpc.example/x?api_key=fakeabcd123 failed",
+        "expected": "GET https://rpc.example/x?api_key=[REDACTED:token] failed"
+      },
+      {
+        "name": "secret name inside a URL value",
+        "input": "url=https://h.example/p?token=fakeabc123",
+        "expected": "url=https://h.example/p?token=[REDACTED:token]"
+      },
+      {
+        "name": "secret name inside a quoted URL value",
+        "input": "{\"url\": \"https://h.example?token=fakeabc123\"}",
+        "expected": "{\"url\": \"https://h.example?token=[REDACTED:token]\"}"
+      },
+      {
+        "name": "secret name after another name",
+        "input": "key: password=fake-pass",
+        "expected": "key: password=[REDACTED:token]"
+      },
+      {
+        "name": "11 BIP-39 words and a held value: only the held value redacted",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank fake-long-value-0001",
+        "expected": "legal winner thank year wave sausage worth useful legal winner thank [REDACTED:env:FAKE_LONG]"
+      },
+      {
+        "name": "11 BIP-39 words and a JWT: only the JWT redacted",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU",
+        "expected": "legal winner thank year wave sausage worth useful legal winner thank [REDACTED:token]"
+      },
+      {
+        "name": "12 token markers kept",
+        "input": "[REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token]",
+        "expected": "[REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token] [REDACTED:token]"
+      },
+      {
+        "name": "key= label then a no-break space",
+        "input": "key=\u00a0fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+        "expected": "key=\u00a0[REDACTED:private_key]"
+      },
+      {
+        "name": "quoted key label then a no-break space",
+        "input": "{\"key\":\u00a0\"fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe\"}",
+        "expected": "{\"key\":\u00a0\"[REDACTED:private_key]\"}"
+      },
+      {
+        "name": "no-break space before the separator of a secret name",
+        "input": "password\u00a0:fake-pass",
+        "expected": "password\u00a0:[REDACTED:token]"
+      },
+      {
+        "name": "short held env value with no-break spaces around =",
+        "input": "USE_X402\u00a0=\u00a0true",
+        "expected": "USE_X402\u00a0=\u00a0[REDACTED:env:USE_X402]"
+      },
+      {
+        "name": "bearer token after U+0085",
+        "input": "Bearer\u0085fake.bearer-01",
+        "expected": "Bearer\u0085[REDACTED:token]"
+      },
+      {
+        "name": "U+001C ends a bare secret value",
+        "input": "password=fake\u001crest",
+        "expected": "password=[REDACTED:token]\u001crest"
+      },
+      {
+        "name": "bearer token after an ideographic space",
+        "input": "Bearer\u3000fake.bearer-01",
+        "expected": "Bearer\u3000[REDACTED:token]"
+      },
+      {
+        "name": "U+FEFF does not end a bare secret value",
+        "input": "password=fake\ufeffrest",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "bare integer under a token name kept",
+        "input": "chain_data.token=42",
+        "expected": "chain_data.token=42"
+      },
+      {
+        "name": "bare integer in JSON under a token name kept",
+        "input": "{\"token\": 42}",
+        "expected": "{\"token\": 42}"
+      },
+      {
+        "name": "quoted integer under a token name redacted",
+        "input": "{\"token\": \"42\"}",
+        "expected": "{\"token\": \"[REDACTED:token]\"}"
+      },
+      {
+        "name": "value starting with digits under a secret name redacted",
+        "input": "password=123abc",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "decimal under a token name redacted",
+        "input": "token=4.2",
+        "expected": "token=[REDACTED:token]"
+      },
+      {
+        "name": "held value whose last word starts a seed phrase redacted whole",
+        "input": "able-Xy9#pass legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "held value whose first word ends a seed phrase redacted whole",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow able-Xy9#pass",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "held value whose words complete a seed phrase redacted whole",
+        "input": "legal winner thank year wave sausage worth useful legal winner ocean tiger 77",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "seed phrase ending in a short held value's name takes the value",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank ocean=abc",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "bare integer under a password name redacted",
+        "input": "password=12345678",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "bare integer in JSON under an api_key name redacted",
+        "input": "{\"api_key\": 12345678}",
+        "expected": "{\"api_key\": [REDACTED:token]}"
+      },
+      {
+        "name": "bare integer under a secret name redacted",
+        "input": "client_secret=123456",
+        "expected": "client_secret=[REDACTED:token]"
+      },
+      {
+        "name": "bare integer under a token id name kept",
+        "input": "token_id=7",
+        "expected": "token_id=7"
+      },
+      {
+        "name": "seed phrase glued to a held private key redacted in one pass",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expected": "[REDACTED:seed_phrase][REDACTED:private_key]"
+      },
+      {
+        "name": "held password glued to a seed phrase redacted in one pass",
+        "input": "hunter2pwlegal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "[REDACTED:password][REDACTED:seed_phrase]"
+      },
+      {
+        "name": "overlapping held values redacted as one marker",
+        "input": "a fake-pass-0011-tail b",
+        "expected": "a [REDACTED:password] b"
+      },
+      {
+        "name": "seed phrase starting inside overlapping held values takes both",
+        "input": "fake-pass-0011-tail legal winner thank year wave sausage worth useful legal winner thank",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "short value's name before another value is not a held match",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank ocean=xyz",
+        "expected": "[REDACTED:seed_phrase]=xyz"
+      },
+      {
+        "name": "held value directly before a seed phrase keeps its own marker",
+        "input": "adj-0001#legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "[REDACTED:password][REDACTED:seed_phrase]"
+      },
+      {
+        "name": "held value directly after a seed phrase keeps its own marker",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow#adj-0002",
+        "expected": "[REDACTED:seed_phrase][REDACTED:password]"
+      },
+      {
+        "name": "short held value after its name with a held value glued before the name",
+        "input": "hunter2pwFAKE_SHORT=abc",
+        "expected": "[REDACTED:password]FAKE_SHORT=[REDACTED:env:FAKE_SHORT]"
+      },
+      {
+        "name": "short held value glued to a held value after it",
+        "input": "FAKE_SHORT=abchunter2pw",
+        "expected": "FAKE_SHORT=[REDACTED:env:FAKE_SHORT][REDACTED:password]"
+      },
+      {
+        "name": "bare integer under an upper-case token name kept",
+        "input": "TOKEN_ID=7",
+        "expected": "TOKEN_ID=7"
+      },
+      {
+        "name": "bare integer in JSON under a capitalised token name kept",
+        "input": "{\"Token\": 42}",
+        "expected": "{\"Token\": 42}"
+      },
+      {
+        "name": "label key= that is a BIP-39 word joins a phrase with its value",
+        "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon key=abababababababababababababababababababababababababababababababab",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "secret-name label that is a BIP-39 word joins a phrase with its value",
+        "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon secret token: sk_live_9f8e7d",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "short held value glued to a long one after a BIP-39-word name",
+        "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ABOUT=xyzfake-long-value-0001",
+        "expected": "[REDACTED:seed_phrase][REDACTED:env:FAKE_LONG]"
+      },
+      {
+        "name": "phrase overlapping a held value that contains another takes the longer",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank zoo-aaaa-bbbb-cccc",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "adjacent held values keep two markers",
+        "input": "hunter2pwfake-long-value-0001",
+        "expected": "[REDACTED:password][REDACTED:env:FAKE_LONG]"
+      },
+      {
+        "name": "comma breaks a seed phrase run",
+        "input": "legal winner thank year wave, sausage worth useful legal winner thank yellow",
+        "expected": "legal winner thank year wave, sausage worth useful legal winner thank yellow"
+      },
+      {
+        "name": "user env value of exactly 8 characters redacted anywhere",
+        "input": "x fake8888 y",
+        "expected": "x [REDACTED:env:FAKE_EIGHT] y"
+      },
+      {
+        "name": "BIP-39 letters inside a longer word do not start a run",
+        "input": "abc1legal winner thank year wave sausage worth useful legal winner thank yellow",
+        "expected": "abc1legal winner thank year wave sausage worth useful legal winner thank yellow"
+      },
+      {
+        "name": "a line that is only 64 hex, after spaces, kept",
+        "input": "  6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n",
+        "expected": "  6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b\n"
+      },
+      {
+        "name": "a kept token id after 11 BIP-39 words is not taken into the phrase",
+        "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon token=42",
+        "expected": "[REDACTED:seed_phrase]=42"
+      },
+      {
+        "name": "a quoted secret name glued to a value is redacted in one pass",
+        "input": "password=hunter2'token': abc",
+        "expected": "password=[REDACTED:token]'token': [REDACTED:token]"
+      },
+      {
+        "name": "a phrase takes a secret-name label and the held value inside it",
+        "input": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon secret=fake-long-value-0001 end",
+        "expected": "[REDACTED:seed_phrase] end"
+      },
+      {
+        "name": "an escaped quote inside a quoted secret value does not end it",
+        "input": "{\"password\":\"abc\\\"defgh\"}",
+        "expected": "{\"password\":\"[REDACTED:token]\"}"
+      },
+      {
+        "name": "an escaped backslash before the closing quote ends a quoted secret value",
+        "input": "{\"password\":\"abc\\\\\"}, \"next\": \"kept\"",
+        "expected": "{\"password\":\"[REDACTED:token]\"}, \"next\": \"kept\""
+      },
+      {
+        "name": "a held value with a quote and a backslash redacted as written in JSON",
+        "input": "{\"v\": \"fake\\\"quote\\\\pw\"} raw fake\"quote\\pw",
+        "expected": "{\"v\": \"[REDACTED:password]\"} raw [REDACTED:password]"
+      },
+      {
+        "name": "a short held value's name needs a boundary unless quoted",
+        "input": "MY_FAKE_SHORT=abc X'FAKE_SHORT'=abc",
+        "expected": "MY_FAKE_SHORT=abc X'FAKE_SHORT'=[REDACTED:env:FAKE_SHORT]"
+      },
+      {
+        "name": "a short value after a phrase is found when an earlier held value changes length",
+        "input": "hunter2pw abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ABOUT=xyz rest",
+        "expected": "[REDACTED:password] [REDACTED:seed_phrase] rest"
+      },
+      {
+        "name": "two phrases joined by a held value become one marker",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow-able legal winner thank year wave sausage worth useful legal winner thank",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "a short held value with a quote redacted after its name as JSON writes it",
+        "input": "{\"FAKE_QUOTE\": \"a\\\"b\"}",
+        "expected": "{\"FAKE_QUOTE\": \"[REDACTED:env:FAKE_QUOTE]\"}"
+      },
+      {
+        "name": "two phrases that touch at a held value become one marker",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank zoo#able legal winner thank year wave sausage worth useful legal winner thank",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "a raw quoted secret value ending in a backslash redacted",
+        "input": "password=\"abc\\\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a raw quoted secret value ending in a backslash does not hide the next secret",
+        "input": "password=\"abc\\\", token=\"secretvalue123\"",
+        "expected": "password=\"[REDACTED:token]\"[REDACTED:token]\""
+      },
+      {
+        "name": "a held value ending in a backslash redacted whole as JSON writes it",
+        "input": "{\"v\": \"fakepw-trail\\\\\"}",
+        "expected": "{\"v\": \"[REDACTED:password]\"}"
+      },
+      {
+        "name": "a double-quoted secret value holding an apostrophe redacted",
+        "input": "{'password': \"pa'ss123\"}",
+        "expected": "{'password': \"[REDACTED:token]\"}"
+      },
+      {
+        "name": "an unbracketed double-quoted secret value holding an apostrophe redacted",
+        "input": "password=\"don't-tell-1\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a single-quoted secret value holding a double quote redacted",
+        "input": "{'api_key': 'ab\"cd1234'}",
+        "expected": "{'api_key': '[REDACTED:token]'}"
+      },
+      {
+        "name": "a short held value ending in a backslash redacted after its name, raw",
+        "input": "FAKE_BS=\"ab\\\"",
+        "expected": "FAKE_BS=\"[REDACTED:env:FAKE_BS]\""
+      },
+      {
+        "name": "a phrase takes a token value holding an escaped quote whole",
+        "input": "legal winner thank year wave sausage worth useful legal winner thank yellow token=\"abc\\\"def\"",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "a phrase takes a raw quoted value ending in a backslash whole",
+        "input": "password=\"legal winner thank year wave sausage worth useful legal winner thank yellow\\\"",
+        "expected": "[REDACTED:seed_phrase]"
+      },
+      {
+        "name": "an escape before U+2029 stays inside a quoted value",
+        "input": "token=\"ab\\\u2029cdef\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before a carriage return stays inside a quoted value",
+        "input": "password=\"ab\\\rcd\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before U+2029 and an escaped quote stay inside a quoted value",
+        "input": "token=\"ab\\\u2029c\\\"def\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "an escape before a carriage return and an escaped quote stay inside a quoted value",
+        "input": "password=\"ab\\\rc\\\"def\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a quoted value starting with a held value does not hide a later secret",
+        "input": "password=\"hunter2pw', \"api_key\": 'sk-live-123'",
+        "expected": "password=\"[REDACTED:token]\"api_key\": '[REDACTED:token]'"
+      },
+      {
+        "name": "a quoted value starting with a JWT does not hide a later secret",
+        "input": "token=\"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.ZmFrZS1zaWduYXR1cmU', api_key='sk-live-123'\"",
+        "expected": "token=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a held value's suffix inside a quoted secret value redacted",
+        "input": "password=\"hunter2pwSUFFIX9\"",
+        "expected": "password=\"[REDACTED:token]\""
+      },
+      {
+        "name": "a quoted value running over the other quote does not hide a later secret",
+        "input": "password=\"abc', \"api_key\": 'sk-live-123'",
+        "expected": "password=\"[REDACTED:token]\"api_key\": '[REDACTED:token]'"
+      },
+      {
+        "name": "40-hex value under a password name redacted",
+        "input": "password=abababababababababababababababababababab",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "0x 40-hex value under a password name redacted",
+        "input": "password=0xabababababababababababababababababababab",
+        "expected": "password=[REDACTED:token]"
+      },
+      {
+        "name": "40-hex value under an api_key name redacted",
+        "input": "\"api_key\": \"abababababababababababababababababababab\"",
+        "expected": "\"api_key\": \"[REDACTED:token]\""
+      },
+      {
+        "name": "40-hex value under a secret header redacted",
+        "input": "X-Secret: abababababababababababababababababababab",
+        "expected": "X-Secret: [REDACTED:token]"
+      },
+      {
+        "name": "40-hex value without 0x under a token name redacted",
+        "input": "\"token\": \"abababababababababababababababababababab\"",
+        "expected": "\"token\": \"[REDACTED:token]\""
+      },
+      {
+        "name": "held key directly before a held value",
+        "input": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeffake8888",
+        "expected": "[REDACTED:private_key][REDACTED:env:FAKE_EIGHT]"
+      },
+      {
+        "name": "labelled key directly before a seed phrase",
+        "input": "key=7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7czoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo",
+        "expected": "key=[REDACTED:private_key][REDACTED:seed_phrase]"
+      },
+      {
+        "name": "labelled key directly before another labelled key",
+        "input": "key=7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7ckey=7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d",
+        "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]"
+      },
+      {
+        "name": "user env value of 40 hex without 0x held",
+        "input": "value 9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b set",
+        "expected": "value [REDACTED:env:FAKE_HEX40] set"
+      },
+      {
+        "name": "held private key right after a hex character",
+        "input": "sig ab0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expected": "sig ab[REDACTED:private_key]"
+      },
+      {
+        "name": "five labelled keys glued together redacted",
+        "input": "key=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1fkey=1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+        "expected": "key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]key=[REDACTED:private_key]"
+      },
+      {
+        "name": "held value with both quote kinds as Python repr writes it",
+        "input": "pw 'fake\\'both\"pw-0001'",
+        "expected": "pw '[REDACTED:password]'"
+      },
+      {
+        "name": "held value with both quote kinds in a printed dict",
+        "input": "{'p': 'fake\\'both\"pw-0001'}",
+        "expected": "{'p': '[REDACTED:password]'}"
+      },
+      {
+        "name": "a held value that is a marker's word, outside a marker, redacted once",
+        "input": "x REDACTED y",
+        "expected": "x [REDACTED:password] y"
+      },
+      {
+        "name": "a held value inside an existing marker kept as that marker",
+        "input": "k [REDACTED:key_secret] and key_secret",
+        "expected": "k [REDACTED:key_secret] and [REDACTED:password]"
+      },
+      {
+        "name": "a held value inside text shaped like an unknown marker redacted",
+        "input": "[REDACTED:REDACTED]",
+        "expected": "[[REDACTED:password]:[REDACTED:password]]"
+      },
+      {
+        "name": "the unparseable marker kept under a held value inside it",
+        "input": "[REDACTED:unparseable] (TypeError at x.py:1)",
+        "expected": "[REDACTED:unparseable] (TypeError at x.py:1)"
+      }
+    ]
+  }
+}

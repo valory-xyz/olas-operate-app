@@ -40,33 +40,30 @@ const BASIUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeibgousa3gmyfrskmabybrrewe5hlnssx2hluzdtqie76wtnuox73e',
-  service_version: 'v0.13.13',
+  hash: 'bafybeie7dfrqdbs3khwlccjvj2bp4vowalujpkhdou76qqkatopoxheix4',
+  service_version: 'v0.13.14',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.13',
+      version: 'v0.13.14',
     },
   },
 };
 
-// Optimus uses the `service/valory/optimus` package, pinned independently of
-// Modius; its Optimism-specific mech tool comes from the `MECH_TOOL` env var
-// in its template below, not from the service package.
 const OPTIMUS_TEMPLATE_RELEASE: Pick<
   ServiceTemplate,
   'hash' | 'service_version' | 'agent_release'
 > = {
-  hash: 'bafybeibc4ha6rwbcbjst7raxiy7qobr3oxjono7cfhchzmfirbmb7osnoe',
-  service_version: 'v0.13.13',
+  hash: 'bafybeih3lhulbatpg3axacdvfbmn6rraqrw6n27lwazwp27ebpmzluwmri',
+  service_version: 'v0.13.14',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'optimus',
-      version: 'v0.13.13',
+      version: 'v0.13.14',
     },
   },
 };
@@ -143,19 +140,6 @@ export const MODIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       value: '',
       provision_type: EnvProvisionType.COMPUTED,
     },
-    STAKING_ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
-      // Unused, refactored - remove
-      name: 'Staking activity checker contract address',
-      description: '',
-      value: 'Unused',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    MIN_SWAP_AMOUNT_THRESHOLD: {
-      name: 'Minimum swap amount threshold',
-      description: '',
-      value: '15',
-      provision_type: EnvProvisionType.FIXED,
-    },
     ALLOWED_CHAINS: {
       name: 'Allowed chains',
       description: '',
@@ -173,12 +157,6 @@ export const MODIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       description: '',
       value:
         '{"mode":{"0x0000000000000000000000000000000000000000":"ETH","0xd988097fb8612cc24eeC14542bC03424c656005f":"USDC"}}',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    SELECTED_STRATEGIES: {
-      name: 'Selected strategies',
-      description: '',
-      value: '["balancer_pools_search", "asset_lending"]',
       provision_type: EnvProvisionType.FIXED,
     },
     INIT_FALLBACK_GAS: {
@@ -304,12 +282,6 @@ export const OPTIMUS_SERVICE_TEMPLATE: ServiceTemplate = {
       name: 'Staking chain',
       description: '',
       value: 'optimism',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    MECH_TOOL: {
-      name: 'Mech tool',
-      description: '',
-      value: 'prediction-offline-v1',
       provision_type: EnvProvisionType.FIXED,
     },
     ACTIVITY_CHECKER_CONTRACT_ADDRESS: {
@@ -471,12 +443,6 @@ export const BASIUS_SERVICE_TEMPLATE: ServiceTemplate = {
       name: 'Staking chain',
       description: '',
       value: 'base',
-      provision_type: EnvProvisionType.FIXED,
-    },
-    MECH_TOOL: {
-      name: 'Mech tool',
-      description: '',
-      value: 'superforcaster',
       provision_type: EnvProvisionType.FIXED,
     },
     ACTIVITY_CHECKER_CONTRACT_ADDRESS: {

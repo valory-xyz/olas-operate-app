@@ -555,3 +555,6 @@ regexes = [
     '''078-05-1120''',
     '''(9[0-9]{2}|666)-\d{2}-\d{4}'''
 ]
+paths = [
+    '''^frontend/tests/electron/fixtures/redaction_fakes\.json$''', # fake secrets the export redactor is tested against
+]

@@ -20,7 +20,7 @@ endef
 
 ./dist/pearl_win: ./operate/ ./dist/tendermint_win
 	pwd
-	uv sync --locked && uv run --locked pyinstaller --collect-data eth_account --collect-all aea --collect-all coincurve --collect-all autonomy --collect-all operate --collect-all aea_ledger_ethereum --collect-all aea_ledger_cosmos --hidden-import aea_ledger_ethereum --hidden-import aea_ledger_cosmos operate/pearl.py --onedir --name pearl_win
+	uv sync --locked && uv run --locked pyinstaller --collect-data eth_account --collect-all aea --collect-all coincurve --collect-all autonomy --collect-all operate --collect-all aea_ledger_ethereum --collect-all aea_ledger_cosmos --hidden-import aea_ledger_ethereum --hidden-import aea_ledger_cosmos operate/pearl.py --onedir --name pearl_win $(PYINSTALLER_RC_ARGS)
 
 
 ./electron/bins/tendermint.exe: ./electron/bins/

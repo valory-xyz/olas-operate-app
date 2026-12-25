@@ -50,6 +50,15 @@ describe('AGENT_CONFIG', () => {
     expect(typeof config.doesChatUiRequireApiKey).toBe('boolean');
   });
 
+  it.each(Object.values(AgentMap))(
+    '%s has a prestart check only if it is Polystrat',
+    (agentType) => {
+      expect(AGENT_CONFIG[agentType].hasPrestartCheck).toBe(
+        agentType === AgentMap.Polystrat,
+      );
+    },
+  );
+
   it.each(
     Object.entries(AGENT_CONFIG).filter(
       ([, config]) => 'requiresSetup' in config,

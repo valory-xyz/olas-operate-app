@@ -1,28 +1,14 @@
 import { SERVICE_TEMPLATES } from '../../frontend/constants/serviceTemplates';
+import { loadAll } from 'js-yaml';
+
+import { fetchWithRetry, urlFailure } from './fetch_with_retry';
+import { undeclaredEnvNames } from './template_env';
 
 let hasErrors = false;
 
 function logError(msg: string) {
   console.error(msg);
   hasErrors = true;
-}
-
-async function checkUrl(url: string, retries = 3, delayMs = 2000): Promise<boolean> {
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
-      clearTimeout(timeout);
-      if (response.ok) return true;
-    } catch {
-      // ignore — retry below
-    }
-    if (attempt < retries) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
-    }
-  }
-  return false;
 }
 
 async function checkServiceTemplates(): Promise<void> {
@@ -51,9 +37,9 @@ async function checkServiceTemplates(): Promise<void> {
     ];
 
     for (const url of releaseUrls) {
-      const accessible = await checkUrl(url);
-      if (!accessible) {
-        logError(`❌ Release file not accessible: ${url}`);
+      const failure = await urlFailure(url);
+      if (failure !== null) {
+        logError(`❌ Release file not accessible (${failure}): ${url}`);
       } else {
         console.log(`✅ Release file accessible: ${url.split('/').pop()}`);
       }
@@ -89,11 +75,32 @@ async function checkServiceTemplates(): Promise<void> {
       }
 
       const serviceYamlUrl = `https://gateway.autonolas.tech/ipfs/${hash}/${strippedKey}/service.yaml`;
-      const yamlAccessible = await checkUrl(serviceYamlUrl);
-      if (!yamlAccessible) {
-        logError(`❌ Service YAML not accessible: ${serviceYamlUrl}`);
+      const serviceYamlFetch = await fetchWithRetry(serviceYamlUrl, (response) => response.text());
+      if ('failure' in serviceYamlFetch) {
+        logError(`❌ Service YAML not accessible (${serviceYamlFetch.failure}): ${serviceYamlUrl}`);
+        continue;
+      }
+      const serviceYaml = serviceYamlFetch.value;
+      console.log(`✅ Service YAML accessible: ${strippedKey}/service.yaml`);
+
+      // Check 4: the middleware refuses a template variable its package does not declare
+      let serviceYamlDocuments: unknown[];
+      try {
+        serviceYamlDocuments = loadAll(serviceYaml);
+      } catch (error) {
+        logError(`❌ Cannot parse ${strippedKey}/service.yaml of ${name}: ${error}`);
+        continue;
+      }
+      const undeclared = undeclaredEnvNames(
+        Object.keys(template.env_variables),
+        serviceYamlDocuments,
+      );
+      if (undeclared.length > 0) {
+        logError(
+          `❌ Env variables not declared by ${strippedKey}/service.yaml: ${undeclared.join(', ')}`,
+        );
       } else {
-        console.log(`✅ Service YAML accessible: ${strippedKey}/service.yaml`);
+        console.log('✅ Every env variable is declared by the package');
       }
     } catch (error) {
       logError(`❌ Error fetching packages.json: ${error}`);

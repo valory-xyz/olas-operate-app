@@ -59,7 +59,10 @@ describe('sendLaunchConfig', () => {
 describe('createLaunchTokenUses', () => {
   const setUp = () => {
     const stop = jest.fn().mockResolvedValue(undefined);
-    return { stop, uses: createLaunchTokenUses({ stop }) };
+    return {
+      stop,
+      uses: createLaunchTokenUses({ stop, holdForLogExports: jest.fn() }),
+    };
   };
 
   it('a new 43-character URL-safe token every launch', () => {
@@ -88,7 +91,11 @@ describe('createLaunchTokenUses', () => {
   });
 
   it('keeps each use on its own origin', () => {
-    const uses = createLaunchTokenUses({ stop: jest.fn(), token: 'tok' });
+    const uses = createLaunchTokenUses({
+      stop: jest.fn(),
+      holdForLogExports: jest.fn(),
+      token: 'tok',
+    });
     expect(uses.daemonLaunch('http://localhost:3017').config).toEqual({
       token: 'tok',
       allowed_origin: 'http://localhost:3017',
@@ -103,6 +110,27 @@ describe('createLaunchTokenUses', () => {
       middlewareOrigin: 'https://localhost:8765',
       token: 'tok',
     });
+  });
+
+  it('gives log exports the token the daemon is launched with, at once', () => {
+    const hold = jest.fn();
+    const uses = createLaunchTokenUses({
+      stop: jest.fn(),
+      holdForLogExports: hold,
+    });
+
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(hold).toHaveBeenCalledWith(
+      uses.daemonLaunch('http://localhost:3000').config.token,
+    );
+  });
+
+  it('cannot be created without a place to hold the token for log exports', () => {
+    expect(() =>
+      createLaunchTokenUses({ stop: jest.fn() } as unknown as Parameters<
+        typeof createLaunchTokenUses
+      >[0]),
+    ).toThrow('createLaunchTokenUses needs holdForLogExports');
   });
 
   it('stops a leftover middleware with no token', async () => {

@@ -34,6 +34,7 @@ export const ConfirmSwitchButton = ({
     isFetched: isServicesLoaded,
     selectedService,
     selectedAgentType,
+    selectedAgentConfig,
     overrideSelectedServiceStatus,
   } = useServices();
   const { setIsPaused: setIsBalancePollingPaused } = useBalanceContext();
@@ -79,6 +80,7 @@ export const ConfirmSwitchButton = ({
         await updateServiceIfNeeded(
           selectedService,
           selectedAgentType,
+          selectedAgentConfig,
           stakingProgramIdToMigrateTo,
         );
       } else {
@@ -94,7 +96,7 @@ export const ConfirmSwitchButton = ({
       }
 
       // start service after updating or creating
-      await runPrestartCheck(queryClient, serviceConfigId);
+      await runPrestartCheck(queryClient, serviceConfigId, selectedAgentConfig);
       await ServicesService.startService(serviceConfigId);
       setContractSwitchStatus('COMPLETED');
     } catch (error) {
