@@ -12,6 +12,8 @@ Pearl has a built-in support ticket system and log export feature. Users can sub
 - `frontend/components/SupportModal/useUploadSupportFiles.ts` — file upload orchestration (logs + user attachments)
 - `frontend/components/SupportModal/utils.ts` — `formatAttachments` (FileReader → base64) and `formatFileSize`
 - `frontend/components/SupportModal/SupportModal.tsx` — form UI + submission flow
+- `frontend/components/SupportModal/useLastSupportEmail.ts` — fills in and saves the last-used address
+- `frontend/context/pearlStoreKeys.ts` — `EXPORTED_ELECTRON_STORE_KEYS`, the Electron store keys an export may hold
 - `frontend/components/ExportLogsButton.tsx` — export-to-disk button
 - `electron/features/logs.js` — `prepareLogsForDebug`, which builds both zips ("Export logs" and the support upload); `SAFE_ENV_NAMES`
 - `electron/utils/sanitizers.js` — `redact` and `sanitizeLogs`, which every file in either zip passes through
@@ -38,7 +40,9 @@ Two endpoints, both `POST` with JSON body:
 
 ### Main log payload (`useLogs`)
 
-Defined in `frontend/hooks/useLogs.ts`. Returns `{ store, debugData }` where `debugData` has sections for `services`, `addresses`, and `balances`. Each section is `null` until its source `isLoaded` flag is `true`. When loaded, missing values are serialized as the **string** `'undefined'` (not actual `undefined` or empty arrays) — e.g., `{ masterEoa: 'undefined' }` when no EOA exists.
+Defined in `frontend/hooks/useLogs.ts`. Returns `{ store, electronStore, debugData }`. `electronStore` (written as `electron_store.json`) holds only the non-empty keys on `EXPORTED_ELECTRON_STORE_KEYS`; a new Electron store key stays out until it is listed, and `lastSupportEmail` must never be.
+
+`debugData` has sections for `services`, `addresses`, and `balances`. Each section is `null` until its source `isLoaded` flag is `true`. When loaded, missing values are serialized as the **string** `'undefined'` (not actual `undefined` or empty arrays) — e.g., `{ masterEoa: 'undefined' }` when no EOA exists.
 
 ### Fallback log payload (`useFallbackLogs`)
 
@@ -67,9 +71,13 @@ User fills form → Submit
     → loadLogsFile() if shouldShareLogs  // saveLogsForSupport (Electron) → readFile → FileDetails
     → uploadFile(file) for each          // SupportService.uploadFile → token
   → SupportService.createTicket({ email, subject, description, uploadTokens, tags })
-  → success: show ticketId | failure: show error modal
+  → success: show ticketId, save email as lastSupportEmail (not awaited) | failure: show error modal
   → cleanupSupportLogs()                 // always, even on failure
 ```
+
+### Last-used email
+
+`useLastSupportEmail` keeps the address of the last sent request in the Electron store (`lastSupportEmail`, plain text, one per computer). It reads the key each time the form opens and fills in "Your email" unless the user has already touched the field. A cancelled or failed request saves nothing. `store-clear` (Pearl starting with no account) removes it.
 
 ### Log export flow (`ExportLogsButton`)
 
@@ -112,6 +120,8 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `readFile` returns `{ success: false }` | `message.error(error)`, returns `null` |
 | `SupportService.uploadFile` fails (network or non-ok response) | Returns `{ success: false, error }`, filtered out of upload tokens via `compact` |
 | `SupportService.createTicket` fails | Caught, sets `isError: true`, shows error modal with Discord link |
+| `lastSupportEmail` can't be read, or isn't a non-empty string | "Your email" starts empty; a failed read is logged without its error, and no message is shown |
+| `lastSupportEmail` can't be saved, or the save never finishes | "Request Submitted!" still shows; a failed save is logged without the address |
 | All uploads fail but ticket creation succeeds | Ticket created without attachments (empty `uploadTokens` array) |
 | `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable; user env values are still redacted, from each service's `config.json` |
 | A service's `config.json` (or the services folder) cannot be read | Its user env values are not held from disk (only from `debugData`); `redaction_report.txt` lists `<service>/config.json: unreadable` (or `services: unreadable`), followed by `<service>: env_values_not_held` when the renderer did not send that service either, since its logs then go out with only the pattern rules, and `electron.log` adds the error's code or class name (never its message); a missing `config.json`, or a stray file in the services folder, is not an error |
