@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { EvmChainIdMap } from '../../constants/chains';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { WALLET_TYPE } from '../../constants/wallet';
+import { ELECTRON_NATIVE_KEYS } from '../../context/pearlStoreKeys';
 import { useBalanceContext } from '../../hooks/useBalanceContext';
 import { useElectronApi } from '../../hooks/useElectronApi';
 import { useLogs } from '../../hooks/useLogs';
@@ -337,7 +338,8 @@ describe('useLogs', () => {
       pendingUpdateInstall: { targetVersion: '1.15.14' },
     };
 
-    it('never exports the last support email', async () => {
+    it('never exports the last support email, though the Electron store keeps it', async () => {
+      expect(ELECTRON_NATIVE_KEYS.has('lastSupportEmail')).toBe(true);
       const { exported, get } = await exportElectronStore({
         ...LISTED,
         lastSupportEmail: 'saved@example.com',
@@ -346,11 +348,13 @@ describe('useLogs', () => {
       expect(get).not.toHaveBeenCalledWith('lastSupportEmail');
     });
 
-    it('reads only listed keys, so a new key stays out until listed', async () => {
+    it('reads only listed keys, so a new Electron store key stays out until listed', async () => {
+      ELECTRON_NATIVE_KEYS.add('someNewKey');
       const { exported, get } = await exportElectronStore({
         ...LISTED,
         someNewKey: 'private',
       });
+      ELECTRON_NATIVE_KEYS.delete('someNewKey');
       expect(exported).toEqual(LISTED);
       expect(get.mock.calls.map(([key]) => key).sort()).toEqual(
         Object.keys(LISTED).sort(),
