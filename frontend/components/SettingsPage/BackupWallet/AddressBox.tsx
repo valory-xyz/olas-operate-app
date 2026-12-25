@@ -4,8 +4,9 @@ import styled from 'styled-components';
 
 import { COPY_ADDRESS_FAILED_MESSAGE } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
+import { useElectronApi } from '@/hooks';
 import { Address } from '@/types/Address';
-import { copyToClipboard } from '@/utils';
+import { copyToClipboard, getErrorMessage } from '@/utils';
 
 // Keeps the suffix button inside a default-height input.
 const CopyButton = styled(Button)`
@@ -24,11 +25,15 @@ type AddressBoxProps = {
 
 export const AddressBox = ({ address, isCompact = false }: AddressBoxProps) => {
   const message = useMessageApi();
+  const { logEvent } = useElectronApi();
 
   const handleCopy = () => {
     copyToClipboard(address)
       .then(() => message.success('Address copied!'))
-      .catch(() => message.error(COPY_ADDRESS_FAILED_MESSAGE));
+      .catch((e) => {
+        message.error(COPY_ADDRESS_FAILED_MESSAGE);
+        logEvent?.(`Backup wallet address copy failed: ${getErrorMessage(e)}`);
+      });
   };
 
   return (

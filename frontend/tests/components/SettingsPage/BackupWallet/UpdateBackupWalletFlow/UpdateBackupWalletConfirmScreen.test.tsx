@@ -24,6 +24,7 @@ const NEW_ADDRESS = '0x1111111111111111111111111111111111111111';
 const CURRENT_ADDRESS = '0x2222222222222222222222222222222222222222';
 
 jest.mock('../../../../../hooks', () => ({
+  useElectronApi: () => ({ logEvent: jest.fn() }),
   useSettings: () => ({ goto: mockGoto }),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: {

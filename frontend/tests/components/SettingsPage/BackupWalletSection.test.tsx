@@ -20,6 +20,7 @@ let mockIsUpdatePromptVisible = false;
 let mockIsError = false;
 
 jest.mock('../../../hooks', () => ({
+  useElectronApi: () => ({ logEvent: jest.fn() }),
   useSettings: () => ({ goto: mockGoto }),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: mockBackupOwnerStatus,
@@ -125,8 +126,9 @@ const makeStatus = (
   ...overrides,
 });
 
-const addressBox = () =>
-  screen.getByDisplayValue('0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F');
+const LINKED_ADDRESS = '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F';
+
+const addressBox = () => screen.getByDisplayValue(LINKED_ADDRESS);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -227,7 +229,7 @@ describe('BackupWalletSection', () => {
 
   it('shows and copies the new address after the backup wallet is updated', async () => {
     mockBackupOwnerStatus = makeStatus({
-      canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
+      canonical_backup_owner: LINKED_ADDRESS,
     });
     const { rerender } = render(<BackupWalletSection />);
     expect(addressBox()).toBeInTheDocument();
@@ -405,16 +407,19 @@ describe('BackupWalletSection', () => {
     it.each([
       ['in sync', true],
       ['out of sync', false],
-    ])('sets the address in compact text when %s', (_, allChainsSynced) => {
-      mockBackupOwnerStatus = makeStatus({
-        canonical_backup_owner: address,
-        all_chains_synced: allChainsSynced,
-      });
-      render(<BackupWalletSection />);
-      expect(addressBox().closest('.ant-input-affix-wrapper')).toHaveClass(
-        'text-sm',
-      );
-    });
+    ])(
+      'fits the full address when %s: 14 px text, full-width column',
+      (_, allChainsSynced) => {
+        mockBackupOwnerStatus = makeStatus({
+          canonical_backup_owner: address,
+          all_chains_synced: allChainsSynced,
+        });
+        render(<BackupWalletSection />);
+        const box = addressBox().closest('.ant-input-affix-wrapper');
+        expect(box).toHaveClass('text-sm');
+        expect(box?.parentElement).toHaveStyle({ flexGrow: 1 });
+      },
+    );
 
     it('puts 12 px between the address and the Update button: 6 px gap plus 6 px (row 199e)', () => {
       mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });

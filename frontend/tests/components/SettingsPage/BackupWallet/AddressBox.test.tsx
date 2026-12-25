@@ -5,6 +5,11 @@ import { BACKUP_SIGNER_ADDRESS } from '../../../helpers/factories';
 
 jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
+const mockLogEvent = jest.fn();
+jest.mock('../../../../hooks', () => ({
+  useElectronApi: () => ({ logEvent: mockLogEvent }),
+}));
+
 const mockMessageSuccess = jest.fn();
 const mockMessageError = jest.fn();
 jest.mock('../../../../context/MessageProvider', () => ({
@@ -49,7 +54,7 @@ describe('AddressBox', () => {
     expect(mockMessageError).not.toHaveBeenCalled();
   });
 
-  it('asks the user to copy manually when the copy fails', async () => {
+  it('asks the user to copy manually and logs why when the copy fails', async () => {
     mockWriteText.mockRejectedValue(new Error('denied'));
     render(<AddressBox address={BACKUP_SIGNER_ADDRESS} />);
 
@@ -61,5 +66,8 @@ describe('AddressBox', () => {
       ),
     );
     expect(mockMessageSuccess).not.toHaveBeenCalled();
+    expect(mockLogEvent).toHaveBeenCalledWith(
+      'Backup wallet address copy failed: denied',
+    );
   });
 });
