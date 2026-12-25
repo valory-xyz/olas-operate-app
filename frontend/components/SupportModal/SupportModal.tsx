@@ -23,6 +23,7 @@ import { SupportService } from '@/service/Support';
 import { SuccessOutlined, WarningOutlined } from '../custom-icons';
 import { FileUploadWithList } from './FileUpload';
 import { useCutOnPaste } from './useCutOnPaste';
+import { useLastSupportEmail } from './useLastSupportEmail';
 import { useUploadSupportFiles } from './useUploadSupportFiles';
 
 const { Text: AntdText } = Typography;
@@ -122,6 +123,7 @@ export const SupportModal = ({
   const [form] = Form.useForm<SupportModalFormValues>();
   const { cleanupSupportLogs, termsAndConditionsWindow } = useElectronApi();
   const { uploadFiles } = useUploadSupportFiles({ shouldUseFallbackLogs });
+  const saveLastSupportEmail = useLastSupportEmail(open, form);
   const subjectCut = useCutOnPaste(SUPPORT_SUBJECT_MAX_CHARS);
   const descriptionCut = useCutOnPaste(SUPPORT_DESCRIPTION_MAX_CHARS);
 
@@ -145,6 +147,8 @@ export const SupportModal = ({
         }
 
         setTicketId(createTicketResult.ticketId);
+        // Not awaited: a slow save must not hold up the success screen.
+        saveLastSupportEmail(email);
       } catch (error) {
         setIsError(true);
       } finally {
@@ -152,7 +156,7 @@ export const SupportModal = ({
         setIsSubmitting(false);
       }
     },
-    [uploadFiles, uploadedFiles, cleanupSupportLogs],
+    [uploadFiles, uploadedFiles, cleanupSupportLogs, saveLastSupportEmail],
   );
 
   const resetFormFields = () => {
