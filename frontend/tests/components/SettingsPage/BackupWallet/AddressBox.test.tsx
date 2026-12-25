@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { AddressBox } from '../../../../components/SettingsPage/BackupWallet/AddressBox';
 import { BACKUP_SIGNER_ADDRESS } from '../../../helpers/factories';
+import {
+  mockMessageError,
+  mockMessageSuccess,
+} from '../../../helpers/messageApiMock';
 
 jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
 
@@ -10,14 +14,12 @@ jest.mock('../../../../hooks', () => ({
   useElectronApi: () => ({ logEvent: mockLogEvent }),
 }));
 
-const mockMessageSuccess = jest.fn();
-const mockMessageError = jest.fn();
-jest.mock('../../../../context/MessageProvider', () => ({
-  useMessageApi: () => ({
-    success: mockMessageSuccess,
-    error: mockMessageError,
-  }),
-}));
+/* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock(
+  '../../../../context/MessageProvider',
+  () => require('../../../helpers/messageApiMock').messageProviderMock,
+);
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 const mockWriteText = jest.fn();
 

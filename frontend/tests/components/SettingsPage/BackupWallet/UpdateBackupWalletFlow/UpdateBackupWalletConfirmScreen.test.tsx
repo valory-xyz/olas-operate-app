@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { UpdateBackupWalletConfirmScreen } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletConfirmScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
 import { copyToClipboard } from '../../../../../utils/copyToClipboard';
+import { mockMessageError } from '../../../../helpers/messageApiMock';
 import {
   boxShadowsOf,
   CARD_LARGE_SHADOW,
@@ -89,10 +90,12 @@ jest.mock('../../../../../utils/copyToClipboard', () => ({
   copyToClipboard: jest.fn().mockResolvedValue(undefined),
 }));
 
-const mockMessageError = jest.fn();
-jest.mock('../../../../../context/MessageProvider', () => ({
-  useMessageApi: () => ({ success: jest.fn(), error: mockMessageError }),
-}));
+/* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock(
+  '../../../../../context/MessageProvider',
+  () => require('../../../../helpers/messageApiMock').messageProviderMock,
+);
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 // ---------------------------------------------------------------------------
 // Helpers
