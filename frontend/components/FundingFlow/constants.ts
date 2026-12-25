@@ -36,8 +36,6 @@ export const OTHER_RUN_IN_PROGRESS = {
 };
 export const CANCEL_FAILED =
   "Couldn't cancel: a transfer may still be in progress. Try again in a few minutes.";
-export const COPY_FAILED =
-  "Couldn't copy the address. Please copy it manually.";
 
 export const SUCCESS_BANNER: Record<FundingRunMode, string> = {
   onboard: 'Your agent is ready!',

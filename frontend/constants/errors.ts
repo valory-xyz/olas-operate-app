@@ -20,6 +20,9 @@ export const PASSWORD_ATTEMPTS_MESSAGE = {
 export const INCORRECT_PASSWORD_MESSAGE =
   'Incorrect password. Please try again.';
 
+export const COPY_ADDRESS_FAILED_MESSAGE =
+  "Couldn't copy the address. Please copy it manually.";
+
 /** Backup wallet `error_code`s the middleware returns on Safe creation and funding runs. */
 export const BACKUP_OWNER_ERROR_CODE = {
   NOT_LINKED: 'BACKUP_OWNER_NOT_LINKED',

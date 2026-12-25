@@ -1,7 +1,5 @@
-import { Button, Flex, Input, message, Typography } from 'antd';
-import { useCallback, useRef, useState } from 'react';
-import { TbCopy } from 'react-icons/tb';
-import styled from 'styled-components';
+import { Button, Flex, Typography } from 'antd';
+import { useRef, useState } from 'react';
 
 import { Alert, BackButton, cardStyles, ElevatedCard } from '@/components/ui';
 import { SettingsScreenMap } from '@/constants/screen';
@@ -12,42 +10,13 @@ import {
   useSyncBackupOwner,
 } from '@/hooks';
 import { BackupWalletError } from '@/service/BackupWalletService';
-import { copyToClipboard, toLinkedBackupOwner } from '@/utils';
+import { toLinkedBackupOwner } from '@/utils';
 
+import { AddressBox } from '../AddressBox';
 import { useUpdateBackupWallet } from './UpdateBackupWalletContext';
 import { UpdateBackupWalletResultModal } from './UpdateBackupWalletResultModal';
 
 const { Title, Text } = Typography;
-
-// Keeps the suffix button inside a default-height input.
-const CopyButton = styled(Button)`
-  &&&& {
-    width: 24px;
-    min-width: 24px;
-    height: 24px;
-  }
-`;
-
-const AddressBox = ({ address }: { address: string }) => {
-  const handleCopy = useCallback(() => {
-    copyToClipboard(address).then(() => message.success('Address copied!'));
-  }, [address]);
-
-  return (
-    <Input
-      readOnly
-      value={address}
-      suffix={
-        <CopyButton
-          type="text"
-          size="small"
-          icon={<TbCopy />}
-          onClick={handleCopy}
-        />
-      }
-    />
-  );
-};
 
 type ResultStatus = 'idle' | 'in_progress' | 'success' | 'failure';
 

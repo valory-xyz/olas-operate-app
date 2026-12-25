@@ -3,13 +3,12 @@ import { TbCopy } from 'react-icons/tb';
 import styled from 'styled-components';
 
 import { InfoTooltip } from '@/components/ui';
-import { COLOR } from '@/constants';
+import { COLOR, COPY_ADDRESS_FAILED_MESSAGE } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import { FundingRun } from '@/types/FundingRun';
 import { copyToClipboard } from '@/utils/copyToClipboard';
 
 import {
-  COPY_FAILED,
   DEPOSIT_INSTRUCTION,
   LEFTOVER_TOOLTIP,
   QR_CAPTION,
@@ -205,7 +204,7 @@ export const QuoteAndDeposit = ({
     if (!address) return;
     copyToClipboard(address)
       .then(() => message.success('Address copied!'))
-      .catch(() => message.error(COPY_FAILED));
+      .catch(() => message.error(COPY_ADDRESS_FAILED_MESSAGE));
   };
 
   if (!run) {
