@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { WALLET_TYPE } from '@/constants';
-import { ELECTRON_NATIVE_KEYS } from '@/context/pearlStoreKeys';
+import { EXPORTED_ELECTRON_STORE_KEYS } from '@/context/pearlStoreKeys';
 import { Address } from '@/types/Address';
 import { ElectronStore } from '@/types/ElectronApi';
 import { Service } from '@/types/Service';
@@ -100,7 +100,7 @@ const useServicesLogs = () => {
   };
 };
 
-/** Read Electron-native keys (environmentName, knownVersion, etc.) via IPC. */
+/** Read the exportable Electron store keys (environmentName, knownVersion, etc.) via IPC. */
 const useElectronStoreLogs = () => {
   const { store } = useElectronApi();
   const [electronStoreData, setElectronStoreData] = useState<ElectronStore>();
@@ -109,18 +109,19 @@ const useElectronStoreLogs = () => {
     const storeGet = store?.get;
     if (!storeGet) return;
 
-    const keys = Array.from(ELECTRON_NATIVE_KEYS);
-    Promise.all(keys.map((key) => storeGet(key).then((v) => [key, v]))).then(
-      (entries) => {
-        const data: Record<string, unknown> = {};
-        for (const [key, value] of entries) {
-          if (value !== undefined && value !== null && value !== '') {
-            data[key as string] = value;
-          }
+    Promise.all(
+      EXPORTED_ELECTRON_STORE_KEYS.map((key) =>
+        storeGet(key).then((v) => [key, v]),
+      ),
+    ).then((entries) => {
+      const data: Record<string, unknown> = {};
+      for (const [key, value] of entries) {
+        if (value !== undefined && value !== null && value !== '') {
+          data[key as string] = value;
         }
-        setElectronStoreData(data as ElectronStore);
-      },
-    );
+      }
+      setElectronStoreData(data as ElectronStore);
+    });
   }, [store]);
 
   return electronStoreData;

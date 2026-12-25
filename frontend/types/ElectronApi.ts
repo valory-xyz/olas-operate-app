@@ -126,6 +126,8 @@ export type ElectronStore = {
     fromVersion: string;
     requestedAt: string;
   };
+  /** Address of the last support request that was sent; never exported. */
+  lastSupportEmail?: string;
 };
 
 export type OsInfo = {
