@@ -38,10 +38,10 @@ export type AutoRunContextType = {
   enabled: boolean;
   /** List of instances included in the Auto-Run set, with their order. */
   includedInstances: IncludedAgentInstance[];
-  /** List of instances excluded from the Auto-Run set. */
+  /** Instances the user can include again. Never archived, decommissioned or config-excluded ones. */
   excludedInstances: string[];
   /**
-   * Instances whose agent config opts out of auto-run entirely
+   * Non-archived instances whose agent config opts out of auto-run entirely
    * (`isExcludedFromAutoRun`). Shown as permanently blocked rows in the
    * auto-run options, never includable.
    */

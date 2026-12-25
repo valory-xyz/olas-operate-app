@@ -225,8 +225,8 @@ export const getOrderedIncludedInstances = (
 /**
  * Instances that are neither included nor hidden. `hiddenInstances` holds
  * instances that must not appear in the auto-run options at all, not even as
- * blocked rows: config-excluded ones (`isExcludedFromAutoRun`) and
- * decommissioned ones (see `getDecommissionedInstances`).
+ * blocked rows: config-excluded ones (`isExcludedFromAutoRun`),
+ * decommissioned ones (see `getDecommissionedInstances`) and archived ones.
  */
 export const getExcludedInstances = (
   configuredInstances: string[],

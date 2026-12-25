@@ -86,11 +86,14 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
     () => getDecommissionedInstances(configuredAgents),
     [configuredAgents],
   );
-  const configExcludedInstances = useMemo(
-    () => getAutoRunExcludedByConfig(configuredAgents),
-    [configuredAgents],
-  );
   const { archivedInstances: archivedInstanceIds } = useArchivedAgents();
+  const configExcludedInstances = useMemo(
+    () =>
+      getAutoRunExcludedByConfig(configuredAgents).filter(
+        (id) => !archivedInstanceIds.includes(id),
+      ),
+    [configuredAgents, archivedInstanceIds],
+  );
 
   const eligibleInstances = useMemo(
     () =>
@@ -132,12 +135,14 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
       getExcludedInstances(configuredInstances, includedInstancesForUi, [
         ...configExcludedInstances,
         ...decommissionedInstances,
+        ...archivedInstanceIds,
       ]),
     [
       configuredInstances,
       includedInstancesForUi,
       configExcludedInstances,
       decommissionedInstances,
+      archivedInstanceIds,
     ],
   );
 
