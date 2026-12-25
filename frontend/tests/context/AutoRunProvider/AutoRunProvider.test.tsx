@@ -128,7 +128,10 @@ const scTrader = DEFAULT_SERVICE_CONFIG_ID;
 const scOptimus = MOCK_SERVICE_CONFIG_ID_2;
 
 const mockArchivedInstances = (archivedInstances: string[]) =>
-  useArchivedAgents.mockReturnValue({ archivedInstances });
+  useArchivedAgents.mockReturnValue({
+    archivedInstances,
+    isArchived: (id: string) => archivedInstances.includes(id),
+  });
 
 const wrapper = ({ children }: PropsWithChildren) => (
   <AutoRunProvider>{children}</AutoRunProvider>

@@ -86,28 +86,27 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
     () => getDecommissionedInstances(configuredAgents),
     [configuredAgents],
   );
-  const { archivedInstances: archivedInstanceIds } = useArchivedAgents();
+  const { archivedInstances: archivedInstanceIds, isArchived } =
+    useArchivedAgents();
   const configExcludedInstances = useMemo(
     () =>
       getAutoRunExcludedByConfig(configuredAgents).filter(
-        (id) => !archivedInstanceIds.includes(id),
+        (id) => !isArchived(id),
       ),
-    [configuredAgents, archivedInstanceIds],
+    [configuredAgents, isArchived],
+  );
+  const hiddenInstances = useMemo(
+    () => [
+      ...decommissionedInstances,
+      ...configExcludedInstances,
+      ...archivedInstanceIds,
+    ],
+    [decommissionedInstances, configExcludedInstances, archivedInstanceIds],
   );
 
   const eligibleInstances = useMemo(
-    () =>
-      getEligibleInstances(configuredInstances, [
-        ...decommissionedInstances,
-        ...configExcludedInstances,
-        ...archivedInstanceIds,
-      ]),
-    [
-      configuredInstances,
-      decommissionedInstances,
-      configExcludedInstances,
-      archivedInstanceIds,
-    ],
+    () => getEligibleInstances(configuredInstances, hiddenInstances),
+    [configuredInstances, hiddenInstances],
   );
   const includedInstancesSorted = useMemo(
     () =>
@@ -132,18 +131,12 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
   );
   const excludedInstances = useMemo(
     () =>
-      getExcludedInstances(configuredInstances, includedInstancesForUi, [
-        ...configExcludedInstances,
-        ...decommissionedInstances,
-        ...archivedInstanceIds,
-      ]),
-    [
-      configuredInstances,
-      includedInstancesForUi,
-      configExcludedInstances,
-      decommissionedInstances,
-      archivedInstanceIds,
-    ],
+      getExcludedInstances(
+        configuredInstances,
+        includedInstancesForUi,
+        hiddenInstances,
+      ),
+    [configuredInstances, includedInstancesForUi, hiddenInstances],
   );
 
   // Eligibility for the currently selected agent.

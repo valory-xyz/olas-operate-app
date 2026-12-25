@@ -222,12 +222,7 @@ export const getOrderedIncludedInstances = (
   return eligibleInstances.filter((id) => !excluded.has(id));
 };
 
-/**
- * Instances that are neither included nor hidden. `hiddenInstances` holds
- * instances that must not appear in the auto-run options at all, not even as
- * blocked rows: config-excluded ones (`isExcludedFromAutoRun`),
- * decommissioned ones (see `getDecommissionedInstances`) and archived ones.
- */
+/** Instances the user can include again: neither included nor in `hiddenInstances`. */
 export const getExcludedInstances = (
   configuredInstances: string[],
   orderedIncludedInstances: string[],
