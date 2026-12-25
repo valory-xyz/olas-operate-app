@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 
 import { EvmChainIdMap } from '../../constants/chains';
 import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { WALLET_TYPE } from '../../constants/wallet';
 import { useBalanceContext } from '../../hooks/useBalanceContext';
+import { useElectronApi } from '../../hooks/useElectronApi';
 import { useLogs } from '../../hooks/useLogs';
 import { useMultisigs } from '../../hooks/useMultisig';
 import { useServices } from '../../hooks/useServices';
@@ -21,6 +22,9 @@ import {
   makeService,
 } from '../helpers/factories';
 
+jest.mock('../../hooks/useElectronApi', () => ({
+  useElectronApi: jest.fn(),
+}));
 jest.mock('../../hooks/useStore', () => ({ useStore: jest.fn() }));
 jest.mock('../../hooks/useServices', () => ({ useServices: jest.fn() }));
 jest.mock('../../hooks/useWallet', () => ({
@@ -31,6 +35,7 @@ jest.mock('../../hooks/useBalanceContext', () => ({
   useBalanceContext: jest.fn(),
 }));
 
+const mockUseElectronApi = useElectronApi as jest.Mock;
 const mockUseStore = useStore as jest.Mock;
 const mockUseServices = useServices as jest.Mock;
 const mockUseMasterWalletContext = useMasterWalletContext as jest.Mock;
@@ -42,6 +47,7 @@ const mockMasterSafe = makeMasterSafe(EvmChainIdMap.Gnosis);
 const mockService = makeService();
 
 const DEFAULTS = {
+  electronStore: undefined as unknown,
   storeState: { lastSelectedAgentType: 'trader' },
   services: [mockService] as unknown[],
   selectedService: mockService as unknown,
@@ -66,6 +72,7 @@ const DEFAULTS = {
 
 const createDefaultMocks = (overrides: Partial<typeof DEFAULTS> = {}) => {
   const opts = { ...DEFAULTS, ...overrides };
+  mockUseElectronApi.mockReturnValue({ store: opts.electronStore });
   mockUseStore.mockReturnValue({ storeState: opts.storeState });
   mockUseServices.mockReturnValue({
     services: opts.services,
@@ -307,6 +314,47 @@ describe('useLogs', () => {
         { totalEthBalance: 'undefined' },
         { totalOlasBalance: 'undefined' },
       ]);
+    });
+  });
+
+  describe('electronStore (electron_store.json)', () => {
+    const exportElectronStore = async (saved: Record<string, unknown>) => {
+      const get = jest.fn(async (key: string) => saved[key]);
+      createDefaultMocks({ electronStore: { get } });
+      const { result } = renderHook(() => useLogs());
+      await waitFor(() => expect(result.current.electronStore).toBeDefined());
+      return { exported: result.current.electronStore, get };
+    };
+
+    const LISTED = {
+      environmentName: 'production',
+      knownVersion: '1.15.13',
+      updateAvailableKnownVersion: '1.15.14',
+      pearlStoreMigrationComplete: true,
+      pearlStoreAutoRunRepaired: true,
+      pendingStoreWrites: [{ key: 'autoRun' }],
+      firstAppOpenedAt: '2026-01-01T00:00:00.000Z',
+      pendingUpdateInstall: { targetVersion: '1.15.14' },
+    };
+
+    it('never exports the last support email', async () => {
+      const { exported, get } = await exportElectronStore({
+        ...LISTED,
+        lastSupportEmail: 'saved@example.com',
+      });
+      expect(exported).toEqual(LISTED);
+      expect(get).not.toHaveBeenCalledWith('lastSupportEmail');
+    });
+
+    it('reads only listed keys, so a new key stays out until listed', async () => {
+      const { exported, get } = await exportElectronStore({
+        ...LISTED,
+        someNewKey: 'private',
+      });
+      expect(exported).toEqual(LISTED);
+      expect(get.mock.calls.map(([key]) => key).sort()).toEqual(
+        Object.keys(LISTED).sort(),
+      );
     });
   });
 });
