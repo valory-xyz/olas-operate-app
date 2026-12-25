@@ -77,7 +77,7 @@ User fills form → Submit
 
 ### Last-used email
 
-`useLastSupportEmail` keeps the address of the last sent request in the Electron store (`lastSupportEmail`, plain text, one per computer). It reads the key each time the form opens and fills in "Your email" unless the user has already touched the field. A cancelled or failed request saves nothing. `store-clear` (Pearl starting with no account) removes it.
+`useLastSupportEmail` keeps the address of the last sent request in the Electron store (`lastSupportEmail`, plain text, one per OS user on a computer). It reads the key each time the form opens and fills in "Your email" unless the user has already touched the field. A cancelled or failed request saves nothing. `store-clear` (Pearl starting with no account) removes it.
 
 ### Log export flow (`ExportLogsButton`)
 
@@ -120,8 +120,8 @@ A support export cuts a log larger than its size limit to that limit's tail, and
 | `readFile` returns `{ success: false }` | `message.error(error)`, returns `null` |
 | `SupportService.uploadFile` fails (network or non-ok response) | Returns `{ success: false, error }`, filtered out of upload tokens via `compact` |
 | `SupportService.createTicket` fails | Caught, sets `isError: true`, shows error modal with Discord link |
-| `lastSupportEmail` can't be read, or isn't a non-empty string | "Your email" starts empty; a failed read is logged without its error, and no message is shown |
-| `lastSupportEmail` can't be saved, or the save never finishes | "Request Submitted!" still shows; a failed save is logged without the address |
+| `lastSupportEmail` can't be read, or isn't a non-empty string | "Your email" starts empty; no message is shown; a failed read is logged to `electron.log` without its error |
+| `lastSupportEmail` can't be saved, or the save never finishes | "Request Submitted!" still shows; a failed save is logged to `electron.log` without its error, which could quote the address |
 | All uploads fail but ticket creation succeeds | Ticket created without attachments (empty `uploadTokens` array) |
 | `useLogs` dependencies not yet loaded | `debugData` sections are `null` — logs are partial but still saveable; user env values are still redacted, from each service's `config.json` |
 | A service's `config.json` (or the services folder) cannot be read | Its user env values are not held from disk (only from `debugData`); `redaction_report.txt` lists `<service>/config.json: unreadable` (or `services: unreadable`), followed by `<service>: env_values_not_held` when the renderer did not send that service either, since its logs then go out with only the pattern rules, and `electron.log` adds the error's code or class name (never its message); a missing `config.json`, or a stray file in the services folder, is not an error |

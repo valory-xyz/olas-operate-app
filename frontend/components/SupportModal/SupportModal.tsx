@@ -147,7 +147,7 @@ export const SupportModal = ({
         }
 
         setTicketId(createTicketResult.ticketId);
-        // Not awaited: a slow save must not hold up the success screen.
+        // Not awaited: a save that never finishes must not block the log cleanup below.
         saveLastSupportEmail(email);
       } catch (error) {
         setIsError(true);

@@ -9,6 +9,7 @@ import {
 import ErrorBoundary from '../../../components/ErrorBoundary';
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
 import { SupportService } from '../../../service/Support';
+import { deferred } from '../../helpers/deferred';
 
 // These cases run the form with antd's real Form, whose touched state decides the fill.
 
@@ -72,15 +73,9 @@ const NEW_EMAIL = 'new@example.com';
 
 const mockStoreGet = jest.fn();
 const mockStoreSet = jest.fn();
+const mockCleanupSupportLogs = jest.fn();
+const mockLogEvent = jest.fn();
 const mockCreateTicket = SupportService.createTicket as jest.Mock;
-
-const createDeferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-};
 
 const flush = () => act(async () => {});
 
@@ -125,6 +120,8 @@ describe('Contact Support last-used email', () => {
     jest.resetAllMocks();
     consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
+    Object.assign(window, { electronAPI: { logEvent: mockLogEvent } });
+
     let saved: unknown = '';
     mockStoreGet.mockImplementation(async () => saved);
     mockStoreSet.mockImplementation(async (_key: string, value: unknown) => {
@@ -133,14 +130,16 @@ describe('Contact Support last-used email', () => {
     // A new `store` object per call, as ElectronApiProvider builds one per render.
     mockUseElectronApi.mockImplementation(() => ({
       store: { get: mockStoreGet, set: mockStoreSet },
-      cleanupSupportLogs: async () => {},
+      cleanupSupportLogs: mockCleanupSupportLogs,
     }));
     mockUploadFiles.mockResolvedValue(['token']);
     mockCreateTicket.mockResolvedValue({ success: true, ticketId: 1 });
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     consoleErrorSpy.mockRestore();
+    delete (window as { electronAPI?: unknown }).electronAPI;
   });
 
   describe('filling in', () => {
@@ -158,6 +157,20 @@ describe('Contact Support last-used email', () => {
       await submit(NEW_EMAIL);
       expect(mockCreateTicket).toHaveBeenCalledWith(
         expect.objectContaining({ email: NEW_EMAIL }),
+      );
+    });
+
+    it('sends and saves the filled-in address when it is left as it is', async () => {
+      mockStoreGet.mockResolvedValue(SAVED_EMAIL);
+      await openForm();
+      await submit();
+
+      expect(mockCreateTicket).toHaveBeenCalledWith(
+        expect.objectContaining({ email: SAVED_EMAIL }),
+      );
+      expect(mockStoreSet).toHaveBeenCalledWith(
+        'lastSupportEmail',
+        SAVED_EMAIL,
       );
     });
 
@@ -186,7 +199,7 @@ describe('Contact Support last-used email', () => {
     });
 
     it('keeps typed text when the read finishes late', async () => {
-      const read = createDeferred<string>();
+      const read = deferred<string>();
       mockStoreGet.mockReturnValue(read.promise);
       await openForm();
       type('Your email', 'typed');
@@ -196,7 +209,7 @@ describe('Contact Support last-used email', () => {
     });
 
     it('ignores a read that finishes after the form closed', async () => {
-      const lateRead = createDeferred<string>();
+      const lateRead = deferred<string>();
       mockStoreGet.mockReturnValueOnce(lateRead.promise);
       const form = await openForm();
       await form.close();
@@ -223,9 +236,9 @@ describe('Contact Support last-used email', () => {
 
       expect(emailField()).toHaveValue('');
       expect(screen.getByText('Contact Support')).toBeInTheDocument();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Failed to read the last support email',
-      );
+      expect(mockLogEvent.mock.calls).toEqual([
+        ['Failed to read the last support email'],
+      ]);
     });
 
     it('opens and sends without a store', async () => {
@@ -264,6 +277,7 @@ describe('Contact Support last-used email', () => {
 
   describe('saving', () => {
     it('saves the address of a sent request and shows it on reopening', async () => {
+      jest.useFakeTimers();
       mockStoreGet.mockResolvedValueOnce(SAVED_EMAIL);
       const form = await openForm();
       await submit(NEW_EMAIL);
@@ -274,7 +288,11 @@ describe('Contact Support last-used email', () => {
 
       await form.close();
       await form.reopen();
-      await waitFor(() => expect(emailField()).toHaveValue(NEW_EMAIL));
+      // The success screen gives way to the form 250 ms after closing.
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+      expect(emailField()).toHaveValue(NEW_EMAIL);
     });
 
     it('saves nothing on cancel and shows the saved address again', async () => {
@@ -319,18 +337,19 @@ describe('Contact Support last-used email', () => {
       await submit(NEW_EMAIL);
 
       expect(screen.getByText('Request Submitted!')).toBeInTheDocument();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Failed to save the last support email',
-      );
+      expect(mockLogEvent.mock.calls).toEqual([
+        ['Failed to save the last support email'],
+      ]);
       const logged = consoleErrorSpy.mock.calls.flat().map(String).join('\n');
       expect(logged).not.toContain(NEW_EMAIL);
     });
 
-    it('still shows "Request Submitted!" when the save never finishes', async () => {
+    it('still shows "Request Submitted!" and cleans up when the save never finishes', async () => {
       mockStoreSet.mockReturnValue(new Promise(() => {}));
       await openForm();
       await submit(NEW_EMAIL);
       expect(screen.getByText('Request Submitted!')).toBeInTheDocument();
+      expect(mockCleanupSupportLogs).toHaveBeenCalledTimes(1);
     });
   });
 });

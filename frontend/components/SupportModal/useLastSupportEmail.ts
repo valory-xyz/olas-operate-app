@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { useElectronApi } from '@/hooks';
 import type { ElectronStore } from '@/types/ElectronApi';
+import { logToElectron } from '@/utils/electronWindow';
 
 const STORE_KEY: keyof ElectronStore = 'lastSupportEmail';
 
@@ -10,6 +11,13 @@ type EmailForm = Pick<
   FormInstance<{ email: string }>,
   'isFieldTouched' | 'setFieldsValue'
 >;
+
+// Takes no error: its message could quote the address.
+const logFailure = (action: 'read' | 'save') => {
+  const message = `Failed to ${action} the last support email`;
+  console.error(message);
+  logToElectron(message);
+};
 
 /** Fills in the last sent address each time the form opens, and returns a function that saves a new one. */
 export const useLastSupportEmail = (open: boolean, form: EmailForm) => {
@@ -32,7 +40,7 @@ export const useLastSupportEmail = (open: boolean, form: EmailForm) => {
         if (form.isFieldTouched('email')) return;
         form.setFieldsValue({ email });
       } catch {
-        console.error('Failed to read the last support email');
+        logFailure('read');
       }
     };
     fillEmail();
@@ -46,8 +54,7 @@ export const useLastSupportEmail = (open: boolean, form: EmailForm) => {
     try {
       await storeRef.current?.set?.(STORE_KEY, email);
     } catch {
-      // The error is left out of the log, as it could carry the address.
-      console.error('Failed to save the last support email');
+      logFailure('save');
     }
   }, []);
 };
