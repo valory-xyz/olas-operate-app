@@ -18,7 +18,7 @@ import { isNoStakingProgram } from '@/utils/stakingProgram';
 import { useElectronApi } from './useElectronApi';
 import {
   BlockingPrestartCheck,
-  isPrestartCheckBlocking,
+  getBlockingPrestartCheck,
   prestartCheckQuery,
 } from './usePrestartCheck';
 
@@ -38,12 +38,20 @@ export class PrestartCheckFailedError extends Error {
 export const runPrestartCheck = async (
   queryClient: QueryClient,
   serviceConfigId: ServiceConfigId,
+  agentConfig: AgentConfig,
 ) => {
   const result = await queryClient.fetchQuery(
     prestartCheckQuery(serviceConfigId),
   );
-  if (isPrestartCheckBlocking(result)) {
-    throw new PrestartCheckFailedError(result);
+  const blocking = getBlockingPrestartCheck(result, agentConfig);
+  if (blocking) {
+    throw new PrestartCheckFailedError(blocking);
+  }
+  if (result.status === 'error') {
+    console.error(
+      `Prestart check of ${serviceConfigId} couldn't finish; ${agentConfig.displayName} starts anyway`,
+      result.detail,
+    );
   }
 };
 
@@ -89,7 +97,7 @@ export const useStartService = () => {
 
       // If service exists, ensure it's up to date and start it
       if (service) {
-        await updateServiceIfNeeded(service, agentType);
+        await updateServiceIfNeeded(service, agentType, agentConfig);
         // After the template sync, so the withdrawal-only values are the last word.
         if (withdrawalOnly) {
           if (
@@ -105,7 +113,11 @@ export const useStartService = () => {
           }
           await enableWithdrawalOnlyMode(service, agentType);
         }
-        await runPrestartCheck(queryClient, service.service_config_id);
+        await runPrestartCheck(
+          queryClient,
+          service.service_config_id,
+          agentConfig,
+        );
         await ServicesService.startService(service.service_config_id);
         return service;
       }
@@ -145,7 +157,11 @@ export const useStartService = () => {
         deploy: false, // TODO: deprecated will remove
         useMechMarketplace,
       });
-      await runPrestartCheck(queryClient, serviceToStart.service_config_id);
+      await runPrestartCheck(
+        queryClient,
+        serviceToStart.service_config_id,
+        agentConfig,
+      );
       await ServicesService.startService(serviceToStart.service_config_id);
       return serviceToStart;
     },

@@ -4,30 +4,17 @@
  *
  * Usage (from `frontend/`): `npx tsx ../scripts/js/check_retired_staking_programs.ts`
  */
-import { execFileSync } from 'child_process';
-import path from 'path';
-
 import { STAKING_PROGRAMS } from '../../frontend/config/stakingPrograms';
+import { runMiddlewarePrinter } from './middleware_printer';
 import {
   assertRetiredProgramsMatch,
   compareRetiredPrograms,
   parseMiddlewareStakingLists,
+  STAKING_LISTS_PRINTER,
 } from './retired_staking_programs';
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
-const PRINT_LISTS_SCRIPT = path.join(
-  REPO_ROOT,
-  'scripts/print_middleware_staking_lists.py',
-);
-
 const readMiddlewareLists = () =>
-  parseMiddlewareStakingLists(
-    execFileSync('uv', ['run', '--locked', 'python', PRINT_LISTS_SCRIPT], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    }),
-  );
+  parseMiddlewareStakingLists(runMiddlewarePrinter(STAKING_LISTS_PRINTER));
 
 const main = () => {
   const comparison = compareRetiredPrograms(

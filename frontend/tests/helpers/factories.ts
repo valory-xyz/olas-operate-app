@@ -192,6 +192,19 @@ export const SERVICE_PUBLIC_ID_MAP = {
   CONNECT: 'valory/connect:0.1.0',
 };
 
+/** A service's `agent_release`, overriding only the repository fields given. */
+export const makeAgentRelease = (
+  repository: Partial<Service['agent_release']['repository']> = {},
+): Service['agent_release'] => ({
+  is_aea: true,
+  repository: {
+    owner: 'valory-xyz',
+    name: 'trader',
+    version: 'v0.31.7-rc2',
+    ...repository,
+  },
+});
+
 export const makeService = (overrides: Partial<Service> = {}): Service => ({
   service_public_id: 'valory/trader:0.1.0',
   service_config_id: DEFAULT_SERVICE_CONFIG_ID,
@@ -200,14 +213,7 @@ export const makeService = (overrides: Partial<Service> = {}): Service => ({
   description: 'Trader agent for omen prediction markets',
   hash: 'bafybeib5hmzpf7cmxyfevq65tk22fjvlothjskw7nacgh4ervgs5mos7ra',
   hash_history: {},
-  agent_release: {
-    is_aea: true,
-    repository: {
-      owner: 'valory-xyz',
-      name: 'trader',
-      version: 'v0.31.7-rc2',
-    },
-  },
+  agent_release: makeAgentRelease(),
   home_chain: MiddlewareChainMap.GNOSIS,
   keys: [
     {
@@ -422,6 +428,7 @@ export const makeAgentLiveness = (
   reason: null,
   consecutive_failures: 0,
   last_healthy_at: LAST_HEALTHY_AT,
+  restarts_since_last_healthy: 0,
   ...overrides,
 });
 

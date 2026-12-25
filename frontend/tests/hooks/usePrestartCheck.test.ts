@@ -2,8 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, PropsWithChildren } from 'react';
 
+import { AGENT_CONFIG } from '../../config/agents';
+import { AgentMap } from '../../constants/agent';
 import {
-  isPrestartCheckBlocking,
+  getBlockingPrestartCheck,
+  PrestartCheck,
   prestartCheckQuery,
   usePrestartCheck,
 } from '../../hooks/usePrestartCheck';
@@ -33,18 +36,48 @@ const renderUsePrestartCheck = (
       createElement(QueryClientProvider, { client: queryClient }, children),
   });
 
-describe('isPrestartCheckBlocking', () => {
+describe('getBlockingPrestartCheck', () => {
+  const POLYSTRAT = AGENT_CONFIG[AgentMap.Polystrat];
+  const OMENSTRAT = AGENT_CONFIG[AgentMap.PredictTrader];
+
   it.each([
     ['failed', true],
     ['error', true],
     ['passed', false],
     ['not_supported', false],
-  ] as const)('%s blocks the start: %s', (status, expected) => {
-    expect(isPrestartCheckBlocking({ status, issues: [] })).toBe(expected);
+  ] as const)(
+    '%s blocks an agent with a prestart check: %s',
+    (status, blocks) => {
+      const result: PrestartCheck = { status, issues: [] };
+      expect(getBlockingPrestartCheck(result, POLYSTRAT)).toBe(
+        blocks ? result : undefined,
+      );
+    },
+  );
+
+  it.each([
+    ['failed', true],
+    ['error', false],
+    ['passed', false],
+    ['not_supported', false],
+  ] as const)(
+    '%s blocks an agent without a prestart check: %s',
+    (status, blocks) => {
+      const result: PrestartCheck = { status, issues: [] };
+      expect(getBlockingPrestartCheck(result, OMENSTRAT)).toBe(
+        blocks ? result : undefined,
+      );
+    },
+  );
+
+  it('returns a failed check for every agent, flag or not', () => {
+    for (const config of Object.values(AGENT_CONFIG)) {
+      expect(getBlockingPrestartCheck(FAILED, config)).toBe(FAILED);
+    }
   });
 
-  it('does not block before any check ran', () => {
-    expect(isPrestartCheckBlocking(undefined)).toBe(false);
+  it('returns nothing before any check ran', () => {
+    expect(getBlockingPrestartCheck(undefined, POLYSTRAT)).toBeUndefined();
   });
 });
 

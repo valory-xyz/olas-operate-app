@@ -12,6 +12,8 @@ Pearl is a cross-platform Electron desktop application for running autonomous ag
 
 The frontend is embedded in Electron via Next.js; they communicate with the Python backend through IPC channels and local HTTP.
 
+Owns Pearl's screens, the Electron shell and each agent's service template. Backend logic belongs in `olas-operate-middleware`. New agent-specific behaviour belongs in the agent's repo; Pearl displays what the agent reports.
+
 ## Development Commands
 
 **Prerequisites:** Node.js 22.23.4+ (`.nvmrc`), Yarn 1.22+, Python 3.14 (`pyproject.toml`: `>=3.14,<3.15`), uv 0.13.4+.
@@ -67,7 +69,7 @@ Service configurations live in the `frontend/constants/serviceTemplates/` direct
 
 Each service template has a `hash`, `name`, `description`, and versioning. Agents currently shipped: `PredictTrader`, `Modius`, `Optimus`, `AgentsFun`, `PettAi`, `Polystrat`. Chain-specific config (funding requirements, staking programs, NFTs) is in the template's `configurations` object. See `docs/agent-integration-checklist.md` for full agent-integration flow.
 
-**When modifying service templates:** update `hash` in the correct per-agent file, update `service_version` + `agent_release.repository.version` in the same file, run `scripts/js/check_service_templates.ts`, ensure `isAgentEnabled: true` in `frontend/config/agents.ts`. The middleware accepts only the templates in its service allowlist: regenerate it in a middleware PR and pin that commit, per *Agent Releases* in `docs/agent-integration-checklist.md`.
+**When modifying service templates:** update `hash` in the correct per-agent file, update `service_version` + `agent_release.repository.version` in the same file, run `scripts/js/check_service_templates.ts`, ensure `isAgentEnabled: true` in `frontend/config/agents.ts`. An agent release of a repository in the middleware's `TRUSTED_AGENT_REPOS` needs no middleware PR; see *Agent Releases* in `docs/agent-integration-checklist.md`.
 
 ### Electron Store Schema
 

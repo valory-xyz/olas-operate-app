@@ -25,6 +25,13 @@ jest.mock('antd', () => ({
 jest.mock('../../../../hooks/useService', () => ({
   useService: jest.fn(),
 }));
+const mockSelectedAgentConfig = {
+  displayName: 'Polystrat',
+  hasPrestartCheck: true,
+};
+jest.mock('../../../../hooks/useServices', () => ({
+  useServices: () => ({ selectedAgentConfig: mockSelectedAgentConfig }),
+}));
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: jest.fn(() => ({})),
 }));
@@ -161,6 +168,7 @@ describe('useConfirmUpdateModal', () => {
       expect(mockRunPrestartCheck).toHaveBeenCalledWith(
         {},
         DEFAULT_SERVICE_CONFIG_ID,
+        mockSelectedAgentConfig,
       );
       expect(mockStartService).toHaveBeenCalledWith(DEFAULT_SERVICE_CONFIG_ID);
     });

@@ -14,7 +14,7 @@ import {
 import { PAGES } from '@/constants';
 import { MiddlewareDeploymentStatusMap } from '@/constants/deployment';
 import {
-  isPrestartCheckBlocking,
+  getBlockingPrestartCheck,
   useActiveStakingContractDetails,
   useAgentFundingRequests,
   useAgentRunning,
@@ -48,8 +48,8 @@ import { UnfinishedSetupAlert } from './UnfinishedSetupAlert';
 
 const prestartCheckErrorIssue = (agentName: string): AgentIssue => ({
   code: 'prestart_check_error',
-  title: "Couldn't check the agent",
-  description: `Pearl couldn't check whether the ${agentName} agent can run on this network. Check your internet connection and try starting the agent again.`,
+  title: "Couldn't finish the check",
+  description: `Pearl couldn't finish checking whether ${agentName} can reach Polymarket. Try starting the agent again. If this keeps happening, contact support.`,
 });
 
 export const AgentDisabledAlert = () => {
@@ -145,14 +145,14 @@ export const AgentDisabledAlert = () => {
       };
     }
 
-    if (
-      !isServiceRunning &&
-      !isChecking &&
-      isPrestartCheckBlocking(prestartCheck)
-    ) {
+    const blockingPrestartCheck = getBlockingPrestartCheck(
+      prestartCheck,
+      selectedAgentConfig,
+    );
+    if (!isServiceRunning && !isChecking && blockingPrestartCheck) {
       const issues =
-        prestartCheck.status === 'failed'
-          ? prestartCheck.issues
+        blockingPrestartCheck.status === 'failed'
+          ? blockingPrestartCheck.issues
           : [prestartCheckErrorIssue(selectedAgentConfig.displayName)];
       return {
         key: 'prestart-check',

@@ -10,9 +10,17 @@ const createLaunchToken = () =>
 
 /**
  * One token, so the daemon, the header rule and `/shutdown` cannot disagree.
- * @param {{ stop: (token?: string) => Promise<void>, token?: string }} options
+ * @param {{ stop: (token?: string) => Promise<void>, holdForLogExports: (token: string) => void, token?: string }} options
  */
-const createLaunchTokenUses = ({ stop, token = createLaunchToken() }) => {
+const createLaunchTokenUses = ({
+  stop,
+  holdForLogExports,
+  token = createLaunchToken(),
+}) => {
+  if (typeof holdForLogExports !== 'function') {
+    throw new TypeError('createLaunchTokenUses needs holdForLogExports');
+  }
+  holdForLogExports(token);
   let ownDaemonServing = false;
   return {
     /** What one daemon is launched with: `markServing` is called once it serves. */

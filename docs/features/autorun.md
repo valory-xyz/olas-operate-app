@@ -202,7 +202,7 @@ The running instance is re-checked after the read as well as before it: a rotati
 2. When `AUTO_RUN_VERBOSE_LOGS=true`, rotation and watchdog flows emit cycle correlation ids:
 `cycle=<id> trigger=<rewards|stall|watchdog|eviction> phase=<...>`, plus `cycle=<id> trigger=<t> pass over <id>: <check>` for every instance the pre-check or the rotation's scan passes over (transient ones included).
 3. When `AUTO_RUN_VERBOSE_LOGS=true`, every 15 minutes (while auto-run is enabled), a health summary log is emitted with counters:
-`startErrors`, `stopTimeouts`, `rewardsErrors`, `eligibilityTimeouts`, `rotationsSucceeded`.
+`startErrors`, `stopTimeouts`, `rewardsErrors`, `eligibilityTimeouts`, `rotationsSucceeded`, `healthCheckRestarts` (increases of a polled deployment's `agent_liveness.restarts_since_last_healthy`).
 
 ### 3.8 Rewards Snapshot
 
@@ -267,7 +267,7 @@ All waits are guarded by `enabledRef.current`, `sleepAwareDelay()`, and hard tim
 | `infra_failed` | Transient failure (RPC/network/timeout) | Mark `hasInfraFailed`, continue scan to try remaining candidates; schedule short rescan if all fail |
 | `aborted` | Auto-run disabled | Stop processing |
 
-A `PrestartCheckFailedError` from `startService` with status `failed` (the agent's checks say it cannot run on this machine) returns `agent_blocked` at once, without retries, like `Region restricted`, and sends the deduplicated skip notification (`notifySkipOnce`) with the agent's issue titles and descriptions. Status `error` (the check could not complete) is an ordinary start error: retried with backoff, then `infra_failed`.
+A `PrestartCheckFailedError` from `startService` with status `failed` (a host the agent's package declares didn't answer) returns `agent_blocked` at once, without retries, like `Region restricted`, and sends the deduplicated skip notification (`notifySkipOnce`) with the agent's issue titles and descriptions. Status `error` (the check could not complete) throws only for an agent with `hasPrestartCheck` (Polystrat), where it is an ordinary start error: retried with backoff, then `infra_failed`. Any other agent starts.
 
 `aborted` is returned only when auto-run is actually disabled (`enabledRef.current` is false). Transient gates that fail while auto-run is still enabled — a balance-wait timeout, an interrupted retry backoff — return `infra_failed`, not `aborted`, so a single stalled agent does not pause the whole rotation.
 
