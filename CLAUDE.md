@@ -79,6 +79,9 @@ Each service template has a `hash`, `name`, `description`, and versioning. Agent
 - `updateAvailableKnownVersion` — version for which the "update available" modal was dismissed
 - `pearlStoreMigrationComplete` — set true once the Electron→`pearl_store.json` migration has run
 - `pearlStoreAutoRunRepaired` — set true once the one-shot `autoRun.enabled` repair has been checked
+- `lastSupportEmail` — address of the last support request that was sent; fills in the Contact Support form
+
+Which of these keys log exports may hold: *Main log payload* in `docs/features/support-and-logs.md`.
 
 **Everything else — per-agent settings (`trader`, `modius`, `optimus`, `pett_ai`, `memeooorr`, `polystrat`), `autoRun.*`, backup-wallet state, `lastSelectedAgentType`, etc. — lives in `.operate/pearl_store.json`** served by the Python backend, so store contents travel with the user's `.operate/` folder across machines. Legacy keys are still readable via `store.get()` (electron-store tolerates out-of-schema reads) and `StoreProvider` migrates them on first launch.
 

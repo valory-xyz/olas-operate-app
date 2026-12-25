@@ -24,6 +24,8 @@ const schema = {
   // .operate/pearl_store.json exists. Used to measure time-to-first-success for the post-setup
   // questionnaire, which reports `null` when it is empty.
   firstAppOpenedAt: { type: 'string', default: '' },
+  // No `format: 'email'`: one invalid value would make the whole store unavailable.
+  lastSupportEmail: { type: 'string', default: '' },
   // No default: a null default fails 'object' validation; absence means nothing pending.
   pendingUpdateInstall: {
     type: 'object',
