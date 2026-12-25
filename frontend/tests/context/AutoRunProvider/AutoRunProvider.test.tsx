@@ -114,15 +114,24 @@ const { useSelectedEligibility } = jest.requireMock(
 const { useAutoRunController } = jest.requireMock(
   '../../../context/AutoRunProvider/hooks/useAutoRunController',
 ) as { useAutoRunController: jest.Mock };
-const { useServices, useWakeLock: mockUseWakeLock } = jest.requireMock(
-  '../../../hooks',
-) as {
+const {
+  useArchivedAgents,
+  useServices,
+  useWakeLock: mockUseWakeLock,
+} = jest.requireMock('../../../hooks') as {
+  useArchivedAgents: jest.Mock;
   useServices: jest.Mock;
   useWakeLock: jest.Mock;
 };
 
 const scTrader = DEFAULT_SERVICE_CONFIG_ID;
 const scOptimus = MOCK_SERVICE_CONFIG_ID_2;
+
+const mockArchivedInstances = (archivedInstances: string[]) =>
+  useArchivedAgents.mockReturnValue({
+    archivedInstances,
+    isArchived: (id: string) => archivedInstances.includes(id),
+  });
 
 const wrapper = ({ children }: PropsWithChildren) => (
   <AutoRunProvider>{children}</AutoRunProvider>
@@ -140,6 +149,7 @@ describe('AutoRunProvider', () => {
     mockAutoRunStore.updateAutoRun = jest.fn();
     mockControllerRunningAgentType.current = null;
     mockUpdateSelectedServiceConfigId.mockClear();
+    mockArchivedInstances([]);
 
     useServices.mockReturnValue({
       services: [
@@ -348,6 +358,19 @@ describe('AutoRunProvider', () => {
       );
     });
 
+    it('hides an archived config-excluded instance from both excluded lists', () => {
+      mockAutoRunStore.isInitialized = true;
+      mockAutoRunStore.includedInstances = [
+        { serviceConfigId: scTrader, order: 0 },
+      ];
+      mockArchivedInstances([scConnect]);
+
+      const { result } = renderHook(() => useAutoRunContext(), { wrapper });
+
+      expect(result.current.excludedInstances).toEqual([]);
+      expect(result.current.configExcludedInstances).toEqual([]);
+    });
+
     it('keeps a selected config-excluded instance blocked in eligibility', () => {
       mockAutoRunStore.isInitialized = true;
       mockAutoRunStore.includedInstances = [
@@ -371,6 +394,145 @@ describe('AutoRunProvider', () => {
       expect(result.current.eligibilityByInstance[scConnect]).toEqual({
         canRun: false,
         reason: 'Not available in auto-run',
+      });
+    });
+  });
+
+  describe('archived instances', () => {
+    const scSecondTrader = MOCK_SERVICE_CONFIG_ID_3;
+
+    beforeEach(() => {
+      mockAutoRunStore.isInitialized = true;
+      mockAutoRunStore.includedInstances = [
+        { serviceConfigId: scTrader, order: 0 },
+      ];
+    });
+
+    it('lists an archived instance as neither included nor excluded', () => {
+      mockAutoRunStore.includedInstances = [
+        { serviceConfigId: scTrader, order: 0 },
+        { serviceConfigId: scOptimus, order: 1 },
+      ];
+      mockArchivedInstances([scOptimus]);
+
+      const { result } = renderHook(() => useAutoRunContext(), { wrapper });
+
+      expect(result.current.includedInstances).toEqual([
+        { serviceConfigId: scTrader, order: 0 },
+      ]);
+      expect(result.current.excludedInstances).toEqual([]);
+      expect(result.current.configExcludedInstances).toEqual([]);
+      const controllerArgs = useAutoRunController.mock.calls.at(-1)![0];
+      expect(controllerArgs.orderedIncludedInstances).toEqual([scTrader]);
+    });
+
+    it('hides an archived instance the user had excluded and keeps the stored exclusion', () => {
+      mockAutoRunStore.userExcludedInstances = [scOptimus];
+      mockArchivedInstances([scOptimus]);
+
+      const { result } = renderHook(() => useAutoRunContext(), { wrapper });
+
+      expect(result.current.excludedInstances).toEqual([]);
+      expect(mockAutoRunStore.updateAutoRun).not.toHaveBeenCalled();
+    });
+
+    it('removes an instance from the excluded list as soon as it is archived', () => {
+      mockAutoRunStore.userExcludedInstances = [scOptimus];
+
+      const { result, rerender } = renderHook(() => useAutoRunContext(), {
+        wrapper,
+      });
+      expect(result.current.excludedInstances).toEqual([scOptimus]);
+
+      mockArchivedInstances([scOptimus]);
+      rerender();
+
+      expect(result.current.excludedInstances).toEqual([]);
+    });
+
+    it('lists only the non-archived excluded instance of an agent type', () => {
+      useConfiguredAgents.mockReturnValue(
+        [scTrader, scOptimus, scSecondTrader].map((serviceConfigId) => ({
+          agentType: AgentMap.PredictTrader,
+          agentConfig: AGENT_CONFIG[AgentMap.PredictTrader],
+          serviceConfigId,
+        })),
+      );
+      mockAutoRunStore.userExcludedInstances = [scOptimus, scSecondTrader];
+      mockArchivedInstances([scOptimus]);
+
+      const { result } = renderHook(() => useAutoRunContext(), { wrapper });
+
+      expect(result.current.excludedInstances).toEqual([scSecondTrader]);
+    });
+
+    it('keeps a decommissioned instance hidden while archived and after it is restored', () => {
+      useConfiguredAgents.mockReturnValue([
+        {
+          agentType: AgentMap.PredictTrader,
+          agentConfig: AGENT_CONFIG[AgentMap.PredictTrader],
+          serviceConfigId: scTrader,
+        },
+        {
+          agentType: AgentMap.Optimus,
+          agentConfig: {
+            ...AGENT_CONFIG[AgentMap.Optimus],
+            isAgentEnabled: false,
+          },
+          serviceConfigId: scOptimus,
+        },
+      ]);
+      mockArchivedInstances([scOptimus]);
+
+      const { result, rerender } = renderHook(() => useAutoRunContext(), {
+        wrapper,
+      });
+      expect(result.current.excludedInstances).toEqual([]);
+
+      mockArchivedInstances([]);
+      rerender();
+
+      expect(result.current.excludedInstances).toEqual([]);
+    });
+
+    it('returns a restored instance to the excluded list, where it can be included', () => {
+      mockAutoRunStore.userExcludedInstances = [scOptimus];
+      mockArchivedInstances([scOptimus]);
+
+      const { result, rerender } = renderHook(() => useAutoRunContext(), {
+        wrapper,
+      });
+      expect(result.current.excludedInstances).toEqual([]);
+
+      mockArchivedInstances([]);
+      rerender();
+      expect(result.current.excludedInstances).toEqual([scOptimus]);
+
+      act(() => result.current.includeInstance(scOptimus));
+
+      expect(mockAutoRunStore.updateAutoRun).toHaveBeenCalledWith({
+        includedInstances: [
+          { serviceConfigId: scTrader, order: 0 },
+          { serviceConfigId: scOptimus, order: 1 },
+        ],
+        userExcludedInstances: [],
+      });
+    });
+
+    it('appends a restored instance to the rotation when the user had not excluded it', () => {
+      mockArchivedInstances([scOptimus]);
+
+      const { rerender } = renderHook(() => useAutoRunContext(), { wrapper });
+      expect(mockAutoRunStore.updateAutoRun).not.toHaveBeenCalled();
+
+      mockArchivedInstances([]);
+      rerender();
+
+      expect(mockAutoRunStore.updateAutoRun).toHaveBeenCalledWith({
+        includedInstances: [
+          { serviceConfigId: scTrader, order: 0 },
+          { serviceConfigId: scOptimus, order: 1 },
+        ],
       });
     });
   });
