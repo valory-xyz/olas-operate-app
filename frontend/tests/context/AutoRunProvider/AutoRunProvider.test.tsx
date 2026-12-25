@@ -466,6 +466,30 @@ describe('AutoRunProvider', () => {
       expect(result.current.excludedInstances).toEqual([scSecondTrader]);
     });
 
+    it('hides an instance that is both archived and decommissioned', () => {
+      useConfiguredAgents.mockReturnValue([
+        {
+          agentType: AgentMap.PredictTrader,
+          agentConfig: AGENT_CONFIG[AgentMap.PredictTrader],
+          serviceConfigId: scTrader,
+        },
+        {
+          agentType: AgentMap.Optimus,
+          agentConfig: {
+            ...AGENT_CONFIG[AgentMap.Optimus],
+            isAgentEnabled: false,
+          },
+          serviceConfigId: scOptimus,
+        },
+      ]);
+      mockArchivedInstances([scOptimus]);
+
+      const { result } = renderHook(() => useAutoRunContext(), { wrapper });
+
+      expect(result.current.excludedInstances).toEqual([]);
+      expect(result.current.configExcludedInstances).toEqual([]);
+    });
+
     it('returns a restored instance to the excluded list, where it can be included', () => {
       mockAutoRunStore.userExcludedInstances = [scOptimus];
       mockArchivedInstances([scOptimus]);

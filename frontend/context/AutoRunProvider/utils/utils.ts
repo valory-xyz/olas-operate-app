@@ -223,13 +223,9 @@ export const getOrderedIncludedInstances = (
 };
 
 export const getExcludedInstances = (
-  configuredInstances: string[],
+  eligibleInstances: string[],
   orderedIncludedInstances: string[],
-  nonIncludableInstances: string[] = [],
 ) => {
   const includedSet = new Set(orderedIncludedInstances);
-  const nonIncludableSet = new Set(nonIncludableInstances);
-  return configuredInstances.filter(
-    (id) => !includedSet.has(id) && !nonIncludableSet.has(id),
-  );
+  return eligibleInstances.filter((id) => !includedSet.has(id));
 };
