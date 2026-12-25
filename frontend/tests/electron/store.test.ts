@@ -2,7 +2,7 @@ import type * as StoreModule from '../../../electron/store';
 
 type Schema = Record<string, { type: string; default?: unknown }>;
 
-const mockSavedFile: { current: Record<string, unknown> } = { current: {} };
+let mockSavedFile: Record<string, unknown> = {};
 let mockSchema: Schema = {};
 
 // electron-store is not installed for the frontend; this keeps its defaults behaviour.
@@ -14,13 +14,13 @@ jest.mock(
         mockSchema = schema;
       }
       get(key: string) {
-        return mockSavedFile.current[key] ?? mockSchema[key]?.default;
+        return mockSavedFile[key] ?? mockSchema[key]?.default;
       }
       set(key: string, value: unknown) {
-        mockSavedFile.current[key] = value;
+        mockSavedFile[key] = value;
       }
       clear() {
-        mockSavedFile.current = {};
+        mockSavedFile = {};
       }
     },
   { virtual: true },
@@ -33,7 +33,7 @@ const { setupStoreIpc } = jest.requireActual<typeof StoreModule>(
 const FIRST_OPENED_AT = '2026-01-01T00:00:00.000Z';
 
 const startPearl = (savedFile: Record<string, unknown>) => {
-  mockSavedFile.current = { firstAppOpenedAt: FIRST_OPENED_AT, ...savedFile };
+  mockSavedFile = { firstAppOpenedAt: FIRST_OPENED_AT, ...savedFile };
   const handlers: Record<string, (...args: unknown[]) => unknown> = {};
   const ipcMain = {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) => {

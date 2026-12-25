@@ -100,7 +100,6 @@ const useServicesLogs = () => {
   };
 };
 
-/** Read the exportable Electron store keys (environmentName, knownVersion, etc.) via IPC. */
 const useElectronStoreLogs = () => {
   const { store } = useElectronApi();
   const [electronStoreData, setElectronStoreData] = useState<ElectronStore>();

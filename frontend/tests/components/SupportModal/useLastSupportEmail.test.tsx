@@ -208,6 +208,17 @@ describe('Contact Support last-used email', () => {
       expect(emailField()).toHaveValue('typed');
     });
 
+    it('keeps a cleared field empty when the read finishes late', async () => {
+      const read = deferred<string>();
+      mockStoreGet.mockReturnValue(read.promise);
+      await openForm();
+      type('Your email', 'typed');
+      type('Your email', '');
+
+      await act(async () => read.resolve(SAVED_EMAIL));
+      expect(emailField()).toHaveValue('');
+    });
+
     it('ignores a read that finishes after the form closed', async () => {
       const lateRead = deferred<string>();
       mockStoreGet.mockReturnValueOnce(lateRead.promise);
@@ -288,7 +299,7 @@ describe('Contact Support last-used email', () => {
 
       await form.close();
       await form.reopen();
-      // The success screen gives way to the form 250 ms after closing.
+      // The success screen gives way to the form only after a delay.
       act(() => {
         jest.advanceTimersByTime(250);
       });
@@ -322,6 +333,24 @@ describe('Contact Support last-used email', () => {
 
       expect(screen.getByText('Request Submission Failed')).toBeInTheDocument();
       expect(mockStoreSet).not.toHaveBeenCalled();
+    });
+
+    it('shows the saved address after a failed request is dismissed, then saves the retried one', async () => {
+      mockStoreGet.mockResolvedValue(SAVED_EMAIL);
+      mockCreateTicket.mockResolvedValueOnce({ success: false, error: '' });
+      const form = await openForm();
+      await submit(NEW_EMAIL);
+      expect(screen.getByText('Request Submission Failed')).toBeInTheDocument();
+
+      await form.close();
+      await form.reopen();
+      expect(emailField()).toHaveValue(SAVED_EMAIL);
+
+      await submit(NEW_EMAIL);
+      expect(screen.getByText('Request Submitted!')).toBeInTheDocument();
+      expect(mockStoreSet.mock.calls).toEqual([
+        ['lastSupportEmail', NEW_EMAIL],
+      ]);
     });
 
     it('saves the address when an attachment fails to upload', async () => {

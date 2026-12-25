@@ -1,6 +1,6 @@
 import type { PearlStore } from '@/types/ElectronApi';
 
-/** Electron store keys copied into log exports. A key left off this list is never exported. */
+/** Electron store keys copied into log exports. */
 export const EXPORTED_ELECTRON_STORE_KEYS: readonly string[] = [
   'environmentName',
   'knownVersion',
