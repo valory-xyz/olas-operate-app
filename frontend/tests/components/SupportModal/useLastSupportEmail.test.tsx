@@ -109,7 +109,7 @@ const submit = async (email?: string) => {
   type('Subject', 'A subject');
   type('Describe the issue in detail', 'A description');
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Issue' }));
+    fireEvent.click(screen.getByText('Submit Issue'));
   });
 };
 
@@ -269,7 +269,7 @@ describe('Contact Support last-used email', () => {
           <Crash />
         </ErrorBoundary>,
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Contact Support' }));
+      fireEvent.click(screen.getByText('Contact Support'));
 
       await waitFor(() => expect(emailField()).toHaveValue(SAVED_EMAIL));
     });
