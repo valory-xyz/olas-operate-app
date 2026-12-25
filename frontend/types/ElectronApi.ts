@@ -115,7 +115,6 @@ export type ElectronStore = {
   updateAvailableKnownVersion?: string;
   pearlStoreMigrationComplete?: boolean;
   pearlStoreAutoRunRepaired?: boolean;
-  /** Entries are checked on read, in `context/pendingStoreWrites`. */
   pendingStoreWrites?: unknown[];
   /**
    * ISO timestamp of the very first app launch, written once by the main process.
