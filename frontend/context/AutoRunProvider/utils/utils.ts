@@ -199,11 +199,11 @@ export const getAutoRunExcludedByConfig = (configuredAgents: AgentMeta[]) =>
 
 export const getEligibleInstances = (
   configuredInstances: string[],
-  decommissionedInstances: string[],
+  nonIncludableInstances: string[],
 ) => {
   if (configuredInstances.length === 0) return [];
-  const blocked = new Set(decommissionedInstances);
-  return configuredInstances.filter((id) => !blocked.has(id));
+  const nonIncludableSet = new Set(nonIncludableInstances);
+  return configuredInstances.filter((id) => !nonIncludableSet.has(id));
 };
 
 /**
@@ -222,15 +222,14 @@ export const getOrderedIncludedInstances = (
   return eligibleInstances.filter((id) => !excluded.has(id));
 };
 
-/** Instances the user can include again: neither included nor in `hiddenInstances`. */
 export const getExcludedInstances = (
   configuredInstances: string[],
   orderedIncludedInstances: string[],
-  hiddenInstances: string[] = [],
+  nonIncludableInstances: string[] = [],
 ) => {
   const includedSet = new Set(orderedIncludedInstances);
-  const hiddenSet = new Set(hiddenInstances);
+  const nonIncludableSet = new Set(nonIncludableInstances);
   return configuredInstances.filter(
-    (id) => !includedSet.has(id) && !hiddenSet.has(id),
+    (id) => !includedSet.has(id) && !nonIncludableSet.has(id),
   );
 };

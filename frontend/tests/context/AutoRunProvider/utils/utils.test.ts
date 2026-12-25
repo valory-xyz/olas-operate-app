@@ -520,25 +520,25 @@ describe('getExcludedInstances', () => {
     expect(result).toEqual([]);
   });
 
-  it('omits hidden (config-excluded) instances entirely', () => {
+  it('omits non-includable instances', () => {
     const configured = [
       DEFAULT_SERVICE_CONFIG_ID,
       MOCK_SERVICE_CONFIG_ID_2,
       MOCK_SERVICE_CONFIG_ID_3,
     ];
     const included = [DEFAULT_SERVICE_CONFIG_ID];
-    const hidden = [MOCK_SERVICE_CONFIG_ID_3];
-    const result = getExcludedInstances(configured, included, hidden);
+    const nonIncludable = [MOCK_SERVICE_CONFIG_ID_3];
+    const result = getExcludedInstances(configured, included, nonIncludable);
     expect(result).toEqual([MOCK_SERVICE_CONFIG_ID_2]);
   });
 
-  it('omits an instance hidden for more than one reason', () => {
+  it('omits an instance listed twice as non-includable', () => {
     const configured = [DEFAULT_SERVICE_CONFIG_ID, MOCK_SERVICE_CONFIG_ID_2];
-    const hidden = [MOCK_SERVICE_CONFIG_ID_2, MOCK_SERVICE_CONFIG_ID_2];
+    const nonIncludable = [MOCK_SERVICE_CONFIG_ID_2, MOCK_SERVICE_CONFIG_ID_2];
     const result = getExcludedInstances(
       configured,
       [DEFAULT_SERVICE_CONFIG_ID],
-      hidden,
+      nonIncludable,
     );
     expect(result).toEqual([]);
   });

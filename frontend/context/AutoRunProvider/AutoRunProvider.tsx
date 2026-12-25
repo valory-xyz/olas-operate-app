@@ -95,7 +95,7 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
       ),
     [configuredAgents, isArchived],
   );
-  const hiddenInstances = useMemo(
+  const nonIncludableInstances = useMemo(
     () => [
       ...decommissionedInstances,
       ...configExcludedInstances,
@@ -105,8 +105,8 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
   );
 
   const eligibleInstances = useMemo(
-    () => getEligibleInstances(configuredInstances, hiddenInstances),
-    [configuredInstances, hiddenInstances],
+    () => getEligibleInstances(configuredInstances, nonIncludableInstances),
+    [configuredInstances, nonIncludableInstances],
   );
   const includedInstancesSorted = useMemo(
     () =>
@@ -134,9 +134,9 @@ export const AutoRunProvider = ({ children }: PropsWithChildren) => {
       getExcludedInstances(
         configuredInstances,
         includedInstancesForUi,
-        hiddenInstances,
+        nonIncludableInstances,
       ),
-    [configuredInstances, includedInstancesForUi, hiddenInstances],
+    [configuredInstances, includedInstancesForUi, nonIncludableInstances],
   );
 
   // Eligibility for the currently selected agent.
