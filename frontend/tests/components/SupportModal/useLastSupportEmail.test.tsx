@@ -1,10 +1,5 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act } from 'react';
 
 import ErrorBoundary from '../../../components/ErrorBoundary';
 import { SupportModal } from '../../../components/SupportModal/SupportModal';
