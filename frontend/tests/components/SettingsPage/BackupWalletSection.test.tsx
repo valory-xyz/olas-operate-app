@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BackupWalletSection } from '../../../components/SettingsPage/BackupWallet';
 import { BackupOwnerStatus } from '../../../types/BackupWallet';
+import { copyToClipboard } from '../../../utils/copyToClipboard';
+import { BACKUP_SIGNER_ADDRESS } from '../../helpers/factories';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -69,10 +71,15 @@ jest.mock(
   }),
 );
 
+jest.mock('../../../context/MessageProvider', () => ({
+  useMessageApi: () => ({ success: jest.fn(), error: jest.fn() }),
+}));
+
+jest.mock('../../../utils/copyToClipboard', () => ({
+  copyToClipboard: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock('../../../components/ui', () => ({
-  AddressLink: ({ address }: { address: string }) => (
-    <span data-testid="address-link">{address}</span>
-  ),
   Alert: ({
     message,
     type,
@@ -118,6 +125,9 @@ const makeStatus = (
   ...overrides,
 });
 
+const addressBox = () =>
+  screen.getByDisplayValue('0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F');
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -139,6 +149,14 @@ describe('BackupWalletSection', () => {
       // mdash rendered
       expect(screen.queryByTestId('alert')).not.toBeInTheDocument();
       expect(screen.queryByText('Add Backup Wallet')).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('shows Retry and no address box when loading failed', () => {
+      mockIsError = true;
+      render(<BackupWalletSection />);
+      expect(screen.getByText('Failed to load. Retry')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
   });
 
@@ -155,6 +173,7 @@ describe('BackupWalletSection', () => {
         'data-type',
         'warning',
       );
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
       expect(screen.getByText('Your funds are at risk!')).toHaveClass(
         'text-sm',
         'font-weight-500',
@@ -170,6 +189,7 @@ describe('BackupWalletSection', () => {
       render(<BackupWalletSection />);
       expect(screen.getByText('No backup wallet added.')).toBeInTheDocument();
       expect(screen.getByText('Add Backup Wallet')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
 
     it('does not render Update or Sync buttons', () => {
@@ -190,9 +210,7 @@ describe('BackupWalletSection', () => {
       });
       render(<BackupWalletSection />);
       expect(screen.getByText('Backup Wallet')).toBeInTheDocument();
-      expect(screen.getByTestId('address-link')).toHaveTextContent(
-        '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
-      );
+      expect(addressBox()).toBeInTheDocument();
       expect(screen.getByText('Update Backup Wallet')).toBeInTheDocument();
     });
 
@@ -207,6 +225,25 @@ describe('BackupWalletSection', () => {
     });
   });
 
+  it('shows and copies the new address after the backup wallet is updated', async () => {
+    mockBackupOwnerStatus = makeStatus({
+      canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
+    });
+    const { rerender } = render(<BackupWalletSection />);
+    expect(addressBox()).toBeInTheDocument();
+
+    mockBackupOwnerStatus = makeStatus({
+      canonical_backup_owner: BACKUP_SIGNER_ADDRESS,
+    });
+    rerender(<BackupWalletSection />);
+    expect(screen.getByRole('textbox')).toHaveValue(BACKUP_SIGNER_ADDRESS);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy address' }));
+    await waitFor(() =>
+      expect(copyToClipboard).toHaveBeenCalledWith(BACKUP_SIGNER_ADDRESS),
+    );
+  });
+
   describe('State C: backup set but out of sync', () => {
     it('renders address, out-of-sync alert with Sync Now, and Update button', () => {
       mockBackupOwnerStatus = makeStatus({
@@ -216,7 +253,7 @@ describe('BackupWalletSection', () => {
       });
       render(<BackupWalletSection />);
       expect(screen.getByText('Backup Wallet')).toBeInTheDocument();
-      expect(screen.getByTestId('address-link')).toBeInTheDocument();
+      expect(addressBox()).toBeInTheDocument();
       expect(screen.getByTestId('alert')).toHaveAttribute(
         'data-type',
         'warning',
@@ -246,9 +283,7 @@ describe('BackupWalletSection', () => {
         canonical_backup_owner: '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
       });
       render(<BackupWalletSection />);
-      expect(screen.getByTestId('address-link')).toHaveTextContent(
-        '0xaa72b201fC49E0837648D5C8a89FceD3EAb1364F',
-      );
+      expect(addressBox()).toBeInTheDocument();
       expect(screen.getByTestId('alert')).toHaveAttribute(
         'data-type',
         'warning',
@@ -365,6 +400,20 @@ describe('BackupWalletSection', () => {
       mockBackupOwnerStatus = makeStatus({ canonical_backup_owner: address });
       render(<BackupWalletSection />);
       expect(buttonOf('Update Backup Wallet')).toHaveClass('ant-btn-sm');
+    });
+
+    it.each([
+      ['in sync', true],
+      ['out of sync', false],
+    ])('sets the address in compact text when %s', (_, allChainsSynced) => {
+      mockBackupOwnerStatus = makeStatus({
+        canonical_backup_owner: address,
+        all_chains_synced: allChainsSynced,
+      });
+      render(<BackupWalletSection />);
+      expect(addressBox().closest('.ant-input-affix-wrapper')).toHaveClass(
+        'text-sm',
+      );
     });
 
     it('puts 12 px between the address and the Update button: 6 px gap plus 6 px (row 199e)', () => {
