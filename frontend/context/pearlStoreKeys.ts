@@ -1,7 +1,10 @@
-import type { PearlStore } from '@/types/ElectronApi';
+import type { ElectronStore, PearlStore } from '@/types/ElectronApi';
 
 /** Electron store keys copied into log exports. */
-export const EXPORTED_ELECTRON_STORE_KEYS: readonly string[] = [
+export const EXPORTED_ELECTRON_STORE_KEYS: readonly Exclude<
+  keyof ElectronStore,
+  'lastSupportEmail'
+>[] = [
   'environmentName',
   'knownVersion',
   'updateAvailableKnownVersion',

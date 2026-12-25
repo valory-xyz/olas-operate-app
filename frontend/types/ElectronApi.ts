@@ -113,6 +113,16 @@ export type ElectronStore = {
   knownVersion?: string;
   /** Stores the latest app version for which the "update available" modal was dismissed. */
   updateAvailableKnownVersion?: string;
+  /** True once the Electron store's backend-bound keys were copied to the Pearl store. */
+  pearlStoreMigrationComplete?: boolean;
+  /** True once the one-time `autoRun.enabled` repair was checked. */
+  pearlStoreAutoRunRepaired?: boolean;
+  /** Failed Pearl store writes, retried on the next launch; entries without `op` are sets. */
+  pendingStoreWrites?: {
+    key: string;
+    op?: 'set' | 'delete';
+    value?: unknown;
+  }[];
   /**
    * ISO timestamp of the very first app launch, written once by the main process.
    *
