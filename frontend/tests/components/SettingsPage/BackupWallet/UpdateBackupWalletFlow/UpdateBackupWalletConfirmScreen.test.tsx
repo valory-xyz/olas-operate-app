@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { UpdateBackupWalletConfirmScreen } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletConfirmScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
 import { copyToClipboard } from '../../../../../utils/copyToClipboard';
+import {
+  BACKUP_SIGNER_ADDRESS as NEW_ADDRESS,
+  BACKUP_SIGNER_ADDRESS_2 as CURRENT_ADDRESS,
+} from '../../../../helpers/factories';
 import { mockMessageError } from '../../../../helpers/messageApiMock';
 import {
   boxShadowsOf,
@@ -20,9 +24,6 @@ const mockApplyBackupOwner = jest.fn();
 const mockSyncBackupOwner = jest.fn();
 const mockSetPassword = jest.fn();
 const mockResetFlow = jest.fn();
-
-const NEW_ADDRESS = '0x1111111111111111111111111111111111111111';
-const CURRENT_ADDRESS = '0x2222222222222222222222222222222222222222';
 
 jest.mock('../../../../../hooks', () => ({
   useElectronApi: () => ({ logEvent: jest.fn() }),
