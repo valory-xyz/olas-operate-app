@@ -386,7 +386,8 @@ Every delay and poll interval in auto-run uses `sleepAwareDelay`. On `false`:
 
 | # | Scenario | Expected | Implementation |
 |---|----------|----------|----------------|
-| 17 | Decommissioned agent | Hidden from the popover entirely (not shown even as an excluded row); never eligible | `getDecommissionedInstances` filtered from `getEligibleInstances` and merged into the `hiddenInstances` arg of `getExcludedInstances` |
+| 17 | Decommissioned agent | Hidden from the popover entirely (not shown even as an excluded row); never eligible | `getDecommissionedInstances` filtered from `getEligibleInstances`, whose result `getExcludedInstances` starts from |
+| 17a | Archived instance | Hidden from the popover entirely; never eligible. A user's exclusion is kept, so restoring it returns it to the excluded list, otherwise to the end of the rotation | `archivedInstances` filtered from `getEligibleInstances`, whose result `getExcludedInstances` starts from, and from `configExcludedInstances` |
 | 18 | User excludes agent | Moves to excluded list | `userExcludedAgents` in store |
 | 19 | User re-includes agent | Reappears in included list | Appends with next order index |
 | 20 | Order persists after restart | Same included order | Electron store persistence |
