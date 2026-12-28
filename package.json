@@ -1,6 +1,7 @@
 {
   "author": "Valory AG",
   "resolutions": {
+    "**/app-builder-lib/semver": "7.8.6",
     "**/conf/ajv": "8.18.0",
     "@electron/notarize": "3.1.2",
     "@xmldom/xmldom": "0.8.13",
@@ -13,6 +14,7 @@
     "flatted": "3.4.2",
     "follow-redirects": "1.16.0",
     "form-data": "4.0.6",
+    "http-cache-semantics": "4.3.0",
     "immutable": "5.1.9",
     "js-yaml": "4.3.2",
     "lodash": "4.18.1",
@@ -49,7 +51,7 @@
     "graphql-request": "6.1.0",
     "lodash": "4.18.1",
     "lottie-react": "2.4.1",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "node-forge": "1.4.2",
     "react": "18.3.1",
     "react-canvas-confetti": "1.2.1",
@@ -60,7 +62,7 @@
     "rehype-sanitize": "6.0.0",
     "remark-gfm": "4.0.1",
     "sass": "1.91.0",
-    "semver": "7.7.2",
+    "semver": "7.8.6",
     "styled-components": "6.1.19",
     "sudo-prompt": "9.2.1",
     "undici": "7.30.1",

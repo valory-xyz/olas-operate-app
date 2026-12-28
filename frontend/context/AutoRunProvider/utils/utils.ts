@@ -199,11 +199,11 @@ export const getAutoRunExcludedByConfig = (configuredAgents: AgentMeta[]) =>
 
 export const getEligibleInstances = (
   configuredInstances: string[],
-  decommissionedInstances: string[],
+  nonIncludableInstances: string[],
 ) => {
   if (configuredInstances.length === 0) return [];
-  const blocked = new Set(decommissionedInstances);
-  return configuredInstances.filter((id) => !blocked.has(id));
+  const nonIncludableSet = new Set(nonIncludableInstances);
+  return configuredInstances.filter((id) => !nonIncludableSet.has(id));
 };
 
 /**
@@ -222,20 +222,10 @@ export const getOrderedIncludedInstances = (
   return eligibleInstances.filter((id) => !excluded.has(id));
 };
 
-/**
- * Instances that are neither included nor hidden. `hiddenInstances` holds
- * instances that must not appear in the auto-run options at all, not even as
- * blocked rows: config-excluded ones (`isExcludedFromAutoRun`) and
- * decommissioned ones (see `getDecommissionedInstances`).
- */
 export const getExcludedInstances = (
-  configuredInstances: string[],
+  eligibleInstances: string[],
   orderedIncludedInstances: string[],
-  hiddenInstances: string[] = [],
 ) => {
   const includedSet = new Set(orderedIncludedInstances);
-  const hiddenSet = new Set(hiddenInstances);
-  return configuredInstances.filter(
-    (id) => !includedSet.has(id) && !hiddenSet.has(id),
-  );
+  return eligibleInstances.filter((id) => !includedSet.has(id));
 };
