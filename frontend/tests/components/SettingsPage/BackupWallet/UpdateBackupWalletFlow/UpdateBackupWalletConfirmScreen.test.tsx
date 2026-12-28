@@ -2,6 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { UpdateBackupWalletConfirmScreen } from '../../../../../components/SettingsPage/BackupWallet/UpdateBackupWalletFlow/UpdateBackupWalletConfirmScreen';
 import { BackupWalletError } from '../../../../../service/BackupWalletService';
+import { copyToClipboard } from '../../../../../utils/copyToClipboard';
+import {
+  BACKUP_SIGNER_ADDRESS as NEW_ADDRESS,
+  BACKUP_SIGNER_ADDRESS_2 as CURRENT_ADDRESS,
+} from '../../../../helpers/factories';
+import { mockMessageError } from '../../../../helpers/messageApiMock';
 import {
   boxShadowsOf,
   CARD_LARGE_SHADOW,
@@ -19,10 +25,8 @@ const mockSyncBackupOwner = jest.fn();
 const mockSetPassword = jest.fn();
 const mockResetFlow = jest.fn();
 
-const NEW_ADDRESS = '0x1111111111111111111111111111111111111111';
-const CURRENT_ADDRESS = '0x2222222222222222222222222222222222222222';
-
 jest.mock('../../../../../hooks', () => ({
+  useElectronApi: () => ({ logEvent: jest.fn() }),
   useSettings: () => ({ goto: mockGoto }),
   useBackupOwnerStatus: () => ({
     backupOwnerStatus: {
@@ -83,10 +87,16 @@ jest.mock('../../../../../components/ui', () => ({
     .ElevatedCard,
 }));
 
-jest.mock('../../../../../utils', () => ({
-  ...jest.requireActual('../../../../../utils'),
+jest.mock('../../../../../utils/copyToClipboard', () => ({
   copyToClipboard: jest.fn().mockResolvedValue(undefined),
 }));
+
+/* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock(
+  '../../../../../context/MessageProvider',
+  () => require('../../../../helpers/messageApiMock').messageProviderMock,
+);
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -255,5 +265,53 @@ describe('UpdateBackupWalletConfirmScreen — retry branching', () => {
 
     const card = container.querySelector('.ant-card') as HTMLElement;
     expect(boxShadowsOf(card)).toContain(CARD_LARGE_SHADOW);
+  });
+});
+
+describe('UpdateBackupWalletConfirmScreen — address boxes', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it.each([
+    ['current', 0, CURRENT_ADDRESS],
+    ['new', 1, NEW_ADDRESS],
+  ])('copies the %s address from its own box', (_, index, address) => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Copy address' })[index],
+    );
+
+    expect(copyToClipboard).toHaveBeenCalledTimes(1);
+    expect(copyToClipboard).toHaveBeenCalledWith(address);
+  });
+
+  it.each([
+    ['current', 0],
+    ['new', 1],
+  ])('says so when copying the %s address fails', async (_, index) => {
+    jest.mocked(copyToClipboard).mockRejectedValueOnce(new Error('denied'));
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Copy address' })[index],
+    );
+
+    await waitFor(() =>
+      expect(mockMessageError).toHaveBeenCalledWith(
+        "Couldn't copy the address. Please copy it manually.",
+      ),
+    );
+  });
+
+  it('keeps both addresses at the default text size', () => {
+    render(<UpdateBackupWalletConfirmScreen />);
+
+    [CURRENT_ADDRESS, NEW_ADDRESS].forEach((address) =>
+      expect(
+        screen.getByDisplayValue(address).closest('.ant-input-affix-wrapper'),
+      ).not.toHaveClass('text-sm'),
+    );
   });
 });
