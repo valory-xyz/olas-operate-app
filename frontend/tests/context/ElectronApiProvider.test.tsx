@@ -205,6 +205,21 @@ describe('ElectronApiProvider', () => {
       expect(mockEmitPearlStoreSet).not.toHaveBeenCalled();
     });
 
+    it('keeps lastSupportEmail out of the Pearl store and its retry queue when the save fails', async () => {
+      const { result, mockApi } = setupProvider();
+      mockApi.store.set.mockRejectedValue(new Error('disk full'));
+
+      await expect(
+        result.current.store?.set?.('lastSupportEmail', 'saved@example.com'),
+      ).rejects.toThrow('disk full');
+
+      expect(mockApi.store.set.mock.calls).toEqual([
+        ['lastSupportEmail', 'saved@example.com'],
+      ]);
+      expect(mockSetStoreKey).not.toHaveBeenCalled();
+      expect(mockEmitPearlStoreSet).not.toHaveBeenCalled();
+    });
+
     it('routes backend-bound keys to StoreService and event bus', async () => {
       const { result, mockApi } = setupProvider();
 

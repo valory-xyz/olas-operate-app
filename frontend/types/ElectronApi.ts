@@ -113,6 +113,9 @@ export type ElectronStore = {
   knownVersion?: string;
   /** Stores the latest app version for which the "update available" modal was dismissed. */
   updateAvailableKnownVersion?: string;
+  pearlStoreMigrationComplete?: boolean;
+  pearlStoreAutoRunRepaired?: boolean;
+  pendingStoreWrites?: unknown[];
   /**
    * ISO timestamp of the very first app launch, written once by the main process.
    *
@@ -126,6 +129,8 @@ export type ElectronStore = {
     fromVersion: string;
     requestedAt: string;
   };
+  /** Address of the last support request that was sent; never exported. */
+  lastSupportEmail?: string;
 };
 
 export type OsInfo = {

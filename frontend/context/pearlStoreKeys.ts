@@ -1,10 +1,10 @@
-import type { PearlStore } from '@/types/ElectronApi';
+import type { ElectronStore, PearlStore } from '@/types/ElectronApi';
 
-/**
- * Keys that remain in the Electron store (OS app-data).
- * All other keys are backend-bound (persisted in .operate/pearl_store.json).
- */
-export const ELECTRON_NATIVE_KEYS = new Set([
+/** Electron store keys copied into log exports. */
+export const EXPORTED_ELECTRON_STORE_KEYS: readonly Exclude<
+  keyof ElectronStore,
+  'lastSupportEmail'
+>[] = [
   'environmentName',
   'knownVersion',
   'updateAvailableKnownVersion',
@@ -13,6 +13,15 @@ export const ELECTRON_NATIVE_KEYS = new Set([
   'pendingStoreWrites',
   'firstAppOpenedAt',
   'pendingUpdateInstall',
+];
+
+/**
+ * Keys that remain in the Electron store (OS app-data).
+ * All other keys are backend-bound (persisted in .operate/pearl_store.json).
+ */
+export const ELECTRON_NATIVE_KEYS: Set<string> = new Set([
+  ...EXPORTED_ELECTRON_STORE_KEYS,
+  'lastSupportEmail',
 ]);
 
 /**

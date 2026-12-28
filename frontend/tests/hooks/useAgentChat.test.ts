@@ -24,6 +24,7 @@ import { ChatReply, LoadedFeedPage } from '../../types/AgentChat';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { Maybe } from '../../types/Util';
 import { FeedData } from '../../utils/agentChat';
+import { deferred } from '../helpers/deferred';
 import {
   makeChatReply,
   makeChatReplyWithLaunch,
@@ -59,17 +60,6 @@ const CLIENT_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_CLIENT_ID = '22222222-2222-4222-8222-222222222222';
 
 const FEED_PAGE: LoadedFeedPage = { entries: [], has_more: false };
-
-/** A promise the test resolves or rejects when it wants the reply to land. */
-const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-};
 
 const chatReplyWithLaunch = (launch: ConnectChatLaunch): ChatReply =>
   makeChatReplyWithLaunch(launch, CLIENT_ID);
