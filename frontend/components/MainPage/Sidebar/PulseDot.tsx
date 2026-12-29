@@ -1,7 +1,10 @@
 import React from 'react';
 import styled, { keyframes } from 'styled-components';
 
+import { VisuallyHidden } from '@/components/ui';
 import { COLOR } from '@/constants';
+
+import { AGENT_RUNNING_TEXT } from './constants';
 
 const DOT_SIZE = 8;
 const RING_THICKNESS = 1;
@@ -50,22 +53,10 @@ const Ring = styled.span`
   animation: ${pulse} 1250ms cubic-bezier(0.1, 0, 0.2, 1) infinite;
 `;
 
-const VisuallyHidden = styled.span`
-  border: 0;
-  clip: rect(0 0 0 0);
-  height: 1px;
-  width: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-`;
-
 export const PulseDot = () => {
   return (
     <Container role="status" aria-live="polite">
-      <VisuallyHidden>Agent is currently running</VisuallyHidden>
+      <VisuallyHidden>{AGENT_RUNNING_TEXT}</VisuallyHidden>
       <Dot aria-hidden="true" />
       {Array.from({ length: RING_COUNT }).map((_, i) => (
         <Ring key={i} aria-hidden="true" />

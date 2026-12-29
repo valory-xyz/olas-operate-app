@@ -33,6 +33,9 @@ jest.mock('../../../components/ConnectStakingAnnouncement', () => ({
     <div data-testid="connect-staking-announcement" />
   ),
 }));
+jest.mock('../../../components/LegacyTabWelcome', () => ({
+  LegacyTabWelcome: () => <div data-testid="legacy-tab-welcome" />,
+}));
 jest.mock('../../../components/OnboardingSurvey', () => ({
   OnboardingSurvey: () => <div data-testid="onboarding-survey" />,
 }));
@@ -185,6 +188,11 @@ describe('Main (MainPage entry)', () => {
       expect(
         screen.getByTestId('connect-staking-announcement'),
       ).toBeInTheDocument();
+    });
+
+    it('mounts the Legacy tab welcome window regardless of page state', () => {
+      renderWithPage(PAGES.HelpAndSupport);
+      expect(screen.getByTestId('legacy-tab-welcome')).toBeInTheDocument();
     });
   });
 

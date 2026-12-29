@@ -160,6 +160,8 @@ export const REACT_QUERY_KEYS = {
     ['achievements', serviceConfigId] as const,
   ACHIEVEMENT_PENDING_KEY: ['achievementPending'] as const,
 
+  UPDATE_MODAL_PENDING_KEY: ['updateModalPending'] as const,
+
   // backup owner
   BACKUP_OWNER_STATUS_KEY: ['backupOwnerStatus'] as const,
   WEB3AUTH_STATUS_KEY: ['web3AuthStatus'] as const,

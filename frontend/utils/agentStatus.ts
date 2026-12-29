@@ -1,7 +1,7 @@
 import { AgentMap, AgentType } from '@/constants/agent';
 import { AgentConfig } from '@/types/Agent';
 
-/** Sort rank on "Select your agent"; lower sorts first. */
+/** Agent rank, lower first: orders "Select your agent" and splits the sidebar tabs. */
 export const AGENT_LIST_RANK = {
   Connect: 0,
   Current: 1,
@@ -30,3 +30,13 @@ export const getAgentListRank = (
   if (config.isLegacy) return AGENT_LIST_RANK.Legacy;
   return AGENT_LIST_RANK.Current;
 };
+
+export type SidebarTab = 'current' | 'legacy';
+
+export const getSidebarTab = (
+  agentType: AgentType,
+  config: AgentConfig,
+): SidebarTab =>
+  getAgentListRank(agentType, config) >= AGENT_LIST_RANK.Legacy
+    ? 'legacy'
+    : 'current';

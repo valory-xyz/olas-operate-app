@@ -1,14 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { MiddlewareChainMap } from '../../constants/chains';
-import { MiddlewareDeploymentStatusMap } from '../../constants/deployment';
 import { PAGES } from '../../constants/pages';
 import { SETUP_SCREEN } from '../../constants/setupScreen';
-import { useAchievementPending } from '../../hooks/useAchievementPending';
 import { useArchivedAgents } from '../../hooks/useArchivedAgents';
+import { useCanShowAnnouncement } from '../../hooks/useCanShowAnnouncement';
 import { useConnectStakingAnnouncement } from '../../hooks/useConnectStakingAnnouncement';
 import { useElectronApi } from '../../hooks/useElectronApi';
-import { useOnboardingSurvey } from '../../hooks/useOnboardingSurvey';
 import { usePageState } from '../../hooks/usePageState';
 import { useServices } from '../../hooks/useServices';
 import { useSetup } from '../../hooks/useSetup';
@@ -29,15 +27,12 @@ jest.mock('../../utils', () => ({
     ({ gnosis: 100, robinhood: 4663, polygon: 137 })[chain],
   matchesAgentConfig: (service: { isConnect?: boolean }) => !!service.isConnect,
 }));
-jest.mock('../../hooks/useAchievementPending', () => ({
-  useAchievementPending: jest.fn(),
-}));
 jest.mock('../../hooks/useArchivedAgents', () => ({
   useArchivedAgents: jest.fn(),
 }));
 jest.mock('../../hooks/useElectronApi', () => ({ useElectronApi: jest.fn() }));
-jest.mock('../../hooks/useOnboardingSurvey', () => ({
-  useOnboardingSurvey: jest.fn(),
+jest.mock('../../hooks/useCanShowAnnouncement', () => ({
+  useCanShowAnnouncement: jest.fn(),
 }));
 jest.mock('../../hooks/usePageState', () => ({ usePageState: jest.fn() }));
 jest.mock('../../hooks/useServices', () => ({ useServices: jest.fn() }));
@@ -59,32 +54,20 @@ const connectOn = (home_chain: string, id = `sc-connect-${home_chain}`) => ({
 
 type Setup = {
   storeState?: object | undefined;
-  pageState?: string;
-  isSurveyOpen?: boolean;
+  canShowAnnouncement?: boolean;
   services?: object[];
-  selectedAgentType?: string;
-  selectedService?: object;
   archivedInstances?: string[];
-  isAchievementPending?: boolean;
-  isFetched?: boolean;
 };
 
 const setup = (overrides: Setup = {}) => {
   const {
-    pageState = PAGES.Main,
-    isSurveyOpen = false,
+    canShowAnnouncement = true,
     services = [],
-    selectedAgentType = 'trader',
-    selectedService,
     archivedInstances = [],
-    isAchievementPending = false,
-    isFetched = true,
   } = overrides;
+  (useCanShowAnnouncement as jest.Mock).mockReturnValue(canShowAnnouncement);
   (useArchivedAgents as jest.Mock).mockReturnValue({
     isArchived: (id: string) => archivedInstances.includes(id),
-  });
-  (useAchievementPending as jest.Mock).mockReturnValue({
-    isAchievementPending,
   });
   // An explicit `undefined` is the not-yet-loaded store, not "use the default".
   const storeState = 'storeState' in overrides ? overrides.storeState : {};
@@ -93,21 +76,14 @@ const setup = (overrides: Setup = {}) => {
   });
   (useStore as jest.Mock).mockReturnValue({ storeState });
   (usePageState as jest.Mock).mockReturnValue({
-    pageState,
     goto: mockGotoPage,
   });
   (useSetup as jest.Mock).mockReturnValue({
     goto: mockGotoSetup,
     setPreselectedAgentType: mockSetPreselectedAgentType,
   });
-  (useOnboardingSurvey as jest.Mock).mockReturnValue({
-    isModalOpen: isSurveyOpen,
-  });
   (useServices as jest.Mock).mockReturnValue({
     services,
-    isFetched,
-    selectedService,
-    selectedAgentType,
     updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
     selectAgentTypeForSetup: mockSelectAgentTypeForSetup,
   });
@@ -128,54 +104,9 @@ describe('useConnectStakingAnnouncement', () => {
         { storeState: { connectStakingAnnouncementSeen: true } },
       ],
       ['the store has not loaded', { storeState: undefined }],
-      ['the user is in setup', { pageState: PAGES.Setup }],
-      ['the onboarding survey is open', { isSurveyOpen: true }],
-      [
-        'an achievement is loading, showing or about to show',
-        { isAchievementPending: true },
-      ],
-      ['the services have not loaded', { isFetched: false }],
-      [
-        "a running Connect's first run is pending, before its server is ready",
-        {
-          selectedAgentType: 'connect',
-          selectedService: {
-            service_config_id: 'sc-1',
-            deploymentStatus: MiddlewareDeploymentStatusMap.DEPLOYED,
-          },
-          storeState: { connect: { firstRunCompleted: {} } },
-        },
-      ],
+      ['another pop-up is open or due', { canShowAnnouncement: false }],
     ])('stays closed while %s', (_, overrides) => {
       expect(setup(overrides as Setup).current.isOpen).toBe(false);
-    });
-
-    it.each([
-      [
-        'a stopped Connect before its first run',
-        'connect',
-        MiddlewareDeploymentStatusMap.STOPPED,
-      ],
-      ['a running trader', 'trader', MiddlewareDeploymentStatusMap.DEPLOYED],
-    ])('opens for %s', (_, selectedAgentType, deploymentStatus) => {
-      const result = setup({
-        selectedAgentType,
-        selectedService: { service_config_id: 'sc-1', deploymentStatus },
-        storeState: { connect: { firstRunCompleted: {} } },
-      });
-      expect(result.current.isOpen).toBe(true);
-    });
-
-    it("opens once Connect's first run is complete", () => {
-      const result = setup({
-        selectedAgentType: 'connect',
-        selectedService: {
-          service_config_id: 'sc-1',
-          deploymentStatus: MiddlewareDeploymentStatusMap.DEPLOYED,
-        },
-        storeState: { connect: { firstRunCompleted: { 'sc-1': true } } },
-      });
-      expect(result.current.isOpen).toBe(true);
     });
   });
 

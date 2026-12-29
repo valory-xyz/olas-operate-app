@@ -18,8 +18,13 @@ import {
 import { BACKEND_BOUND_KEYS } from './pearlStoreKeys';
 import { flushPendingWrites, setPendingWriteFlush } from './pendingStoreWrites';
 
-export const StoreContext = createContext<{ storeState?: PearlStore }>({
+export const StoreContext = createContext<{
+  storeState?: PearlStore;
+  /** False while loading, and when `storeState` is the empty fallback for a store that can't be read. */
+  isStoreRead: boolean;
+}>({
   storeState: undefined,
+  isStoreRead: false,
 });
 
 /** Apply a dot-notation key write to a store object, returning a new object. */
@@ -75,6 +80,7 @@ const LOG_PREFIX = 'pearl_store:';
 export const StoreProvider = ({ children }: PropsWithChildren) => {
   const { store, logEvent } = useContext(ElectronApiContext);
   const [storeState, setStoreState] = useState<PearlStore>();
+  const [isStoreRead, setIsStoreRead] = useState(false);
   const hydrationAttempted = useRef(false);
 
   // Stable ref so async callbacks can log without stale closures.
@@ -182,6 +188,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
           const finalState = drainPendingOps(data);
           isHydratedRef.current = true;
           setStoreState(finalState);
+          setIsStoreRead(true);
 
           // Report raw backend key count (before draining pending ops).
           const keyCount = Object.keys(data).length;
@@ -387,6 +394,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
           const data = await StoreService.getStore();
           const finalState = drainPendingOps(data);
           setStoreState(finalState);
+          setIsStoreRead(true);
         }
 
         log('Migration complete');
@@ -399,7 +407,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
   }, [store, storeState]);
 
   return (
-    <StoreContext.Provider value={{ storeState }}>
+    <StoreContext.Provider value={{ storeState, isStoreRead }}>
       {children}
     </StoreContext.Provider>
   );
