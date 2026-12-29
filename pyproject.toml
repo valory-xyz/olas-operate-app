@@ -1,6 +1,6 @@
 [project]
 name = "olas-operate-app"
-version = "1.11.3-rc120"
+version = "1.11.3-rc121"
 description = ""
 authors = [
     { name = "David Vilela", email = "dvilelaf@gmail.com" },
