@@ -1,19 +1,12 @@
 import { useCallback, useMemo } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
-import {
-  AgentMap,
-  MiddlewareDeploymentStatusMap,
-  PAGES,
-  SETUP_SCREEN,
-} from '@/constants';
+import { AgentMap, PAGES, SETUP_SCREEN } from '@/constants';
 import { asEvmChainId, matchesAgentConfig } from '@/utils';
 
-import { useAchievementPending } from './useAchievementPending';
 import { useArchivedAgents } from './useArchivedAgents';
-import { isConnectFirstRunComplete } from './useConnectSession';
+import { useCanShowAnnouncement } from './useCanShowAnnouncement';
 import { useElectronApi } from './useElectronApi';
-import { useOnboardingSurvey } from './useOnboardingSurvey';
 import { usePageState } from './usePageState';
 import { useServices } from './useServices';
 import { useSetup } from './useSetup';
@@ -23,39 +16,17 @@ import { useStore } from './useStore';
 export const useConnectStakingAnnouncement = () => {
   const { store } = useElectronApi();
   const { storeState } = useStore();
-  const { pageState, goto: gotoPage } = usePageState();
+  const { goto: gotoPage } = usePageState();
   const { goto: gotoSetup, setPreselectedAgentType } = useSetup();
-  const { isModalOpen: isSurveyOpen } = useOnboardingSurvey();
-  const {
-    services,
-    isFetched: isServicesFetched,
-    selectedService,
-    selectedAgentType,
-    updateSelectedServiceConfigId,
-    selectAgentTypeForSetup,
-  } = useServices();
+  const { services, updateSelectedServiceConfigId, selectAgentTypeForSetup } =
+    useServices();
   const { isArchived } = useArchivedAgents();
-  const { isAchievementPending } = useAchievementPending();
+  const canShowAnnouncement = useCanShowAnnouncement();
 
   const isStoreHydrated = storeState !== undefined;
   const isSeen = storeState?.connectStakingAnnouncementSeen === true;
 
-  // Not showFirstRunModal: it also waits for the agent's server.
-  const isConnectFirstRunPending =
-    selectedAgentType === AgentMap.Connect &&
-    selectedService?.deploymentStatus ===
-      MiddlewareDeploymentStatusMap.DEPLOYED &&
-    !isConnectFirstRunComplete(storeState, selectedService.service_config_id);
-
-  const isOpen =
-    isStoreHydrated &&
-    !isSeen &&
-    pageState === PAGES.Main &&
-    !isSurveyOpen &&
-    // until the services load, a pending Connect first run cannot be ruled out
-    !!isServicesFetched &&
-    !isConnectFirstRunPending &&
-    !isAchievementPending;
+  const isOpen = isStoreHydrated && !isSeen && canShowAnnouncement;
 
   // The Connect instance whose contract list the button opens, if any: in
   // `stakingChains` order, Gnosis first.
