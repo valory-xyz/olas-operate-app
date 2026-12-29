@@ -182,13 +182,13 @@ export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
 
 export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
   hash: 'bafybeidbp4xhl7e635xtgux56odzawdretgofwklchrzf52uxj7vwkulta',
-  service_version: 'v0.44.4-rc1',
+  service_version: 'v0.44.4',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.44.4-rc1',
+      version: 'v0.44.4',
     },
   },
   agentType: AgentMap.Polystrat,
