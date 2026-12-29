@@ -30,7 +30,6 @@ const setup = (appStatus: object) => {
   return { modal, isPending: () => reader.result.current.isUpdateModalPending };
 };
 
-/** Leaves the dismissed-version lookup open until the test resolves it. */
 const deferDismissedFor = () => {
   const lookup = deferred<string | undefined>();
   mockStoreGet.mockReturnValue(lookup.promise);

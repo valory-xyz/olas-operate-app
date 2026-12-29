@@ -807,6 +807,26 @@ describe('StoreProvider', () => {
       mockSetStoreKey.mockResolvedValue(undefined);
     });
 
+    it('reports the store as read once the migration re-reads it after a failed load', async () => {
+      const trader = { isInitialFunded: { 'svc-1': true } };
+      mockGetStore
+        .mockRejectedValueOnce(new Error('HTTP 500'))
+        .mockResolvedValueOnce({ trader });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: makeMigrationWrapper({ trader }),
+      });
+
+      await waitFor(() => {
+        expect(result.current.storeState).toEqual({ trader });
+      });
+      expect(result.current.isStoreRead).toBe(true);
+      consoleSpy.mockRestore();
+    });
+
     it('phase 1: copies missing keys from Electron to backend', async () => {
       // Backend has autoRun only; Electron has autoRun + trader
       mockGetStore
