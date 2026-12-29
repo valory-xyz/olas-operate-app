@@ -44,6 +44,8 @@ export type PearlStore = {
   firstStakingRewardAgentType?: AgentType;
   /** Set once the "Staking for Connect agents" announcement was answered. */
   connectStakingAnnouncementSeen?: boolean;
+  /** Whether the Legacy tab welcome window is still to be shown; unset until decided. */
+  legacyTabWelcome?: 'pending' | 'done';
 
   /** @deprecated Use `lastSelectedServiceConfigId` instead. Kept for one-time migration only. */
   lastSelectedAgentType?: AgentType;

@@ -56,6 +56,8 @@ import { AutoRunControl } from './AutoRunControl';
 import { BackupWalletAlert } from './BackupWalletAlert';
 import { useAutoOpenUpdateModal } from './hooks/useAutoOpenUpdateModal';
 import { useListFade } from './hooks/useListFade';
+import { useSidebarTabs } from './hooks/useSidebarTabs';
+import { SidebarTabs } from './SidebarTabs';
 import { SidebarAgentGroup } from './types';
 
 const { Sider } = Layout;
@@ -160,7 +162,6 @@ export const Sidebar = () => {
     updateSelectedServiceConfigId,
   } = useServices();
   const { isLoading: isMasterWalletLoading } = useMasterWalletContext();
-  const { fade, ref: scrollAreaRef } = useListFade();
 
   const {
     isOpen: isUpdateModalOpen,
@@ -218,6 +219,21 @@ export const Sidebar = () => {
     }
     return set;
   }, [runningServiceConfigId]);
+
+  const {
+    hasTabs,
+    openTab,
+    setOpenTab,
+    openGroups,
+    listKey,
+    isRunningInClosedTab,
+  } = useSidebarTabs({
+    agentGroups,
+    selectedServiceConfigId,
+    runningServiceConfigId,
+  });
+  const { fade, ref: scrollAreaRef } = useListFade(openTab);
+  const isAgentListLoading = isLoading || isMasterWalletLoading;
 
   // If selected instance is not in any group, select the first available
   useEffect(() => {
@@ -283,6 +299,15 @@ export const Sidebar = () => {
                 </Text>
                 <AutoRunControl />
               </Flex>
+              {hasTabs && !isAgentListLoading && (
+                <div className="mt-16">
+                  <SidebarTabs
+                    openTab={openTab}
+                    isRunningInClosedTab={isRunningInClosedTab}
+                    onChange={setOpenTab}
+                  />
+                </div>
+              )}
             </div>
 
             <AgentListScrollArea
@@ -291,11 +316,12 @@ export const Sidebar = () => {
               $fadeBottom={fade.bottom}
               className="px-16"
             >
-              {isLoading || isMasterWalletLoading ? (
+              {isAgentListLoading ? (
                 <AgentMenuLoading />
-              ) : agentGroups.length > 0 ? (
+              ) : openGroups.length > 0 ? (
                 <AgentTreeMenu
-                  groups={agentGroups}
+                  key={listKey}
+                  groups={openGroups}
                   selectedServiceConfigId={selectedServiceConfigId}
                   runningServiceConfigIds={runningServiceConfigIds}
                   totalInstanceCount={agentGroups.reduce(
@@ -306,6 +332,10 @@ export const Sidebar = () => {
                   onInstanceSelect={handleInstanceSelect}
                   onArchiveRequest={setPendingArchiveInstanceId}
                 />
+              ) : hasTabs ? (
+                <Text className="text-sm text-neutral-tertiary">
+                  No Connect agents yet
+                </Text>
               ) : null}
             </AgentListScrollArea>
 

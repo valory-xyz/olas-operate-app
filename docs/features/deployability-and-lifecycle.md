@@ -164,10 +164,13 @@ The `safeEligibility` parameter is optional. Currently only auto-run's `useSelec
 
 ### Legacy agents
 
-`AgentConfig.isLegacy` (set on **Omenstrat**, **Optimus** and **Basius**) is a label only — it changes no run, auto-run, staking, funding or withdraw behaviour. `utils/agentStatus.ts` owns both rules that use it:
+`AgentConfig.isLegacy` (set on **Omenstrat**, **Polystrat**, **Optimus** and **Basius**) is a label only — it changes no run, auto-run, staking, funding or withdraw behaviour. `utils/agentStatus.ts` owns the rules that use it:
 
 - `isLegacyTagShown` — a `LegacyTag` (pill + "still maintained / no longer actively developed" tooltip) renders beside the agent name on "Select Your Agent" and beside the instance name in the agent page header (`AgentChatHeader`). Never in the sidebar, the agent details panel or the auto-run list. Any blocking state (`isUnderConstruction`, `isAddingNewBlocked`, `isPhasedOut`, `isFullyRetired`) hides the tag.
 - `getAgentListRank` — "Select Your Agent" order: Connect, current agents, legacy agents, then blocked or phased-out agents; config order within a rank.
+- `getSidebarTab` — the "My agents" tab in the sidebar, from that rank: legacy, blocked and retired agents go in Legacy, all others in Current. The tabs show only while the user has an unarchived agent for Legacy. The open tab is not saved; it follows the selected agent whenever the selection changes (`useSidebarTabs`).
+
+`LegacyTabWelcome` explains the tabs once to existing users. `useLegacyTabWelcomeAudience`, at the app root, decides who gets it at the first load of the user's agents and stores `legacyTabWelcome` as `pending` or `done` (backend-bound); "Continue" sets `done`. It follows the staking announcement and shares its `useCanShowAnnouncement` check. `LEGACY_TAB_BLOG_URL` may be empty, which hides the blog link.
 
 ### Phased-out agents (retirement stage 1)
 

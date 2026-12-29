@@ -265,15 +265,24 @@ describe('lifecycle flag invariants', () => {
 });
 
 describe('legacy agents', () => {
-  it('marks exactly Omenstrat, Optimus and Basius as legacy', () => {
+  it('marks exactly Omenstrat, Polystrat, Optimus and Basius as legacy', () => {
     const legacy = Object.entries(AGENT_CONFIG)
       .filter(([, config]) => config.isLegacy)
       .map(([agentType]) => agentType);
     expect(legacy).toEqual([
       AgentMap.PredictTrader,
+      AgentMap.Polystrat,
       AgentMap.Optimus,
       AgentMap.Basius,
     ]);
+  });
+});
+
+describe('Polystrat creation', () => {
+  it('still allows creating new Polystrat agents', () => {
+    expect(
+      AVAILABLE_FOR_ADDING_AGENTS.map(([agentType]) => agentType),
+    ).toContain(AgentMap.Polystrat);
   });
 });
 

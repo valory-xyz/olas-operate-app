@@ -31,6 +31,9 @@ export const TERMS_AND_CONDITIONS_URL: Url = 'https://olas.network/pearl-terms';
 // Pearl Terms section covering the risks specific to Pearl Connect
 export const PEARL_CONNECT_RISKS_TERMS_URL: Url = `${TERMS_AND_CONDITIONS_URL}#section-6-1-2`;
 
+export const LEGACY_TAB_BLOG_URL: Url | undefined =
+  'https://olas.network/blog/evolves';
+
 // Staking history
 // Absent for chains with no staking subgraph (Robinhood): `useRewardsHistory`
 // does not query there. Base and Polygon use SQD squids, served path-style under

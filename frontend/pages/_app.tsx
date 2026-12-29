@@ -10,6 +10,7 @@ import { EndStoppedConnectRuns } from '@/components/ConnectRuns/EndStoppedConnec
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { CompleteSetupFromFundingRuns } from '@/components/FundingFlow/CompleteSetupFromFundingRuns';
 import { Layout } from '@/components/Layout';
+import { LegacyTabWelcomeAudience } from '@/components/LegacyTabWelcome/Audience';
 import { OnboardingSurveyTimingClassifier } from '@/components/OnboardingSurvey/TimingClassifier';
 import { isPopupRoute, mainTheme } from '@/constants';
 import { AutoRunProvider } from '@/context/AutoRunProvider/AutoRunProvider';
@@ -84,6 +85,7 @@ const mainProviders: ProviderStack = (page) => (
                                   <PearlWalletProvider>
                                     <SupportModalProvider>
                                       <OnboardingSurveyTimingClassifier />
+                                      <LegacyTabWelcomeAudience />
                                       <CompleteSetupFromFundingRuns />
                                       <EndStoppedConnectRuns />
                                       {page}
