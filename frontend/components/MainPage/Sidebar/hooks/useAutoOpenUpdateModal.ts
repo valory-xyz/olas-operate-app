@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useUnmount } from 'usehooks-ts';
 
-import { useElectronApi } from '@/hooks';
+import { useElectronApi, useUpdateModalPending } from '@/hooks';
 
 import { useAppStatus } from '../../UpdateAvailableAlert/useAppStatus';
 
@@ -11,6 +12,8 @@ import { useAppStatus } from '../../UpdateAvailableAlert/useAppStatus';
  */
 export const useAutoOpenUpdateModal = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isCheckingDismissal, setIsCheckingDismissal] = useState(false);
+  const { setUpdateModalPending } = useUpdateModalPending();
   const { store } = useElectronApi();
   const { data: appStatusData, isFetched: appStatusFetched } = useAppStatus();
 
@@ -24,6 +27,7 @@ export const useAutoOpenUpdateModal = () => {
     if (!store?.get) return;
 
     const latestTag = appStatusData.latestTag;
+    setIsCheckingDismissal(true);
     store
       .get('updateAvailableKnownVersion')
       .then((dismissedFor) => {
@@ -33,13 +37,21 @@ export const useAutoOpenUpdateModal = () => {
       })
       .catch((error) => {
         console.error('Failed to check update availability:', error);
-      });
+      })
+      .finally(() => setIsCheckingDismissal(false));
   }, [
     appStatusFetched,
     appStatusData?.isOutdated,
     appStatusData?.latestTag,
     store,
   ]);
+
+  // Announcements wait for this window, also while it is only about to open.
+  useEffect(() => {
+    setUpdateModalPending(isOpen || isCheckingDismissal);
+  }, [isOpen, isCheckingDismissal, setUpdateModalPending]);
+
+  useUnmount(() => setUpdateModalPending(false));
 
   return {
     isOpen,

@@ -166,7 +166,7 @@ describe('AgentChatHeader', () => {
     );
   });
 
-  it.each(['trader', 'optimus', 'basius'])(
+  it.each(['trader', 'polymarket_trader', 'optimus', 'basius'])(
     'shows the Legacy tag beside the name of a %s instance',
     (agentType) => {
       renderHeader({ agentType });
@@ -182,7 +182,7 @@ describe('AgentChatHeader', () => {
     },
   );
 
-  it.each(['polymarket_trader', 'connect', 'modius'])(
+  it.each(['connect', 'modius'])(
     'shows no Legacy tag for a %s instance',
     (agentType) => {
       renderHeader({ agentType });

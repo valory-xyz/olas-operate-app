@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
-export const useListFade = () => {
+export const useListFade = (listId: string) => {
   const [fade, setFade] = useState({ top: false, bottom: false });
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -28,6 +34,11 @@ export const useListFade = () => {
       node.removeEventListener('scroll', updateFade);
     };
   }, [updateFade]);
+
+  useLayoutEffect(() => {
+    if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = 0;
+    updateFade();
+  }, [listId, updateFade]);
 
   return { fade, ref: scrollAreaRef };
 };

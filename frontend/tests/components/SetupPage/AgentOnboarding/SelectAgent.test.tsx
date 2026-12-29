@@ -33,7 +33,7 @@ jest.mock('../../../../hooks', () => ({
 jest.mock('../../../../config/agents', () => ({
   ACTIVE_AGENTS: [
     ['trader', { displayName: 'Omenstrat', isLegacy: true }],
-    ['polymarket_trader', { displayName: 'Polystrat' }],
+    ['polymarket_trader', { displayName: 'Polystrat', isLegacy: true }],
     [
       'optimus',
       { displayName: 'Optimus', isLegacy: true, isAddingNewBlocked: false },
@@ -157,15 +157,15 @@ describe('SelectAgent', () => {
     expect(screen.queryByText('PettBro by Pett.ai')).not.toBeInTheDocument();
   });
 
-  it('lists Connect, current agents, legacy agents, then blocked agents', () => {
+  it('lists Connect, legacy agents, then blocked agents', () => {
     render(<SelectAgent {...defaultProps} activeTab="new" />);
     const names = screen
       .getAllByRole('img')
       .map((img) => img.getAttribute('alt'));
     expect(names).toEqual([
       'Connect icon',
-      'Polystrat icon',
       'Omenstrat icon',
+      'Polystrat icon',
       'Optimus icon',
       'Basius icon',
       'Agents.fun icon',
@@ -180,6 +180,7 @@ describe('SelectAgent', () => {
       .map((tag) => tag.parentElement?.textContent);
     expect(legacyRows).toEqual([
       'OmenstratLegacy',
+      'PolystratLegacy',
       'OptimusLegacy',
       'BasiusLegacy',
     ]);
@@ -194,7 +195,7 @@ describe('SelectAgent', () => {
 
     render(<SelectAgent {...defaultProps} activeTab="new" />);
 
-    expect(screen.getAllByText('Legacy')).toHaveLength(2);
+    expect(screen.getAllByText('Legacy')).toHaveLength(3);
     const names = screen
       .getAllByRole('img')
       .map((img) => img.getAttribute('alt'));

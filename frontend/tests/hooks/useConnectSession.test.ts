@@ -865,6 +865,28 @@ describe('useConnectSession', () => {
       expect(result.current.isFirstRun).toBe(false);
     });
 
+    it("auto-launches another instance during the first instance's first run", async () => {
+      storeStateValue = { connect: { isInitialFunded: {} } };
+      const { result, rerender } = renderConnectSession();
+      act(() => result.current.markFirstRunComplete());
+      storeStateValue = {
+        connect: {
+          firstRunCompleted: { 'sc-1': true, 'sc-2': true },
+          isInitialFunded: {},
+        },
+      };
+
+      servicesValue = runningConnect({
+        selectedService: {
+          service_config_id: 'sc-2',
+          deploymentStatus: DEPLOYED,
+        },
+      });
+      rerender();
+
+      await waitFor(() => expect(mockStartSession).toHaveBeenCalledTimes(1));
+    });
+
     it('does not show the modal without a serviceConfigId — the CTA could not dismiss it', () => {
       storeStateValue = { connect: { isInitialFunded: {} } };
       servicesValue = runningConnect({

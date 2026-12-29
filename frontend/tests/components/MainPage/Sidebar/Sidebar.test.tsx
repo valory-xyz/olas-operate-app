@@ -9,15 +9,9 @@ import {
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../../../helpers/factories';
+import { stubResizeObserver } from '../../../helpers/resizeObserver';
 
-// jsdom does not provide ResizeObserver
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(stubResizeObserver);
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -187,6 +181,9 @@ const mockServiceWithConfig = (
   env_variables: {},
 });
 
+const openTab = (name: 'Current' | 'Legacy') =>
+  fireEvent.click(screen.getByText(name));
+
 describe('Sidebar chain logos', () => {
   const connectOn = (serviceConfigId: string, home_chain: string) => ({
     ...mockServiceWithConfig(serviceConfigId, 'valory/connect:0.1.0'),
@@ -215,13 +212,14 @@ describe('Sidebar chain logos', () => {
 
     render(<Sidebar />);
 
+    expect(
+      screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
+    ).toBeNull();
+    openTab('Current');
     const connectRow = screen
       .getByTestId('group-connect')
       .querySelector('[data-chain-id]');
     expect(connectRow).toHaveAttribute('data-chain-id', '42220');
-    expect(
-      screen.getByTestId('group-trader').querySelector('[data-chain-id]'),
-    ).toBeNull();
   });
 
   it('shows no chain for Polystrat on Polygon beside Connect on Polygon', () => {
@@ -249,6 +247,7 @@ describe('Sidebar chain logos', () => {
         .getByTestId('group-polymarket_trader')
         .querySelector('[data-chain-id]'),
     ).toBeNull();
+    openTab('Current');
     expect(
       screen.getByTestId('group-connect').querySelector('[data-chain-id]'),
     ).toHaveAttribute('data-chain-id', '137');
@@ -312,11 +311,9 @@ describe('Sidebar order', () => {
 
     render(<Sidebar />);
 
-    expect(renderedGroups()).toEqual([
-      'group-trader',
-      'group-connect',
-      'group-modius',
-    ]);
+    expect(renderedGroups()).toEqual(['group-trader', 'group-modius']);
+    openTab('Current');
+    expect(renderedGroups()).toEqual(['group-connect']);
     const connectChains = Array.from(
       screen.getByTestId('group-connect').querySelectorAll('[data-chain-id]'),
     ).map((row) => row.getAttribute('data-chain-id'));
@@ -345,7 +342,9 @@ describe('Sidebar order', () => {
 
     render(<Sidebar />);
 
-    expect(renderedGroups()).toEqual(['group-connect', 'group-modius']);
+    expect(renderedGroups()).toEqual(['group-connect']);
+    openTab('Legacy');
+    expect(renderedGroups()).toEqual(['group-modius']);
   });
 });
 

@@ -8,6 +8,9 @@ import { ReactNode } from 'react';
 
 const { Title, Text } = Typography;
 
+export const MEDIUM_MODAL_PADDING = 32;
+export const MODAL_BORDER_RADIUS = 12;
+
 type ModalSize = 'small' | 'medium' | 'large';
 
 const modalStylesMap: Record<
@@ -27,7 +30,7 @@ const modalStylesMap: Record<
   },
   medium: {
     width: 460,
-    padding: 32,
+    padding: MEDIUM_MODAL_PADDING,
     flexAlign: 'center',
     textAlignClass: 'text-center',
   },
@@ -44,7 +47,7 @@ const MODAL_STYLES: AntdModalProps['styles'] = {
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'center',
-    borderRadius: '12px',
+    borderRadius: `${MODAL_BORDER_RADIUS}px`,
   },
 };
 
