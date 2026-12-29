@@ -273,7 +273,6 @@ describe('Sidebar tabs', () => {
     fireEvent.scroll(area);
     const maskWithoutFade = mask();
 
-    // Current is scrolled to its end, and Legacy is longer than the area
     Object.assign(area, { scrollTop: 50, scrollHeight: 300 });
     clickTab('Legacy');
 

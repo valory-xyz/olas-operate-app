@@ -6,7 +6,6 @@ import {
   useState,
 } from 'react';
 
-/** @param listId The list shown in the area; another one starts from the top. */
 export const useListFade = (listId: string) => {
   const [fade, setFade] = useState({ top: false, bottom: false });
   const scrollAreaRef = useRef<HTMLDivElement>(null);

@@ -1,6 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 
+import { AgentMap } from '../../constants/agent';
+import { MiddlewareChainMap } from '../../constants/chains';
 import { useArchivedAgents } from '../../hooks/useArchivedAgents';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  makeConnectService,
+  makeMiddlewareService,
+  MOCK_SERVICE_CONFIG_ID_2,
+} from '../helpers/factories';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -168,5 +176,66 @@ describe('useArchivedAgents', () => {
         result.current.unarchiveInstance('sc-1');
       });
     }).not.toThrow();
+  });
+
+  describe('migration of the old archivedAgents key', () => {
+    const services = [
+      makeMiddlewareService(),
+      makeConnectService(MiddlewareChainMap.GNOSIS, {
+        service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+      }),
+    ];
+    const archivedAgents = [AgentMap.PredictTrader];
+
+    it("archives the matching agents' instances and clears the old key", () => {
+      mockUseStore.mockReturnValue({ storeState: { archivedAgents } });
+      mockUseServices.mockReturnValue({ services });
+      const { result } = renderHook(() => useArchivedAgents());
+
+      expect(result.current.isMigrationPending).toBe(true);
+      expect(mockSetStore.mock.calls).toEqual([
+        ['archivedInstances', [DEFAULT_SERVICE_CONFIG_ID]],
+        ['archivedAgents', []],
+      ]);
+    });
+
+    it('only clears the old key when instances are already archived', () => {
+      mockUseStore.mockReturnValue({
+        storeState: {
+          archivedAgents,
+          archivedInstances: [MOCK_SERVICE_CONFIG_ID_2],
+        },
+      });
+      mockUseServices.mockReturnValue({ services });
+      renderHook(() => useArchivedAgents());
+
+      expect(mockSetStore.mock.calls).toEqual([['archivedAgents', []]]);
+    });
+
+    it.each([
+      ['have not loaded', undefined],
+      ['are empty', []],
+    ])('waits while the services %s, then runs once', (_, initial) => {
+      mockUseStore.mockReturnValue({ storeState: { archivedAgents } });
+      mockUseServices.mockReturnValue({ services: initial });
+      const { result, rerender } = renderHook(() => useArchivedAgents());
+      expect(result.current.isMigrationPending).toBe(false);
+      expect(mockSetStore).not.toHaveBeenCalled();
+
+      mockUseServices.mockReturnValue({ services });
+      rerender();
+      mockUseServices.mockReturnValue({ services: [...services] });
+      rerender();
+      expect(mockSetStore).toHaveBeenCalledTimes(2);
+    });
+
+    it('is not pending without the old key', () => {
+      mockUseStore.mockReturnValue({ storeState: { archivedAgents: [] } });
+      mockUseServices.mockReturnValue({ services });
+      const { result } = renderHook(() => useArchivedAgents());
+
+      expect(result.current.isMigrationPending).toBe(false);
+      expect(mockSetStore).not.toHaveBeenCalled();
+    });
   });
 });
