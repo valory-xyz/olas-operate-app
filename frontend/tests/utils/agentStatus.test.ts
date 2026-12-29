@@ -1,6 +1,10 @@
 import { AgentMap } from '../../constants/agent';
 import { AgentConfig } from '../../types/Agent';
-import { getAgentListRank, isLegacyTagShown } from '../../utils/agentStatus';
+import {
+  getAgentListRank,
+  getSidebarTab,
+  isLegacyTagShown,
+} from '../../utils/agentStatus';
 
 const makeConfig = (overrides: Partial<AgentConfig> = {}) =>
   ({ isAgentEnabled: true, ...overrides }) as AgentConfig;
@@ -68,5 +72,24 @@ describe('getAgentListRank', () => {
         makeConfig({ isAddingNewBlocked: true }),
       ),
     ).toBe(3);
+  });
+});
+
+describe('getSidebarTab', () => {
+  it('lists Connect under Current', () => {
+    expect(getSidebarTab(AgentMap.Connect, makeConfig())).toBe('current');
+  });
+
+  it('lists a new agent under Current until it is marked as legacy', () => {
+    expect(getSidebarTab(AgentMap.Polystrat, makeConfig())).toBe('current');
+    expect(
+      getSidebarTab(AgentMap.Polystrat, makeConfig({ isLegacy: true })),
+    ).toBe('legacy');
+  });
+
+  it.each(BLOCKING_FLAGS)('lists an agent with %s under Legacy', (flag) => {
+    expect(getSidebarTab(AgentMap.Modius, makeConfig({ [flag]: true }))).toBe(
+      'legacy',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import React from 'react';
 import styled, { keyframes } from 'styled-components';
 
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { COLOR } from '@/constants';
 
 const DOT_SIZE = 8;
@@ -48,18 +49,6 @@ const Ring = styled.span`
   box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.06);
   will-change: transform, opacity;
   animation: ${pulse} 1250ms cubic-bezier(0.1, 0, 0.2, 1) infinite;
-`;
-
-const VisuallyHidden = styled.span`
-  border: 0;
-  clip: rect(0 0 0 0);
-  height: 1px;
-  width: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
 `;
 
 export const PulseDot = () => {

@@ -30,3 +30,14 @@ export const getAgentListRank = (
   if (config.isLegacy) return AGENT_LIST_RANK.Legacy;
   return AGENT_LIST_RANK.Current;
 };
+
+export type SidebarTab = 'current' | 'legacy';
+
+/** The "My agents" tab an agent is listed in. */
+export const getSidebarTab = (
+  agentType: AgentType,
+  config: AgentConfig,
+): SidebarTab =>
+  getAgentListRank(agentType, config) >= AGENT_LIST_RANK.Legacy
+    ? 'legacy'
+    : 'current';
