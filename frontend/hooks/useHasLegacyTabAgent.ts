@@ -4,7 +4,6 @@ import { getSidebarTab } from '@/utils';
 import { useArchivedAgents } from './useArchivedAgents';
 import { useServices } from './useServices';
 
-/** Whether the user has an unarchived agent that the sidebar lists under Legacy. */
 export const useHasLegacyTabAgent = (): boolean => {
   const { services, getAgentTypeFromService } = useServices();
   const { isArchived } = useArchivedAgents();

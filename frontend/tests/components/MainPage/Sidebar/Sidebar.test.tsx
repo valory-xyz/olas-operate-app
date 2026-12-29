@@ -9,15 +9,9 @@ import {
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../../../helpers/factories';
+import { stubResizeObserver } from '../../../helpers/resizeObserver';
 
-// jsdom does not provide ResizeObserver
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(stubResizeObserver);
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(

@@ -15,7 +15,6 @@ type UseSidebarTabsParams = {
   runningServiceConfigId: Nullable<string>;
 };
 
-/** Splits "My agents" into Current and Legacy while the user has an agent for Legacy. */
 export const useSidebarTabs = ({
   agentGroups,
   selectedServiceConfigId,

@@ -2,7 +2,11 @@ import { Button } from 'antd';
 import Image from 'next/image';
 import styled from 'styled-components';
 
-import { MEDIUM_MODAL_PADDING, Modal } from '@/components/ui';
+import {
+  MEDIUM_MODAL_PADDING,
+  Modal,
+  MODAL_BORDER_RADIUS,
+} from '@/components/ui';
 import { COLOR, LEGACY_TAB_BLOG_URL } from '@/constants';
 import { useLegacyTabWelcome } from '@/hooks/useLegacyTabWelcome';
 
@@ -10,7 +14,7 @@ import { useLegacyTabWelcome } from '@/hooks/useLegacyTabWelcome';
 const Illustration = styled.div`
   width: calc(100% + ${2 * MEDIUM_MODAL_PADDING}px);
   margin: -${MEDIUM_MODAL_PADDING}px -${MEDIUM_MODAL_PADDING}px 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: ${MODAL_BORDER_RADIUS}px ${MODAL_BORDER_RADIUS}px 0 0;
   background: ${COLOR.PURPLE_LIGHT_3};
   overflow: hidden;
 
@@ -19,11 +23,6 @@ const Illustration = styled.div`
     width: 100%;
     height: auto;
   }
-`;
-
-const BlogLink = styled.a`
-  margin-top: 8px;
-  color: ${COLOR.PURPLE};
 `;
 
 export const LegacyTabWelcome = () => {
@@ -52,13 +51,14 @@ export const LegacyTabWelcome = () => {
       action={
         <>
           {LEGACY_TAB_BLOG_URL && (
-            <BlogLink
+            <a
               href={LEGACY_TAB_BLOG_URL}
               target="_blank"
               rel="noopener noreferrer"
+              className="mt-8"
             >
               Read more on the blog
-            </BlogLink>
+            </a>
           )}
           <Button
             type="primary"

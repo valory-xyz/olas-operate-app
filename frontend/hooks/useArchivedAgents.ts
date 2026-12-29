@@ -25,17 +25,12 @@ export const useArchivedAgents = () => {
     [storeState?.archivedInstances],
   );
 
+  const legacyArchived = storeState?.archivedAgents;
+  const isMigrationPending = !!legacyArchived?.length && !!services?.length;
+
   // One-time migration: expand legacy archivedAgents → archivedInstances
   useEffect(() => {
-    if (hasMigrated.current) return;
-    if (storeState === undefined) return; // Wait for store hydration
-    if (!services || services.length === 0) return;
-
-    const legacyArchived = storeState?.archivedAgents;
-    if (!legacyArchived || legacyArchived.length === 0) {
-      hasMigrated.current = true;
-      return;
-    }
+    if (hasMigrated.current || !isMigrationPending) return;
 
     hasMigrated.current = true;
 
@@ -62,9 +57,10 @@ export const useArchivedAgents = () => {
     // Always clear legacy key
     store?.set?.('archivedAgents', []);
   }, [
+    isMigrationPending,
+    legacyArchived,
     services,
     store,
-    storeState?.archivedAgents,
     storeState?.archivedInstances,
   ]);
 
@@ -94,5 +90,11 @@ export const useArchivedAgents = () => {
     [store, archivedInstances],
   );
 
-  return { archivedInstances, isArchived, archiveInstance, unarchiveInstance };
+  return {
+    archivedInstances,
+    isArchived,
+    isMigrationPending,
+    archiveInstance,
+    unarchiveInstance,
+  };
 };

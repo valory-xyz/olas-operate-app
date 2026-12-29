@@ -4,20 +4,17 @@ import { useState } from 'react';
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { PAGES } from '../../../../constants';
 import { SupportedMiddlewareChain } from '../../../../constants/chains';
+import { MiddlewareServiceResponse } from '../../../../types/Service';
 import {
   makeMiddlewareService,
   SERVICE_PUBLIC_ID_MAP,
 } from '../../../helpers/factories';
+import { stubResizeObserver } from '../../../helpers/resizeObserver';
+import { styledRulesOf } from '../../../helpers/styledRules';
 
 // The real agent list, so that expanded groups and the archive menu are covered.
 
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(stubResizeObserver);
 
 jest.mock(
   'ethers-multicall',
@@ -145,7 +142,7 @@ const instanceRows = () => screen.queryAllByText(/^My (?!agents)/);
 let pearlSelects: (serviceConfigId: string) => void;
 
 const setup = (
-  services: object[] | undefined,
+  services: MiddlewareServiceResponse[] | undefined,
   initiallySelected: string | null,
   { isLoading = false } = {},
 ) => {
@@ -263,6 +260,26 @@ describe('Sidebar tabs', () => {
     expect(listedAgents()).toEqual(['Omenstrat']);
     expect(mockSelect).not.toHaveBeenCalled();
     expect(mockGotoPage).not.toHaveBeenCalled();
+  });
+
+  it('opens the other tab at its top, with the fade of its own list', () => {
+    setup([connect, omenstrat], connect.service_config_id);
+    const area = screen.getByText('Connect').closest<HTMLElement>('.px-16')!;
+    const layout = { scrollTop: 0, scrollHeight: 100, clientHeight: 100 };
+    Object.entries(layout).forEach(([key, value]) =>
+      Object.defineProperty(area, key, { value, writable: true }),
+    );
+    const mask = () => styledRulesOf(area).match(/mask-image:[^;]*/)?.[0];
+    fireEvent.scroll(area);
+    const maskWithoutFade = mask();
+
+    // Current is scrolled to its end, and Legacy is longer than the area
+    Object.assign(area, { scrollTop: 50, scrollHeight: 300 });
+    clickTab('Legacy');
+
+    expect(area.scrollTop).toBe(0);
+    expect(maskWithoutFade).not.toContain('transparent');
+    expect(mask()).toMatch(/black 0%.*transparent 100%/);
   });
 
   it("opens on the last selected agent's tab, with its group expanded", () => {

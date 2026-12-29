@@ -162,7 +162,6 @@ export const Sidebar = () => {
     updateSelectedServiceConfigId,
   } = useServices();
   const { isLoading: isMasterWalletLoading } = useMasterWalletContext();
-  const { fade, ref: scrollAreaRef } = useListFade();
 
   const {
     isOpen: isUpdateModalOpen,
@@ -233,6 +232,7 @@ export const Sidebar = () => {
     selectedServiceConfigId,
     runningServiceConfigId,
   });
+  const { fade, ref: scrollAreaRef } = useListFade(openTab);
   const isAgentListLoading = isLoading || isMasterWalletLoading;
 
   // If selected instance is not in any group, select the first available

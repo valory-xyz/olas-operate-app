@@ -31,7 +31,6 @@ export const TERMS_AND_CONDITIONS_URL: Url = 'https://olas.network/pearl-terms';
 // Pearl Terms section covering the risks specific to Pearl Connect
 export const PEARL_CONNECT_RISKS_TERMS_URL: Url = `${TERMS_AND_CONDITIONS_URL}#section-6-1-2`;
 
-// Post about the Legacy tab; while undefined, the welcome window hides its link
 export const LEGACY_TAB_BLOG_URL: Url | undefined = undefined;
 
 // Staking history

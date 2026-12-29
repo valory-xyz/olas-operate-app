@@ -157,6 +157,7 @@ const defaultSetup = (
   mockUseArchivedAgents.mockReturnValue({
     archivedInstances,
     isArchived: (id: string) => archivedInstances.includes(id),
+    isMigrationPending: false,
     archiveInstance: jest.fn(),
     unarchiveInstance: jest.fn(),
   });
@@ -245,6 +246,7 @@ describe('useSidebarAgents', () => {
       mockUseArchivedAgents.mockReturnValue({
         archivedInstances: [],
         isArchived: () => false,
+        isMigrationPending: false,
         archiveInstance: mockArchive,
         unarchiveInstance: jest.fn(),
       });
@@ -346,6 +348,7 @@ describe('useSidebarAgents', () => {
       mockUseArchivedAgents.mockReturnValue({
         archivedInstances: ['sc-1'],
         isArchived: (id: string) => id === 'sc-1',
+        isMigrationPending: false,
         archiveInstance: jest.fn(),
         unarchiveInstance: jest.fn(),
       });
@@ -362,6 +365,7 @@ describe('useSidebarAgents', () => {
       mockUseArchivedAgents.mockReturnValue({
         archivedInstances: [],
         isArchived: () => false,
+        isMigrationPending: false,
         archiveInstance: jest.fn(),
         unarchiveInstance: jest.fn(),
       });

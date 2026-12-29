@@ -86,6 +86,7 @@ describe('useCanShowAnnouncement', () => {
 
   it.each<[string, Setup]>([
     ['the user is in setup', { pageState: PAGES.Setup }],
+    ['another page is open', { pageState: PAGES.Settings }],
     ['"No Internet Connection" is open', { isOnline: false }],
     ['the onboarding survey is open', { isSurveyOpen: true }],
     ['an achievement is pending', { isAchievementPending: true }],

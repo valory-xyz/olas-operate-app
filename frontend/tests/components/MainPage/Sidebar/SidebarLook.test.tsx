@@ -3,17 +3,12 @@ import { render, screen } from '@testing-library/react';
 import { AutoRunControl } from '../../../../components/MainPage/Sidebar/AutoRunControl';
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { COLOR, PAGES } from '../../../../constants';
+import { stubResizeObserver } from '../../../helpers/resizeObserver';
 import { styledRulesOf } from '../../../helpers/styledRules';
 
 // Keeps the real styled-components so the rules it writes can be read back.
 
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(stubResizeObserver);
 
 jest.mock(
   'ethers-multicall',
