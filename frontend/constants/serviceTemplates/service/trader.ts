@@ -12,13 +12,13 @@ import { KPI_DESC_PREFIX } from '../constants';
 
 export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
   hash: 'bafybeiac2ksnrcw5uahddtyhmyor5rqcujy6u27u4yfvfi6esmwqssgdhy',
-  service_version: 'v0.44.3-rc1',
+  service_version: 'v0.44.3',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.44.3-rc1',
+      version: 'v0.44.3',
     },
   },
   agentType: AgentMap.PredictTrader,
@@ -182,13 +182,13 @@ export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
 
 export const PREDICT_POLYMARKET_SERVICE_TEMPLATE: ServiceTemplate = {
   hash: 'bafybeicyni4bdc7h7vtqq4vkheaanwvfthe5ueslemsvmzuzidqpiydkym',
-  service_version: 'v0.44.3-rc1',
+  service_version: 'v0.44.3',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.44.3-rc1',
+      version: 'v0.44.3',
     },
   },
   agentType: AgentMap.Polystrat,
