@@ -37,7 +37,7 @@ describe('useStore', () => {
     const wrapper = ({ children }: PropsWithChildren) =>
       createElement(
         StoreContext.Provider,
-        { value: { storeState: mockStoreState } },
+        { value: { storeState: mockStoreState, isStoreRead: true } },
         children,
       );
 

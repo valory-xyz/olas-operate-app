@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { useAutoOpenUpdateModal } from '../../../../components/MainPage/Sidebar/hooks/useAutoOpenUpdateModal';
 import { useAppStatus } from '../../../../components/MainPage/UpdateAvailableAlert/useAppStatus';
 import { useUpdateModalPending } from '../../../../hooks/useUpdateModalPending';
+import { deferred } from '../../../helpers/deferred';
 import { createQueryClientWrapper } from '../../../helpers/queryClient';
 
 const LATEST_TAG = '1.16.0';
@@ -29,16 +30,18 @@ const setup = (appStatus: object) => {
   return { modal, isPending: () => reader.result.current.isUpdateModalPending };
 };
 
-/** Leaves the dismissed-version lookup open until the returned function is called. */
+/** Leaves the dismissed-version lookup open until the test resolves it. */
 const deferDismissedFor = () => {
-  let resolveLookup: (tag?: string) => void = () => {};
-  mockStoreGet.mockReturnValue(
-    new Promise((resolve) => {
-      resolveLookup = resolve;
-    }),
-  );
-  return (tag?: string) => resolveLookup(tag);
+  const lookup = deferred<string | undefined>();
+  mockStoreGet.mockReturnValue(lookup.promise);
+  return lookup;
 };
+
+/** React Query notifies readers in a later task. */
+const flushCacheNotifications = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
 
 const OUTDATED = {
   isFetched: true,
@@ -49,12 +52,13 @@ describe('useAutoOpenUpdateModal', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('is pending while it is about to open and while open, until closed', async () => {
-    const resolveDismissedFor = deferDismissedFor();
+    const lookup = deferDismissedFor();
     const { modal, isPending } = setup(OUTDATED);
     await waitFor(() => expect(isPending()).toBe(true));
     expect(modal.result.current.isOpen).toBe(false);
 
-    await act(async () => resolveDismissedFor(undefined));
+    await act(async () => lookup.resolve(undefined));
+    await flushCacheNotifications();
     expect(modal.result.current.isOpen).toBe(true);
     expect(isPending()).toBe(true);
 
@@ -63,11 +67,11 @@ describe('useAutoOpenUpdateModal', () => {
   });
 
   it('stops being pending when this version was already dismissed', async () => {
-    const resolveDismissedFor = deferDismissedFor();
+    const lookup = deferDismissedFor();
     const { modal, isPending } = setup(OUTDATED);
     await waitFor(() => expect(isPending()).toBe(true));
 
-    await act(async () => resolveDismissedFor(LATEST_TAG));
+    await act(async () => lookup.resolve(LATEST_TAG));
     await waitFor(() => expect(isPending()).toBe(false));
     expect(modal.result.current.isOpen).toBe(false);
   });
@@ -84,8 +88,9 @@ describe('useAutoOpenUpdateModal', () => {
   it.each([
     ['has not finished', { isFetched: false, data: undefined }],
     ['failed', { isFetched: true, isError: true, data: undefined }],
-  ])('is not pending while the update check %s', (_, appStatus) => {
+  ])('is not pending while the update check %s', async (_, appStatus) => {
     const { isPending } = setup(appStatus);
+    await flushCacheNotifications();
     expect(isPending()).toBe(false);
     expect(mockStoreGet).not.toHaveBeenCalled();
   });

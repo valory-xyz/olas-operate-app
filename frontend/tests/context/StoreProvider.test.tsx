@@ -83,6 +83,7 @@ describe('StoreProvider', () => {
     await waitFor(() => {
       expect(result.current.storeState).toEqual(mockStoreData);
     });
+    expect(result.current.isStoreRead).toBe(true);
 
     expect(mockGetStore).toHaveBeenCalled();
   });
@@ -96,6 +97,7 @@ describe('StoreProvider', () => {
     });
 
     expect(result.current.storeState).toBeUndefined();
+    expect(result.current.isStoreRead).toBe(false);
   });
 
   it('catches StoreService.getStore() rejection and falls back to empty store', async () => {
@@ -124,6 +126,7 @@ describe('StoreProvider', () => {
     await waitFor(() => {
       expect(result.current.storeState).toEqual({});
     });
+    expect(result.current.isStoreRead).toBe(false);
 
     expect(consoleSpy).toHaveBeenCalledWith(
       '[StoreProvider] Hydration attempt 1 failed:',
@@ -132,6 +135,23 @@ describe('StoreProvider', () => {
 
     consoleSpy.mockRestore();
     jest.useRealTimers();
+  });
+
+  it('reports a corrupt store as not read', async () => {
+    mockGetStore.mockRejectedValue(new Error('HTTP 500'));
+    const consoleSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const { result } = renderHook(() => useContext(StoreContext), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.storeState).toEqual({});
+    });
+    expect(result.current.isStoreRead).toBe(false);
+    consoleSpy.mockRestore();
   });
 
   it('provides empty storeState when StoreService.getStore() returns {}', async () => {

@@ -8,14 +8,14 @@ import { useStore } from './useStore';
 /** Decides once per account, so an agent a new user adds later never triggers the window. */
 export const useLegacyTabWelcomeAudience = () => {
   const { store } = useElectronApi();
-  const { storeState } = useStore();
-  const { services, isFetched: isServicesFetched } = useServices();
+  const { storeState, isStoreRead } = useStore();
+  const { services } = useServices();
   const hasLegacyTabAgent = useHasLegacyTabAgent();
 
-  const isUndecided =
-    storeState !== undefined && storeState.legacyTabWelcome === undefined;
-  // `isFetched` is also true for a query that never ran, e.g. offline at launch.
-  const hasServiceList = isServicesFetched && services !== undefined;
+  // A store that couldn't be read may hold a decision.
+  const isUndecided = isStoreRead && storeState?.legacyTabWelcome === undefined;
+  // Not `isFetched`: it is also true for a query that never ran, e.g. offline at launch.
+  const hasServiceList = services !== undefined;
   // `useArchivedAgents` empties the old key once migrated, but never runs without services.
   const isArchiveMigrationPending =
     !!storeState?.archivedAgents?.length && !!services?.length;

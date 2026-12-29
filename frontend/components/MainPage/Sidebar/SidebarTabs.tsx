@@ -5,6 +5,8 @@ import { Segmented, VisuallyHidden } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { SidebarTab } from '@/utils/agentStatus';
 
+import { AGENT_RUNNING_TEXT } from './constants';
+
 const TABS: { value: SidebarTab; label: string }[] = [
   { value: 'current', label: 'Current' },
   { value: 'legacy', label: 'Legacy' },
@@ -65,7 +67,7 @@ export const SidebarTabs = ({
           {isRunningInClosedTab && value !== openTab && (
             <>
               <RunningDot aria-hidden="true" />
-              <VisuallyHidden>Agent is currently running</VisuallyHidden>
+              <VisuallyHidden>{AGENT_RUNNING_TEXT}</VisuallyHidden>
             </>
           )}
         </Flex>

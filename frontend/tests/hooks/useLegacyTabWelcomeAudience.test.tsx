@@ -1,5 +1,6 @@
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 
+import { LegacyTabWelcomeAudience } from '../../components/LegacyTabWelcome/Audience';
 import { AgentMap } from '../../constants/agent';
 import { MiddlewareChainMap } from '../../constants/chains';
 import { useLegacyTabWelcomeAudience } from '../../hooks/useLegacyTabWelcomeAudience';
@@ -42,14 +43,13 @@ const getAgentTypeFromService = (serviceConfigId: string) =>
 type State = {
   store?: PearlStore;
   services?: object[];
-  isFetched?: boolean;
+  isStoreRead?: boolean;
 };
 
-const mockState = ({ store, services, isFetched = true }: State) => {
-  mockUseStore.mockReturnValue({ storeState: store });
+const mockState = ({ store, services, isStoreRead = true }: State) => {
+  mockUseStore.mockReturnValue({ storeState: store, isStoreRead });
   mockUseServices.mockReturnValue({
     services,
-    isFetched,
     getAgentTypeFromService,
   });
 };
@@ -74,7 +74,8 @@ describe('useLegacyTabWelcomeAudience', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('is pending for an existing user with an unarchived legacy agent', () => {
-    setup({ store: makePearlStore({}), services: [connect, omenstrat] });
+    mockState({ store: makePearlStore({}), services: [connect, omenstrat] });
+    render(<LegacyTabWelcomeAudience />);
     expect(decisions()).toEqual(['pending']);
   });
 
@@ -136,10 +137,17 @@ describe('useLegacyTabWelcomeAudience', () => {
   });
 
   it.each([
-    ['the store has not loaded', { store: undefined, services: [omenstrat] }],
+    [
+      'the store has not loaded',
+      { store: undefined, services: [omenstrat], isStoreRead: false },
+    ],
+    [
+      'the store could not be read',
+      { store: makePearlStore({}), services: [omenstrat], isStoreRead: false },
+    ],
     [
       'the services are still loading',
-      { store: makePearlStore({}), services: undefined, isFetched: false },
+      { store: makePearlStore({}), services: undefined },
     ],
   ])('stays undecided while %s', (_, state) => {
     setup(state);

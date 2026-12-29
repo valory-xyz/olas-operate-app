@@ -673,6 +673,7 @@ describe('ElectronApiProvider', () => {
       expect(deletedKeys).toContain('autoRun');
       expect(deletedKeys).toContain('lastSelectedServiceConfigId');
       expect(deletedKeys).toContain('retiredStakingProgramIdByServiceConfigId');
+      expect(deletedKeys).toContain('legacyTabWelcome');
     });
 
     it('drops queued writes so a later failure cannot resurrect reset data', async () => {

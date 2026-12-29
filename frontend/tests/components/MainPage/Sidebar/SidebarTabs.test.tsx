@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
@@ -32,13 +32,14 @@ const mockSelect = jest.fn();
 const mockUseServices = jest.fn();
 let mockRunningServiceConfigId: string | null = null;
 let mockArchivedInstances: string[] = [];
+let mockIsWalletLoading = false;
 
 jest.mock('../../../../hooks', () => ({
   useServices: () => mockUseServices(),
   useAgentRunning: () => ({
     runningServiceConfigId: mockRunningServiceConfigId,
   }),
-  useMasterWalletContext: () => ({ isLoading: false }),
+  useMasterWalletContext: () => ({ isLoading: mockIsWalletLoading }),
   usePageState: () => ({ pageState: PAGES.Main, goto: mockGotoPage }),
   useSetup: () => ({ goto: jest.fn() }),
   useBalanceAndRefillRequirementsContext: () => ({
@@ -148,12 +149,12 @@ const setup = (
   initiallySelected: string | null,
   { isLoading = false } = {},
 ) => {
+  let agents = { services, isLoading };
   const Host = () => {
     const [selectedServiceConfigId, setSelected] = useState(initiallySelected);
     pearlSelects = (id) => act(() => setSelected(id));
     mockUseServices.mockReturnValue({
-      services,
-      isLoading,
+      ...agents,
       selectedServiceConfigId,
       updateSelectedServiceConfigId: (id: string) => {
         mockSelect(id);
@@ -163,7 +164,12 @@ const setup = (
     return <Sidebar />;
   };
   const { rerender } = render(<Host />);
-  return { refresh: () => rerender(<Host />) };
+  return {
+    refresh: (next = agents) => {
+      agents = next;
+      rerender(<Host />);
+    },
+  };
 };
 
 describe('Sidebar tabs', () => {
@@ -171,6 +177,7 @@ describe('Sidebar tabs', () => {
     jest.clearAllMocks();
     mockRunningServiceConfigId = null;
     mockArchivedInstances = [];
+    mockIsWalletLoading = false;
   });
 
   it('lists only Connect under Current and the other agents, in order, under Legacy', () => {
@@ -241,10 +248,12 @@ describe('Sidebar tabs', () => {
     expect(mockSelect).not.toHaveBeenCalled();
   });
 
-  it('shows no tabs while the agents load', () => {
-    setup([connect, omenstrat], omenstrat.service_config_id, {
-      isLoading: true,
-    });
+  it.each([
+    ['agents', true, false],
+    ['wallet', false, true],
+  ])('shows no tabs while the %s load', (_, isLoading, isWalletLoading) => {
+    mockIsWalletLoading = isWalletLoading;
+    setup([connect, omenstrat], omenstrat.service_config_id, { isLoading });
     expect(hasTabs()).toBe(false);
   });
 
@@ -258,6 +267,15 @@ describe('Sidebar tabs', () => {
 
   it("opens on the last selected agent's tab, with its group expanded", () => {
     setup([connect, omenstrat], omenstrat.service_config_id);
+    expect(tab('Legacy')).toBeChecked();
+    expect(instanceRows()).toHaveLength(1);
+  });
+
+  it("opens on the last selected agent's tab when the list arrives later", () => {
+    const { refresh } = setup(undefined, omenstrat.service_config_id, {
+      isLoading: true,
+    });
+    refresh({ services: [connect, omenstrat], isLoading: false });
     expect(tab('Legacy')).toBeChecked();
     expect(instanceRows()).toHaveLength(1);
   });
@@ -310,10 +328,15 @@ describe('Sidebar tabs', () => {
   it('marks the closed tab while an agent in it runs', () => {
     mockRunningServiceConfigId = omenstrat.service_config_id;
     const { refresh } = setup([connect, omenstrat], connect.service_config_id);
-    const isMarked = (name: 'Current' | 'Legacy') =>
-      !!tab(name)
-        .closest('label')!
-        .textContent!.includes('Agent is currently running');
+    const isMarked = (name: 'Current' | 'Legacy') => {
+      const label = tab(name).closest('label')!;
+      const hasText = !!within(label).queryByText('Agent is currently running');
+      const hasDot = !!label.querySelector('[aria-hidden="true"]');
+      expect(hasDot).toBe(hasText);
+      // the animated dot of the rows
+      expect(within(label).queryByRole('status')).toBeNull();
+      return hasDot;
+    };
     expect(isMarked('Legacy')).toBe(true);
     expect(isMarked('Current')).toBe(false);
 

@@ -32,7 +32,7 @@ export const LegacyTabWelcome = () => {
   if (!isOpen) return null;
 
   return (
-    // No `onCancel`: only "Continue" closes it, so it never closes without being marked as done.
+    // No `onCancel`: the user can dismiss it only with "Continue", which records it as done.
     <Modal
       open
       size="medium"

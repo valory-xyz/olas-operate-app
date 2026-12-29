@@ -23,6 +23,7 @@ import { isServiceOfAgent } from '@/utils/service';
 
 import { useAgentRunning } from './useAgentRunning';
 import { useElectronApi } from './useElectronApi';
+import { useQueryCacheFlag } from './useQueryCacheFlag';
 import { useServices } from './useServices';
 import { useStore } from './useStore';
 
@@ -206,15 +207,12 @@ export const useConnectSession = () => {
   );
   const isStoreHydrated = storeState !== undefined;
 
-  const { data: isLaunchSuppressed } = useQuery<boolean>({
-    queryKey: REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
-    // Never fetched — written directly by `markFirstRunComplete`.
-    queryFn: () => false,
-    enabled: false,
-    initialData: false,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const launchSuppressedKey = useMemo(
+    () => REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
+    [serviceConfigId],
+  );
+  const [isLaunchSuppressed, setLaunchSuppressed] =
+    useQueryCacheFlag(launchSuppressedKey);
 
   const enabled = isReady && isFirstRunComplete && !isLaunchSuppressed;
 
@@ -333,10 +331,7 @@ export const useConnectSession = () => {
     if (!serviceConfigId) return;
     // Suppress before persisting: the store write lands back in `storeState`,
     // which would otherwise open the auto-launch gate for the rest of this run.
-    queryClient.setQueryData<boolean>(
-      REACT_QUERY_KEYS.CONNECT_LAUNCH_SUPPRESSED_KEY(serviceConfigId),
-      true,
-    );
+    setLaunchSuppressed(true);
     const existing = storeState?.connect?.firstRunCompleted ?? {};
     store?.set?.('connect.firstRunCompleted', {
       ...existing,
@@ -344,7 +339,7 @@ export const useConnectSession = () => {
     });
   }, [
     store,
-    queryClient,
+    setLaunchSuppressed,
     serviceConfigId,
     storeState?.connect?.firstRunCompleted,
   ]);

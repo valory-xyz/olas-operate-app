@@ -4,6 +4,8 @@ import styled, { keyframes } from 'styled-components';
 import { VisuallyHidden } from '@/components/ui';
 import { COLOR } from '@/constants';
 
+import { AGENT_RUNNING_TEXT } from './constants';
+
 const DOT_SIZE = 8;
 const RING_THICKNESS = 1;
 const RING_COUNT = 2;
@@ -54,7 +56,7 @@ const Ring = styled.span`
 export const PulseDot = () => {
   return (
     <Container role="status" aria-live="polite">
-      <VisuallyHidden>Agent is currently running</VisuallyHidden>
+      <VisuallyHidden>{AGENT_RUNNING_TEXT}</VisuallyHidden>
       <Dot aria-hidden="true" />
       {Array.from({ length: RING_COUNT }).map((_, i) => (
         <Ring key={i} aria-hidden="true" />

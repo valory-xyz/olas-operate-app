@@ -21,20 +21,14 @@ export const useSidebarTabs = ({
   selectedServiceConfigId,
   runningServiceConfigId,
 }: UseSidebarTabsParams) => {
-  const tabByServiceConfigId = useMemo(
-    () =>
-      new Map(
-        agentGroups.flatMap((group) =>
-          group.instances.map(
-            ({ serviceConfigId }) =>
-              [serviceConfigId, getGroupTab(group)] as const,
-          ),
-        ),
+  const getTabOf = (serviceConfigId: Nullable<string>) => {
+    const group = agentGroups.find(({ instances }) =>
+      instances.some(
+        (instance) => instance.serviceConfigId === serviceConfigId,
       ),
-    [agentGroups],
-  );
-  const getTabOf = (serviceConfigId: Nullable<string>) =>
-    serviceConfigId ? tabByServiceConfigId.get(serviceConfigId) : undefined;
+    );
+    return group && getGroupTab(group);
+  };
 
   const selectedTab = getTabOf(selectedServiceConfigId);
   const [lastOpenedTab, setLastOpenedTab] = useState<SidebarTab>(
