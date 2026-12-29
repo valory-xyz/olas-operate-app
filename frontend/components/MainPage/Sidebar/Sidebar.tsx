@@ -77,8 +77,8 @@ const SiderContainer = styled.div`
   }
 `;
 
-const SidebarHeader = styled.div<{ $hasTabs: boolean }>`
-  padding: 16px 16px ${({ $hasTabs }) => ($hasTabs ? 12 : 16)}px;
+const SidebarHeader = styled.div<{ $areTabsShown: boolean }>`
+  padding: 16px 16px ${({ $areTabsShown }) => ($areTabsShown ? 12 : 16)}px;
 `;
 
 const AgentListScrollArea = styled.div<{
@@ -293,7 +293,7 @@ export const Sidebar = () => {
           style={{ height: '100%' }}
         >
           <Flex vertical style={{ overflow: 'hidden' }}>
-            <SidebarHeader $hasTabs={areTabsShown}>
+            <SidebarHeader $areTabsShown={areTabsShown}>
               <MyAgentsHeader />
               <Flex justify="space-between" align="center">
                 <Text

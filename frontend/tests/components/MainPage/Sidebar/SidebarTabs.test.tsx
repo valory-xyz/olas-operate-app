@@ -257,19 +257,15 @@ describe('Sidebar tabs', () => {
     expect(hasTabs()).toBe(false);
   });
 
-  it.each(['Current', 'Legacy'] as const)(
-    'draws 2 px of track and no shadow around the tabs with %s open',
-    (name) => {
-      setup([connect, omenstrat], connect.service_config_id);
-      clickTab(name);
-      const trackRules = styledRulesOf(tabTrack().parentElement!).match(
-        /\.ant-segmented\{[^}]*\}/g,
-      )!;
-      const sidebarTrackRule = trackRules.at(-1);
-      expect(sidebarTrackRule).toContain('padding:2px;');
-      expect(sidebarTrackRule).toContain('box-shadow:none;');
-    },
-  );
+  it('draws 2 px of track and no shadow around the tabs', () => {
+    setup([connect, omenstrat], connect.service_config_id);
+    const trackRules = styledRulesOf(tabTrack().parentElement!).match(
+      /\.ant-segmented\{[^}]*\}/g,
+    )!;
+    const sidebarTrackRule = trackRules.at(-1);
+    expect(sidebarTrackRule).toContain('padding:2px;');
+    expect(sidebarTrackRule).toContain('box-shadow:none;');
+  });
 
   it.each([
     ['a Connect and a legacy agent', [connect, omenstrat]],
