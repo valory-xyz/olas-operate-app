@@ -33,6 +33,9 @@ jest.mock('../../../components/ConnectStakingAnnouncement', () => ({
     <div data-testid="connect-staking-announcement" />
   ),
 }));
+jest.mock('../../../components/LegacyTabWelcome', () => ({
+  LegacyTabWelcome: () => <div data-testid="legacy-tab-welcome" />,
+}));
 jest.mock('../../../components/OnboardingSurvey', () => ({
   OnboardingSurvey: () => <div data-testid="onboarding-survey" />,
 }));

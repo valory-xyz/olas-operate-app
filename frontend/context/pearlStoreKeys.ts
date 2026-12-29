@@ -50,4 +50,5 @@ export const BACKEND_BOUND_KEYS: (keyof PearlStore)[] = [
   'onboardingSurvey',
   'retiredStakingProgramIdByServiceConfigId',
   'connectStakingAnnouncementSeen',
+  'legacyTabWelcome',
 ];
