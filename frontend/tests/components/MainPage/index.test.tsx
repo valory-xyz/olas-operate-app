@@ -189,6 +189,11 @@ describe('Main (MainPage entry)', () => {
         screen.getByTestId('connect-staking-announcement'),
       ).toBeInTheDocument();
     });
+
+    it('mounts the Legacy tab welcome window regardless of page state', () => {
+      renderWithPage(PAGES.HelpAndSupport);
+      expect(screen.getByTestId('legacy-tab-welcome')).toBeInTheDocument();
+    });
   });
 
   describe('page routing', () => {

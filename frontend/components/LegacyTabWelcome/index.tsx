@@ -2,16 +2,14 @@ import { Button } from 'antd';
 import Image from 'next/image';
 import styled from 'styled-components';
 
-import { Modal } from '@/components/ui';
+import { MEDIUM_MODAL_PADDING, Modal } from '@/components/ui';
 import { COLOR, LEGACY_TAB_BLOG_URL } from '@/constants';
 import { useLegacyTabWelcome } from '@/hooks/useLegacyTabWelcome';
 
-const MODAL_PADDING = 32;
-
 /** Reaches the window's edges, over the modal's own padding. */
 const Illustration = styled.div`
-  width: calc(100% + ${2 * MODAL_PADDING}px);
-  margin: -${MODAL_PADDING}px -${MODAL_PADDING}px 0;
+  width: calc(100% + ${2 * MEDIUM_MODAL_PADDING}px);
+  margin: -${MEDIUM_MODAL_PADDING}px -${MEDIUM_MODAL_PADDING}px 0;
   border-radius: 12px 12px 0 0;
   background: ${COLOR.PURPLE_LIGHT_3};
   overflow: hidden;
@@ -28,13 +26,13 @@ const BlogLink = styled.a`
   color: ${COLOR.PURPLE};
 `;
 
-/** "Legacy Agents Have Their Own Tab" — shown once; see the hook. */
 export const LegacyTabWelcome = () => {
   const { isOpen, complete } = useLegacyTabWelcome();
 
   if (!isOpen) return null;
 
   return (
+    // No `onCancel`: only "Continue" closes it, so it never closes without being marked as done.
     <Modal
       open
       size="medium"
@@ -51,9 +49,6 @@ export const LegacyTabWelcome = () => {
       }
       title="Legacy Agents Have Their Own Tab"
       description="Pearl is moving to one general agent for onchain work. Connect agents are now shown separately, and your other agents are in the Legacy tab."
-      // Closed only by "Continue", so it is never closed without being marked as done.
-      maskClosable={false}
-      keyboard={false}
       action={
         <>
           {LEGACY_TAB_BLOG_URL && (

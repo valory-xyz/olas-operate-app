@@ -89,7 +89,7 @@ export type AgentConfig = {
   isFullyRetired?: boolean;
   /** Renders a "Beta" tag next to the agent name (agent selection + sidebar) */
   isBeta?: boolean;
-  /** Renders a "Legacy" tag next to the agent name (agent selection + agent page header) */
+  /** Renders a "Legacy" tag (agent selection + agent page header) and lists it in the sidebar's Legacy tab */
   isLegacy?: boolean;
   /**
    * Keeps the agent's instances out of the auto-run rotation (never

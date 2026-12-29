@@ -8,6 +8,8 @@ import { ReactNode } from 'react';
 
 const { Title, Text } = Typography;
 
+export const MEDIUM_MODAL_PADDING = 32;
+
 type ModalSize = 'small' | 'medium' | 'large';
 
 const modalStylesMap: Record<
@@ -27,7 +29,7 @@ const modalStylesMap: Record<
   },
   medium: {
     width: 460,
-    padding: 32,
+    padding: MEDIUM_MODAL_PADDING,
     flexAlign: 'center',
     textAlignClass: 'text-center',
   },

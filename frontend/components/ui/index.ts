@@ -45,5 +45,6 @@ export * from './tooltips';
 export * from './TransactionSteps';
 export * from './TransferCompletedModal';
 export * from './Typography';
+export * from './VisuallyHidden';
 export * from './WalletTransferDirection';
 export * from './WithdrawalFailed';

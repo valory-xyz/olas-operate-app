@@ -1,6 +1,5 @@
 import styled from 'styled-components';
 
-/** Text for screen readers only. */
 export const VisuallyHidden = styled.span`
   border: 0;
   clip: rect(0 0 0 0);

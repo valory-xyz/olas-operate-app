@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { LegacyTabWelcome } from '../../../components/LegacyTabWelcome';
+import { AgentMap } from '../../../constants/agent';
 import { PearlStore } from '../../../types/ElectronApi';
-import { DEFAULT_SERVICE_CONFIG_ID } from '../../helpers/factories';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  makeMiddlewareService,
+} from '../../helpers/factories';
 
 const mockStoreSet = jest.fn();
 const mockUseStore = jest.fn();
@@ -48,13 +52,8 @@ const mockState = (store: PearlStore = {}, canShow = true) => {
   });
   mockUseCanShowAnnouncement.mockReturnValue(canShow);
   mockUseServices.mockReturnValue({
-    services: [
-      {
-        service_config_id: DEFAULT_SERVICE_CONFIG_ID,
-        service_public_id: 'valory/trader_pearl:0.1.0',
-        home_chain: 'gnosis',
-      },
-    ],
+    services: [makeMiddlewareService()],
+    getAgentTypeFromService: () => AgentMap.PredictTrader,
   });
 };
 

@@ -72,3 +72,22 @@ describe('Segmented iconOnly', () => {
     },
   );
 });
+
+describe('Segmented flat', () => {
+  it('draws a grey track with a flat white selected item', () => {
+    const { container } = render(
+      <Segmented flat options={['Current', 'Legacy']} value="Current" />,
+    );
+    const styleOf = (selector: string) =>
+      getComputedStyle(container.querySelector(selector)!);
+
+    expect(styleOf('.ant-segmented')).toHaveProperty(
+      'backgroundColor',
+      'rgb(237, 242, 247)',
+    );
+    expect(styleOf('.ant-segmented-item-selected')).toMatchObject({
+      backgroundColor: 'rgb(255, 255, 255)',
+      boxShadow: 'none',
+    });
+  });
+});

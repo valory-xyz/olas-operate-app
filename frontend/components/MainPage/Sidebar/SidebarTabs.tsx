@@ -1,8 +1,7 @@
 import { Flex } from 'antd';
 import styled from 'styled-components';
 
-import { Segmented } from '@/components/ui';
-import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
+import { Segmented, VisuallyHidden } from '@/components/ui';
 import { COLOR } from '@/constants';
 import { SidebarTab } from '@/utils/agentStatus';
 
@@ -11,12 +10,10 @@ const TABS: { value: SidebarTab; label: string }[] = [
   { value: 'legacy', label: 'Legacy' },
 ];
 
-/** Smaller and flatter than the shared tabs: a grey track with a white selected tab. */
 const TabsSegmented = styled(Segmented<SidebarTab>)`
   && .ant-segmented {
     border: none;
     border-radius: 8px;
-    background-color: ${COLOR.GRAY_1};
     box-shadow: none;
   }
 
@@ -25,14 +22,7 @@ const TabsSegmented = styled(Segmented<SidebarTab>)`
     border-radius: 6px;
   }
 
-  && .ant-segmented-thumb,
-  && .ant-segmented-item.ant-segmented-item-selected {
-    background-color: ${COLOR.WHITE};
-    box-shadow: none;
-  }
-
   && .ant-segmented-item-label {
-    justify-content: center;
     min-height: 0;
     padding: 4px 8px;
     font-size: 12px;
@@ -63,6 +53,7 @@ export const SidebarTabs = ({
   onChange,
 }: SidebarTabsProps) => (
   <TabsSegmented
+    flat
     block
     value={openTab}
     onChange={onChange}

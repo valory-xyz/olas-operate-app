@@ -33,7 +33,6 @@ export const getAgentListRank = (
 
 export type SidebarTab = 'current' | 'legacy';
 
-/** The "My agents" tab an agent is listed in. */
 export const getSidebarTab = (
   agentType: AgentType,
   config: AgentConfig,

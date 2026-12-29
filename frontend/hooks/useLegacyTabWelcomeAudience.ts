@@ -5,10 +5,7 @@ import { useHasLegacyTabAgent } from './useHasLegacyTabAgent';
 import { useServices } from './useServices';
 import { useStore } from './useStore';
 
-/**
- * Decides once per account whether the Legacy tab welcome window is due, at the first load of
- * the user's agents: a new user has none yet, so an agent they add later never triggers it.
- */
+/** Decides once per account, so an agent a new user adds later never triggers the window. */
 export const useLegacyTabWelcomeAudience = () => {
   const { store } = useElectronApi();
   const { storeState } = useStore();

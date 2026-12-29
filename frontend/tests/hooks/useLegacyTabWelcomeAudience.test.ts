@@ -1,10 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
 import { AgentMap } from '../../constants/agent';
+import { MiddlewareChainMap } from '../../constants/chains';
 import { useLegacyTabWelcomeAudience } from '../../hooks/useLegacyTabWelcomeAudience';
 import { PearlStore } from '../../types/ElectronApi';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
+  makeConnectService,
+  makeMiddlewareService,
   makePearlStore,
   MOCK_SERVICE_CONFIG_ID_2,
 } from '../helpers/factories';
@@ -27,16 +30,14 @@ jest.mock('../../hooks/useServices', () => ({
   useServices: () => mockUseServices(),
 }));
 
-const omenstrat = {
-  service_config_id: DEFAULT_SERVICE_CONFIG_ID,
-  service_public_id: 'valory/trader_pearl:0.1.0',
-  home_chain: 'gnosis',
-};
-const connect = {
+const omenstrat = makeMiddlewareService();
+const connect = makeConnectService(MiddlewareChainMap.GNOSIS, {
   service_config_id: MOCK_SERVICE_CONFIG_ID_2,
-  service_public_id: 'valory/connect:0.1.0',
-  home_chain: 'gnosis',
-};
+});
+const getAgentTypeFromService = (serviceConfigId: string) =>
+  serviceConfigId === MOCK_SERVICE_CONFIG_ID_2
+    ? AgentMap.Connect
+    : AgentMap.PredictTrader;
 
 type State = {
   store?: PearlStore;
@@ -46,7 +47,11 @@ type State = {
 
 const mockState = ({ store, services, isFetched = true }: State) => {
   mockUseStore.mockReturnValue({ storeState: store });
-  mockUseServices.mockReturnValue({ services, isFetched });
+  mockUseServices.mockReturnValue({
+    services,
+    isFetched,
+    getAgentTypeFromService,
+  });
 };
 
 const setup = (state: State) => {

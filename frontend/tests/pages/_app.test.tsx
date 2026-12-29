@@ -164,6 +164,11 @@ jest.mock('../../context/SupportModalProvider', () => ({
 jest.mock('../../components/OnboardingSurvey/TimingClassifier', () => ({
   OnboardingSurveyTimingClassifier: () => null,
 }));
+jest.mock('../../components/LegacyTabWelcome/Audience', () => ({
+  LegacyTabWelcomeAudience: () => (
+    <div data-testid="legacy-tab-welcome-audience" />
+  ),
+}));
 jest.mock('../../components/ConnectRuns/EndStoppedConnectRuns', () => ({
   EndStoppedConnectRuns: () => <div data-testid="end-stopped-connect-runs" />,
 }));
@@ -322,6 +327,18 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('page-component')).not.toContainElement(watcher);
   });
 
+  it('decides the Legacy tab welcome audience at the root, outside the page', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    const audience = screen.getByTestId('legacy-tab-welcome-audience');
+    expect(screen.getByTestId('support-modal-provider')).toContainElement(
+      audience,
+    );
+    expect(screen.getByTestId('page-component')).not.toContainElement(audience);
+  });
+
   it('calls useGlobalErrorHandlers with nextLogError', async () => {
     await act(async () => {
       render(<AppRoot {...defaultAppProps} />);
@@ -472,6 +489,7 @@ describe('AppRoot (_app)', () => {
           'support-modal-provider',
           'complete-setup-from-funding-runs',
           'end-stopped-connect-runs',
+          'legacy-tab-welcome-audience',
         ].forEach((testId) => {
           expect(screen.queryByTestId(testId)).not.toBeInTheDocument();
         });

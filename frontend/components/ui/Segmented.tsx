@@ -30,9 +30,26 @@ const iconOnlyStyles = css`
   }
 `;
 
+const flatStyles = css`
+  && .ant-segmented {
+    background-color: ${COLOR.GRAY_1};
+  }
+
+  && .ant-segmented .ant-segmented-thumb,
+  && .ant-segmented-item.ant-segmented-item-selected {
+    background-color: ${COLOR.WHITE};
+    box-shadow: none;
+  }
+
+  && .ant-segmented-item-label {
+    justify-content: center;
+  }
+`;
+
 const SegmentedWrapper = styled.div<{
   $activeIconColored?: boolean;
   $iconOnly?: boolean;
+  $flat?: boolean;
 }>`
   .ant-segmented {
     border-radius: 12px;
@@ -91,12 +108,15 @@ const SegmentedWrapper = styled.div<{
   }
 
   ${({ $iconOnly }) => $iconOnly && iconOnlyStyles}
+  ${({ $flat }) => $flat && flatStyles}
 `;
 
 type SegmentedExtraProps = {
   activeIconColored?: boolean;
   /** Fixed-width icon-only items. */
   iconOnly?: boolean;
+  /** Grey track with a white selected item. */
+  flat?: boolean;
 };
 
 export function Segmented<
@@ -105,6 +125,7 @@ export function Segmented<
   className,
   activeIconColored,
   iconOnly,
+  flat,
   ...rest
 }: SegmentedProps<T> & SegmentedExtraProps) {
   return (
@@ -112,6 +133,7 @@ export function Segmented<
       className={className}
       $activeIconColored={activeIconColored}
       $iconOnly={iconOnly}
+      $flat={flat}
     >
       <AntdSegmented<T> {...rest} />
     </SegmentedWrapper>

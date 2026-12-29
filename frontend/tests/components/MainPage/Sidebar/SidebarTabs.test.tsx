@@ -3,6 +3,11 @@ import { useState } from 'react';
 
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { PAGES } from '../../../../constants';
+import { SupportedMiddlewareChain } from '../../../../constants/chains';
+import {
+  makeMiddlewareService,
+  SERVICE_PUBLIC_ID_MAP,
+} from '../../../helpers/factories';
 
 // The real agent list, so that expanded groups and the archive menu are covered.
 
@@ -84,27 +89,34 @@ jest.mock('../../../../components/MainPage/Sidebar/AutoRunControl', () => ({
   AutoRunControl: () => <div>auto-run</div>,
 }));
 
-const service = (id: string, publicId: string, home_chain: string) => ({
-  service_config_id: id,
-  service_public_id: publicId,
-  name: id,
-  home_chain,
-  hash_history: {},
-  chain_configs: {},
-});
+const service = (
+  service_config_id: string,
+  service_public_id: string,
+  chain: SupportedMiddlewareChain,
+) =>
+  makeMiddlewareService(chain, {
+    service_config_id,
+    service_public_id,
+    name: service_config_id,
+    chain_configs: {},
+  });
 
-const connect = service('sc-connect', 'valory/connect:0.1.0', 'gnosis');
-const omenstrat = service('sc-trader', 'valory/trader_pearl:0.1.0', 'gnosis');
+const connect = service('sc-connect', SERVICE_PUBLIC_ID_MAP.CONNECT, 'gnosis');
+const omenstrat = service('sc-trader', SERVICE_PUBLIC_ID_MAP.TRADER, 'gnosis');
 const polystrat = service(
   'sc-polystrat',
   'valory/polymarket_trader:0.1.0',
   'polygon',
 );
-const optimus = service('sc-optimus', 'valory/optimus:0.1.0', 'optimism');
+const optimus = service(
+  'sc-optimus',
+  SERVICE_PUBLIC_ID_MAP.OPTIMUS,
+  'optimism',
+);
 const basius = service('sc-basius', 'valory/basius:0.1.0', 'base');
-const agentsFun = service('sc-fun', 'dvilela/memeooorr:0.1.0', 'base');
-const modius = service('sc-modius', 'valory/optimus:0.1.0', 'mode');
-const pettBro = service('sc-pett', 'pettaidev/pett_agent:0.1.0', 'base');
+const agentsFun = service('sc-fun', SERVICE_PUBLIC_ID_MAP.MEMOOORR, 'base');
+const modius = service('sc-modius', SERVICE_PUBLIC_ID_MAP.OPTIMUS, 'mode');
+const pettBro = service('sc-pett', SERVICE_PUBLIC_ID_MAP.PETT_AI, 'base');
 
 const AGENT_NAMES = [
   'Connect',
@@ -117,7 +129,6 @@ const AGENT_NAMES = [
   'PettBro by Pett.ai',
 ];
 
-/** Agent names in the list, top to bottom. */
 const listedAgents = () =>
   screen
     .queryAllByText((text) => AGENT_NAMES.includes(text))
