@@ -173,6 +173,7 @@ export const AGENT_CONFIG: {
     hasStaking: true,
     hasPerformance: true,
     hasAgentChat: true,
+    isLegacy: true,
     requiresSetup: true,
     hasPrestartCheck: true,
     isX402Enabled: X402_ENABLED_FLAGS[AgentMap.Polystrat],
