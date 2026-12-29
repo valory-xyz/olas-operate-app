@@ -11,14 +11,14 @@ import { MECH_FACILITATOR_ENABLED_FLAGS, X402_ENABLED_FLAGS } from '../../x402';
 import { KPI_DESC_PREFIX } from '../constants';
 
 export const PREDICT_SERVICE_TEMPLATE: ServiceTemplate = {
-  hash: 'bafybeigqltrcdzgcyr4mwdl2yfggwo2mhurm2c5kgrpoo7rmbmh6joqwdi',
-  service_version: 'v0.44.1',
+  hash: 'bafybeiac2ksnrcw5uahddtyhmyor5rqcujy6u27u4yfvfi6esmwqssgdhy',
+  service_version: 'v0.44.3',
   agent_release: {
     is_aea: true,
     repository: {
       owner: 'valory-xyz',
       name: 'trader',
-      version: 'v0.44.1',
+      version: 'v0.44.3',
     },
   },
   agentType: AgentMap.PredictTrader,
