@@ -136,6 +136,9 @@ const tab = (name: 'Current' | 'Legacy') =>
   screen.getByRole('radio', { name: new RegExp(`^${name}`) });
 const clickTab = (name: 'Current' | 'Legacy') => fireEvent.click(tab(name));
 const hasTabs = () => screen.queryAllByRole('radio').length > 0;
+const tabTrack = () => tab('Current').closest('.ant-segmented')!;
+const header = () =>
+  screen.getByText('My agents').parentElement!.parentElement!;
 const instanceRows = () => screen.queryAllByText(/^My (?!agents)/);
 
 /** Pearl changing the selection itself, e.g. after archiving. */
@@ -252,6 +255,39 @@ describe('Sidebar tabs', () => {
     mockIsWalletLoading = isWalletLoading;
     setup([connect, omenstrat], omenstrat.service_config_id, { isLoading });
     expect(hasTabs()).toBe(false);
+  });
+
+  it.each(['Current', 'Legacy'] as const)(
+    'draws 2 px of track and no shadow around the tabs with %s open',
+    (name) => {
+      setup([connect, omenstrat], connect.service_config_id);
+      clickTab(name);
+      const trackRules = styledRulesOf(tabTrack().parentElement!).match(
+        /\.ant-segmented\{[^}]*\}/g,
+      )!;
+      const sidebarTrackRule = trackRules.at(-1);
+      expect(sidebarTrackRule).toContain('padding:2px;');
+      expect(sidebarTrackRule).toContain('box-shadow:none;');
+    },
+  );
+
+  it.each([
+    ['a Connect and a legacy agent', [connect, omenstrat]],
+    ['only a legacy agent', [omenstrat]],
+  ])('leaves 12 px above and below the tabs with %s', (_, services) => {
+    setup(services, omenstrat.service_config_id);
+    clickTab('Current');
+    expect(tabTrack().parentElement!.parentElement).toHaveClass('mt-12');
+    expect(styledRulesOf(header())).toContain('{padding:16px 16px 12px;}');
+  });
+
+  it.each([
+    ['there is no legacy agent', [connect], false],
+    ['the agents load', [connect, omenstrat], true],
+  ])('leaves 16 px above the list while %s', (_, services, isLoading) => {
+    setup(services, connect.service_config_id, { isLoading });
+    expect(hasTabs()).toBe(false);
+    expect(styledRulesOf(header())).toContain('{padding:16px 16px 16px;}');
   });
 
   it('changes only the list when a tab is clicked', () => {

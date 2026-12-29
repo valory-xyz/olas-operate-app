@@ -77,6 +77,10 @@ const SiderContainer = styled.div`
   }
 `;
 
+const SidebarHeader = styled.div<{ $hasTabs: boolean }>`
+  padding: 16px 16px ${({ $hasTabs }) => ($hasTabs ? 12 : 16)}px;
+`;
+
 const AgentListScrollArea = styled.div<{
   $fadeTop: boolean;
   $fadeBottom: boolean;
@@ -234,6 +238,7 @@ export const Sidebar = () => {
   });
   const { fade, ref: scrollAreaRef } = useListFade(openTab);
   const isAgentListLoading = isLoading || isMasterWalletLoading;
+  const areTabsShown = hasTabs && !isAgentListLoading;
 
   // If selected instance is not in any group, select the first available
   useEffect(() => {
@@ -288,7 +293,7 @@ export const Sidebar = () => {
           style={{ height: '100%' }}
         >
           <Flex vertical style={{ overflow: 'hidden' }}>
-            <div className="p-16">
+            <SidebarHeader $hasTabs={areTabsShown}>
               <MyAgentsHeader />
               <Flex justify="space-between" align="center">
                 <Text
@@ -299,8 +304,8 @@ export const Sidebar = () => {
                 </Text>
                 <AutoRunControl />
               </Flex>
-              {hasTabs && !isAgentListLoading && (
-                <div className="mt-16">
+              {areTabsShown && (
+                <div className="mt-12">
                   <SidebarTabs
                     openTab={openTab}
                     isRunningInClosedTab={isRunningInClosedTab}
@@ -308,7 +313,7 @@ export const Sidebar = () => {
                   />
                 </div>
               )}
-            </div>
+            </SidebarHeader>
 
             <AgentListScrollArea
               ref={scrollAreaRef}
