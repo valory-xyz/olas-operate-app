@@ -1,6 +1,6 @@
 import { utils } from 'ethers';
 import { readFileSync } from 'fs';
-import { join, relative } from 'path';
+import { join, relative, sep } from 'path';
 import * as ts from 'typescript';
 
 import { listSourceFiles } from '../helpers/sourceFiles';
@@ -11,7 +11,7 @@ const MULTICALL_FILE = 'utils/setupMulticall.ts';
 const CONFIGURED_FILES = [
   ...['config', 'constants'].flatMap((dir) =>
     listSourceFiles(join(FRONTEND_DIR, dir)).map((file) =>
-      relative(FRONTEND_DIR, file),
+      relative(FRONTEND_DIR, file).split(sep).join('/'),
     ),
   ),
   MULTICALL_FILE,
