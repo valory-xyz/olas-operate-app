@@ -17,8 +17,8 @@ const CONFIGURED_FILES = [
   MULTICALL_FILE,
 ];
 
-// The look-arounds keep longer hex values, such as 32-byte hashes, from matching.
-const ADDRESS_PATTERN = /(?<![0-9a-z])0x[0-9a-f]{40}(?![0-9a-f])/gi;
+// The look-ahead keeps longer hex values, such as 32-byte hashes, from matching.
+const ADDRESS_PATTERN = /0x[0-9a-f]{40}(?![0-9a-f])/gi;
 
 const findAddressesInLiterals = (source: string): string[] => {
   const addresses: string[] = [];
