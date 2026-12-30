@@ -1,6 +1,10 @@
 import { BigNumber } from 'ethers';
 
-import { TOKEN_CONFIG, TokenType } from '../../../config/tokens';
+import {
+  TOKEN_CONFIG,
+  TokenSymbolMap,
+  TokenType,
+} from '../../../config/tokens';
 import { EvmChainIdMap, MiddlewareChainMap } from '../../../constants/chains';
 import { SERVICE_REGISTRY_L2_SERVICE_STATE } from '../../../constants/serviceRegistryL2ServiceState';
 import {
@@ -31,9 +35,11 @@ const mockBalanceOf = jest.fn(() => 'balanceOf-call');
 jest.mock('ethers-multicall', () => ({
   setMulticallAddress: jest.fn(),
   Provider: jest.fn().mockImplementation(() => ({})),
-  Contract: jest.fn().mockImplementation(() => ({
-    balanceOf: mockBalanceOf,
-  })),
+  Contract: jest.fn().mockImplementation((address: string) => {
+    // As the real multicall does, refuse a mixed-case address with a wrong checksum.
+    jest.requireActual('ethers').utils.getAddress(address);
+    return { balanceOf: mockBalanceOf };
+  }),
 }));
 
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
@@ -303,6 +309,27 @@ describe('getCrossChainWalletBalances', () => {
         expect(erc20Result.evmChainId).toBe(EvmChainIdMap.Gnosis);
         expect(erc20Result.isNative).toBe(false);
       }
+    });
+
+    it('shows USDC on Ethereum, and USDG after it in the list', async () => {
+      setupSingleChainProvider(EvmChainIdMap.Ethereum);
+      mockGetBalance.mockResolvedValue(BigNumber.from(0));
+      mockMulticallAll
+        .mockResolvedValueOnce([BigNumber.from(0)]) // OLAS
+        .mockResolvedValueOnce([BigNumber.from(5_000_000)]) // USDC
+        .mockResolvedValueOnce([BigNumber.from(7_000_000)]); // USDG
+
+      const result = await getCrossChainWalletBalances([makeMasterEoa()]);
+
+      expect(
+        result
+          .filter(({ isNative }) => !isNative)
+          .map(({ symbol, balanceString }) => [symbol, balanceString]),
+      ).toEqual([
+        [TokenSymbolMap.OLAS, '0.0'],
+        [TokenSymbolMap.USDC, '5.0'],
+        [TokenSymbolMap.USDG, '7.0'],
+      ]);
     });
 
     it('marks wrapped tokens with isWrappedToken flag', async () => {

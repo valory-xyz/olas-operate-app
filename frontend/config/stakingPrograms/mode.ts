@@ -20,7 +20,7 @@ export const MODE_STAKING_PROGRAMS_CONTRACT_ADDRESSES: Record<string, Address> =
     [STAKING_PROGRAM_IDS.ModiusAlpha4]:
       '0x8BcAdb2c291C159F9385964e5eD95a9887302862',
     [STAKING_PROGRAM_IDS.OptimusAlpha]:
-      '0x5fc25f50e96857373c64dc0edb1abcbed4587e91',
+      '0x5fc25f50E96857373C64dC0eDb1AbCBEd4587e91',
   };
 
 export const MODE_STAKING_PROGRAMS: StakingProgramMap = {

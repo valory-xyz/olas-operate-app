@@ -1,3 +1,6 @@
+import { utils } from 'ethers';
+import { mapKeys } from 'lodash';
+
 import {
   AgentMap,
   EvmChainIdMap,
@@ -27,6 +30,7 @@ import {
   isValidServiceId,
   matchesAgentConfig,
   onDummyServiceCreation,
+  templateForHomeChain,
   updateServiceIfNeeded,
   withServiceHomeChain,
 } from '../../utils/service';
@@ -43,6 +47,7 @@ jest.mock('../../config/chains', () => ({
   CHAIN_CONFIG: {
     8453: { rpc: 'https://build-rpc.example/base' },
     42220: { rpc: 'https://build-rpc.example/celo' },
+    1: { rpc: 'https://build-rpc.example/ethereum' },
     34443: { rpc: 'https://build-rpc.example/mode' },
     137: { rpc: 'https://build-rpc.example/polygon' },
     4663: { rpc: 'https://build-rpc.example/robinhood' },
@@ -158,6 +163,7 @@ const ACTIVE = { isPhasedOut: false };
 const BUILD_RPC = {
   [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
   [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
+  [MiddlewareChainMap.ETHEREUM]: 'https://build-rpc.example/ethereum',
   [MiddlewareChainMap.MODE]: 'https://build-rpc.example/mode',
   [MiddlewareChainMap.POLYGON]: 'https://build-rpc.example/polygon',
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
@@ -886,6 +892,32 @@ describe('updateServiceIfNeeded', () => {
         },
       },
     });
+  });
+
+  it('does not resend the token list of an Ethereum Connect agent returned in checksum spelling', async () => {
+    const template = templateForHomeChain(
+      CONNECT_SERVICE_TEMPLATE,
+      MiddlewareChainMap.ETHEREUM,
+    );
+    const { fund_requirements: templateRequirements } =
+      template.configurations[MiddlewareChainMap.ETHEREUM]!;
+    const service = createService({
+      name: template.name,
+      home_chain: MiddlewareChainMap.ETHEREUM,
+      hash: template.hash,
+      agent_release: template.agent_release,
+      env_variables: template.env_variables as Service['env_variables'],
+      chain_configs: chainConfig(MiddlewareChainMap.ETHEREUM, {
+        // The middleware returns every token key in checksum spelling.
+        fund_requirements: mapKeys(templateRequirements, (_, token) =>
+          utils.getAddress(token.toLowerCase()),
+        ),
+      }),
+    });
+
+    await updateServiceIfNeeded(service, AgentMap.Connect, ACTIVE);
+
+    expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
   it('updates agent release when version differs', async () => {
