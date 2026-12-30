@@ -1,6 +1,6 @@
 /**
  * Check if the staking contract has been removed from Voting (i.e., it will no longer receive OLAS used for rewards):
- * [Etherscan Contract Link](https://etherscan.io/address/0x95418b46d5566D3d1ea62C12Aea91227E566c5c1#readContract#F10)
+ * [Etherscan Contract Link](https://etherscan.io/address/0xe8748e2CE2a4621425499bd26Aa8EF95Cf0C0730#readContract#F10)
  * If it has been removed, it shouldn’t be considered a staking contract anymore and also won’t appear in the Voting list:
  * [Govern App](https://govern.olas.network/contracts)
  */
