@@ -14,6 +14,7 @@ const TABS: { value: SidebarTab; label: string }[] = [
 
 const TabsSegmented = styled(Segmented<SidebarTab>)`
   && .ant-segmented {
+    padding: 2px;
     border: none;
     border-radius: 8px;
     box-shadow: none;
