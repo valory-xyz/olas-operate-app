@@ -46,7 +46,7 @@ type LedgerConfig = {
   chain: MiddlewareChain;
 };
 
-type FundRequirements = {
+export type FundRequirements = {
   // zero address means native currency
   [tokenAddress: Address]: {
     agent: string;

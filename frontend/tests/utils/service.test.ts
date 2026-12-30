@@ -20,7 +20,11 @@ import {
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '../../constants/serviceTemplates/service/trader';
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { AgentConfig } from '../../types/Agent';
-import { Service, ServiceTemplate } from '../../types/Service';
+import {
+  FundRequirements,
+  Service,
+  ServiceTemplate,
+} from '../../types/Service';
 import { resetLoggedKeys } from '../../utils/logOnce';
 import {
   enableWithdrawalOnlyMode,
@@ -223,9 +227,6 @@ describe('isValidServiceId', () => {
   });
 });
 
-type ServiceFundRequirements =
-  Service['chain_configs'][string]['chain_data']['user_params']['fund_requirements'];
-
 const createServiceFromTemplate = (
   template: ServiceTemplate,
   {
@@ -238,7 +239,7 @@ const createServiceFromTemplate = (
   }: {
     stakingProgramId?: StakingProgramId;
     hash?: string;
-    fundRequirements?: ServiceFundRequirements;
+    fundRequirements?: FundRequirements;
     envVariables?: Record<string, Partial<Service['env_variables'][string]>>;
   } = {},
 ) =>

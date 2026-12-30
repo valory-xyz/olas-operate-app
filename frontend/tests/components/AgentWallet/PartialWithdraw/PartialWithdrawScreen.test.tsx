@@ -7,6 +7,7 @@ import { usePartialWithdraw } from '../../../../components/AgentWallet/PartialWi
 import { useSafeWithdrawableBalance } from '../../../../components/AgentWallet/PartialWithdraw/useSafeWithdrawableBalance';
 import { STEPS } from '../../../../components/AgentWallet/types';
 import { TransferDirectionRow } from '../../../../components/ui/WalletTransferDirection';
+import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../../../config/tokens';
 import { MiddlewareChainMap } from '../../../../constants/chains';
 import { COLOR } from '../../../../constants/colors';
 import { useAvailableAgentAssets, useServices } from '../../../../hooks';
@@ -93,11 +94,14 @@ const updateStep = jest.fn();
 const setFundEntrySource = jest.fn();
 const onBack = jest.fn();
 
+const WXDAI_ADDRESS = GNOSIS_TOKEN_CONFIG[TokenSymbolMap.WXDAI]!
+  .address as string;
+
 const gnosisResponse = {
   [MiddlewareChainMap.GNOSIS]: {
     withdrawable_amounts: {
       '0x0000000000000000000000000000000000000000': '40000000000000000000', // 40 XDAI (fully withdrawable — Safe doesn't pay its own gas)
-      '0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d': '40000000000000000000', // WXDAI
+      [WXDAI_ADDRESS]: '40000000000000000000', // WXDAI
     },
   },
 };
@@ -114,7 +118,7 @@ const defaultAvailableAssets = [
   { symbol: 'XDAI', amount: 39.69 }, // native (no address)
   {
     symbol: 'WXDAI',
-    address: '0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d',
+    address: WXDAI_ADDRESS,
     amount: 40,
   },
 ];

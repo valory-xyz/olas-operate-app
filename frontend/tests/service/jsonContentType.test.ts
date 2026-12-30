@@ -1,16 +1,11 @@
-import { readdirSync, readFileSync, statSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join, relative } from 'path';
+
+import { listSourceFiles } from '../helpers/sourceFiles';
 
 const ROOT = join(__dirname, '../..');
 const SOURCE_DIRS = ['service', 'hooks', 'context', 'components', 'utils'];
 const WRITE_METHOD = /method: '(POST|PUT|PATCH|DELETE)'/g;
-
-const sourceFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) ? [path] : [];
-  });
 
 /** The `fetch(...)` call around a `method:` match, cut at the next `fetch(`. */
 const fetchCallAround = (source: string, index: number) => {
@@ -24,7 +19,7 @@ const fetchCallAround = (source: string, index: number) => {
 describe('middleware writes', () => {
   it('every POST/PUT/PATCH/DELETE sends a JSON Content-Type', () => {
     const missing = SOURCE_DIRS.flatMap((dir) =>
-      sourceFiles(join(ROOT, dir)).flatMap((file) => {
+      listSourceFiles(join(ROOT, dir)).flatMap((file) => {
         const source = readFileSync(file, 'utf8');
         return [...source.matchAll(WRITE_METHOD)]
           .filter(
