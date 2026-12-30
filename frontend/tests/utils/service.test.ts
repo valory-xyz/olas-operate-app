@@ -223,16 +223,22 @@ describe('isValidServiceId', () => {
   });
 });
 
+type ServiceFundRequirements =
+  Service['chain_configs'][string]['chain_data']['user_params']['fund_requirements'];
+
 const createServiceFromTemplate = (
   template: ServiceTemplate,
   {
     stakingProgramId = template.configurations[template.home_chain]
       ?.staking_program_id,
     hash = template.hash,
+    fundRequirements = template.configurations[template.home_chain]
+      ?.fund_requirements,
     envVariables = {},
   }: {
     stakingProgramId?: StakingProgramId;
     hash?: string;
+    fundRequirements?: ServiceFundRequirements;
     envVariables?: Record<string, Partial<Service['env_variables'][string]>>;
   } = {},
 ) =>
@@ -248,8 +254,7 @@ const createServiceFromTemplate = (
     } as Service['env_variables'],
     chain_configs: chainConfig(template.home_chain as keyof typeof BUILD_RPC, {
       staking_program_id: stakingProgramId,
-      fund_requirements:
-        template.configurations[template.home_chain]?.fund_requirements,
+      fund_requirements: fundRequirements,
     }),
     agent_release: template.agent_release,
   });
@@ -895,24 +900,20 @@ describe('updateServiceIfNeeded', () => {
   });
 
   it('does not resend the token list of an Ethereum Connect agent returned in checksum spelling', async () => {
-    const template = templateForHomeChain(
-      CONNECT_SERVICE_TEMPLATE,
-      MiddlewareChainMap.ETHEREUM,
-    );
+    const template = {
+      ...templateForHomeChain(
+        CONNECT_SERVICE_TEMPLATE,
+        MiddlewareChainMap.ETHEREUM,
+      ),
+      home_chain: MiddlewareChainMap.ETHEREUM,
+    };
     const { fund_requirements: templateRequirements } =
       template.configurations[MiddlewareChainMap.ETHEREUM]!;
-    const service = createService({
-      name: template.name,
-      home_chain: MiddlewareChainMap.ETHEREUM,
-      hash: template.hash,
-      agent_release: template.agent_release,
-      env_variables: template.env_variables as Service['env_variables'],
-      chain_configs: chainConfig(MiddlewareChainMap.ETHEREUM, {
-        // The middleware returns every token key in checksum spelling.
-        fund_requirements: mapKeys(templateRequirements, (_, token) =>
-          utils.getAddress(token.toLowerCase()),
-        ),
-      }),
+    // The middleware returns every token key in checksum spelling.
+    const service = createServiceFromTemplate(template, {
+      fundRequirements: mapKeys(templateRequirements, (_, token) =>
+        utils.getAddress(token.toLowerCase()),
+      ),
     });
 
     await updateServiceIfNeeded(service, AgentMap.Connect, ACTIVE);

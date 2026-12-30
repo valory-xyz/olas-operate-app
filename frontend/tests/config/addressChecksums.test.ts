@@ -1,5 +1,3 @@
-/** Every address Pearl is configured with is written in its exact EIP-55 checksum spelling. */
-
 import { utils } from 'ethers';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -26,8 +24,7 @@ const CONFIGURED_FILES = [
 // The look-arounds keep longer hex values, such as 32-byte hashes, from matching.
 const ADDRESS_PATTERN = /(?<![0-9a-z])0x[0-9a-f]{40}(?![0-9a-f])/gi;
 
-/** Addresses inside the string and template literals of a source; comments are not literals. */
-const findAddresses = (source: string): string[] => {
+const findAddressesInLiterals = (source: string): string[] => {
   const addresses: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
@@ -42,7 +39,7 @@ const findAddresses = (source: string): string[] => {
 };
 
 const findMisspelledAddresses = (source: string): string[] =>
-  findAddresses(source).filter(
+  findAddressesInLiterals(source).filter(
     (address) => utils.getAddress(address.toLowerCase()) !== address,
   );
 
@@ -70,7 +67,7 @@ describe('configured addresses', () => {
     MULTICALL_FILE,
   ])('are found in %s', (file) => {
     expect(CONFIGURED_FILES).toContain(file);
-    expect(findAddresses(readSource(file))).not.toEqual([]);
+    expect(findAddressesInLiterals(readSource(file))).not.toEqual([]);
   });
 });
 

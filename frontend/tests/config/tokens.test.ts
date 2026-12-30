@@ -31,7 +31,6 @@ jest.mock(
     require('../mocks/ethersMulticall').ethersMulticallMock,
 );
 
-// The address format only; addressChecksums.test.ts checks the spelling.
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 
 describe('TokenSymbolMap', () => {
