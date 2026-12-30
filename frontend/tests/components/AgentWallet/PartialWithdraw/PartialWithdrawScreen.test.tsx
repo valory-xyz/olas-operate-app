@@ -101,7 +101,7 @@ const gnosisResponse = {
   [MiddlewareChainMap.GNOSIS]: {
     withdrawable_amounts: {
       '0x0000000000000000000000000000000000000000': '40000000000000000000', // 40 XDAI (fully withdrawable — Safe doesn't pay its own gas)
-      [WXDAI_ADDRESS]: '40000000000000000000', // WXDAI
+      [WXDAI_ADDRESS]: '40000000000000000000',
     },
   },
 };
