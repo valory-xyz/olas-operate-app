@@ -1,13 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { ConnectFirstRunModal } from '../../../../../components/MainPage/Home/ConnectFirstRunModal';
+import { resetLoggedKeys } from '../../../../../utils/logOnce';
+import { deferred } from '../../../../helpers/deferred';
+import { createQueryClientWrapper } from '../../../../helpers/queryClient';
 
 jest.mock('../../../../../components/ui', () => ({
   Modal: ({
@@ -43,20 +44,32 @@ const WITH_OCB =
 const WITHOUT_OCB =
   'Open the Agent Profile to choose your coding tool and start your first session. Claude Code and Codex use their own permission settings.';
 
+/** Lets the query's answer reach the component, which React Query tells it a tick later. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
 describe('ConnectFirstRunModal', () => {
   const mockOnOpenProfile = jest.fn();
 
   const renderModal = (open = true) =>
     render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ConnectFirstRunModal open={open} onOpenProfile={mockOnOpenProfile} />
-      </QueryClientProvider>,
+      <ConnectFirstRunModal open={open} onOpenProfile={mockOnOpenProfile} />,
+      { wrapper: createQueryClientWrapper() },
     );
 
   beforeEach(() => {
     jest.resetAllMocks();
+    resetLoggedKeys();
     electronApi = { getOsInfo: mockGetOsInfo };
     mockGetOsInfo.mockResolvedValue({ platform: 'darwin' });
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    jest.restoreAllMocks();
+    Reflect.deleteProperty(window, 'electronAPI');
   });
 
   it('renders the title "Your agent is ready"', () => {
@@ -73,43 +86,61 @@ describe('ConnectFirstRunModal', () => {
   it.each(['win32', ''])(
     'leaves OCB CLI out when the platform is "%s"',
     async (platform) => {
-      const answer = Promise.resolve({ platform });
-      mockGetOsInfo.mockReturnValue(answer);
+      mockGetOsInfo.mockResolvedValue({ platform });
       renderModal();
-      await waitFor(() => expect(mockGetOsInfo).toHaveBeenCalled());
-      await act(async () => {
-        await answer;
-      });
+      await settle();
+      expect(mockGetOsInfo).toHaveBeenCalled();
       expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
     },
   );
 
   it('leaves OCB CLI out until the platform is known', async () => {
-    let answer: (os: { platform: string }) => void = () => {};
-    mockGetOsInfo.mockReturnValue(
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-    );
+    const answer = deferred<{ platform: string }>();
+    mockGetOsInfo.mockReturnValue(answer.promise);
     renderModal();
+    await settle();
     expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
-    answer({ platform: 'darwin' });
+    answer.resolve({ platform: 'darwin' });
     expect(await screen.findByText(WITH_OCB)).toBeInTheDocument();
   });
 
-  it('leaves OCB CLI out when the platform cannot be read', async () => {
-    const answer = Promise.reject(new Error('no handler'));
-    mockGetOsInfo.mockReturnValue(answer);
+  it('reads the platform offline too', async () => {
+    onlineManager.setOnline(false);
     renderModal();
-    await act(async () => {
-      await answer.catch(() => undefined);
-    });
-    expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
+    expect(await screen.findByText(WITH_OCB)).toBeInTheDocument();
   });
 
-  it('leaves OCB CLI out without the Electron bridge', () => {
+  it('leaves OCB CLI out, and logs why, when the platform cannot be read', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const logEvent = jest.fn();
+    Object.assign(window, { electronAPI: { logEvent } });
+    mockGetOsInfo.mockRejectedValue(new Error('no handler'));
+    renderModal();
+    await settle();
+    expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
+    expect(logEvent).toHaveBeenCalledWith(
+      'Connect first run: could not read the OS: no handler',
+    );
+  });
+
+  it('reads the platform again after a failure', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetOsInfo.mockRejectedValueOnce(new Error('no handler'));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 1 } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ConnectFirstRunModal open onOpenProfile={mockOnOpenProfile} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(WITH_OCB)).toBeInTheDocument();
+  });
+
+  it('leaves OCB CLI out without the Electron bridge', async () => {
     electronApi = {};
     renderModal();
+    await settle();
     expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
   });
 

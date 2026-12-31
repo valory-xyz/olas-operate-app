@@ -5,6 +5,7 @@ import { SuccessOutlined } from '@/components/custom-icons';
 import { Modal } from '@/components/ui';
 import { REACT_QUERY_KEYS } from '@/constants';
 import { useElectronApi } from '@/hooks/useElectronApi';
+import { logErrorOnce } from '@/utils/logOnce';
 
 type ConnectFirstRunModalProps = {
   open: boolean;
@@ -27,8 +28,12 @@ const useDescription = () => {
       try {
         return (await getOsInfo?.()) ?? null;
       } catch (error) {
-        console.error('Connect first run: could not read the OS:', error);
-        return null;
+        logErrorOnce(
+          'os-info',
+          'Connect first run: could not read the OS:',
+          error instanceof Error ? error.message : String(error),
+        );
+        throw error;
       }
     },
     networkMode: 'always', // the bridge answers offline too
