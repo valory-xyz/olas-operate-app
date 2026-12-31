@@ -8,6 +8,9 @@ export const REACT_QUERY_KEYS = {
   // account
   PASSWORD_LIMITER_KEY: ['passwordLimiter'] as const,
 
+  // device
+  OS_INFO_KEY: ['osInfo'] as const,
+
   // services
   SERVICES_KEY: ['services'] as const,
   SERVICES_VALIDATION_STATUS_KEY: ['servicesValidationStatus'] as const,

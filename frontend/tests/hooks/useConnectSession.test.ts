@@ -18,6 +18,7 @@ import { ConnectChatLaunch } from '../../types/ConnectSession';
 import {
   makeConnectChatLaunch,
   makeConnectDeployment,
+  OCB_CANNOT_RUN_MESSAGES,
 } from '../helpers/factories';
 
 const recordLaunch = (queryClient: QueryClient, launch: ConnectChatLaunch) =>
@@ -235,6 +236,36 @@ describe('useConnectSession', () => {
       );
     },
   );
+
+  describe.each(OCB_CANNOT_RUN_MESSAGES)('OCB refused with "%s"', (error) => {
+    const refused = {
+      requested: 'ocb_cli',
+      reason: 'not_opened',
+      error,
+    } as const;
+
+    it.each(['auto-launch', 'chat hand-off'])(
+      "keeps Connect's words, retryable, from the %s",
+      async (source) => {
+        const isHandOff = source === 'chat hand-off';
+        // a first run launches nothing, so only the hand-off can raise the alert
+        if (isHandOff) storeStateValue = { connect: { firstRunCompleted: {} } };
+        mockStartSession.mockResolvedValue({
+          reachable: true,
+          status: 'not-launched',
+          ...refused,
+        });
+        const { result, queryClient } = renderConnectSession();
+        if (isHandOff) {
+          act(() => recordLaunch(queryClient, { launched: false, ...refused }));
+        }
+        await waitFor(() => expect(result.current.showAlert).toBe(true));
+        expect(result.current.errorKind).toBe('launch-failed');
+        expect(result.current.errorMessage).toBe(error);
+        expect(mockStartSession).toHaveBeenCalledTimes(isHandOff ? 0 : 1);
+      },
+    );
+  });
 
   it('surfaces the "launch failed" state for a non-2xx response', async () => {
     mockStartSession.mockResolvedValue({

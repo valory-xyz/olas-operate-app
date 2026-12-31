@@ -1213,6 +1213,13 @@ export const makeChatReply = (
 });
 
 /** A chat hand-off's launch that opened Codex CLI, as Connect reports it. */
+/** What Connect answers when the saved or named OCB can't run, by cause. */
+export const OCB_CANNOT_RUN_MESSAGES = [
+  "OCB can't run: bubblewrap isn't installed. Install it and retry, or choose another coding tool on the Profile tab.",
+  "OCB isn't available on Windows yet. Choose another coding tool on the Profile tab.",
+  "OCB isn't available on this chain yet. Choose another coding tool on the Profile tab.",
+];
+
 export const makeConnectChatLaunch = (
   overrides: Partial<ConnectChatLaunch> = {},
 ): ConnectChatLaunch => ({
