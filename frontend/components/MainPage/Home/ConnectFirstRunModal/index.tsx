@@ -3,7 +3,7 @@ import { Button } from 'antd';
 
 import { SuccessOutlined } from '@/components/custom-icons';
 import { Modal } from '@/components/ui';
-import { REACT_QUERY_KEYS } from '@/constants';
+import { CONNECT_HARNESS_LABELS, REACT_QUERY_KEYS } from '@/constants';
 import { useElectronApi } from '@/hooks/useElectronApi';
 import { logErrorOnce } from '@/utils/logOnce';
 
@@ -15,8 +15,7 @@ type ConnectFirstRunModalProps = {
 const OCB_PLATFORMS = ['darwin', 'linux'];
 const OPEN_PROFILE =
   'Open the Agent Profile to choose your coding tool and start your first session.';
-const OCB_APPROVALS =
-  'OCB CLI is designed to ask before each transaction that moves funds.';
+const OCB_APPROVALS = `${CONNECT_HARNESS_LABELS.ocb_cli} is designed to ask before each transaction that moves funds.`;
 const OTHER_TOOLS = 'Claude Code and Codex use their own permission settings.';
 
 /** Names OCB CLI only on an OS it supports; an unknown OS counts as unsupported. */

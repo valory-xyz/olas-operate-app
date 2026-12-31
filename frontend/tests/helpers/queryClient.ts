@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from '@testing-library/react';
 import { createElement, PropsWithChildren } from 'react';
 
 /** Creates a QueryClient configured for testing (no retries, no GC caching). */
@@ -16,3 +17,9 @@ export const createQueryClientWrapper = () => {
     createElement(QueryClientProvider, { client: queryClient }, children);
   return QueryClientWrapper;
 };
+
+/** Lets a query's answer reach its readers: React Query notifies them in a later task. */
+export const flushCacheNotifications = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
