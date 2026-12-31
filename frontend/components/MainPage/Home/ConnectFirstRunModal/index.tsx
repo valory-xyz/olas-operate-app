@@ -18,15 +18,21 @@ const OCB_APPROVALS =
   'OCB CLI is designed to ask before each transaction that moves funds.';
 const OTHER_TOOLS = 'Claude Code and Codex use their own permission settings.';
 
-/** Names OCB CLI only where it is known to run: not while the OS is unknown. */
+/** Names OCB CLI only on an OS it supports; an unknown OS counts as unsupported. */
 const useDescription = () => {
   const { getOsInfo } = useElectronApi();
   const { data: os } = useQuery({
     queryKey: REACT_QUERY_KEYS.OS_INFO_KEY,
-    queryFn: async () => (await getOsInfo?.()) ?? null,
+    queryFn: async () => {
+      try {
+        return (await getOsInfo?.()) ?? null;
+      } catch (error) {
+        console.error('Connect first run: could not read the OS:', error);
+        return null;
+      }
+    },
     networkMode: 'always', // the bridge answers offline too
     staleTime: Infinity,
-    retry: false,
   });
   const hasOcb = OCB_PLATFORMS.includes(os?.platform ?? '');
   return [OPEN_PROFILE, ...(hasOcb ? [OCB_APPROVALS] : []), OTHER_TOOLS].join(

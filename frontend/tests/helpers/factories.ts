@@ -1212,7 +1212,6 @@ export const makeChatReply = (
   reply: makeFeedAgentMessage(11, { text: 'Because.', client_id: clientId }),
 });
 
-/** A chat hand-off's launch that opened Codex CLI, as Connect reports it. */
 /** What Connect answers when the saved or named OCB can't run, by cause. */
 export const OCB_CANNOT_RUN_MESSAGES = [
   "OCB can't run: bubblewrap isn't installed. Install it and retry, or choose another coding tool on the Profile tab.",
@@ -1220,6 +1219,7 @@ export const OCB_CANNOT_RUN_MESSAGES = [
   "OCB isn't available on this chain yet. Choose another coding tool on the Profile tab.",
 ];
 
+/** A chat hand-off's launch that opened Codex CLI, as Connect reports it. */
 export const makeConnectChatLaunch = (
   overrides: Partial<ConnectChatLaunch> = {},
 ): ConnectChatLaunch => ({
