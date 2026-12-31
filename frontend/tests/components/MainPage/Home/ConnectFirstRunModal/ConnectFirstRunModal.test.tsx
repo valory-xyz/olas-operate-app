@@ -34,6 +34,7 @@ jest.mock('../../../../../components/ui', () => ({
 }));
 
 const mockGetOsInfo = jest.fn();
+const logEvent = jest.fn();
 let electronApi: { getOsInfo?: jest.Mock };
 jest.mock('../../../../../hooks/useElectronApi', () => ({
   useElectronApi: () => electronApi,
@@ -62,6 +63,8 @@ describe('ConnectFirstRunModal', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     resetLoggedKeys();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    Object.assign(window, { electronAPI: { logEvent } });
     electronApi = { getOsInfo: mockGetOsInfo };
     mockGetOsInfo.mockResolvedValue({ platform: 'darwin' });
   });
@@ -111,9 +114,6 @@ describe('ConnectFirstRunModal', () => {
   });
 
   it('leaves OCB CLI out, and logs why, when the platform cannot be read', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    const logEvent = jest.fn();
-    Object.assign(window, { electronAPI: { logEvent } });
     mockGetOsInfo.mockRejectedValue(new Error('no handler'));
     renderModal();
     await settle();
@@ -123,9 +123,10 @@ describe('ConnectFirstRunModal', () => {
     );
   });
 
-  it('reads the platform again after a failure', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockGetOsInfo.mockRejectedValueOnce(new Error('no handler'));
+  it('reads the platform again after failures, logged once', async () => {
+    mockGetOsInfo
+      .mockRejectedValueOnce(new Error('no handler'))
+      .mockRejectedValueOnce(new Error('no handler'));
     const client = new QueryClient({
       defaultOptions: { queries: { retryDelay: 1 } },
     });
@@ -135,6 +136,7 @@ describe('ConnectFirstRunModal', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText(WITH_OCB)).toBeInTheDocument();
+    expect(logEvent).toHaveBeenCalledTimes(1);
   });
 
   it('leaves OCB CLI out without the Electron bridge', async () => {
@@ -142,6 +144,7 @@ describe('ConnectFirstRunModal', () => {
     renderModal();
     await settle();
     expect(screen.getByText(WITHOUT_OCB)).toBeInTheDocument();
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it('renders the "Open Agent Profile" button', () => {
