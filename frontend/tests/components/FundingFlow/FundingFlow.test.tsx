@@ -10,6 +10,7 @@ import {
   FundingFlow,
   FundingFlowProps,
 } from '../../../components/FundingFlow/FundingFlow';
+import { ETHEREUM_TOKEN_CONFIG, TokenSymbolMap } from '../../../config/tokens';
 import { CONFIRM_BACKUP_WALLET_MESSAGE } from '../../../constants/backupWallet';
 import { EvmChainIdMap } from '../../../constants/chains';
 import { COLOR } from '../../../constants/colors';
@@ -57,7 +58,10 @@ const mockMessageError = jest.fn();
 
 const POLYGON_USDC = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359';
 const SOURCES = {
-  ethereum: [FUNDING_RUN_NATIVE, '0xA0b86991c6218b36c1d19D4a2e9EB0CE3606EB48'],
+  ethereum: [
+    FUNDING_RUN_NATIVE,
+    ETHEREUM_TOKEN_CONFIG[TokenSymbolMap.USDC]!.address as string,
+  ],
   base: [FUNDING_RUN_NATIVE, FUNDING_RUN_BASE_USDC],
   optimism: [FUNDING_RUN_NATIVE, '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85'],
   polygon: [FUNDING_RUN_NATIVE, POLYGON_USDC],

@@ -53,7 +53,11 @@ import { WalletBalance } from '../../types/Balance';
 import { ConnectChatLaunch } from '../../types/ConnectSession';
 import { OnboardingSurveyState, PearlStore } from '../../types/ElectronApi';
 import { FundingRun, FundingRunStep } from '../../types/FundingRun';
-import { MiddlewareServiceResponse, Service } from '../../types/Service';
+import {
+  FundRequirements,
+  MiddlewareServiceResponse,
+  Service,
+} from '../../types/Service';
 import {
   AgentFundingEvent,
   AgentFundingEventHeaderV2,
@@ -255,7 +259,7 @@ export const makeChainConfig = (
     staked?: boolean;
     staking_program_id?: StakingProgramId;
     rpc?: string;
-    fund_requirements?: Service['chain_configs'][string]['chain_data']['user_params']['fund_requirements'];
+    fund_requirements?: FundRequirements;
   } = {},
 ) => ({
   [chain]: {

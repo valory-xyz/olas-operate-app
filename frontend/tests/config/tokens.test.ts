@@ -31,7 +31,6 @@ jest.mock(
     require('../mocks/ethersMulticall').ethersMulticallMock,
 );
 
-// Helper: valid EIP-55 checksummed Ethereum address pattern
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 
 describe('TokenSymbolMap', () => {

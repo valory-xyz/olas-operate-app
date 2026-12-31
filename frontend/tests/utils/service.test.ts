@@ -1,3 +1,6 @@
+import { utils } from 'ethers';
+import { mapKeys } from 'lodash';
+
 import {
   AgentMap,
   EvmChainIdMap,
@@ -17,7 +20,11 @@ import {
 import { PREDICT_POLYMARKET_SERVICE_TEMPLATE } from '../../constants/serviceTemplates/service/trader';
 import { STAKING_PROGRAM_IDS } from '../../constants/stakingProgram';
 import { AgentConfig } from '../../types/Agent';
-import { Service, ServiceTemplate } from '../../types/Service';
+import {
+  FundRequirements,
+  Service,
+  ServiceTemplate,
+} from '../../types/Service';
 import { resetLoggedKeys } from '../../utils/logOnce';
 import {
   enableWithdrawalOnlyMode,
@@ -27,6 +34,7 @@ import {
   isValidServiceId,
   matchesAgentConfig,
   onDummyServiceCreation,
+  templateForHomeChain,
   updateServiceIfNeeded,
   withServiceHomeChain,
 } from '../../utils/service';
@@ -43,6 +51,7 @@ jest.mock('../../config/chains', () => ({
   CHAIN_CONFIG: {
     8453: { rpc: 'https://build-rpc.example/base' },
     42220: { rpc: 'https://build-rpc.example/celo' },
+    1: { rpc: 'https://build-rpc.example/ethereum' },
     34443: { rpc: 'https://build-rpc.example/mode' },
     137: { rpc: 'https://build-rpc.example/polygon' },
     4663: { rpc: 'https://build-rpc.example/robinhood' },
@@ -158,6 +167,7 @@ const ACTIVE = { isPhasedOut: false };
 const BUILD_RPC = {
   [MiddlewareChainMap.BASE]: 'https://build-rpc.example/base',
   [MiddlewareChainMap.CELO]: 'https://build-rpc.example/celo',
+  [MiddlewareChainMap.ETHEREUM]: 'https://build-rpc.example/ethereum',
   [MiddlewareChainMap.MODE]: 'https://build-rpc.example/mode',
   [MiddlewareChainMap.POLYGON]: 'https://build-rpc.example/polygon',
   [MiddlewareChainMap.ROBINHOOD]: 'https://build-rpc.example/robinhood',
@@ -223,10 +233,13 @@ const createServiceFromTemplate = (
     stakingProgramId = template.configurations[template.home_chain]
       ?.staking_program_id,
     hash = template.hash,
+    fundRequirements = template.configurations[template.home_chain]
+      ?.fund_requirements,
     envVariables = {},
   }: {
     stakingProgramId?: StakingProgramId;
     hash?: string;
+    fundRequirements?: FundRequirements;
     envVariables?: Record<string, Partial<Service['env_variables'][string]>>;
   } = {},
 ) =>
@@ -242,8 +255,7 @@ const createServiceFromTemplate = (
     } as Service['env_variables'],
     chain_configs: chainConfig(template.home_chain as keyof typeof BUILD_RPC, {
       staking_program_id: stakingProgramId,
-      fund_requirements:
-        template.configurations[template.home_chain]?.fund_requirements,
+      fund_requirements: fundRequirements,
     }),
     agent_release: template.agent_release,
   });
@@ -886,6 +898,28 @@ describe('updateServiceIfNeeded', () => {
         },
       },
     });
+  });
+
+  it('does not resend the token list of an Ethereum Connect agent returned in checksum spelling', async () => {
+    const template = {
+      ...templateForHomeChain(
+        CONNECT_SERVICE_TEMPLATE,
+        MiddlewareChainMap.ETHEREUM,
+      ),
+      home_chain: MiddlewareChainMap.ETHEREUM,
+    };
+    const { fund_requirements: templateRequirements } =
+      template.configurations[MiddlewareChainMap.ETHEREUM]!;
+    // The middleware returns every token key in checksum spelling.
+    const service = createServiceFromTemplate(template, {
+      fundRequirements: mapKeys(templateRequirements, (_, token) =>
+        utils.getAddress(token.toLowerCase()),
+      ),
+    });
+
+    await updateServiceIfNeeded(service, AgentMap.Connect, ACTIVE);
+
+    expect(mockUpdateService).not.toHaveBeenCalled();
   });
 
   it('updates agent release when version differs', async () => {

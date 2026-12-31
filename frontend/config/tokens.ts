@@ -83,7 +83,7 @@ export const ETHEREUM_TOKEN_CONFIG: ChainTokenConfig = {
     symbol: TokenSymbolMap.OLAS,
   },
   [TokenSymbolMap.USDC]: {
-    address: '0xA0b86991c6218b36c1d19D4a2e9EB0CE3606EB48',
+    address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     decimals: 6,
     tokenType: TokenType.Erc20,
     symbol: TokenSymbolMap.USDC,
@@ -115,7 +115,7 @@ export const GNOSIS_TOKEN_CONFIG: ChainTokenConfig = {
     symbol: TokenSymbolMap.OLAS,
   },
   [TokenSymbolMap.WXDAI]: {
-    address: '0xe91d153e0b41518a2ce8dd3d7944fa863463a97d',
+    address: '0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d',
     decimals: 18,
     tokenType: TokenType.Wrapped,
     symbol: TokenSymbolMap.WXDAI,
