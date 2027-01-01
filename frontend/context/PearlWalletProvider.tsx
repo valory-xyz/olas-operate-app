@@ -55,7 +55,7 @@ const getMasterSafeAddress = (
 const getChainList = (
   services: MiddlewareServiceResponse[] | undefined,
   archivedInstances: string[],
-  masterSafes: MasterSafe[] = [],
+  masterSafes: MasterSafe[] | undefined,
 ) => {
   if (!services) return [];
   const chainMap = new Map<
@@ -83,7 +83,7 @@ const getChainList = (
     if (!service.home_chain) return;
     addChain(asEvmChainId(service.home_chain));
   });
-  masterSafes.forEach(({ evmChainId }) => addChain(evmChainId));
+  masterSafes?.forEach(({ evmChainId }) => addChain(evmChainId));
 
   return Array.from(chainMap.values());
 };
@@ -203,6 +203,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
   // The chain of an agent that can't be read is a guess when its type isn't known.
   const fallbackChainId =
     selectedUnreadableAgent &&
+    masterSafes &&
     !chains.some(({ chainId }) => chainId === walletChainId)
       ? chains[0]?.chainId
       : undefined;

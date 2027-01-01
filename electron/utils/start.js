@@ -3,6 +3,14 @@ const { StartError, toStartFailure } = require('./startFailure');
 /** Ends a launch that is still going after its start has ended. */
 class StartOverError extends Error {}
 
+/** An error's stack leaves out its cause. */
+const describeError = (error) => {
+  const text = `${error?.stack ?? error}`;
+  return error?.cause
+    ? `${text}\nCaused by: ${describeError(error.cause)}`
+    : text;
+};
+
 const START_LIMIT_MS = 5 * 60 * 1000;
 
 /**
@@ -20,37 +28,41 @@ const createStart = ({
   logger,
   limitMs = START_LIMIT_MS,
 }) => {
-  /** @type {'idle' | 'running' | 'loaded' | 'failed' | 'cancelled'} */
-  let state = 'idle';
+  /**
+   * @type {{ name: 'idle' | 'running' | 'loaded' | 'cancelled' }
+   *   | { name: 'failed', failure: import('./startFailure').StartFailure }}
+   */
+  let state = { name: 'idle' };
   let timer;
-  /** @type {import('./startFailure').StartFailure | undefined} */
-  let failure;
 
   const end = (outcome) => {
-    if (state !== 'running') return false;
+    if (state.name !== 'running') return false;
     state = outcome;
     clearTimeout(timer);
     return true;
   };
 
   const fail = async (error) => {
-    if (!end('failed')) {
-      if (state === 'failed' && !(error instanceof StartOverError)) {
-        logger.electron(`After the failed start: ${error?.stack ?? error}`);
+    const failure = toStartFailure(error);
+    if (!end({ name: 'failed', failure })) {
+      if (state.name === 'failed' && !(error instanceof StartOverError)) {
+        logger.electron(`After the failed start: ${describeError(error)}`);
       }
       return;
     }
-    failure = toStartFailure(error);
     logger.electron(
-      `Pearl could not start (${failure.code}): ${error?.stack ?? error}`,
+      `Pearl could not start (${failure.code}): ${describeError(error)}`,
     );
-    const steps = { showFailure: () => showFailure(failure), ...cleanUpSteps };
-    for (const [name, step] of Object.entries(steps)) {
+    const steps = [
+      ['showFailure', () => showFailure(failure)],
+      ...Object.entries(cleanUpSteps),
+    ];
+    for (const [name, step] of steps) {
       try {
         await step();
       } catch (stepError) {
         logger.electron(
-          `After the failed start, ${name} failed: ${stepError?.stack ?? stepError}`,
+          `After the failed start, ${name} failed: ${describeError(stepError)}`,
         );
       }
     }
@@ -59,15 +71,15 @@ const createStart = ({
   return {
     fail,
     /** @returns {boolean} whether the start was still running */
-    markLoaded: () => end('loaded'),
+    markLoaded: () => end({ name: 'loaded' }),
     cancel: () => {
-      end('cancelled');
-      state = 'cancelled';
+      end({ name: 'cancelled' });
+      state = { name: 'cancelled' };
     },
     /** Stops `launch` from going on after the start has ended. */
     assertRunning: () => {
-      if (state !== 'running') {
-        throw new StartOverError(`The start is ${state}`);
+      if (state.name !== 'running') {
+        throw new StartOverError(`The start is ${state.name}`);
       }
     },
     /**
@@ -75,9 +87,9 @@ const createStart = ({
      * @param {() => Promise<void>} launch
      */
     run: async (launch) => {
-      if (state === 'failed') showFailure(failure);
-      if (state !== 'idle') return;
-      state = 'running';
+      if (state.name === 'failed') showFailure(state.failure);
+      if (state.name !== 'idle') return;
+      state = { name: 'running' };
       timer = setTimeout(
         () =>
           fail(

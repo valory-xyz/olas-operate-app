@@ -39,7 +39,11 @@ const {
 const { createPearlStart } = require('./utils/pearlStart');
 const { loadAppSettings } = require('./utils/appSettings');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
-const { secureMainWindow } = require('./windows/mainWindow');
+const {
+  hideOrQuit,
+  secureMainWindow,
+  showWindow,
+} = require('./windows/mainWindow');
 const { createSplashWindow } = require('./windows/splashWindow');
 const { registerAgentUiIpc } = require('./windows/agentUi');
 
@@ -288,15 +292,12 @@ const launchedDaemon = createLaunchedDaemon({
 
 const start = createPearlStart({
   getSplashWindow: () => splashWindow,
-  getActiveWindow,
   closeMainWindow: () => {
     mainWindow?.destroy();
     mainWindow = null;
   },
   createTray,
   stopDaemon: launchedDaemon.stop,
-  hasTray: () => !!tray,
-  quit: () => app.quit(),
   logger,
 });
 
@@ -478,7 +479,6 @@ const createMainWindow = async () => {
     showNotification(title, description || undefined);
   });
 
-  // If the app has loaded, destroy the splash window; it stays when the start has failed.
   ipcMain.on('is-app-loaded', (_event, isLoaded) => {
     if (isLoaded && start.markLoaded()) {
       splashWindow?.destroy();
@@ -521,7 +521,7 @@ const createMainWindow = async () => {
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
     event.preventDefault();
-    start.hideOrQuit(mainWindow);
+    hideOrQuit(mainWindow, { hasTray: !!tray, quit: () => app.quit() });
   });
 
   try {
@@ -717,11 +717,11 @@ ipcMain.on('check', (event) => start.run(() => launchPearl(event.sender)));
 // APP-SPECIFIC EVENTS
 app.on('second-instance', () => {
   logger.electron('User attempted to open a second instance.');
-  start.showActiveWindow();
+  showWindow(getActiveWindow());
 });
 
 // macOS: Pearl opened again, or its Dock icon clicked.
-app.on('activate', start.showActiveWindow);
+app.on('activate', () => showWindow(getActiveWindow()));
 
 app.once('ready', async () => {
   app.on('window-all-closed', () => {

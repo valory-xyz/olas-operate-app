@@ -1,4 +1,5 @@
 import type * as StartModule from '../../../electron/utils/start';
+import { deferred } from '../helpers/deferred';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
@@ -76,15 +77,13 @@ describe('createStart', () => {
 
   it('logs an error that comes after the failure, but not the end of the launch itself', async () => {
     const { start, logger } = setup();
-    let continueLaunch = () => {};
+    const launched = deferred<void>();
     const run = start.run(async () => {
-      await new Promise<void>((resolve) => {
-        continueLaunch = resolve;
-      });
+      await launched.promise;
       start.assertRunning();
     });
     await start.fail(new Error('first'));
-    continueLaunch();
+    launched.resolve();
     await run;
     expect(logger.electron).toHaveBeenCalledTimes(1);
     await start.fail(new Error('second'));
@@ -105,17 +104,15 @@ describe('createStart', () => {
 
   it('keeps a launch that is still going from starting more after the limit', async () => {
     const { start } = setup();
-    let continueLaunch = () => {};
+    const launched = deferred<void>();
     const startDaemon = jest.fn();
     const run = start.run(async () => {
-      await new Promise<void>((resolve) => {
-        continueLaunch = resolve;
-      });
+      await launched.promise;
       start.assertRunning();
       startDaemon();
     });
     await jest.advanceTimersByTimeAsync(LIMIT_MS);
-    continueLaunch();
+    launched.resolve();
     await run;
     expect(startDaemon).not.toHaveBeenCalled();
   });
@@ -157,12 +154,35 @@ describe('createStart', () => {
     expect(launch).not.toHaveBeenCalled();
   });
 
-  it('launches once, however often it is asked', async () => {
-    const { start } = setup();
-    const launch = jest.fn().mockResolvedValue(undefined);
+  it('launches once, whenever it is asked again', async () => {
+    const { start, showFailure } = setup();
+    const launched = deferred<void>();
+    const launch = jest.fn(() => launched.promise);
+    const run = start.run(launch);
     await start.run(launch);
+    launched.resolve();
+    await run;
+    await start.run(launch);
+    start.markLoaded();
     await start.run(launch);
     expect(launch).toHaveBeenCalledTimes(1);
+    expect(showFailure).not.toHaveBeenCalled();
+  });
+
+  it('logs the cause of a failure, also in the clean-up', async () => {
+    const { start, closeMainWindow, logger } = setup();
+    closeMainWindow.mockImplementation(() => {
+      throw new Error('no window', { cause: new Error('destroyed') });
+    });
+    await start.run(async () => {
+      throw new Error('port in use', { cause: new Error('listen EACCES') });
+    });
+    await start.fail(new Error('late', { cause: new Error('EPIPE') }));
+    expect(logger.electron.mock.calls.flat()).toEqual([
+      expect.stringContaining('\nCaused by: Error: listen EACCES'),
+      expect.stringContaining('\nCaused by: Error: destroyed'),
+      expect.stringContaining('\nCaused by: Error: EPIPE'),
+    ]);
   });
 
   it('still stops the middleware when an earlier step fails', async () => {

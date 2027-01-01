@@ -14,32 +14,16 @@ const { launchServices } = jest.requireActual<typeof LaunchSequence>(
   '../../../electron/utils/launchSequence',
 );
 
-const makeWindow = ({ isMinimized = false, isDestroyed = false } = {}) => ({
-  isMinimized: () => isMinimized,
-  isDestroyed: () => isDestroyed,
-  hide: jest.fn(),
-  restore: jest.fn(),
-  show: jest.fn(),
-  webContents: { send: jest.fn() },
-});
-
 const setup = () => {
-  const splash = makeWindow();
-  const main = makeWindow();
-  const windows = { splash, main: main as typeof main | null };
+  const splash = { show: jest.fn(), webContents: { send: jest.fn() } };
   const deps = {
     getSplashWindow: () => splash as never,
-    getActiveWindow: () => (windows.main ?? splash) as never,
-    closeMainWindow: jest.fn(() => {
-      windows.main = null;
-    }),
+    closeMainWindow: jest.fn(),
     createTray: jest.fn(),
     stopDaemon: jest.fn().mockResolvedValue(undefined),
-    hasTray: jest.fn(() => true),
-    quit: jest.fn(),
     logger: { electron: jest.fn() },
   };
-  return { start: createPearlStart(deps), deps, splash, main };
+  return { start: createPearlStart(deps), deps, splash };
 };
 
 const diskFull = () =>
@@ -50,7 +34,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('createPearlStart', () => {
   it('shows a failure in the splash, with the tray there and the rest closed', async () => {
-    const { start, deps, splash, main } = setup();
+    const { start, deps, splash } = setup();
     await start.run(async () => {
       throw diskFull();
     });
@@ -58,7 +42,6 @@ describe('createPearlStart', () => {
       ['start-failure', { code: 'DISK_FULL' }],
     ]);
     expect(splash.show).toHaveBeenCalledTimes(1);
-    expect(main.show).not.toHaveBeenCalled();
     expect(deps.closeMainWindow).toHaveBeenCalledTimes(1);
     expect(deps.createTray).toHaveBeenCalledTimes(1);
     expect(deps.stopDaemon).toHaveBeenCalledTimes(1);
@@ -84,38 +67,7 @@ describe('createPearlStart', () => {
     await settle();
     expect(splash.webContents.send).not.toHaveBeenCalled();
     expect(deps.stopDaemon).not.toHaveBeenCalled();
-  });
-
-  it('brings the splash forward when Pearl is opened again after a failed start', async () => {
-    const { start, splash } = setup();
-    await start.run(async () => {
-      throw diskFull();
-    });
-    splash.show.mockClear();
-    start.showActiveWindow();
-    expect(splash.show).toHaveBeenCalledTimes(1);
-  });
-
-  it('restores a minimized window when Pearl is opened again', () => {
-    const { deps } = setup();
-    const minimized = makeWindow({ isMinimized: true });
-    const start = createPearlStart({
-      ...deps,
-      getActiveWindow: () => minimized as never,
-    });
-    start.showActiveWindow();
-    expect(minimized.restore).toHaveBeenCalledTimes(1);
-    expect(minimized.show).not.toHaveBeenCalled();
-  });
-
-  it('does not touch a window that is gone, as while Pearl quits', () => {
-    const { deps } = setup();
-    const gone = makeWindow({ isDestroyed: true });
-    createPearlStart({
-      ...deps,
-      getActiveWindow: () => gone as never,
-    }).showActiveWindow();
-    expect(gone.show).not.toHaveBeenCalled();
+    expect(deps.logger.electron).not.toHaveBeenCalled();
   });
 
   it('closes the main window and adds the tray without waiting for the middleware to stop', async () => {
@@ -128,17 +80,6 @@ describe('createPearlStart', () => {
     expect(deps.stopDaemon).toHaveBeenCalledTimes(1);
     expect(deps.closeMainWindow).toHaveBeenCalledTimes(1);
     expect(deps.createTray).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['hides the main window when a tray icon is there', true],
-    ['quits when there is no tray icon to quit from', false],
-  ])('%s', (_, isTrayThere) => {
-    const { start, deps, main } = setup();
-    deps.hasTray.mockReturnValue(isTrayThere);
-    start.hideOrQuit(main as never);
-    expect(main.hide).toHaveBeenCalledTimes(isTrayThere ? 1 : 0);
-    expect(deps.quit).toHaveBeenCalledTimes(isTrayThere ? 0 : 1);
   });
 
   it('shows the reason the frontend failed, not the middleware stopped after it', async () => {

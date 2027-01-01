@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { createContext, PropsWithChildren, useEffect, useState } from 'react';
 
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
+import { useLogQueryError } from '@/hooks/useLogQueryError';
 import { useServices } from '@/hooks/useServices';
 import { RecoveryService } from '@/service/Recovery';
-import { logToElectron } from '@/utils/electronWindow';
 
 import { useOnlineStatus } from '../OnlineStatusProvider';
 
@@ -88,10 +88,7 @@ export const SharedProvider = ({ children }: PropsWithChildren) => {
     staleTime: Infinity,
   });
 
-  useEffect(() => {
-    if (!recoveryStatusError) return;
-    logToElectron(`Recovery status check failed: ${recoveryStatusError}`);
-  }, [recoveryStatusError]);
+  useLogQueryError('Recovery status check failed', recoveryStatusError);
 
   return (
     <SharedContext.Provider

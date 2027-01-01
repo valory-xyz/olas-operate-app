@@ -255,9 +255,10 @@ const freePort = async ({
     new StartError(
       { code: 'PORT_IN_USE' },
       `Port ${port} is still in use (process ${holders.join(', ') || 'unknown'})`,
+      { cause: refusal ?? undefined },
     );
-  if (refusal && otherHolders.length > 0) throw portInUse(otherHolders);
   if (refusal && !stoppedMiddleware) {
+    if (otherHolders.length > 0) throw portInUse(otherHolders);
     if (unstopped.length === 0) throw refusal;
     throw new Error(
       `Could not stop the leftover middleware (process ${unstopped.join(', ')}) holding port ${port}`,
@@ -267,7 +268,7 @@ const freePort = async ({
 
   if (!(await waitForPort(timeoutMs))) {
     if (refusal && otherHolders.length === 0) throw refusal;
-    throw portInUse(pids);
+    throw portInUse(refusal ? otherHolders : pids);
   }
 };
 

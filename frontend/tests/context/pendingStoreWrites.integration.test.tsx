@@ -40,12 +40,15 @@ const failedToFetch = () =>
  * Mount the provider tree the way _app.tsx does. Each call is a fresh renderer
  * process reading the same electron-store.
  */
-const startSession = () => {
+const startSession = ({
+  isDiskFull = () => false,
+}: { isDiskFull?: () => boolean } = {}) => {
   const api = makeElectronApiMock();
   api.store.get.mockImplementation((key: string) =>
     Promise.resolve(electronStore[key]),
   );
   api.store.set.mockImplementation((key: string, value: unknown) => {
+    if (isDiskFull()) return Promise.reject(new Error('disk full'));
     electronStore[key] = value;
     return Promise.resolve();
   });
@@ -186,6 +189,37 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
       });
     });
 
+    quit(session2);
+  });
+
+  it.each([
+    ['the write that follows', 'autoRun', { enabled: true }],
+    ['a write of another key', 'lastSelectedServiceConfigId', 'svc-1'],
+  ])('removes sent entries from a full disk with %s', async (_, key, value) => {
+    electronStore.pendingStoreWrites = [
+      { key: 'autoRun', op: 'set', value: { enabled: false } },
+    ];
+    let isFull = true;
+    const session1 = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session1.result.current.store.storeState).toEqual({
+        autoRun: { enabled: false },
+      });
+    });
+    expect(electronStore.pendingStoreWrites).toHaveLength(1);
+
+    isFull = false;
+    await setKey(session1, key, value);
+    expect(electronStore.pendingStoreWrites).toEqual([]);
+    const saved = { autoRun: { enabled: false }, [key]: value };
+    expect(backend.data).toEqual(saved);
+    quit(session1);
+
+    const session2 = startSession();
+    await waitFor(() => {
+      expect(session2.result.current.store.storeState).toEqual(saved);
+    });
+    expect(backend.data).toEqual(saved);
     quit(session2);
   });
 

@@ -13,6 +13,7 @@ import {
   ConnectSettingsResult,
 } from '@/types/ConnectSession';
 
+import { toErrorText } from './error';
 import { logErrorOnce } from './logOnce';
 
 // A value a newer Connect added must not break the reply it came in; `null` is absent.
@@ -109,7 +110,7 @@ export const callConnectBridge = async <T>(
   try {
     return await call?.();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = toErrorText(error);
     logErrorOnce(
       `${label}:${serviceConfigId}:${message}`,
       `${label} IPC failed for ${serviceConfigId}:`,

@@ -4,15 +4,18 @@ import fs from 'fs';
 const mockFileTransport = jest.fn();
 class MockFile {
   filename: string;
-  constructor(options: { filename: string }) {
+  level: string;
+  constructor(options: { filename: string; level: string }) {
     mockFileTransport(options);
     this.filename = options.filename;
+    this.level = options.level;
   }
   _createStream(source: EventEmitter) {
     return source;
   }
 }
 const mockCreateLogger = jest.fn();
+const MINUTE_MS = 60 * 1000;
 
 jest.mock('../../../electron/constants', () => ({
   paths: { dotOperateDirectory: '/home/user/.operate' },
@@ -49,7 +52,11 @@ const mockFormat = () =>
   );
 
 const loadLogger = () => {
-  const logger = Object.assign(new EventEmitter(), { remove: jest.fn() });
+  const logger = Object.assign(new EventEmitter(), {
+    add: jest.fn(),
+    log: jest.fn(),
+    remove: jest.fn(),
+  });
   mockCreateLogger.mockReturnValue(logger);
   jest.isolateModules(() => {
     jest.requireActual('../../../electron/logger');
@@ -59,9 +66,8 @@ const loadLogger = () => {
   };
   return {
     logger,
-    electronLog: transports.find(
-      ({ filename }) => filename === 'electron.log',
-    )!,
+    getFile: (name: string) =>
+      transports.find(({ filename }) => filename === name)!,
   };
 };
 
@@ -70,6 +76,7 @@ describe('logger', () => {
   let consoleError: jest.SpyInstance;
 
   beforeEach(() => {
+    jest.useFakeTimers();
     mockFileTransport.mockClear();
     mkdir = jest.spyOn(fs, 'mkdirSync').mockReturnValue(undefined);
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -77,6 +84,7 @@ describe('logger', () => {
   afterEach(() => {
     mkdir.mockRestore();
     consoleError.mockRestore();
+    jest.useRealTimers();
   });
 
   it('writes three log files, in a folder that can already exist', () => {
@@ -99,12 +107,69 @@ describe('logger', () => {
         logger.emit('error', error, file),
     ],
   ])('drops a log file when %s, and says so', (_, fail) => {
-    const { logger, electronLog } = loadLogger();
+    const { logger, getFile } = loadLogger();
+    const electronLog = getFile('electron.log');
     fail(logger, electronLog, new Error('disk full'));
     expect(logger.remove.mock.calls).toEqual([[electronLog]]);
     expect(consoleError).toHaveBeenCalledWith(
       'Stopped writing electron.log: Error: disk full',
     );
+  });
+
+  const diskFull = () =>
+    Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  const failWrite = (file: MockFile) =>
+    file._createStream(new EventEmitter()).emit('error', diskFull());
+
+  it.each(['cli', 'electron', 'next'])(
+    'drops %s.log when its write fails, and opens it again a minute later',
+    (level) => {
+      const { logger, getFile } = loadLogger();
+      const file = getFile(`${level}.log`);
+      failWrite(file);
+      expect(logger.remove.mock.calls).toEqual([[file]]);
+
+      jest.advanceTimersByTime(MINUTE_MS - 1);
+      expect(logger.add).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      expect(logger.add.mock.calls).toEqual([
+        [expect.objectContaining({ filename: `${level}.log`, level })],
+      ]);
+      expect(logger.log.mock.calls).toEqual([
+        [level, 'Logging was interrupted (ENOSPC)'],
+      ]);
+    },
+  );
+
+  it('opens one new file when the same one fails twice', () => {
+    const { logger, getFile } = loadLogger();
+    const file = getFile('electron.log');
+    failWrite(file);
+    failWrite(file);
+    expect(logger.remove).toHaveBeenCalledTimes(2);
+    jest.advanceTimersByTime(MINUTE_MS);
+    expect(logger.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again when the file cannot be opened', () => {
+    const { logger, getFile } = loadLogger();
+    failWrite(getFile('electron.log'));
+    mockFileTransport.mockImplementationOnce(() => {
+      throw diskFull();
+    });
+    jest.advanceTimersByTime(MINUTE_MS);
+    expect(logger.add).not.toHaveBeenCalled();
+    expect(logger.log).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(MINUTE_MS);
+    expect(logger.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops trying after 60 times', () => {
+    const { logger, getFile } = loadLogger();
+    logger.add.mockImplementation(failWrite);
+    failWrite(getFile('electron.log'));
+    jest.advanceTimersByTime(100 * MINUTE_MS);
+    expect(logger.add).toHaveBeenCalledTimes(60);
   });
 
   it('logs to the console only when the log folder cannot be made', () => {

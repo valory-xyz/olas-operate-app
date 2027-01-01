@@ -36,6 +36,9 @@ export const logStoreEvent = (msg: string) => {
 
 let queue: PendingStoreWrite[] = [];
 
+/** The queue on disk may hold entries that were already sent, so the next save must not be skipped. */
+let isDiskQueueStale = false;
+
 // Sequence of the latest mutation issued for each key this session. Writes have
 // no timeout, so a wedged socket can reject minutes later — long after the user
 // has replaced that value. A rejection may only enqueue while it is still the
@@ -46,12 +49,12 @@ const latestSeqByKey = new Map<string, number>();
 let flushAborted = false;
 let flushInFlight: Promise<unknown> | null = null;
 
-let isStoreLoaded = false;
+let storeLoad: 'loading' | 'loaded' | 'failed' = 'loading';
 let waitingForStore: Array<{ key: string; send: () => void }> = [];
 
 /** Lets the backend writes go that waited for the store to load. */
 export const markStoreLoaded = () => {
-  isStoreLoaded = true;
+  storeLoad = 'loaded';
   waitingForStore.forEach(({ send }) => send());
   waitingForStore = [];
 };
@@ -61,15 +64,20 @@ export const sendOnceStoreLoaded = (
   key: string,
   send: () => Promise<void>,
 ): Promise<void> => {
-  if (isStoreLoaded) return send();
+  if (storeLoad === 'loaded') return send();
+  if (storeLoad === 'failed') {
+    logStoreEvent(`Dropped the write of '${key}': the store could not load`);
+    return new Promise(() => {});
+  }
   logStoreEvent(`Holding the write of '${key}' until the store has loaded`);
   return new Promise((resolve, reject) => {
     waitingForStore.push({ key, send: () => send().then(resolve, reject) });
   });
 };
 
-/** For when the store could not be loaded: what waited for it is lost. */
+/** For when the store could not be loaded: what waited for it, and any later write, is lost. */
 export const dropHeldWrites = () => {
+  storeLoad = 'failed';
   if (waitingForStore.length === 0) return;
   const keys = waitingForStore.map(({ key }) => key).join(', ');
   logStoreEvent(`Dropped the held writes of: ${keys}`);
@@ -86,14 +94,23 @@ export const dropHeldWrites = () => {
  */
 const persist = (): Promise<void> | undefined => {
   const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
-  if (!rawStoreSet) return undefined;
+  if (!rawStoreSet) {
+    isDiskQueueStale = true;
+    return undefined;
+  }
 
-  return rawStoreSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
-    logStoreEvent(
-      `Failed to persist write queue (${queue.length} entries lost on restart): ${error}`,
-    );
-    console.error('Failed to persist pending write queue:', error);
-  });
+  return rawStoreSet(PENDING_STORE_WRITES_KEY, [...queue]).then(
+    () => {
+      isDiskQueueStale = false;
+    },
+    (error) => {
+      isDiskQueueStale = true;
+      logStoreEvent(
+        `Failed to persist write queue (${queue.length} entries lost on restart): ${error}`,
+      );
+      console.error('Failed to persist pending write queue:', error);
+    },
+  );
 };
 
 /**
@@ -154,7 +171,9 @@ export const enqueueFailedDelete = (key: string, seq: number) =>
  * successfully — replaying it on the next launch would undo the newer value.
  */
 export const dropQueuedWritesFor = (key: string): Promise<void> | undefined => {
-  if (!queue.some((entry) => entry.key === key)) return undefined;
+  if (!queue.some((entry) => entry.key === key)) {
+    return isDiskQueueStale ? persist() : undefined;
+  }
 
   queue = queue.filter((entry) => entry.key !== key);
   const persisted = persist();
@@ -259,10 +278,24 @@ export const flushPendingWrites = async ({
   // overwriting them on disk.
   queue = [...replayable];
 
+  const saveQueue = async () => {
+    try {
+      await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+      isDiskQueueStale = false;
+    } catch (error) {
+      isDiskQueueStale = true;
+      const keys = parsed.map(({ key }) => key).join(', ');
+      log(
+        `Failed to save the queue after the flush, so these can be sent again: ${keys}: ${toErrorText(error)}`,
+      );
+      console.error('[StoreProvider] Saving the write queue failed:', error);
+    }
+  };
+
   if (replayable.length === 0) {
     // Don't re-read discarded or superseded entries on every launch.
     if (discarded > 0 || superseded > 0) {
-      await storeSet(PENDING_STORE_WRITES_KEY, []);
+      await saveQueue();
     }
     return 0;
   }
@@ -311,10 +344,7 @@ export const flushPendingWrites = async ({
   // comparison so a fresh failure for the same key is never dropped.
   const flushed = new Set(succeeded);
   queue = queue.filter((entry) => !flushed.has(entry));
-  await storeSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
-    log(`Failed to save the queue after the flush: ${toErrorText(error)}`);
-    console.error('[StoreProvider] Saving the write queue failed:', error);
-  });
+  await saveQueue();
 
   if (failedKeys.length === 0) {
     log(`Flushed ${succeeded.length} pending write(s) successfully`);
@@ -339,6 +369,7 @@ export const resetPendingStoreWrites = () => {
   latestSeqByKey.clear();
   flushAborted = false;
   flushInFlight = null;
-  isStoreLoaded = false;
+  storeLoad = 'loading';
+  isDiskQueueStale = false;
   waitingForStore = [];
 };

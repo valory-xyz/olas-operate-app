@@ -48,9 +48,38 @@ const hasLogFolder = () => {
   }
 };
 
+const REOPEN_DELAY_MS = 60 * 1000;
+const MAX_REOPENINGS = 60;
+
+const MAX_FILES = { cli: 5, electron: 1, next: 1 };
+
+const reopenings = new Map();
+
+const reopenLater = (level, error) => {
+  const count = (reopenings.get(level) ?? 0) + 1;
+  if (count > MAX_REOPENINGS) return;
+  reopenings.set(level, count);
+  setTimeout(() => {
+    try {
+      logger.add(createFileTransport(level));
+    } catch (openError) {
+      console.error(`Could not reopen ${level}.log: ${openError}`);
+      reopenLater(level, openError);
+      return;
+    }
+    logger.log(level, `Logging was interrupted (${error?.code ?? error})`);
+  }, REOPEN_DELAY_MS);
+};
+
+const dropped = new WeakSet();
+
 const dropTransport = (error, transport) => {
-  console.error(`Stopped writing ${transport?.filename ?? 'a log'}: ${error}`);
   logger.remove(transport);
+  // winston adds a removed transport back when it fails again.
+  if (!(transport instanceof FileTransport) || dropped.has(transport)) return;
+  dropped.add(transport);
+  console.error(`Stopped writing ${transport.filename}: ${error}`);
+  reopenLater(transport.level, error);
 };
 
 /** winston ignores a failed write to its log file, and then stalls every other log too. */
@@ -62,32 +91,15 @@ class FileTransport extends winston.transports.File {
   }
 }
 
-const createFileTransports = () => [
+const createFileTransport = (level) =>
   new FileTransport({
-    filename: 'cli.log',
+    filename: `${level}.log`,
     dirname: paths.dotOperateDirectory,
-    level: 'cli',
-    format: combine(levelFilter('cli'), timestamp(), logFormat),
+    level,
+    format: combine(levelFilter(level), timestamp(), logFormat),
+    maxFiles: MAX_FILES[level],
     maxsize: TEN_MEGABYTES,
-    maxFiles: 5,
-  }),
-  new FileTransport({
-    filename: 'electron.log',
-    dirname: paths.dotOperateDirectory,
-    level: 'electron',
-    format: combine(levelFilter('electron'), timestamp(), logFormat),
-    maxFiles: 1,
-    maxsize: TEN_MEGABYTES,
-  }),
-  new FileTransport({
-    filename: 'next.log',
-    dirname: paths.dotOperateDirectory,
-    level: 'next',
-    format: combine(levelFilter('next'), timestamp(), logFormat),
-    maxFiles: 1,
-    maxsize: TEN_MEGABYTES,
-  }),
-];
+  });
 
 const logger = winston.createLogger({
   levels: customLevels.levels,
@@ -96,7 +108,7 @@ const logger = winston.createLogger({
       level: 'electron',
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
-    ...(hasLogFolder() ? createFileTransports() : []),
+    ...(hasLogFolder() ? Object.keys(MAX_FILES).map(createFileTransport) : []),
   ],
   format: combine(timestamp(), logFormat),
 });

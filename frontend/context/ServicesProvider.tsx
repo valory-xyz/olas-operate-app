@@ -33,6 +33,7 @@ import {
   useStore,
 } from '@/hooks';
 import { useDynamicRefetchInterval } from '@/hooks/useDynamicRefetchInterval';
+import { useLogQueryError } from '@/hooks/useLogQueryError';
 import { useServiceWallets } from '@/hooks/useServiceWallets';
 import { ServicesService } from '@/service/Services';
 import {
@@ -57,7 +58,6 @@ import {
   sortByCreationTime,
   withServiceHomeChain,
 } from '@/utils';
-import { logToElectron } from '@/utils/electronWindow';
 
 import { observeAgentLiveness } from './agentAnsweredLatch';
 import { migrateIsInitialFunded } from './migrations/isInitialFunded';
@@ -103,7 +103,7 @@ type ServicesContextType = {
   unreadableAgents?: UnreadableAgent[];
   selectedUnreadableAgent?: UnreadableAgent;
   /** The selected agent isn't in `services`, and whether it can't be read isn't known yet. */
-  isSelectedAgentCheckPending?: boolean;
+  isSelectedAgentCheckPending: boolean;
   allDeployments?: Record<string, ServiceDeployment>;
   serviceStatusOverrides?: Record<string, Maybe<MiddlewareDeploymentStatus>>;
   isSelectedServiceDeploymentStatusLoading: boolean;
@@ -132,6 +132,7 @@ export const ServicesContext = createContext<ServicesContextType>({
   selectedAgentName: null,
   selectedAgentNameOrFallback: 'My agent',
   selectedServiceConfigId: null,
+  isSelectedAgentCheckPending: false,
   deploymentDetails: undefined,
   updateAgentType: noop,
   selectAgentTypeForSetup: noop,
@@ -223,13 +224,8 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     refetchInterval: FIFTEEN_SECONDS_INTERVAL,
   });
 
-  useEffect(() => {
-    if (servicesError) logToElectron(`Reading agents failed: ${servicesError}`);
-  }, [servicesError]);
-  useEffect(() => {
-    if (!validationError) return;
-    logToElectron(`Checking agents failed: ${validationError}`);
-  }, [validationError]);
+  useLogQueryError('Reading agents failed', servicesError);
+  useLogQueryError('Checking agents failed', validationError);
 
   const { data: allDeployments, isLoading: isAllDeploymentsLoading } = useQuery(
     {

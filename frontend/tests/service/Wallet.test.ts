@@ -122,13 +122,19 @@ describe('WalletService', () => {
       );
     });
 
-    it("keeps the middleware's reason", async () => {
+    it("keeps the middleware's text", async () => {
       jest
         .spyOn(global, 'fetch')
         .mockReturnValue(
-          mockJsonResponse({ error: 'No space left' }, false, 500),
+          mockJsonResponse(
+            { error: 'Internal server error. Please check the logs.' },
+            false,
+            500,
+          ),
         );
-      await expect(WalletService.createEoa()).rejects.toThrow('No space left');
+      await expect(WalletService.createEoa()).rejects.toThrow(
+        'Internal server error. Please check the logs.',
+      );
     });
   });
 

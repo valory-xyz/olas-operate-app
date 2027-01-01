@@ -166,9 +166,23 @@ describe('freePort', () => {
       await expect(freePort(deps)).rejects.toMatchObject({
         message: 'Port 8765 is still in use (process 1111)',
         failure: { code: 'PORT_IN_USE' },
+        cause: { code: 'EACCES' },
       });
     },
   );
+
+  it('carries on when stopping the leftover middleware frees the port, whatever else holds it', async () => {
+    const deps = setup([true], [4242, 1111], {
+      4242: 'pearl_x64',
+      1111: 'node',
+    });
+    deps.isPortAvailable
+      .mockReset()
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValue(true);
+    await expect(freePort(deps)).resolves.toBeUndefined();
+    expect(deps.stopTree.mock.calls).toEqual([[4242]]);
+  });
 
   it('fails as in use when a port another program holds is refused only later', async () => {
     const deps = setup([false], [4242, 1111], {

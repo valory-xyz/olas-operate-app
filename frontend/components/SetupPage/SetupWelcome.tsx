@@ -262,7 +262,7 @@ export const SetupWelcomeLogin = () => {
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [canNavigate, setCanNavigate] = useState(false);
-  const [needsWallet, setNeedsWallet] = useState(false);
+  const [walletPassword, setWalletPassword] = useState<string | null>(null);
   const loginPasswordRef = useRef<string | null>(null);
   const { isBackupSignerError } = useSetupNavigation({
     canNavigate,
@@ -278,8 +278,7 @@ export const SetupWelcomeLogin = () => {
 
         const wallets = await WalletService.getWallets();
         if (wallets.length === 0) {
-          loginPasswordRef.current = password;
-          setNeedsWallet(true);
+          setWalletPassword(password);
           return;
         }
 
@@ -313,15 +312,13 @@ export const SetupWelcomeLogin = () => {
 
   // The setup after the wallet saves the user's choices, so the store has to be loaded first.
   useEffect(() => {
-    const password = loginPasswordRef.current;
-    if (!needsWallet || !storeState || !password) return;
-    loginPasswordRef.current = null;
-    setNeedsWallet(false);
-    createFirstWallet(password).catch((e: unknown) => {
+    if (!walletPassword || !storeState) return;
+    setWalletPassword(null);
+    createFirstWallet(walletPassword).catch((e: unknown) => {
       message.error(getErrorMessage(e));
       setIsLoggingIn(false);
     });
-  }, [needsWallet, storeState, createFirstWallet, message]);
+  }, [walletPassword, storeState, createFirstWallet, message]);
 
   return (
     <Flex vertical>

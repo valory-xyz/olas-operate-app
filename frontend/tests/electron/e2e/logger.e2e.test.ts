@@ -21,7 +21,7 @@ describe('The logs, with the real winston', () => {
     ['written', '/dev/full', 'ENOSPC'],
     ['read', 'electron.log', 'ELOOP'],
   ])(
-    'go on in the other files when one cannot be %s',
+    'go on in the other files when one cannot be %s, and in that one once it can',
     async (_, target, code) => {
       const logFolder = join(home, '.operate');
       mkdirSync(logFolder);
@@ -44,6 +44,13 @@ describe('The logs, with the real winston', () => {
       expect(stderr).toContain(code);
       const cli = readFileSync(join(logFolder, 'cli.log'), 'utf8');
       expect(cli.match(/cli line \d+$/gm)).toHaveLength(LINES);
+      const electron = readFileSync(join(logFolder, 'electron.log'), 'utf8');
+      expect(electron).toMatch(
+        new RegExp(
+          `^\\S+ electron: Logging was interrupted \\(${code}\\)\n.*after the repair$`,
+          'm',
+        ),
+      );
     },
     40000,
   );

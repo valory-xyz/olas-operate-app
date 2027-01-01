@@ -48,6 +48,7 @@ export * from './useIsAgentGeoRestricted';
 export * from './useIsInitiallyFunded';
 export * from './useIsPolySafeService';
 export * from './useLinkBackupWallet';
+export * from './useLogQueryError';
 export * from './useLogs';
 export * from './useMasterBalances';
 export * from './useMasterSafeCreationAndTransfer';

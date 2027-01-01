@@ -257,7 +257,7 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 | `getAccount` returns a `status` it doesn't know | Throws, and is handled the same way |
 | Signing in finds no wallet (sign up stopped halfway) | Once the Pearl store has loaded, the wallet is created, then the setup goes on at the backup wallet step |
 | In sign up, the login or the wallet creation fails after the account was created | The error shows and the first screen opens: signing in creates the wallet |
-| The wallet can't be created | The middleware's reason shows and is logged; the user can try again |
+| The wallet can't be created | The middleware's error text shows ("Internal server error. Please check the logs." on a `500`), and the reason is in the middleware's own log; the user can try again |
 | `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws (`loginAccount`: `LoginRejectedError` on `401`) |
 | Recovery endpoints return non-ok | Each throws its own descriptive error string (e.g., `"Failed to fetch recovery status"`) |
 | A password-checking route returns `429` `too_many_attempts` | `PasswordAttemptsError`; the prompt records it with `onRefused` and shows the limiter message with submit disabled |

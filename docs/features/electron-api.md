@@ -40,11 +40,11 @@ Two IPC patterns are used:
 
 ### Persistent Store
 
-The store schema (keys, types, defaults, per-agent settings) is defined in `electron/store.js`. The frontend accesses it through two layers:
+`electron/store.js` defines only the Electron-native keys (types and defaults); `PearlStore` in `frontend/types/ElectronApi.ts` types the others, per-agent settings included. The frontend accesses both through two layers:
 
 **Layer 1 — Direct store operations** (via `ElectronApiProvider`):
 
-Access via `useElectronApi().store` — provides `store()` (full snapshot), `get(key)`, `set(key, value)`, `delete(key)`, `clear()`. All are Promise-based. Electron-native keys invoke an IPC handler (`store-get`, `store-set`, `store-delete`, `store-clear`) on the main process; `set` and `delete` of a backend-bound key go to the middleware.
+Access via `useElectronApi().store` — provides `store()` (full snapshot), `get(key)`, `set(key, value)`, `delete(key)`, `clear()`. All are Promise-based. Electron-native keys invoke an IPC handler (`store-get`, `store-set`, `store-delete`, `store-clear`) on the main process; `set` and `delete` of a backend-bound key go to the middleware, and `clear` also deletes every backend-bound key there.
 
 **Layer 2 — Reactive store state** (via `StoreProvider`):
 
@@ -85,7 +85,8 @@ On mount, `StoreProvider` reads the store with `GET /store`, replays the writes 
 | `window.electronAPI` is partial (e.g., has `closeApp` but not `saveLogs`) | Throws for every missing method — a partial mock is not enough |
 | A property exists on `window.electronAPI` but is not a function | Throws `"Function {name} not found in window.electronAPI"` |
 | The Pearl store can't be loaded at start | Retried for 30 seconds, then `isStoreFailed` is `true` and `storeState` stays `undefined` |
-| A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`) and its key is logged, so an unreadable store is never overwritten |
+| A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`) and its key is logged, so an unreadable store is never overwritten; once loading has been given up, the write is dropped and its key logged |
+| The queue of failed writes can't be saved after its replay | Its keys are logged, and the next successful write of any backend-bound key saves the queue again, so an old value isn't replayed over a newer one |
 | No `ElectronApiProvider` in tree | Consumers get the context default (no-op stubs), not `undefined` |
 
 ## Test-relevant notes

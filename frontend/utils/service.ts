@@ -29,6 +29,7 @@ import {
   ServiceTemplate,
 } from '@/types';
 
+import { toErrorText } from './error';
 import { generateAgentName } from './generateAgentName';
 import { logErrorOnce } from './logOnce';
 import { isNoStakingProgram } from './stakingProgram';
@@ -333,7 +334,7 @@ export const enableWithdrawalOnlyMode = async (
   } catch (error) {
     // Otherwise indistinguishable from the template sync's PATCH failure.
     throw new Error(
-      `Couldn't enable withdrawal-only mode for ${service.service_config_id}: ${error instanceof Error ? error.message : String(error)}`,
+      `Couldn't enable withdrawal-only mode for ${service.service_config_id}: ${toErrorText(error)}`,
       { cause: error },
     );
   }

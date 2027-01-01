@@ -536,6 +536,12 @@ describe('StoreProvider', () => {
         "pearl_store: Holding the write of 'autoRun' until the store has loaded",
         'pearl_store: Dropped the held writes of: autoRun',
       ]);
+
+      void sendOnceStoreLoaded('trader', sendNewWrite);
+      expect(sendNewWrite).not.toHaveBeenCalled();
+      expect(logged.at(-1)).toBe(
+        "pearl_store: Dropped the write of 'trader': the store could not load",
+      );
       delete (window as unknown as Record<string, unknown>).electronAPI;
       consoleSpy.mockRestore();
       jest.useRealTimers();
