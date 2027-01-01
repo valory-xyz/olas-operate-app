@@ -36,7 +36,7 @@ describe('The logs, with the real winston', () => {
     ['written', '/dev/full', 'ENOSPC'],
     ['read', 'electron.log', 'ELOOP'],
   ])(
-    'go on in the other files when one cannot be %s, and in that one once it can',
+    'go on in cli.log when electron.log cannot be %s, and in electron.log once it can',
     async (_, target, code) => {
       const logFolder = join(home, '.operate');
       mkdirSync(logFolder);
