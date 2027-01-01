@@ -90,6 +90,9 @@ jest.mock('../../../components/FundPearlWallet', () => ({
 // ContentTransition: pass children through; stub the hook as identity
 jest.mock('../../../components/ui', () => ({
   ...jest.requireActual('../../../components/ui/Alert'),
+  MainContentContainer: ({ children }: { children?: ReactNode }) => (
+    <div data-testid="main-content-container">{children}</div>
+  ),
   ContentTransition: ({ children }: { children?: ReactNode }) => (
     <div data-testid="content-transition">{children}</div>
   ),
@@ -318,7 +321,9 @@ describe('Main (MainPage entry)', () => {
           </SupportModalContext.Provider>,
         );
 
-        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.getByTestId('main-content-container')).toHaveTextContent(
+          text,
+        );
         const button = screen.queryByRole('button', {
           name: 'Contact Support',
         });
@@ -329,6 +334,19 @@ describe('Main (MainPage entry)', () => {
         );
       },
     );
+
+    it('replaces the page when the user switches to an agent that cannot be read', () => {
+      mockUsePageState.mockReturnValue({ pageState: PAGES.Main });
+      const { rerender } = render(<Main />);
+      expect(screen.getByTestId('home')).toBeInTheDocument();
+
+      (useServices as jest.Mock).mockReturnValue({
+        selectedUnreadableAgent: { reason: 'technicalIssue' },
+      });
+      rerender(<Main />);
+      expect(screen.queryByTestId('home')).not.toBeInTheDocument();
+      expect(screen.getByText(/technical issue/)).toBeInTheDocument();
+    });
 
     it('renders Home for the default case (PAGES.Main)', () => {
       renderWithPage(PAGES.Main);

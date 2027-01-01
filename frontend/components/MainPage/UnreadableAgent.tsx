@@ -1,6 +1,6 @@
 import { Button, Flex, Typography } from 'antd';
 
-import { Alert } from '@/components/ui';
+import { Alert, MainContentContainer } from '@/components/ui';
 import { useSupportModal } from '@/context/SupportModalProvider';
 import { UnreadableAgent as UnreadableAgentType } from '@/types';
 
@@ -19,20 +19,22 @@ export const UnreadableAgent = ({
   const { toggleSupportModal } = useSupportModal();
 
   return (
-    <Alert
-      wide
-      showIcon
-      type="error"
-      message={
-        <Flex vertical gap={8} align="flex-start">
-          <Text className="text-sm">{MESSAGE[reason]}</Text>
-          {reason === 'technicalIssue' && (
-            <Button size="small" onClick={toggleSupportModal}>
-              Contact Support
-            </Button>
-          )}
-        </Flex>
-      }
-    />
+    <MainContentContainer vertical>
+      <Alert
+        wide
+        showIcon
+        type="error"
+        message={
+          <Flex vertical gap={8} align="flex-start">
+            <Text className="text-sm">{MESSAGE[reason]}</Text>
+            {reason === 'technicalIssue' && (
+              <Button size="small" onClick={toggleSupportModal}>
+                Contact Support
+              </Button>
+            )}
+          </Flex>
+        }
+      />
+    </MainContentContainer>
   );
 };
