@@ -16,7 +16,8 @@ class MockFile {
     this.filename = path.basename(options.filename);
     this.level = options.level;
   }
-  _createStream(_source: EventEmitter) {
+  _createStream() {
+    mockFileStream = new EventEmitter();
     return mockFileStream;
   }
 }
@@ -86,7 +87,6 @@ describe('logger', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockFileTransport.mockClear();
-    mockFileStream = new EventEmitter();
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
@@ -111,14 +111,14 @@ describe('logger', () => {
 
   it('gives winston the stream of the file, which it ends at the size limit', () => {
     const file = loadLogger().getFile('cli.log');
-    expect(file._createStream(new EventEmitter())).toBe(mockFileStream);
+    expect(file._createStream()).toBe(mockFileStream);
   });
 
   it.each([
     [
       'a write fails',
       (_: EventEmitter, file: MockFile, error: Error) =>
-        file._createStream(new EventEmitter()).emit('error', error),
+        file._createStream().emit('error', error),
     ],
     [
       'the file cannot be read',
@@ -146,7 +146,7 @@ describe('logger', () => {
   const diskFull = () =>
     Object.assign(new Error('disk full'), { code: 'ENOSPC' });
   const failWrite = (file: MockFile) =>
-    file._createStream(new EventEmitter()).emit('error', diskFull());
+    file._createStream().emit('error', diskFull());
 
   it.each([
     ['cli', 'electron'],
