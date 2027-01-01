@@ -1,7 +1,10 @@
 const { shell } = require('electron');
 
 const { logger } = require('../logger');
-const { externalLinkHandler, guardNavigation } = require('../utils/navigation');
+const {
+  externalLinkHandler,
+  guardNavigation,
+} = require('../utils/navigation');
 const { installTokenHeader } = require('../utils/tokenHeader');
 
 /**
