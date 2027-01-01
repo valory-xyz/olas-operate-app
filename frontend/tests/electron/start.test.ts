@@ -140,6 +140,7 @@ describe('createStart', () => {
     const { start, showFailure } = setup();
     void start.run(never);
     start.cancel();
+    expect(jest.getTimerCount()).toBe(0);
     await start.fail(new Error('the middleware stopped'));
     await jest.advanceTimersByTimeAsync(LIMIT_MS);
     expect(showFailure).not.toHaveBeenCalled();
