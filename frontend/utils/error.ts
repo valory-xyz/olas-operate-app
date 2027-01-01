@@ -79,7 +79,7 @@ const isBackupOwnerErrorCode = (code: unknown): code is BackupOwnerErrorCode =>
   Object.values<unknown>(BACKUP_OWNER_ERROR_CODE).includes(code);
 
 /** The user must link, or pick, another backup wallet. */
-export const isBackupWalletRefusalCode = (code?: BackupOwnerErrorCode) =>
+export const isBackupWalletRefusalCode = (code?: string) =>
   code === BACKUP_OWNER_ERROR_CODE.NOT_LINKED ||
   code === BACKUP_OWNER_ERROR_CODE.INVALID;
 

@@ -16,10 +16,12 @@ import {
   FUNDS_SAFE,
   GENERIC_FAILURE,
   NO_VISIBLE_STEP_BANNER,
+  PRICE_STOP,
   SLOW_STEP,
   SUCCESS_BANNER,
 } from './constants';
 import { FailureDetails } from './FailureDetails';
+import { PriceStopDetails } from './PriceStopDetails';
 import { Banner, CardRow, SlowStepNote } from './styles';
 import {
   getCurrentStep,
@@ -102,6 +104,7 @@ const getFailureDescription = (run: FundingRun) => {
   if (code === BACKUP_OWNER_ERROR_CODE.CHANGED)
     return BACKUP_WALLET_CHANGED_DESCRIPTION;
   if (isBackupWalletRefusalCode(code)) return BACKUP_WALLET_REFUSED_DESCRIPTION;
+  if (code === 'PRICE_ABOVE_SHOWN') return [];
   return FUNDS_SAFE;
 };
 
@@ -109,6 +112,10 @@ type FundingProgressProps = {
   run: FundingRun;
   onRetry: () => void;
   isRetrying: boolean;
+  /** Gets the current price of a run stopped by its price. Sends nothing. */
+  onRefreshPrice: () => Promise<unknown>;
+  isRefreshingPrice: boolean;
+  onAcceptPrice: (amount: string) => void;
   onCancel?: () => void;
   isCancelling?: boolean;
 };
@@ -117,6 +124,9 @@ export const FundingProgress = ({
   run,
   onRetry,
   isRetrying,
+  onRefreshPrice,
+  isRefreshingPrice,
+  onAcceptPrice,
   onCancel,
   isCancelling,
 }: FundingProgressProps) => {
@@ -126,30 +136,45 @@ export const FundingProgress = ({
   let failureText: string | null = null;
   if (run.status === 'FAILED') {
     failureText =
-      run.error?.message ||
-      (failedStep ? getStepText(run, failedStep, 'failed') : GENERIC_FAILURE);
+      run.error?.error_code === 'PRICE_ABOVE_SHOWN'
+        ? PRICE_STOP.title
+        : run.error?.message ||
+          (failedStep
+            ? getStepText(run, failedStep, 'failed')
+            : GENERIC_FAILURE);
   }
+  const failedAt = failedStep
+    ? formatStepTime(failedStep.finished_at ?? failedStep.started_at)
+    : undefined;
 
   return (
     <>
       <StatusBanner run={run} failureText={failureText} />
       {failureText && (
         <CardRow>
-          <FailureDetails
-            title={failureText}
-            description={getFailureDescription(run)}
-            onRetry={onRetry}
-            isRetrying={isRetrying}
-            onCancel={onCancel}
-            isCancelling={isCancelling}
-            extra={
-              failedStep
-                ? formatStepTime(
-                    failedStep.finished_at ?? failedStep.started_at,
-                  )
-                : undefined
-            }
-          />
+          {run.price_stop ? (
+            <PriceStopDetails
+              key={run.error?.step_id}
+              priceStop={run.price_stop}
+              onRefreshPrice={onRefreshPrice}
+              isRefreshingPrice={isRefreshingPrice}
+              onAccept={onAcceptPrice}
+              isAccepting={isRetrying}
+              onCancel={onCancel}
+              isCancelling={isCancelling}
+              extra={failedAt}
+            />
+          ) : (
+            <FailureDetails
+              title={failureText}
+              description={getFailureDescription(run)}
+              onRetry={onRetry}
+              isRetrying={isRetrying}
+              onCancel={onCancel}
+              isCancelling={isCancelling}
+              extra={failedAt}
+            />
+          )}
         </CardRow>
       )}
       {logSteps.map((step) => (

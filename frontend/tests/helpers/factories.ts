@@ -1118,6 +1118,7 @@ export const makeFundingRun = (
     outstanding_amount: '15000000',
     quoted_at: 1790592071,
     next_refresh_at: 1790592251,
+    leftover_symbol: 'POL',
     exact: false,
   },
   quote_message: null,
@@ -1170,6 +1171,7 @@ export const makeFundingRun = (
     }),
   ],
   error: null,
+  price_stop: null,
   ...overrides,
 });
 

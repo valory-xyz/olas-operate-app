@@ -1,6 +1,6 @@
-import { TokenSymbol } from "@/config/tokens";
-import { EvmChainId } from "@/constants";
-import { Address } from "@/types/Address";
+import { TokenSymbol } from '@/config/tokens';
+import { EvmChainId } from '@/constants';
+import { Address } from '@/types/Address';
 
 export type WalletBalance = {
   walletAddress: Address;
@@ -50,7 +50,7 @@ export type ChainReads = Partial<
 >;
 
 export type ChainBalanceState = {
-  status: "never_read" | "fresh" | "old";
+  status: 'never_read' | 'fresh' | 'old';
   /** When the chain was last read completely, in ms */
   readAt: number | null;
 };

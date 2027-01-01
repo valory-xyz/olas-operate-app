@@ -1,12 +1,9 @@
-import { Button, Flex, QRCode, Skeleton, Typography } from 'antd';
-import { TbCopy } from 'react-icons/tb';
+import { Flex, QRCode, Skeleton, Typography } from 'antd';
 import styled from 'styled-components';
 
 import { InfoTooltip } from '@/components/ui';
-import { COLOR, COPY_ADDRESS_FAILED_MESSAGE } from '@/constants';
-import { useMessageApi } from '@/context/MessageProvider';
+import { COLOR } from '@/constants';
 import { FundingRun } from '@/types/FundingRun';
-import { copyToClipboard } from '@/utils/copyToClipboard';
 
 import {
   DEPOSIT_INSTRUCTION,
@@ -14,40 +11,13 @@ import {
   QR_CAPTION,
   QUOTE_COPY,
 } from './constants';
+import { DepositAddress } from './DepositAddress';
 import { FailureDetails } from './FailureDetails';
 import { QuoteCountdown } from './QuoteCountdown';
 import { Banner, CardRow, SectionRow, TokenIcon } from './styles';
-import {
-  formatBaseUnits,
-  getChainImage,
-  getChainName,
-  getChainNativeSymbol,
-  getTokenImage,
-} from './utils';
+import { formatBaseUnits, getChainName, getTokenImage } from './utils';
 
 const { Text, Title } = Typography;
-
-const AddressBox = styled(Flex)`
-  border: 1px solid ${COLOR.GRAY_3};
-  border-radius: 10px;
-  overflow: hidden;
-
-  > * {
-    padding: 8px 12px;
-  }
-
-  > :first-child {
-    padding: 8px 12px 8px 8px;
-  }
-`;
-
-const AddressText = styled(Text)`
-  flex: 1;
-  min-width: 0;
-  background: ${COLOR.BACKGROUND};
-  border-left: 1px solid ${COLOR.GRAY_3};
-  border-right: 1px solid ${COLOR.GRAY_3};
-`;
 
 const QrBox = styled(Flex)`
   && {
@@ -197,15 +167,7 @@ export const QuoteAndDeposit = ({
   onRefreshQuote,
   isRefreshing,
 }: QuoteAndDepositProps) => {
-  const message = useMessageApi();
   const address = run?.source.deposit_address;
-
-  const handleCopy = () => {
-    if (!address) return;
-    copyToClipboard(address)
-      .then(() => message.success('Address copied!'))
-      .catch(() => message.error(COPY_ADDRESS_FAILED_MESSAGE));
-  };
 
   if (!run) {
     return createError ? (
@@ -253,9 +215,7 @@ export const QuoteAndDeposit = ({
               </AmountAndSymbol>
               {!quote.exact && (
                 <InfoTooltip placement="top">
-                  {LEFTOVER_TOOLTIP(
-                    getChainNativeSymbol(run.destination.chain),
-                  )}
+                  {LEFTOVER_TOOLTIP(quote.leftover_symbol)}
                 </InfoTooltip>
               )}
             </Flex>
@@ -271,27 +231,7 @@ export const QuoteAndDeposit = ({
             {DEPOSIT_INSTRUCTION(chainName)}
           </Text>
         </Flex>
-        <AddressBox align="center">
-          <Flex gap={6} align="center">
-            <TokenIcon
-              src={getChainImage(source.chain)}
-              alt={chainName}
-              size={16}
-            />
-            <Text className="text-sm">{chainName}</Text>
-          </Flex>
-          <AddressText className="text-sm" ellipsis>
-            {address}
-          </AddressText>
-          <Button
-            type="text"
-            size="small"
-            icon={<TbCopy size={16} />}
-            onClick={handleCopy}
-          >
-            Copy
-          </Button>
-        </AddressBox>
+        <DepositAddress chain={source.chain} address={address} />
         <QrBox gap={16} align="center">
           <QrTile>
             <QRCode value={address} size={92} bordered={false} />

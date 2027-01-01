@@ -49,6 +49,8 @@ export type FundingRunQuote = {
   outstanding_amount: string;
   quoted_at: number;
   next_refresh_at: number;
+  /** The coin that unused funds arrive in. */
+  leftover_symbol: string;
   /** No bridge or swap; never re-quoted. */
   exact?: boolean;
 };
@@ -91,13 +93,29 @@ export type FundingRun = {
    * response is not validated, so readers must not assume it.
    */
   error: FundingRunError | null;
+  /** Set on a run that failed with `PRICE_ABOVE_SHOWN`. */
+  price_stop: FundingRunPriceStop | null;
+};
+
+/** The part of a run that stopped because it now costs more than was shown. */
+export type FundingRunPriceStop = {
+  chain: MiddlewareChain;
+  token: Address;
+  symbol: string;
+  decimals: number;
+  /** Where more of the token can be added. */
+  deposit_address: Address;
+  new_amount: string;
+  available_amount: string;
+  missing_amount: string;
+  next_refresh_at: number;
 };
 
 export type FundingRunError = {
   step_id: string;
   message: string;
-  /** The backup wallet `error_code` from the Safe step, if any. */
-  error_code?: BackupOwnerErrorCode;
+  /** A price stop, or the backup wallet `error_code` from the Safe step. */
+  error_code?: BackupOwnerErrorCode | 'PRICE_ABOVE_SHOWN';
 };
 
 /** A service's latest `COMPLETED` onboard run (`GET /funding_run/completed_onboard`). */

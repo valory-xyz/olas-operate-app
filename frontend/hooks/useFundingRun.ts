@@ -73,8 +73,13 @@ export const useFundingRun = () => {
     onError: invalidateActiveRun,
   });
 
-  const retryMutation = useMutation<FundingRun, Error, string>({
-    mutationFn: FundingRunService.retry,
+  const retryMutation = useMutation<
+    FundingRun,
+    Error,
+    { id: string; acceptedAmount?: string }
+  >({
+    mutationFn: ({ id, acceptedAmount }) =>
+      FundingRunService.retry(id, acceptedAmount),
     onSuccess: setActiveRun,
     onError: invalidateActiveRun,
   });

@@ -21,7 +21,11 @@ import type { BackupWalletLinkAction } from '../../../hooks/useLinkBackupWallet'
 import { FundingRequestService } from '../../../service/FundingRequest';
 import { Address } from '../../../types/Address';
 import { BackupOwnerErrorCode } from '../../../types/BackupWallet';
-import { FundingRun, FundingRunStep } from '../../../types/FundingRun';
+import {
+  FundingRun,
+  FundingRunPriceStop,
+  FundingRunStep,
+} from '../../../types/FundingRun';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
 import { SafeCreationError } from '../../../utils/error';
 import {
@@ -84,6 +88,7 @@ type HookState = {
   sourcesError?: boolean;
 };
 const mockRefetchActiveRun = jest.fn();
+const mockRefreshPrice = jest.fn();
 const mockRefetchSources = jest.fn();
 const mockCreateReset = jest.fn();
 let mockHookState: HookState = { activeRun: null };
@@ -110,7 +115,11 @@ jest.mock('../../../hooks/useFundingRun', () => ({
       error: mockHookState.createError ?? null,
       data: mockHookState.createdRun,
     },
-    refreshQuoteMutation: { mutate: mockRefreshQuote, isPending: false },
+    refreshQuoteMutation: {
+      mutate: mockRefreshQuote,
+      mutateAsync: mockRefreshPrice,
+      isPending: false,
+    },
     retryMutation: { mutate: mockRetry, isPending: false },
     cancelMutation: { mutate: mockCancel, isPending: false },
     cancelIfOnlyQuoted: mockCancelIfOnlyQuoted,
@@ -1179,7 +1188,7 @@ describe('FundingFlow — quote and deposit address', () => {
     fireEvent.mouseEnter(icon);
   };
 
-  it('explains the buffer and names the destination native token on a quoted run', async () => {
+  it('explains the buffer and names the coin that unused funds arrive in', async () => {
     mockHookState = { activeRun: makeFundingRun() };
     renderFlow();
 
@@ -1193,18 +1202,16 @@ describe('FundingFlow — quote and deposit address', () => {
     ).toBeInTheDocument();
   });
 
-  it("names the run's destination native token, not the host's", async () => {
+  it('names USDC when unused funds arrive as USDC', async () => {
+    const run = makeFundingRun();
     mockHookState = {
-      activeRun: partlyFundedRun({
-        destination: { chain: 'gnosis', wallet: 'master_safe' },
-      }),
+      activeRun: { ...run, quote: { ...run.quote!, leftover_symbol: 'USDC' } },
     };
-    renderFlow({ destinationChain: 'polygon' });
-
+    renderFlow();
     hoverBufferIcon();
 
     expect(
-      await screen.findByText(/Unused funds should arrive .* as XDAI\.$/),
+      await screen.findByText(/should arrive in your Pearl Wallet as USDC\./),
     ).toBeInTheDocument();
   });
 
@@ -1300,6 +1307,7 @@ describe('FundingFlow — quote and deposit address', () => {
           outstanding_amount: '740000000000000',
           quoted_at: 1790592071,
           next_refresh_at: 1790592251,
+          leftover_symbol: 'ETH',
           exact: false,
         },
         to_receive: [
@@ -1601,7 +1609,10 @@ describe('FundingFlow — progress', () => {
       screen.getByText("Don't worry, your funds remain safe."),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   });
 
   it('names the failed step in the banner and the row when the middleware sends no message', () => {
@@ -1620,7 +1631,10 @@ describe('FundingFlow — progress', () => {
 
     expect(screen.getAllByText("Couldn't finish the transfer")).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   });
 
   it('cancels a failed run and returns to chain selection', () => {
@@ -2460,7 +2474,10 @@ describe('FundingFlow — backup wallet refusals', () => {
       screen.getByText(BACKUP_WALLET_CHANGED_DESCRIPTION[0]),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   });
 
   it('falls back to the funds safe message when the owner check failed', () => {
@@ -2472,7 +2489,10 @@ describe('FundingFlow — backup wallet refusals', () => {
       screen.getByText("Don't worry, your funds remain safe."),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   });
 
   const submitPassword = async () => {
@@ -2515,7 +2535,10 @@ describe('FundingFlow — backup wallet refusals', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
     expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
   });
 
@@ -2555,7 +2578,10 @@ describe('FundingFlow — backup wallet refusals', () => {
     rerender(<FundingFlow {...ONBOARD_PROPS} />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   });
 
   it.each([
@@ -2635,7 +2661,10 @@ describe('FundingFlow — backup wallet refusals', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
     expect(mockGotoSetup).not.toHaveBeenCalled();
   });
 
@@ -2666,7 +2695,10 @@ describe('FundingFlow — backup wallet refusals', () => {
     await submitPassword();
 
     expect(mockLinkRunWallet).toHaveBeenCalledWith('correct');
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
     expect(screen.queryByText('Authorize Backup Wallet Setup')).toBeNull();
   });
 
@@ -2702,7 +2734,10 @@ describe('FundingFlow — backup wallet refusals', () => {
     ).toBeNull();
     mockLinkRunWallet.mockResolvedValueOnce(undefined);
     await submitPassword();
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
   }, 20_000);
 
   it('dismissing the modal keeps the failed step', () => {
@@ -2819,7 +2854,177 @@ describe('FundingFlow — backup wallet refusals', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(mockRetry).toHaveBeenCalledWith(run.id, expect.anything());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: undefined },
+      expect.anything(),
+    );
     expect(mockMessageError).not.toHaveBeenCalled();
+  });
+});
+
+describe('FundingFlow price stop', () => {
+  const NOW = 1790592100;
+  const PRICE_STOP_TEXT =
+    'The price went up, so Pearl stopped before swapping. Your funds are safe.';
+  const DEPOSIT_ADDRESS = '0x2222222222222222222222222222222222222222';
+
+  const stoppedRun = (priceStop: Partial<FundingRunPriceStop> = {}) => {
+    const base = makeFundingRun();
+    return makeFundingRun({
+      status: 'FAILED',
+      steps: base.steps.map((step) =>
+        step.id === 'bridge' ? { ...step, status: 'FAILED' } : step,
+      ),
+      error: {
+        step_id: 'bridge',
+        message: 'Price above shown',
+        error_code: 'PRICE_ABOVE_SHOWN',
+      },
+      price_stop: {
+        chain: 'base',
+        token: FUNDING_RUN_BASE_USDC,
+        symbol: 'USDC',
+        decimals: 6,
+        deposit_address: DEPOSIT_ADDRESS,
+        new_amount: '16000000',
+        available_amount: '16000000',
+        missing_amount: '0',
+        next_refresh_at: NOW + 180,
+        ...priceStop,
+      },
+    });
+  };
+
+  const renderStopped = (run = stoppedRun()) => {
+    mockHookState = { activeRun: run };
+    const view = renderFlow();
+    const poll = (next: FundingRun) => {
+      mockHookState = { activeRun: next };
+      view.rerender(<FundingFlow {...ONBOARD_PROPS} />);
+    };
+    return { run, poll };
+  };
+
+  const clickRetry = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    });
+  const getContinue = () => screen.getByRole('button', { name: 'Continue' });
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW * 1000 });
+    mockRefreshPrice.mockReset().mockResolvedValue(undefined);
+    mockRetry.mockReset();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('says why it stopped, and offers Retry', () => {
+    renderStopped();
+
+    expect(screen.getAllByText(PRICE_STOP_TEXT).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Price above shown')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+    expect(screen.queryByText(/New amount/)).not.toBeInTheDocument();
+  });
+
+  it('shows the new amount on Retry and sends nothing', async () => {
+    const { run } = renderStopped();
+    await clickRetry();
+
+    expect(mockRefreshPrice).toHaveBeenCalledWith(run.id);
+    expect(
+      screen.getByText('New amount: 16.00 USDC. Already there: 16.00 USDC.'),
+    ).toBeInTheDocument();
+    expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  it('sends the accepted amount once on Continue', async () => {
+    const { run } = renderStopped();
+    await clickRetry();
+    fireEvent.click(getContinue());
+
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: '16000000' },
+      expect.anything(),
+    );
+  });
+
+  it('asks again when the price on screen runs out', async () => {
+    const { run, poll } = renderStopped();
+    await clickRetry();
+    await act(async () => {
+      jest.advanceTimersByTime(179_000);
+    });
+    expect(mockRefreshPrice).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
+    expect(mockRefreshPrice).toHaveBeenCalledTimes(2);
+
+    poll(
+      stoppedRun({
+        new_amount: '15500000',
+        next_refresh_at: NOW + 360,
+      }),
+    );
+    fireEvent.click(getContinue());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: '15500000' },
+      expect.anything(),
+    );
+  });
+
+  it('keeps asking every 5 seconds while a new price cannot be read, also when the screen rerenders', async () => {
+    const { run, poll } = renderStopped();
+    await clickRetry();
+    mockRefreshPrice.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      jest.advanceTimersByTime(180_000);
+    });
+    expect(mockRefreshPrice).toHaveBeenCalledTimes(2);
+
+    for (let second = 0; second < 5; second++) {
+      poll({ ...run });
+      await act(async () => {
+        jest.advanceTimersByTime(1_000);
+      });
+    }
+    expect(mockRefreshPrice).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks for the rest when there is not enough, and continues once it arrives', async () => {
+    const { run, poll } = renderStopped(
+      stoppedRun({ available_amount: '15000000', missing_amount: '1000000' }),
+    );
+    await clickRetry();
+
+    expect(
+      screen.getByText('Send 1.00 USDC more on Base to continue.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(DEPOSIT_ADDRESS)).toBeInTheDocument();
+    expect(getContinue()).toBeDisabled();
+
+    poll(stoppedRun());
+    expect(screen.queryByText(DEPOSIT_ADDRESS)).not.toBeInTheDocument();
+    fireEvent.click(getContinue());
+    expect(mockRetry).toHaveBeenCalledWith(
+      { id: run.id, acceptedAmount: '16000000' },
+      expect.anything(),
+    );
+  });
+
+  it('says so when the new price cannot be read, and Retry works again', async () => {
+    mockRefreshPrice.mockRejectedValueOnce(new Error('No price right now'));
+    renderStopped();
+    await clickRetry();
+
+    expect(mockMessageError).toHaveBeenCalledWith('No price right now');
+    expect(screen.queryByText(/New amount/)).not.toBeInTheDocument();
+
+    await clickRetry();
+    expect(screen.getByText(/New amount/)).toBeInTheDocument();
   });
 });

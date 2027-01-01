@@ -248,10 +248,13 @@ describe('useFundingRun', () => {
     await waitFor(() => expect(result.current.activeRun).toEqual(failed));
 
     await act(async () => {
-      await result.current.retryMutation.mutateAsync(failed.id);
+      await result.current.retryMutation.mutateAsync({
+        id: failed.id,
+        acceptedAmount: '16000000',
+      });
     });
 
-    expect(mockService.retry).toHaveBeenCalledWith(failed.id);
+    expect(mockService.retry).toHaveBeenCalledWith(failed.id, '16000000');
     await waitFor(() => expect(result.current.activeRun).toEqual(resumed));
   });
 

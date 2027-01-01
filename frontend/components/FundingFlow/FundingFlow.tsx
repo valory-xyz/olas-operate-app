@@ -267,8 +267,11 @@ export const FundingFlow = (props: FundingFlowProps) => {
   useEffect(() => {
     if (linkingRunId && displayedRunId !== linkingRunId) setLinkingRunId(null);
   }, [linkingRunId, displayedRunId]);
-  const retryRun = (runId: string) =>
-    retryMutation.mutate(runId, { onError: showMutationError });
+  const retryRun = (id: string, acceptedAmount?: string) =>
+    retryMutation.mutate(
+      { id, acceptedAmount },
+      { onError: showMutationError },
+    );
   const handleRetry = (failedRun: FundingRun) => {
     const errorCode = failedRun.error?.error_code;
     if (!isBackupWalletRefusalCode(errorCode)) {
@@ -486,6 +489,9 @@ export const FundingFlow = (props: FundingFlowProps) => {
             run={run}
             onRetry={() => handleRetry(run)}
             isRetrying={retryMutation.isPending}
+            onRefreshPrice={() => refreshQuoteMutation.mutateAsync(run.id)}
+            isRefreshingPrice={refreshQuoteMutation.isPending}
+            onAcceptPrice={(amount) => retryRun(run.id, amount)}
             onCancel={() => cancelRun(run.id)}
             isCancelling={cancelMutation.isPending}
           />

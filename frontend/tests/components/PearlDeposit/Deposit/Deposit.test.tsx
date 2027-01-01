@@ -3,7 +3,7 @@ import { createElement } from 'react';
 
 import { EvmChainIdMap } from '../../../../constants/chains';
 import { FundingRun } from '../../../../types/FundingRun';
-import { makeFundingRun } from '../../../helpers/factories';
+import { makeBalanceStatus, makeFundingRun } from '../../../helpers/factories';
 
 jest.mock('next/image', () => ({
   __esModule: true,
@@ -175,6 +175,7 @@ const setupWalletMock = (
   overrides: Partial<ReturnType<typeof mockUsePearlWallet>> = {},
 ) => {
   mockUsePearlWallet.mockReturnValue({
+    balanceStatus: makeBalanceStatus(),
     onDepositAmountChange: mockOnDepositAmountChange,
     amountsToDeposit: {
       ETH: { amount: 6 },
