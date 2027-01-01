@@ -264,9 +264,9 @@ describe('logger', () => {
   );
 
   it.each([
-    ['the console', {}],
-    ['no transport', undefined],
-  ])('only removes %s when it fails', (_, transport) => {
+    ['an error from the console', {}],
+    ['an error without a transport', undefined],
+  ])('opens no file and logs nothing for %s', (_, transport) => {
     const { logger } = loadLogger();
     logger.emit('error', diskFull(), transport);
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
