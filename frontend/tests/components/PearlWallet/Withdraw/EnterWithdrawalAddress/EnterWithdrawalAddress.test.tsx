@@ -4,10 +4,12 @@ import { EnterWithdrawalAddress } from '../../../../../components/PearlWallet/Wi
 import { GNOSIS_TOKEN_CONFIG } from '../../../../../config/tokens';
 import { AddressZero } from '../../../../../constants/address';
 import { PAGES } from '../../../../../constants/pages';
+import { BalanceStatus } from '../../../../../hooks/useBalanceStatus';
 import { WalletService } from '../../../../../service/Wallet';
 import { TransferOutcome } from '../../../../../types/Transfer';
 import { PasswordAttemptsError } from '../../../../../utils/error';
 import {
+  makeBalanceStatus,
   makeInsufficientGasError,
   makeTransferResult,
   MOCK_TX_HASH_1,
@@ -26,6 +28,7 @@ const mockGoto = jest.fn();
 const mockOnReset = jest.fn();
 const mockOnPasswordRefused = jest.fn();
 const mockValidatePassword = jest.fn();
+let mockBalanceStatus = makeBalanceStatus();
 const mockReviewedTransfers = [
   {
     chain: 'gnosis',
@@ -76,6 +79,7 @@ jest.mock('../../../../../context/PearlWalletProvider', () => ({
   usePearlWallet: () => ({
     onReset: mockOnReset,
     walletChainId: 100,
+    balanceStatus: mockBalanceStatus,
     reviewedTransfers: mockReviewedTransfers,
   }),
 }));
@@ -90,10 +94,17 @@ jest.mock('../../../../../components/custom-icons', () => ({
 
 const mockWithdraw = WalletService.withdraw as jest.Mock;
 
-const renderScreen = () =>
-  render(<EnterWithdrawalAddress onBack={jest.fn()} />, {
+const renderScreen = () => {
+  const { rerender } = render(<EnterWithdrawalAddress onBack={jest.fn()} />, {
     wrapper: createQueryClientWrapper(),
   });
+  return {
+    setBalanceStatus: (status: BalanceStatus['status']) => {
+      mockBalanceStatus = makeBalanceStatus({ status });
+      rerender(<EnterWithdrawalAddress onBack={jest.fn()} />);
+    },
+  };
+};
 
 const continueWith = (address: string) => {
   fireEvent.change(screen.getByPlaceholderText('0x...'), {
@@ -126,6 +137,7 @@ describe('EnterWithdrawalAddress', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockValidatePassword.mockResolvedValue(true);
+    mockBalanceStatus = makeBalanceStatus();
   });
 
   it('shows the reviewed amounts, never rounded up', () => {
@@ -348,5 +360,44 @@ describe('EnterWithdrawalAddress', () => {
     expect(
       screen.getByPlaceholderText('Enter your password'),
     ).toBeInTheDocument();
+  });
+
+  it('waits while the balances are old, then sends the reviewed amounts', async () => {
+    mockWithdraw.mockResolvedValue(makeTransferResult());
+    const { setBalanceStatus } = renderScreen();
+
+    setBalanceStatus('old');
+    continueWith(ADDRESS);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('once the update');
+    expect(
+      screen.queryByPlaceholderText('Enter your password'),
+    ).not.toBeInTheDocument();
+
+    setBalanceStatus('fresh');
+    continueWith(ADDRESS);
+    enterPassword();
+    setBalanceStatus('old');
+    await clickWithdraw();
+    expect(mockValidatePassword).not.toHaveBeenCalled();
+    expect(mockWithdraw).not.toHaveBeenCalled();
+
+    setBalanceStatus('fresh');
+    await clickWithdraw();
+    expect(mockWithdraw.mock.calls[0][0].withdraw_assets.gnosis).toEqual({
+      [GNOSIS_TOKEN_CONFIG.OLAS!.address!]: '1240560000000000000001',
+      [AddressZero]: '12000000000000000000',
+    });
+  });
+
+  it('holds Try Again while the balances are old', async () => {
+    mockWithdraw.mockResolvedValue(makeTransferResult({ outcome: 'not_sent' }));
+    const { setBalanceStatus } = renderScreen();
+    continueWith(ADDRESS);
+    enterPassword();
+    await clickWithdraw();
+
+    setBalanceStatus('old');
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(mockWithdraw).toHaveBeenCalledTimes(1);
   });
 });

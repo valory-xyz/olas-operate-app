@@ -4,12 +4,14 @@ import { ConfirmTransfer } from '../../../../components/AgentWallet/FundAgent/Co
 import { AddressZero } from '../../../../constants/address';
 import { MiddlewareChainMap } from '../../../../constants/chains';
 import { PAGES } from '../../../../constants/pages';
+import { BalanceStatus } from '../../../../hooks/useBalanceStatus';
 import { FundService } from '../../../../service/Fund';
 import { TransferOutcome } from '../../../../types/Transfer';
 import {
   DEFAULT_EOA_ADDRESS,
   DEFAULT_SAFE_ADDRESS,
   DEFAULT_SERVICE_CONFIG_ID,
+  makeBalanceStatus,
   makeInsufficientGasError,
   makeTransferResult,
 } from '../../../helpers/factories';
@@ -65,15 +67,17 @@ jest.mock('../../../../components/custom-icons', () => ({
 const mockFundAgent = FundService.fundAgent as jest.Mock;
 const onClose = jest.fn();
 
-const renderComponent = () =>
-  render(
-    <ConfirmTransfer
-      canTransfer
-      fundsToTransfer={{ XDAI: { amount: 1.5 }, OLAS: { amount: 0 } }}
-      onClose={onClose}
-    />,
-    { wrapper: createQueryClientWrapper() },
-  );
+const confirmTransfer = (status: BalanceStatus['status'] = 'fresh') => (
+  <ConfirmTransfer
+    canTransfer={status !== 'never_read'}
+    balanceStatus={makeBalanceStatus({ status })}
+    fundsToTransfer={{ XDAI: { amount: 1.5 }, OLAS: { amount: 0 } }}
+    onClose={onClose}
+  />
+);
+
+const renderComponent = (status?: BalanceStatus['status']) =>
+  render(confirmTransfer(status), { wrapper: createQueryClientWrapper() });
 
 const getConfirmButton = () =>
   screen.getByRole('button', { name: 'Confirm Transfer' });
@@ -178,5 +182,36 @@ describe('ConfirmTransfer', () => {
     expect(mockGoto).toHaveBeenCalledWith(PAGES.FundPearlWallet, {
       chain: 'base',
     });
+  });
+
+  it.each(['old', 'never_read'] as const)(
+    'explains that it has to wait for %s balances, then sends the entered amounts',
+    async (status) => {
+      mockFundAgent.mockResolvedValue(makeTransferResult());
+      const { rerender } = renderComponent(status);
+      fireEvent.click(getConfirmButton());
+      expect(screen.getByRole('tooltip')).toHaveTextContent('You can continue');
+      expect(mockFundAgent).not.toHaveBeenCalled();
+
+      rerender(confirmTransfer('fresh'));
+      await act(async () => {
+        fireEvent.click(getConfirmButton());
+      });
+      expect(mockFundAgent).toHaveBeenCalledTimes(1);
+      expect(mockFundAgent.mock.calls[0][0].funds).toEqual({
+        gnosis: {
+          [DEFAULT_SAFE_ADDRESS]: { [AddressZero]: '1500000000000000000' },
+        },
+      });
+    },
+  );
+
+  it('holds Try Again while the balances are old', async () => {
+    const { rerender } = await confirmWithResult(
+      makeTransferResult({ outcome: 'not_sent' }),
+    );
+    rerender(confirmTransfer('old'));
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(mockFundAgent).toHaveBeenCalledTimes(1);
   });
 });

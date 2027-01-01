@@ -2,6 +2,7 @@ import { Button, Flex, Modal, Typography } from 'antd';
 import { compact, uniq } from 'lodash';
 import { ReactNode } from 'react';
 
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
 import {
   LoadingOutlined,
   SuccessOutlined,
@@ -69,6 +70,8 @@ type MoneyActionWindowProps = {
   };
   unknownButton: WindowButton;
   onTryAgain: () => void;
+  /** Try Again waits until this balance is known and current. */
+  balanceGuard?: BalanceGuard;
   gasCase: InsufficientSignerGasCase;
   onFundGas: (gasError: InsufficientGasErrorBody) => void;
   /** Runs after any way of closing the window, once its result is cleared. */
@@ -83,6 +86,7 @@ export const MoneyActionWindow = ({
   sent,
   unknownButton,
   onTryAgain,
+  balanceGuard,
   gasCase,
   onFundGas,
   onClose,
@@ -169,9 +173,20 @@ export const MoneyActionWindow = ({
           description={`Something went wrong with your ${lowerSubject}. Please try again or contact Valory support.`}
         >
           <Flex gap={12} vertical>
-            <Button onClick={onTryAgain} type="primary" block>
-              Try Again
-            </Button>
+            {balanceGuard ? (
+              <BalanceGuardedButton
+                guard={balanceGuard}
+                onClick={onTryAgain}
+                type="primary"
+                block
+              >
+                Try Again
+              </BalanceGuardedButton>
+            ) : (
+              <Button onClick={onTryAgain} type="primary" block>
+                Try Again
+              </Button>
+            )}
             <ContactSupportButton />
           </Flex>
         </WindowContent>

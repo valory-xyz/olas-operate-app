@@ -13,6 +13,7 @@ import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbol } from '@/config/tokens';
 import { EvmChainId, type EvmChainName, MasterSafe, PAGES } from '@/constants';
 import {
+  BalanceStatus,
   useArchivedAgents,
   useAvailableAssets,
   useBalanceAndRefillRequirementsContext,
@@ -20,6 +21,7 @@ import {
   useFundingEligibleServices,
   useMasterWalletContext,
   usePageState,
+  usePearlWalletBalanceStatus,
   useService,
   useServices,
 } from '@/hooks';
@@ -108,6 +110,8 @@ const PearlWalletContext = createContext<{
     chainId: EvmChainId,
     options?: { canNavigateOnReset?: boolean },
   ) => void;
+  /** Whether the balances on the selected chain are current */
+  balanceStatus: BalanceStatus;
   availableAssets: AvailableAsset[];
   stakedAssets: StakedAsset[];
   amountsToWithdraw: TokenAmounts;
@@ -134,6 +138,12 @@ const PearlWalletContext = createContext<{
   masterSafeAddress: null,
   onWalletChainChange: () => {},
   chains: [],
+  balanceStatus: {
+    status: 'never_read',
+    readAt: null,
+    chainName: '',
+    isLoading: false,
+  },
   stakedAssets: [],
   availableAssets: [],
   amountsToWithdraw: {},
@@ -217,6 +227,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
         walletStep !== STEPS.DEPOSIT ||
         pageState !== PAGES.DepositOlasForStaking,
     });
+  const balanceStatus = usePearlWalletBalanceStatus(walletChainId);
   const masterSafeAddress = useMemo(
     () => getMasterSafeAddress(walletChainId, masterSafes),
     [masterSafes, walletChainId],
@@ -355,6 +366,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
         gotoPearlWallet,
 
         isLoading,
+        balanceStatus,
         availableAssets,
         stakedAssets,
         masterSafeAddress,

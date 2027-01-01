@@ -6,6 +6,7 @@ import {
   PASSWORD_ATTEMPTS_MESSAGE,
 } from '../../../../../constants/errors';
 import { PasswordCheck } from '../../../../../hooks/useValidatePassword';
+import { makeBalanceStatus } from '../../../../helpers/factories';
 import {
   blockedLimiterCases,
   mockUsePasswordLimiter,
@@ -35,6 +36,7 @@ const passwordCheck = (lastCheck: PasswordCheck | null) => ({
 const prompt = () => (
   <EnterPasswordBeforeWithdrawal
     password="pass"
+    balanceGuard={{ balance: makeBalanceStatus(), action: 'withdraw' }}
     onPasswordChange={jest.fn()}
     onWithdrawalFunds={jest.fn()}
     onCancel={jest.fn()}

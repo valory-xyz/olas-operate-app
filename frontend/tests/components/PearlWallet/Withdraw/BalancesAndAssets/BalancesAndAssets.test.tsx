@@ -161,6 +161,7 @@ const mockWallet = (chains: WalletChain[], walletChainId: EvmChainId) =>
     onWalletChainChange: jest.fn(),
     onReset: jest.fn(),
     masterSafeAddress: null,
+    balanceStatus: { status: 'fresh' },
   });
 
 const renderWith = (

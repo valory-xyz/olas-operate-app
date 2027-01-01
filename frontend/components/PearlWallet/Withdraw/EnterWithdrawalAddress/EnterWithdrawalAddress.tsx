@@ -1,6 +1,7 @@
-import { Button, Flex, Input, Modal, Typography } from 'antd';
+import { Flex, Input, Modal, Typography } from 'antd';
 import { useCallback, useState } from 'react';
 
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
 import { MoneyActionWindow } from '@/components/MoneyAction';
 import { AddressRefusalMessage, CardFlex, cardStyles } from '@/components/ui';
 import { PAGES } from '@/constants';
@@ -27,12 +28,14 @@ const WithdrawAddressLabel = () => (
 type WithdrawalAddressInputProps = {
   withdrawAddress: string;
   refusal: AddressRefusal | null;
+  balanceGuard: BalanceGuard;
   onWithAddressChange: (value: string) => void;
   onContinue: () => void;
 };
 const WithdrawalAddressInput = ({
   withdrawAddress,
   refusal,
+  balanceGuard,
   onWithAddressChange,
   onContinue,
 }: WithdrawalAddressInputProps) => (
@@ -57,9 +60,15 @@ const WithdrawalAddressInput = ({
         )}
       </Flex>
 
-      <Button onClick={onContinue} type="primary" block size="large">
+      <BalanceGuardedButton
+        guard={balanceGuard}
+        onClick={onContinue}
+        type="primary"
+        block
+        size="large"
+      >
         Continue
-      </Button>
+      </BalanceGuardedButton>
     </Flex>
   </CardFlex>
 );
@@ -70,7 +79,11 @@ export const EnterWithdrawalAddress = ({
   onBack,
 }: EnterWithdrawalAddressProps) => {
   const { masterSafes } = useMasterWalletContext();
-  const { onReset } = usePearlWallet();
+  const { onReset, balanceStatus } = usePearlWallet();
+  const balanceGuard: BalanceGuard = {
+    balance: balanceStatus,
+    action: 'withdraw',
+  };
   const { goto } = usePageState();
   const { action, withdraw } = useWithdrawFunds();
 
@@ -109,6 +122,7 @@ export const EnterWithdrawalAddress = ({
       <WithdrawalAddressInput
         withdrawAddress={withdrawalAddress}
         refusal={refusal}
+        balanceGuard={balanceGuard}
         onWithAddressChange={handleAddressChange}
         onContinue={handleContinue}
       />
@@ -127,6 +141,7 @@ export const EnterWithdrawalAddress = ({
         >
           <EnterPasswordBeforeWithdrawal
             password={password}
+            balanceGuard={balanceGuard}
             onPasswordChange={setPassword}
             onWithdrawalFunds={handleWithdraw}
             onCancel={closePasswordModal}
@@ -150,6 +165,7 @@ export const EnterWithdrawalAddress = ({
         gasCase="pearl-withdraw"
         onFundGas={({ chain }) => goto(PAGES.FundPearlWallet, { chain })}
         onTryAgain={handleWithdraw}
+        balanceGuard={balanceGuard}
         onClose={handleClose}
       />
     </Flex>

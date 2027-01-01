@@ -28,6 +28,7 @@ jest.mock('../../../hooks', () => ({
   useService: jest.fn(),
   useBalanceContext: jest.fn(),
   useRewardContext: jest.fn(),
+  useAgentWalletBalanceStatus: jest.fn(),
   useAvailableAgentAssets: jest.fn(),
   usePageState: jest.fn(),
 }));

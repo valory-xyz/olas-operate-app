@@ -68,6 +68,7 @@ jest.mock('../../hooks', () => ({
     getStakedOlasBalanceOf: jest.fn(() => 0),
     getStakedOlasBalanceByServiceConfigId: jest.fn(() => 0),
   })),
+  usePearlWalletBalanceStatus: jest.fn(),
   useFundingEligibleServices: () => ({
     getFundingEligibleServiceConfigIdsOf:
       mockGetFundingEligibleServiceConfigIdsOf,

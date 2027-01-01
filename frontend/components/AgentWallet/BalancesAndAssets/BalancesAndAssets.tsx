@@ -1,10 +1,12 @@
 import { Button, Flex, Modal, Typography } from 'antd';
 import { useState } from 'react';
 
+import { BalanceStatusAlert } from '@/components/BalanceStatus';
 import { CardFlex, WalletsTooltip } from '@/components/ui';
 import { PAGES } from '@/constants';
 import { usePageState, useService, useServices } from '@/hooks';
 
+import { useAgentWallet } from '../AgentWalletProvider';
 import { AgentTransactionHistory } from './AgentTransactionHistory';
 import { AgentWalletOperation } from './AgentWalletOperation';
 import { AvailableAssetsTable } from './AvailableAssetsTable';
@@ -30,19 +32,23 @@ const AvailableAssetsTooltip = () => {
   );
 };
 
-const AvailableAssets = () => (
-  <Flex vertical gap={12}>
-    <Flex align="center" gap={8}>
-      <Title level={5} className="m-0">
-        Available Assets
-      </Title>
-      <AvailableAssetsTooltip />
+const AvailableAssets = () => {
+  const { balanceStatus } = useAgentWallet();
+  return (
+    <Flex vertical gap={12}>
+      <Flex align="center" gap={8}>
+        <Title level={5} className="m-0">
+          Available Assets
+        </Title>
+        <AvailableAssetsTooltip />
+      </Flex>
+      <CardFlex $noBorder $padding="24px 24px 16px">
+        <BalanceStatusAlert balance={balanceStatus} centered />
+        <AvailableAssetsTable />
+      </CardFlex>
     </Flex>
-    <CardFlex $noBorder $padding="24px 24px 16px">
-      <AvailableAssetsTable />
-    </CardFlex>
-  </Flex>
-);
+  );
+};
 
 // const TransactionHistory = () => (
 //   <Flex vertical gap={24}>

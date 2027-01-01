@@ -1,7 +1,11 @@
 import { Button, Flex, Typography } from 'antd';
 
 import { Alert } from '@/components/ui';
-import { useAgentFundingRequests, useServices } from '@/hooks';
+import {
+  useAgentFundingRequests,
+  useAgentWalletBalanceStatus,
+  useServices,
+} from '@/hooks';
 import { isInStakingMode } from '@/utils/stakingProgram';
 
 const { Text } = Typography;
@@ -13,6 +17,7 @@ type AgentLowBalanceAlertProps = {
 export const AgentLowBalanceAlert = ({ onFund }: AgentLowBalanceAlertProps) => {
   const { isAgentBalanceLow, agentTokenRequirementsFormatted } =
     useAgentFundingRequests();
+  const { status: balanceStatus } = useAgentWalletBalanceStatus();
   const { selectedAgentConfig, selectedService } = useServices();
   // Staking requirements apply only to a staked instance: an unstaked Connect
   // has none.
@@ -23,7 +28,7 @@ export const AgentLowBalanceAlert = ({ onFund }: AgentLowBalanceAlertProps) => {
       selectedService,
     ) === true;
 
-  if (!isAgentBalanceLow) return null;
+  if (!isAgentBalanceLow || balanceStatus === 'never_read') return null;
 
   return (
     <Alert

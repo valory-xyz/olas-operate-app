@@ -3,6 +3,7 @@ import { isEmpty, kebabCase, values } from 'lodash';
 import Image from 'next/image';
 import { useEffect } from 'react';
 
+import { BalanceAmount } from '@/components/BalanceStatus';
 import { isRunStarted } from '@/components/FundingFlow/utils';
 import {
   Alert,
@@ -40,8 +41,10 @@ const DepositTitle = () => (
 );
 
 const LowPearlWalletBalanceAlertForCurrentChain = () => {
-  const { walletChainId, defaultRequirementDepositValues } = usePearlWallet();
+  const { walletChainId, defaultRequirementDepositValues, balanceStatus } =
+    usePearlWallet();
 
+  if (balanceStatus.status === 'never_read') return null;
   if (!walletChainId || isEmpty(defaultRequirementDepositValues)) return null;
 
   return (
@@ -129,6 +132,7 @@ export const Deposit = ({
     onDepositAmountChange,
     amountsToDeposit,
     availableAssets,
+    balanceStatus,
     masterSafeAddress,
     walletChainId,
     initializeDepositAmounts,
@@ -166,6 +170,11 @@ export const Deposit = ({
                   onDepositAmountChange(symbol, { amount: x ?? 0 })
                 }
                 showQuickSelects={false}
+                renderBalance={(balance) => (
+                  <BalanceAmount balance={balanceStatus}>
+                    {balance}
+                  </BalanceAmount>
+                )}
               />
             ))}
           </Flex>

@@ -1,5 +1,10 @@
-import { Button, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 
+import {
+  BalanceAmount,
+  BalanceGuardedButton,
+  BalanceStatusAlert,
+} from '@/components/BalanceStatus';
 import {
   BackButton,
   CardFlex,
@@ -21,8 +26,9 @@ export const SelectAmountToWithdraw = ({
   onBack,
   onContinue,
 }: SelectAmountToWithdrawProps) => {
-  const { availableAssets, amountsToWithdraw, onAmountChange } =
+  const { availableAssets, amountsToWithdraw, onAmountChange, balanceStatus } =
     usePearlWallet();
+  const isBalanceUnknown = balanceStatus.status === 'never_read';
 
   const amounts = availableAssets.map(({ symbol, amount: balance }) => ({
     amount: amountsToWithdraw?.[symbol]?.amount ?? 0,
@@ -46,30 +52,42 @@ export const SelectAmountToWithdraw = ({
 
         <PearlWalletToExternalWallet />
 
-        <Flex justify="space-between" align="center" vertical gap={16}>
-          {availableAssets.map(({ amount, symbol }) => (
-            <TokenAmountInput
-              key={symbol}
-              tokenSymbol={symbol}
-              value={amountsToWithdraw?.[symbol]?.amount ?? 0}
-              maxAmount={amount}
-              totalAmount={amount}
-              onChange={(inputValue, details) =>
-                onAmountChange(symbol, { amount: inputValue ?? 0, ...details })
-              }
-            />
-          ))}
-        </Flex>
+        <div>
+          <BalanceStatusAlert balance={balanceStatus} />
+          <Flex justify="space-between" align="center" vertical gap={16}>
+            {availableAssets.map(({ amount, symbol }) => (
+              <TokenAmountInput
+                key={symbol}
+                tokenSymbol={symbol}
+                value={amountsToWithdraw?.[symbol]?.amount ?? 0}
+                maxAmount={isBalanceUnknown ? undefined : amount}
+                totalAmount={amount}
+                renderBalance={(balance) => (
+                  <BalanceAmount balance={balanceStatus}>
+                    {balance}
+                  </BalanceAmount>
+                )}
+                onChange={(inputValue, details) =>
+                  onAmountChange(symbol, {
+                    amount: inputValue ?? 0,
+                    ...details,
+                  })
+                }
+              />
+            ))}
+          </Flex>
+        </div>
 
-        <Button
-          disabled={!canContinue}
+        <BalanceGuardedButton
+          guard={{ balance: balanceStatus, action: 'withdraw' }}
+          disabled={!canContinue && !isBalanceUnknown}
           onClick={onContinue}
           type="primary"
           size="large"
           block
         >
           Continue
-        </Button>
+        </BalanceGuardedButton>
       </Flex>
     </CardFlex>
   );

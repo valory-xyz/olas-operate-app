@@ -1,6 +1,7 @@
 import { Flex, TableColumnsType, Typography } from 'antd';
 import Image from 'next/image';
 
+import { BalanceAmount } from '@/components/BalanceStatus';
 import { Table } from '@/components/ui';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
@@ -8,6 +9,15 @@ import { AvailableAsset } from '@/types/Wallet';
 import { formatNumber } from '@/utils';
 
 const { Text } = Typography;
+
+const AssetAmount = ({ amount }: { amount: number }) => {
+  const { balanceStatus } = usePearlWallet();
+  return (
+    <BalanceAmount balance={balanceStatus}>
+      <Text type="secondary">{formatNumber(amount, 4)}</Text>
+    </BalanceAmount>
+  );
+};
 
 const columns: TableColumnsType<AvailableAsset> = [
   {
@@ -30,7 +40,7 @@ const columns: TableColumnsType<AvailableAsset> = [
     title: 'Amount',
     key: 'amount',
     render: (_: unknown, record: AvailableAsset) => (
-      <Text type="secondary">{formatNumber(record.amount, 4)}</Text>
+      <AssetAmount amount={record.amount} />
     ),
     width: '50%',
   },

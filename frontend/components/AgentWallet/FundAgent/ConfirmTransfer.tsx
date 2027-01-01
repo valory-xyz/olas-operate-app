@@ -1,12 +1,13 @@
-import { Button } from 'antd';
 import { isEmpty, set, values } from 'lodash';
 import { useCallback, useMemo } from 'react';
 
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
 import { MoneyActionWindow } from '@/components/MoneyAction';
 import { getRequestedTransfers } from '@/components/MoneyAction/utils';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero, MiddlewareChain, PAGES } from '@/constants';
 import {
+  BalanceStatus,
   MoneyRequest,
   useAgentFundingRequests,
   useMoneyAction,
@@ -34,6 +35,8 @@ import { useAgentWallet } from '../AgentWalletProvider';
 
 type ConfirmTransferProps = {
   canTransfer?: boolean;
+  /** The Pearl Wallet balance the funds come from */
+  balanceStatus: BalanceStatus;
   fundsToTransfer: TokenAmounts;
   /** The window was closed: the money went out, may have gone out, or didn't. */
   onClose: (outcome: TransferOutcome) => void;
@@ -126,6 +129,7 @@ export const prepareAgentFundsForTransfer = ({
 
 export const ConfirmTransfer = ({
   canTransfer,
+  balanceStatus,
   fundsToTransfer,
   onClose,
 }: ConfirmTransferProps) => {
@@ -207,17 +211,27 @@ export const ConfirmTransfer = ({
     return canTransfer;
   }, [fundsToTransfer, serviceSafe, canTransfer]);
 
+  const isBalanceUnknown = balanceStatus.status === 'never_read';
+  const balanceGuard: BalanceGuard = {
+    balance: balanceStatus,
+    action: 'fund_agent',
+  };
+
   return (
     <>
-      <Button
-        disabled={!canConfirmTransfer || state.step === 'in_progress'}
+      <BalanceGuardedButton
+        guard={balanceGuard}
+        disabled={
+          (!canConfirmTransfer && !isBalanceUnknown) ||
+          state.step === 'in_progress'
+        }
         onClick={handleConfirmTransfer}
         type="primary"
         className="w-full"
         size="large"
       >
         Confirm Transfer
-      </Button>
+      </BalanceGuardedButton>
 
       <MoneyActionWindow
         action={action}
@@ -231,6 +245,7 @@ export const ConfirmTransfer = ({
         gasCase="fund-agent"
         onFundGas={({ chain }) => goto(PAGES.FundPearlWallet, { chain })}
         onTryAgain={() => request && sendFunds(request)}
+        balanceGuard={balanceGuard}
         onClose={onClose}
       />
     </>

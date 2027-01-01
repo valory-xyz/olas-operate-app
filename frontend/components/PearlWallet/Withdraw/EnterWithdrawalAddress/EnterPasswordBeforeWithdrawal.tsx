@@ -2,6 +2,7 @@ import { Button, Flex, Input, Typography } from 'antd';
 import { useCallback } from 'react';
 import { useIsMounted } from 'usehooks-ts';
 
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
 import { Alert } from '@/components/ui';
 import { INCORRECT_PASSWORD_MESSAGE } from '@/constants/errors';
 import { usePasswordLimiter, useValidatePassword } from '@/hooks';
@@ -22,6 +23,7 @@ const PasswordLabel = () => (
 
 type EnterPasswordBeforeWithdrawalProps = {
   password: string;
+  balanceGuard: BalanceGuard;
   onPasswordChange: (value: string) => void;
   onWithdrawalFunds: () => void;
   onCancel: () => void;
@@ -29,6 +31,7 @@ type EnterPasswordBeforeWithdrawalProps = {
 
 export const EnterPasswordBeforeWithdrawal = ({
   password,
+  balanceGuard,
   onPasswordChange,
   onWithdrawalFunds,
   onCancel,
@@ -70,14 +73,15 @@ export const EnterPasswordBeforeWithdrawal = ({
 
       <Flex gap={12} justify="end">
         <Button onClick={onCancel}>Cancel</Button>
-        <Button
+        <BalanceGuardedButton
+          guard={balanceGuard}
           disabled={!password || isBlocked}
           loading={isLoading}
           onClick={handleBeforeWithdrawFunds}
           type="primary"
         >
           Withdraw Funds
-        </Button>
+        </BalanceGuardedButton>
       </Flex>
     </Flex>
   );

@@ -3,6 +3,10 @@ import { useEffect } from 'react';
 import styled from 'styled-components';
 
 import {
+  BalanceGuardedButton,
+  BalanceStatusAlert,
+} from '@/components/BalanceStatus';
+import {
   CardFlex,
   ChainLogo,
   InfoTooltip,
@@ -59,19 +63,27 @@ const PearlWalletTitle = () => (
   </Flex>
 );
 
-const AvailableAssets = ({ chainName }: { chainName?: string }) => (
-  <Flex vertical gap={12}>
-    <Flex align="center" gap={8}>
-      <Title level={5} className="m-0">
-        {chainName ? `Available Assets on ${chainName}` : 'Available Assets'}
-      </Title>
-      <AvailableAssetsTooltip />
+const AvailableAssets = ({ chainName }: { chainName?: string }) => {
+  const { balanceStatus, walletChainId } = usePearlWallet();
+  return (
+    <Flex vertical gap={12}>
+      <Flex align="center" gap={8}>
+        <Title level={5} className="m-0">
+          {chainName ? `Available Assets on ${chainName}` : 'Available Assets'}
+        </Title>
+        <AvailableAssetsTooltip />
+      </Flex>
+      <CardFlex $noBorder $padding="24px 24px 16px">
+        <BalanceStatusAlert
+          key={walletChainId}
+          balance={balanceStatus}
+          centered
+        />
+        <AvailableAssetsTable />
+      </CardFlex>
     </Flex>
-    <CardFlex $noBorder $padding="24px 24px 16px">
-      <AvailableAssetsTable />
-    </CardFlex>
-  </Flex>
-);
+  );
+};
 
 const StakedAssets = () => (
   <Flex vertical gap={12}>
@@ -184,6 +196,7 @@ export const BalancesAndAssets = ({
     onWalletChainChange,
     onReset,
     masterSafeAddress,
+    balanceStatus,
   } = usePearlWallet();
 
   const hasChainTabs = !!walletChainId && chains.length >= 2;
@@ -200,7 +213,13 @@ export const BalancesAndAssets = ({
           <Flex justify="space-between" align="end" gap={80}>
             <PearlWalletTitle />
             <Flex gap={8}>
-              <Button onClick={onWithdraw}>Withdraw</Button>
+              <BalanceGuardedButton
+                guard={{ balance: balanceStatus, action: 'withdraw' }}
+                onClick={onWithdraw}
+                placement="bottom"
+              >
+                Withdraw
+              </BalanceGuardedButton>
               <Tooltip
                 title={
                   masterSafeAddress ? null : 'Complete agent setup to enable'

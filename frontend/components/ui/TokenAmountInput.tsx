@@ -63,6 +63,8 @@ type TokenAmountInputProps = {
   showQuickSelects?: boolean;
   /** Whether the input has an error */
   hasError?: boolean;
+  /** Wraps the balance under the field, e.g. to mark an old one */
+  renderBalance?: (balance: ReactNode) => ReactNode;
   /** Tooltip info */
   tooltipInfo?: ReactNode;
 };
@@ -75,6 +77,7 @@ export const TokenAmountInput = ({
   tokenSymbol,
   showQuickSelects = true,
   hasError = false,
+  renderBalance = (balance) => balance,
   tooltipInfo,
 }: TokenAmountInputProps) => {
   const [isPasteAmbiguous, setIsPasteAmbiguous] = useState(false);
@@ -132,9 +135,11 @@ export const TokenAmountInput = ({
       >
         <Flex gap={6} align="center">
           <TbWallet size={16} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
-          <Text className="text-sm text-neutral-tertiary">
-            {formatNumber(totalAmount, DECIMAL_PLACES, 'floor')}
-          </Text>
+          {renderBalance(
+            <Text className="text-sm text-neutral-tertiary">
+              {formatNumber(totalAmount, DECIMAL_PLACES, 'floor')}
+            </Text>,
+          )}
           {tooltipInfo && (
             <Tooltip title={tooltipInfo} styles={{ body: { width: 340 } }}>
               <TbInfoCircle size={20} color={COLOR.TEXT_NEUTRAL_TERTIARY} />

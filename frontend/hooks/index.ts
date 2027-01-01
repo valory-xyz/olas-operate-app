@@ -19,6 +19,7 @@ export * from './useBackupSigner';
 export * from './useBackupWalletUpdatePrompt';
 export * from './useBalanceAndRefillRequirementsContext';
 export * from './useBalanceContext';
+export * from './useBalanceStatus';
 export * from './useCanShowAnnouncement';
 export * from './useCompleteAgentSetup';
 export * from './useConnectSession';

@@ -12,6 +12,8 @@ import {
 import { ACTIVE_AGENTS } from '@/config/agents';
 import { EvmChainId } from '@/constants/chains';
 import {
+  BalanceStatus,
+  useAgentWalletBalanceStatus,
   useAvailableAgentAssets,
   useBalanceContext,
   usePageState,
@@ -49,6 +51,8 @@ const AgentWalletContext = createContext<{
   agentName: string;
   agentImgSrc: Nullable<string>;
   stakingRewards: number;
+  /** Whether the agent's balances are current */
+  balanceStatus: BalanceStatus;
   availableAssets: AvailableAsset[];
   fundInitialValues: Optional<TokenBalanceRecord>;
   setFundInitialValues: (values: TokenBalanceRecord) => void;
@@ -63,6 +67,12 @@ const AgentWalletContext = createContext<{
   agentName: '',
   agentImgSrc: null,
   stakingRewards: 0,
+  balanceStatus: {
+    status: 'never_read',
+    readAt: null,
+    chainName: '',
+    isLoading: false,
+  },
   availableAssets: [],
   fundInitialValues: {},
   setFundInitialValues: () => {},
@@ -85,6 +95,7 @@ export const AgentWalletProvider = ({ children }: { children: ReactNode }) => {
   const { availableRewardsForEpochEth, accruedServiceStakingRewards } =
     useRewardContext();
   const { availableAssets } = useAvailableAgentAssets();
+  const balanceStatus = useAgentWalletBalanceStatus();
   const [fundInitialValues, setFundInitialValues] =
     useState<TokenBalanceRecord>(params.initialFundValues ?? {});
   const [fundEntrySource, setFundEntrySource] = useState<FundEntrySource>(
@@ -143,6 +154,7 @@ export const AgentWalletProvider = ({ children }: { children: ReactNode }) => {
         agentName: selectedAgentNameOrFallback,
         agentImgSrc: agentType ? `/agent-${agentType}-icon.png` : null,
         stakingRewards,
+        balanceStatus,
         availableAssets,
 
         // Initial values for funding agent wallet

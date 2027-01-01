@@ -37,10 +37,12 @@ jest.mock('../../../../../context/PearlWalletProvider', () => ({
 
 const mockUseBalanceAndRefillRequirementsContext = jest.fn();
 const mockUseMasterWalletContext = jest.fn();
+const mockGetChainBalanceState = jest.fn();
 const mockUseFundingEligibleServices = jest.fn();
 jest.mock('../../../../../hooks', () => ({
   useBalanceAndRefillRequirementsContext: () =>
     mockUseBalanceAndRefillRequirementsContext(),
+  useBalanceContext: () => ({ getChainBalanceState: mockGetChainBalanceState }),
   useFundingEligibleServices: () => mockUseFundingEligibleServices(),
   useMasterWalletContext: () => mockUseMasterWalletContext(),
 }));
@@ -65,6 +67,7 @@ describe('LowPearlWalletBalanceAlert', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
+    mockGetChainBalanceState.mockReturnValue({ status: 'fresh' });
     mockUsePearlWallet.mockReturnValue({ chains: [GNOSIS_CHAIN] });
     mockUseBalanceAndRefillRequirementsContext.mockReturnValue({
       isPearlWalletRefillRequired: true,
@@ -128,5 +131,26 @@ describe('LowPearlWalletBalanceAlert', () => {
     // But no token sentence was computed — getInitialDepositForMasterSafe not called
     expect(mockGetInitialDepositForMasterSafe).not.toHaveBeenCalled();
     expect(mockTokenBalancesToSentence).not.toHaveBeenCalled();
+  });
+
+  it('is hidden for a chain that was never read', () => {
+    mockGetChainBalanceState.mockReturnValue({ status: 'never_read' });
+    const { container } = render(<LowPearlWalletBalanceAlert />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('leaves out only the chain that was never read', () => {
+    mockUsePearlWallet.mockReturnValue({
+      chains: [
+        GNOSIS_CHAIN,
+        { chainId: EvmChainIdMap.Base, chainName: 'Base' },
+      ],
+    });
+    mockGetChainBalanceState.mockImplementation((chainId) => ({
+      status: chainId === EvmChainIdMap.Base ? 'never_read' : 'old',
+    }));
+    render(<LowPearlWalletBalanceAlert />);
+    expect(screen.getByText('Gnosis')).toBeInTheDocument();
+    expect(screen.queryByText('Base')).not.toBeInTheDocument();
   });
 });

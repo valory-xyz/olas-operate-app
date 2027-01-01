@@ -27,6 +27,7 @@ import {
   WALLET_OWNER,
   WALLET_TYPE,
 } from '../../constants/wallet';
+import type { BalanceStatus } from '../../hooks/useBalanceStatus';
 import { MultisigOwners } from '../../hooks/useMultisig';
 import { AchievementWithConfig } from '../../types/Achievement';
 import { Address } from '../../types/Address';
@@ -1254,5 +1255,16 @@ export const makeLocalChatMessage = (
   ts: 1_760_000_100,
   sentAt: 1_760_000_100_000,
   state: 'pending',
+  ...overrides,
+});
+
+/** Current balances on Gnosis, unless overridden. */
+export const makeBalanceStatus = (
+  overrides: Partial<BalanceStatus> = {},
+): BalanceStatus => ({
+  status: 'fresh',
+  readAt: new Date(2026, 6, 7, 14, 2).getTime(),
+  chainName: 'Gnosis',
+  isLoading: false,
   ...overrides,
 });
