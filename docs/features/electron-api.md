@@ -91,7 +91,8 @@ Any store change (even from another window) is automatically reflected in React.
 | `window.electronAPI` is missing entirely | Throws `"Function {name} not found in window.electronAPI"` for the first method resolved |
 | `window.electronAPI` is partial (e.g., has `closeApp` but not `saveLogs`) | Throws for every missing method — a partial mock is not enough |
 | A property exists on `window.electronAPI` but is not a function | Throws `"Function {name} not found in window.electronAPI"` |
-| `store.store()` rejects during `StoreProvider` mount | Caught by `.catch(console.error)` — `storeState` remains `undefined` |
+| The Pearl store can't be loaded at start | Retried for 30 seconds, then `isStoreFailed` is `true` and `storeState` stays `undefined` |
+| A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`), so an unreadable store is never overwritten |
 | No `ElectronApiProvider` in tree | Consumers get the context default (no-op stubs), not `undefined` |
 
 ## Test-relevant notes

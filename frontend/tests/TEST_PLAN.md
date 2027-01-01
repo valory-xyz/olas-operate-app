@@ -179,6 +179,7 @@ Layer 10: Remaining Component UI + Pages (rendering)
 **Account:**
 - ✅ `service/Account.ts` — account creation, login, password
 - ✅ `hooks/useValidatePassword.ts` — password validation
+- ✅ `hooks/useCreateFirstWallet.ts` — first wallet, shared by sign up and sign in
 - ✅ `hooks/useMnemonicExists.ts` — mnemonic check
 - ✅ `hooks/useRecoveryPhraseBackup.ts` — backup status
 - ✅ `hooks/useSetup.ts` — setup flow sync
