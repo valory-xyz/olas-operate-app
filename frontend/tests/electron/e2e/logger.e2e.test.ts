@@ -44,6 +44,7 @@ describe('The logs, with the real winston', () => {
       expect(stderr).toContain(code);
       const cli = readFileSync(join(logFolder, 'cli.log'), 'utf8');
       expect(cli.match(/cli line \d+$/gm)).toHaveLength(LINES);
+      expect(cli).toContain(`Stopped writing electron.log (${code})`);
       const electron = readFileSync(join(logFolder, 'electron.log'), 'utf8');
       expect(electron).toMatch(
         new RegExp(

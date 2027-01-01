@@ -529,9 +529,9 @@ describe('main window', () => {
 });
 
 describe('opening and closing the main window', () => {
-  const { hideOrQuit, showWindow } = jest.requireActual<typeof MainWindow>(
-    `${WINDOWS}/mainWindow`,
-  );
+  const { chooseActiveWindow, hideOrQuit, showWindow } = jest.requireActual<
+    typeof MainWindow
+  >(`${WINDOWS}/mainWindow`);
   const makeWindow = ({ isMinimized = false, isDestroyed = false } = {}) => ({
     isMinimized: () => isMinimized,
     isDestroyed: () => isDestroyed,
@@ -557,6 +557,18 @@ describe('opening and closing the main window', () => {
     showWindow(window as never);
     expect(window.show).toHaveBeenCalledTimes(shown);
     expect(window.restore).toHaveBeenCalledTimes(restored);
+  });
+
+  it('shows the loading window when Pearl is opened again after a failed start', () => {
+    const splashWindow = makeWindow();
+    showWindow(chooseActiveWindow(splashWindow as never, null));
+    expect(splashWindow.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the main window once the loading window is gone', () => {
+    const mainWindow = makeWindow();
+    showWindow(chooseActiveWindow(null, mainWindow as never));
+    expect(mainWindow.show).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing when there is no window', () => {

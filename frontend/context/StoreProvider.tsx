@@ -19,8 +19,8 @@ import {
 } from './pearlStoreEventBus';
 import { BACKEND_BOUND_KEYS } from './pearlStoreKeys';
 import {
-  dropHeldWrites,
   flushPendingWrites,
+  markStoreFailed,
   markStoreLoaded,
   setPendingWriteFlush,
 } from './pendingStoreWrites';
@@ -210,7 +210,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
       },
       (error) => {
         log(`Hydration given up: ${toErrorText(error)}`);
-        dropHeldWrites();
+        markStoreFailed();
         setIsStoreFailed(true);
       },
     );

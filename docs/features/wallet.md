@@ -244,7 +244,7 @@ Pure functions for token resolution:
 
 ## Test-relevant notes
 
-- **`WalletService`** is a pure API client — test by mocking `fetch`. Most methods throw generic errors on non-ok responses; `getRecoverySeedPhrase` and `createEoa` are the exceptions (they use `parseApiError`).
+- **`WalletService`** is a pure API client — test by mocking `fetch`. On non-ok responses `getWallets` throws a generic error, `createEoa` and `getRecoverySeedPhrase` use `parseApiError`, and `createSafe` throws `SafeCreationError`.
 - **`MasterWalletProvider`** — `transformMiddlewareWalletResponse` is not exported but contains the core logic. Test through the provider by mocking `WalletService.getWallets` and verifying `masterEoa`, `masterSafes`, `getMasterSafeOf` derivations. The `getAddress` call will throw for truly invalid addresses — not just return false.
 - **`useMultisig`** depends on `ethers.Contract` — needs mocking of the Contract constructor and `getOwners`. `useMultisig` uses case-insensitive `toLowerCase` to filter backup owners; `useMultisigs` uses strict `!==` — this difference matters for test fixtures.
 - **`useMultisigs`** additionally depends on `ethers-multicall` `MulticallContract` and `multicallProvider.all()`.

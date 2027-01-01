@@ -1,4 +1,3 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { act, PropsWithChildren, useContext } from 'react';
 
@@ -21,7 +20,7 @@ import {
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../../helpers/factories';
-import { createTestQueryClient } from '../../helpers/queryClient';
+import { createQueryClientWrapper } from '../../helpers/queryClient';
 
 // --- Mutable mock state ---
 const mockAutoRunStore = {
@@ -270,10 +269,7 @@ describe('AutoRunProvider', () => {
       service_config_id: scOptimus,
     });
 
-    const queryClient = createTestQueryClient();
-
     beforeEach(() => {
-      queryClient.clear();
       useConfiguredAgents.mockImplementation(
         jest.requireActual(
           '../../../context/AutoRunProvider/hooks/useConfiguredAgents',
@@ -313,15 +309,16 @@ describe('AutoRunProvider', () => {
           [scTrader]: validity,
           [scOptimus]: true,
         });
+        const QueryWrapper = createQueryClientWrapper();
         const { result } = renderHook(() => useContext(ServicesContext), {
           wrapper: ({ children }: PropsWithChildren) => (
-            <QueryClientProvider client={queryClient}>
+            <QueryWrapper>
               <OnlineStatusContext.Provider value={{ isOnline: true }}>
                 <ServicesProvider>
                   <AutoRunProvider>{children}</AutoRunProvider>
                 </ServicesProvider>
               </OnlineStatusContext.Provider>
-            </QueryClientProvider>
+            </QueryWrapper>
           ),
         });
         await waitFor(() =>

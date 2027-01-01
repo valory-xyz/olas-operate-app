@@ -7,7 +7,9 @@ import {
 } from '../../context/ElectronApiProvider';
 import {
   beginWrite,
+  markStoreFailed,
   resetPendingStoreWrites,
+  sendOnceStoreLoaded,
 } from '../../context/pendingStoreWrites';
 import { StoreContext, StoreProvider } from '../../context/StoreProvider';
 import { StoreService } from '../../service/StoreService';
@@ -133,6 +135,20 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     });
   };
 
+  /** What the log says about saves of the queue. */
+  const saveLines = () => {
+    const { electronAPI } = window as unknown as {
+      electronAPI: ReturnType<typeof makeElectronApiMock>;
+    };
+    return electronAPI.logEvent.mock.calls
+      .map(([line]: [string]) => line)
+      .filter((line: string) => /save(d)? the write queue/i.test(line));
+  };
+  const failedSaveOf = (keys: string) =>
+    `pearl_store: Failed to save the write queue, so the next start can lose or repeat a write of: ${keys}: disk full`;
+  const SAVED_AGAIN =
+    'pearl_store: Saved the write queue after an earlier failure';
+
   it('keeps Auto-Run off when the backend dies before the write lands', async () => {
     backend.data = { autoRun: { enabled: true } };
 
@@ -257,18 +273,92 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     await waitFor(() => {
       expect(session.result.current.store.storeState).toEqual({});
     });
-    const { electronAPI } = window as unknown as {
-      electronAPI: ReturnType<typeof makeElectronApiMock>;
-    };
-    expect(electronAPI.logEvent).toHaveBeenCalledWith(
-      'pearl_store: Failed to save the write queue, so the next start can lose or repeat a write of: autoRun: disk full',
-    );
+    expect(saveLines()).toEqual([failedSaveOf('autoRun')]);
 
     isFull = false;
     await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
     expect(electronStore.pendingStoreWrites).toEqual([]);
     expect(backend.data.autoRun).toBeUndefined();
     quit(session);
+  });
+
+  it('saves a failed write with the next one when the disk was full too', async () => {
+    let isFull = true;
+    const session = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session.result.current.store.storeState).toBeDefined();
+    });
+    backend.reachable = false;
+    await setKey(session, 'autoRun', { enabled: false });
+    expect(electronStore.pendingStoreWrites).toBeUndefined();
+
+    backend.reachable = true;
+    isFull = false;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
+    expect(electronStore.pendingStoreWrites).toEqual([
+      { key: 'autoRun', op: 'set', value: { enabled: false } },
+    ]);
+    expect(saveLines()).toEqual([failedSaveOf('autoRun'), SAVED_AGAIN]);
+    quit(session);
+  });
+
+  it('names only the writes at risk, over several saves', async () => {
+    let isFull = true;
+    const session = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session.result.current.store.storeState).toBeDefined();
+    });
+    backend.reachable = false;
+    await setKey(session, 'autoRun', { enabled: false });
+    await setKey(session, 'trader', { isInitialFunded: true });
+
+    backend.reachable = true;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
+
+    isFull = false;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-2');
+
+    backend.reachable = false;
+    isFull = true;
+    await setKey(session, 'optimus', { isInitialFunded: true });
+
+    expect(saveLines()).toEqual([
+      failedSaveOf('autoRun'),
+      failedSaveOf('autoRun, trader'),
+      failedSaveOf('autoRun, trader'),
+      SAVED_AGAIN,
+      failedSaveOf('optimus'),
+    ]);
+    quit(session);
+  });
+
+  it('removes malformed entries later when the disk was full, and names no write', async () => {
+    electronStore.pendingStoreWrites = [{ op: 'set' }];
+    let isFull = true;
+    const session = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session.result.current.store.storeState).toEqual({});
+    });
+    expect(saveLines()).toEqual([
+      'pearl_store: Failed to save the write queue: disk full',
+    ]);
+
+    isFull = false;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
+    expect(electronStore.pendingStoreWrites).toEqual([]);
+    quit(session);
+  });
+
+  it('drops a write made after loading failed, also when none was waiting', () => {
+    const logEvent = jest.fn();
+    (window as unknown as Record<string, unknown>).electronAPI = { logEvent };
+    markStoreFailed();
+    const send = jest.fn().mockResolvedValue(undefined);
+    void sendOnceStoreLoaded('trader', send);
+    expect(send).not.toHaveBeenCalled();
+    expect(logEvent.mock.calls).toEqual([
+      ["pearl_store: Dropped the write of 'trader': the store could not load"],
+    ]);
   });
 
   it('carries the queue across a launch where the backend is still down', async () => {

@@ -73,7 +73,7 @@ const createStart = ({
     /** @returns {boolean} whether the start was still running */
     markLoaded: () => end({ name: 'loaded' }),
     cancel: () => {
-      end({ name: 'cancelled' });
+      clearTimeout(timer);
       state = { name: 'cancelled' };
     },
     /** Stops `launch` from going on after the start has ended. */

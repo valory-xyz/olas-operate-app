@@ -51,12 +51,20 @@ const hasLogFolder = () => {
 const REOPEN_DELAY_MS = 60 * 1000;
 const MAX_REOPENINGS = 24 * 60;
 
-const MAX_FILES = { cli: 5, electron: 1, next: 1 };
+const LOG_FILES = {
+  cli: { filename: paths.cliLogFile, maxFiles: 5 },
+  electron: { filename: paths.electronLogFile, maxFiles: 1 },
+  next: { filename: paths.nextLogFile, maxFiles: 1 },
+};
+
+/** Goes to another file than the failed one. */
+const logFileFailure = (failedLevel, message) =>
+  logger.log(failedLevel === 'electron' ? 'cli' : 'electron', message);
 
 const reopenLater = (level, error, tries) => {
   if (tries > MAX_REOPENINGS) {
-    logger.log(
-      'electron',
+    logFileFailure(
+      level,
       `${level}.log stays closed until Pearl restarts (${error?.code ?? error})`,
     );
     return;
@@ -83,7 +91,14 @@ const dropTransport = (error, transport) => {
   console.error(`Stopped writing ${transport.filename}: ${error}`);
   // A file that stayed open past the delay was working again, so its tries start over.
   const wasWorking = Date.now() - transport.openedAt > REOPEN_DELAY_MS;
-  reopenLater(transport.level, error, wasWorking ? 1 : transport.tries + 1);
+  const tries = wasWorking ? 1 : transport.tries + 1;
+  if (tries === 1) {
+    logFileFailure(
+      transport.level,
+      `Stopped writing ${transport.filename} (${error?.code ?? error})`,
+    );
+  }
+  reopenLater(transport.level, error, tries);
 };
 
 /** winston ignores a failed write to its log file, and then stalls every other log too. */
@@ -104,11 +119,9 @@ class FileTransport extends winston.transports.File {
 const createFileTransport = (level, tries = 0) =>
   new FileTransport(
     {
-      filename: `${level}.log`,
-      dirname: paths.dotOperateDirectory,
+      ...LOG_FILES[level],
       level,
       format: combine(levelFilter(level), timestamp(), logFormat),
-      maxFiles: MAX_FILES[level],
       maxsize: TEN_MEGABYTES,
     },
     tries,
@@ -122,7 +135,7 @@ const logger = winston.createLogger({
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
     ...(hasLogFolder()
-      ? Object.keys(MAX_FILES).map((level) => createFileTransport(level))
+      ? Object.keys(LOG_FILES).map((level) => createFileTransport(level))
       : []),
   ],
   format: combine(timestamp(), logFormat),

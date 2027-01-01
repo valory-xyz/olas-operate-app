@@ -36,6 +36,7 @@ export const logStoreEvent = (msg: string) => {
 
 let queue: PendingStoreWrite[] = [];
 
+let hasLastSaveFailed = false;
 /** Keys whose entries on disk are out of date, as the last save of the queue failed. */
 const unsavedKeys = new Set<string>();
 
@@ -76,7 +77,7 @@ export const sendOnceStoreLoaded = (
 };
 
 /** For when the store could not be loaded: what waited for it, and any later write, is lost. */
-export const dropHeldWrites = () => {
+export const markStoreFailed = () => {
   storeLoad = 'failed';
   if (waitingForStore.length === 0) return;
   const keys = waitingForStore.map(({ key }) => key).join(', ');
@@ -84,31 +85,30 @@ export const dropHeldWrites = () => {
   waitingForStore = [];
 };
 
-/**
- * Save the live queue to electron-store. Never rejects.
- *
- * Always snapshots current state rather than a caller's local copy, so
- * concurrent callers converge instead of racing a stale array onto disk.
- * `keys` are the ones this save is about.
- */
+/** Saves the live queue, not a caller's copy, so that concurrent saves agree. Never rejects. */
 const saveQueue = async (storeSet: RawStoreSet, keys: string[]) => {
   try {
     await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+    if (hasLastSaveFailed) {
+      logStoreEvent('Saved the write queue after an earlier failure');
+    }
+    hasLastSaveFailed = false;
     unsavedKeys.clear();
   } catch (error) {
+    hasLastSaveFailed = true;
     keys.forEach((key) => unsavedKeys.add(key));
+    const risk =
+      unsavedKeys.size > 0
+        ? `, so the next start can lose or repeat a write of: ${[...unsavedKeys].join(', ')}`
+        : '';
     logStoreEvent(
-      `Failed to save the write queue, so the next start can lose or repeat a write of: ${[...unsavedKeys].join(', ')}: ${toErrorText(error)}`,
+      `Failed to save the write queue${risk}: ${toErrorText(error)}`,
     );
     console.error('Failed to persist pending write queue:', error);
   }
 };
 
-/**
- * Save the queue via raw IPC. Returns the write so callers can await durability
- * — undefined when the IPC bridge is unavailable, which callers report as
- * memory-only queueing.
- */
+/** Undefined without the IPC bridge: the queue is then only in memory. */
 const persist = (keys: string[]): Promise<void> | undefined => {
   const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
   return rawStoreSet && saveQueue(rawStoreSet, keys);
@@ -173,7 +173,7 @@ export const enqueueFailedDelete = (key: string, seq: number) =>
  */
 export const dropQueuedWritesFor = (key: string): Promise<void> | undefined => {
   if (!queue.some((entry) => entry.key === key)) {
-    return unsavedKeys.size > 0 ? persist([key]) : undefined;
+    return hasLastSaveFailed ? persist([]) : undefined;
   }
 
   queue = queue.filter((entry) => entry.key !== key);
@@ -359,6 +359,7 @@ export const resetPendingStoreWrites = () => {
   flushAborted = false;
   flushInFlight = null;
   storeLoad = 'loading';
+  hasLastSaveFailed = false;
   unsavedKeys.clear();
   waitingForStore = [];
 };

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import fs from 'fs';
+import path from 'path';
 
 import { ONE_MINUTE_IN_MS } from '../../utils/time';
 
@@ -9,7 +10,7 @@ class MockFile {
   level: string;
   constructor(options: { filename: string; level: string }) {
     mockFileTransport(options);
-    this.filename = options.filename;
+    this.filename = path.basename(options.filename);
     this.level = options.level;
   }
   _createStream(source: EventEmitter) {
@@ -19,7 +20,12 @@ class MockFile {
 const mockCreateLogger = jest.fn();
 
 jest.mock('../../../electron/constants', () => ({
-  paths: { dotOperateDirectory: '/home/user/.operate' },
+  paths: {
+    dotOperateDirectory: '/home/user/.operate',
+    cliLogFile: '/home/user/.operate/cli.log',
+    electronLogFile: '/home/user/.operate/electron.log',
+    nextLogFile: '/home/user/.operate/next.log',
+  },
 }));
 jest.mock('logform', () => ({ format: mockFormat() }), { virtual: true });
 jest.mock(
@@ -96,9 +102,9 @@ describe('logger', () => {
         maxFiles,
       ]),
     ).toEqual([
-      ['cli.log', 5],
-      ['electron.log', 1],
-      ['next.log', 1],
+      ['/home/user/.operate/cli.log', 5],
+      ['/home/user/.operate/electron.log', 1],
+      ['/home/user/.operate/next.log', 1],
     ]);
     expect(mkdir).toHaveBeenCalledWith('/home/user/.operate', {
       recursive: true,
@@ -131,9 +137,13 @@ describe('logger', () => {
   const failWrite = (file: MockFile) =>
     file._createStream(new EventEmitter()).emit('error', diskFull());
 
-  it.each(['cli', 'electron', 'next'])(
-    'drops %s.log when its write fails, and opens it again a minute later',
-    (level) => {
+  it.each([
+    ['cli', 'electron'],
+    ['electron', 'cli'],
+    ['next', 'electron'],
+  ])(
+    'drops %s.log when its write fails, says so in %s.log, and opens it again a minute later',
+    (level, otherLevel) => {
       const { logger, getFile } = loadLogger();
       const file = getFile(`${level}.log`);
       failWrite(file);
@@ -146,6 +156,7 @@ describe('logger', () => {
         [expect.objectContaining({ filename: `${level}.log`, level })],
       ]);
       expect(logger.log.mock.calls).toEqual([
+        [otherLevel, `Stopped writing ${level}.log (ENOSPC)`],
         [level, 'Logging was interrupted (ENOSPC)'],
       ]);
     },
@@ -169,24 +180,46 @@ describe('logger', () => {
     });
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).not.toHaveBeenCalled();
-    expect(logger.log).not.toHaveBeenCalled();
+    expect(logger.log).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).toHaveBeenCalledTimes(1);
   });
 
   const DAY_IN_MINUTES = 24 * 60;
 
-  it('stops after a day of failed tries, and says so', () => {
-    const { logger, getFile } = loadLogger();
-    logger.add.mockImplementation(failWrite);
-    failWrite(getFile('cli.log'));
-    jest.advanceTimersByTime((DAY_IN_MINUTES + 10) * ONE_MINUTE_IN_MS);
-    expect(logger.add).toHaveBeenCalledTimes(DAY_IN_MINUTES);
-    expect(logger.log).toHaveBeenCalledWith(
+  it.each([
+    ['cli', 'electron', 'at once', failWrite],
+    ['electron', 'cli', 'at once', failWrite],
+    [
+      'cli',
       'electron',
-      'cli.log stays closed until Pearl restarts (ENOSPC)',
-    );
-  });
+      '5 ms after it opens',
+      (file: MockFile) => setTimeout(() => failWrite(file), 5),
+    ],
+    [
+      'cli',
+      'electron',
+      'while it opens',
+      () => {
+        throw diskFull();
+      },
+    ],
+  ])(
+    'stops after a day in which %s.log fails, and says so in %s.log: %s',
+    (level, otherLevel, _, failAgain) => {
+      const { logger, getFile } = loadLogger();
+      logger.add.mockImplementation(failAgain);
+      failWrite(getFile(`${level}.log`));
+      jest.advanceTimersByTime((DAY_IN_MINUTES + 10) * ONE_MINUTE_IN_MS);
+      expect(logger.add).toHaveBeenCalledTimes(DAY_IN_MINUTES);
+      expect(
+        logger.log.mock.calls.filter(([written]) => written === otherLevel),
+      ).toEqual([
+        [otherLevel, `Stopped writing ${level}.log (ENOSPC)`],
+        [otherLevel, `${level}.log stays closed until Pearl restarts (ENOSPC)`],
+      ]);
+    },
+  );
 
   it('counts the tries again after a file that worked', () => {
     const { logger, getFile } = loadLogger();

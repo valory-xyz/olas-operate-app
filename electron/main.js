@@ -40,6 +40,7 @@ const { createPearlStart } = require('./utils/pearlStart');
 const { loadAppSettings } = require('./utils/appSettings');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const {
+  chooseActiveWindow,
   hideOrQuit,
   secureMainWindow,
   showWindow,
@@ -230,7 +231,7 @@ const nextApp = next({
   dir: path.join(__dirname),
 });
 
-const getActiveWindow = () => splashWindow ?? mainWindow;
+const getActiveWindow = () => chooseActiveWindow(splashWindow, mainWindow);
 
 function showNotification(title, body) {
   new Notification({ title, body }).show();
