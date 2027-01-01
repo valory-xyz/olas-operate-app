@@ -480,8 +480,7 @@ const createMainWindow = async () => {
 
   ipcMain.handle('app-version', () => app.getVersion());
 
-  // OS details for the post-setup questionnaire. Read here rather than from the renderer's
-  // user-agent, which reports no OS release at all under the reduced-UA direction.
+  // Read here because the renderer's reduced user-agent reports no OS release.
   ipcMain.handle('os-info', () => ({
     type: os.type(),
     platform: os.platform(),

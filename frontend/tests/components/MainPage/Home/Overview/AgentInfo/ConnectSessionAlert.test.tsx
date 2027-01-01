@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ConnectSessionAlert } from '../../../../../../components/MainPage/Home/Overview/AgentInfo/ConnectSessionAlert';
 import { CLAUDE_CODE_CLI_INSTALL_URL } from '../../../../../../constants';
 import { useConnectSession } from '../../../../../../hooks';
+import { OCB_CANNOT_RUN_MESSAGES } from '../../../../../helpers/factories';
 
 jest.mock('../../../../../../hooks', () => ({
   useConnectSession: jest.fn(),
@@ -164,6 +165,21 @@ describe('ConnectSessionAlert', () => {
       expect(
         screen.getByRole('button', { name: /retry/i }),
       ).toBeInTheDocument();
+    },
+  );
+
+  it.each(OCB_CANNOT_RUN_MESSAGES)(
+    'shows "%s" with Retry and no download',
+    (errorMessage) => {
+      const retry = jest.fn();
+      setup({ errorKind: 'launch-failed', errorMessage, retry });
+      expect(screen.getByText(errorMessage)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /download/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+      expect(retry).toHaveBeenCalledTimes(1);
     },
   );
 

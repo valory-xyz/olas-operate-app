@@ -4,7 +4,10 @@ import { useAutoOpenUpdateModal } from '../../../../components/MainPage/Sidebar/
 import { useAppStatus } from '../../../../components/MainPage/UpdateAvailableAlert/useAppStatus';
 import { useUpdateModalPending } from '../../../../hooks/useUpdateModalPending';
 import { deferred } from '../../../helpers/deferred';
-import { createQueryClientWrapper } from '../../../helpers/queryClient';
+import {
+  createQueryClientWrapper,
+  flushCacheNotifications,
+} from '../../../helpers/queryClient';
 
 const LATEST_TAG = '1.16.0';
 const mockStoreGet = jest.fn();
@@ -35,12 +38,6 @@ const deferDismissedFor = () => {
   mockStoreGet.mockReturnValue(lookup.promise);
   return lookup;
 };
-
-/** React Query notifies readers in a later task. */
-const flushCacheNotifications = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  });
 
 const OUTDATED = {
   isFetched: true,
