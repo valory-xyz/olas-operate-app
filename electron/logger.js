@@ -1,3 +1,4 @@
+const fs = require('fs');
 const winston = require('winston');
 const { format } = require('logform');
 const { paths } = require('./constants');
@@ -36,6 +37,44 @@ winston.addColors(customLevels.colors);
 
 const TEN_MEGABYTES = 10 * 1024 * 1024;
 
+/** The File transports throw without their folder, which a full disk can keep from existing. */
+const hasLogFolder = () => {
+  try {
+    fs.mkdirSync(paths.dotOperateDirectory, { recursive: true });
+    return true;
+  } catch (error) {
+    console.error(`Logging to the console only (${error.code})`);
+    return false;
+  }
+};
+
+const createFileTransports = () => [
+  new winston.transports.File({
+    filename: 'cli.log',
+    dirname: paths.dotOperateDirectory,
+    level: 'cli',
+    format: combine(levelFilter('cli'), timestamp(), logFormat),
+    maxsize: TEN_MEGABYTES,
+    maxFiles: 5,
+  }),
+  new winston.transports.File({
+    filename: 'electron.log',
+    dirname: paths.dotOperateDirectory,
+    level: 'electron',
+    format: combine(levelFilter('electron'), timestamp(), logFormat),
+    maxFiles: 1,
+    maxsize: TEN_MEGABYTES,
+  }),
+  new winston.transports.File({
+    filename: 'next.log',
+    dirname: paths.dotOperateDirectory,
+    level: 'next',
+    format: combine(levelFilter('next'), timestamp(), logFormat),
+    maxFiles: 1,
+    maxsize: TEN_MEGABYTES,
+  }),
+];
+
 const logger = winston.createLogger({
   levels: customLevels.levels,
   transports: [
@@ -43,32 +82,13 @@ const logger = winston.createLogger({
       level: 'electron',
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
-    new winston.transports.File({
-      filename: 'cli.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'cli',
-      format: combine(levelFilter('cli'), timestamp(), logFormat),
-      maxsize: TEN_MEGABYTES,
-      maxFiles: 5,
-    }),
-    new winston.transports.File({
-      filename: 'electron.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'electron',
-      format: combine(levelFilter('electron'), timestamp(), logFormat),
-      maxFiles: 1,
-      maxsize: TEN_MEGABYTES,
-    }),
-    new winston.transports.File({
-      filename: 'next.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'next',
-      format: combine(levelFilter('next'), timestamp(), logFormat),
-      maxFiles: 1,
-      maxsize: TEN_MEGABYTES,
-    }),
+    ...(hasLogFolder() ? createFileTransports() : []),
   ],
   format: combine(timestamp(), logFormat),
+});
+// Without a listener, a log file that cannot be written would end Pearl.
+logger.on('error', (error) => {
+  console.error(`Could not write a log file (${error.code})`);
 });
 
 // Electron logger configuration for frontend logs
