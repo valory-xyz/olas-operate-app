@@ -6,6 +6,7 @@ const {
   IPV6_UNAVAILABLE_CODES,
   PORT_REFUSED_CODES,
 } = require('./constants');
+const { StartError } = require('./utils/startFailure');
 
 /** A host with no IPv6 loopback has nothing on it to collide with. */
 const canListen = (port, host) =>
@@ -188,7 +189,8 @@ const stopProcessTree = async (pid, deps) => {
 };
 
 /**
- * So a middleware left over from an earlier launch never blocks start-up.
+ * So a middleware left over from an earlier launch never blocks start-up. Rejects with
+ * `PORT_IN_USE` when another program holds the port.
  * @param {{ port: number, hosts?: Array<string | undefined> } & Record<string, any>} options `hosts` as for `isPortAvailable`
  */
 const freePort = async ({
@@ -226,6 +228,7 @@ const freePort = async ({
 
   let stoppedMiddleware = false;
   const unstopped = [];
+  const otherHolders = [];
   const pids = await findPids(port).catch((error) => {
     logger.electron(`Could not list processes on port ${port}: ${error}`);
     return [];
@@ -241,13 +244,20 @@ const freePort = async ({
       logger.electron(
         `Port ${port} is held by process ${pid} (${name ?? 'unknown'}), not Pearl's middleware; leaving it`,
       );
+      otherHolders.push(pid);
       continue;
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
     if (await stopTree(pid)) stoppedMiddleware = true;
     else unstopped.push(pid);
   }
+  const portInUse = (holders) =>
+    new StartError(
+      { code: 'PORT_IN_USE' },
+      `Port ${port} is still in use (process ${holders.join(', ') || 'unknown'})`,
+    );
   if (refusal && !stoppedMiddleware) {
+    if (otherHolders.length > 0) throw portInUse(otherHolders);
     if (unstopped.length === 0) throw refusal;
     throw new Error(
       `Could not stop the leftover middleware (process ${unstopped.join(', ')}) holding port ${port}`,
@@ -257,9 +267,7 @@ const freePort = async ({
 
   if (!(await waitForPort(timeoutMs))) {
     if (refusal) throw refusal;
-    throw new Error(
-      `Port ${port} is still in use (process ${pids.join(', ') || 'unknown'})`,
-    );
+    throw portInUse(pids);
   }
 };
 

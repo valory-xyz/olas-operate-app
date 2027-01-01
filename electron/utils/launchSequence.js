@@ -1,10 +1,11 @@
 const { IPV6_LOOPBACK, IPV6_UNAVAILABLE_CODES } = require('../constants');
 const { sendLaunchConfig } = require('./launchConfig');
+const { StartError, readStartFailure } = require('./startFailure');
 
 const DAEMON_RUNNING = 'Uvicorn running on';
 const DAEMON_PORT_IN_USE = 'error while attempting to bind on address';
-/** Generous for start-up migrations; only a middleware that never serves reaches it. */
-const DAEMON_START_TIMEOUT_MS = 5 * 60 * 1000;
+/** How long a stopped daemon's last output may still take to arrive. */
+const LAST_OUTPUT_WAIT_MS = 1000;
 
 /** Pearl's origin when Next serves on `port`: the one its windows load and the daemon trusts. */
 const pearlOriginFor = (port) => `http://localhost:${port}`;
@@ -45,11 +46,10 @@ const daemonCommand = ({ runner, port, home, keyPath, certPath }) => {
 
 /**
  * `ready` resolves once the daemon serves, after `daemonLaunch.markServing()`, and rejects on
- * any start-up failure or after `startTimeoutMs`.
+ * any start-up failure, with the one the daemon reported on stderr if it did.
  * @param {{
  *   daemonLaunch: { config: { token: string, allowed_origin: string }, markServing: () => void },
  *   launchedDaemon: { track: (daemon: import('child_process').ChildProcess) => void },
- *   startTimeoutMs?: number,
  * } & Record<string, any>} options
  * @returns {{ daemon: import('child_process').ChildProcess, ready: Promise<void> }}
  */
@@ -61,22 +61,41 @@ const spawnDaemon = ({
   daemonLaunch,
   launchedDaemon,
   logger,
-  startTimeoutMs = DAEMON_START_TIMEOUT_MS,
 }) => {
   const daemon = spawn(command, args, options);
   launchedDaemon.track(daemon);
   const ready = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      logger.electron(`Middleware did not start within ${startTimeoutMs} ms`);
-      reject(new Error('Middleware did not start in time'));
-    }, startTimeoutMs);
-    const succeed = () => {
-      clearTimeout(timer);
-      resolve();
+    let isSettled = false;
+    let lastOutputTimer;
+    // What stderr wrote after its last line break.
+    let unfinishedLine = '';
+
+    const settle = (settler) => (value) => {
+      if (isSettled) return;
+      isSettled = true;
+      clearTimeout(lastOutputTimer);
+      settler(value);
     };
-    const fail = (error) => {
-      clearTimeout(timer);
-      reject(error);
+    const succeed = settle(() => {
+      daemonLaunch.markServing();
+      resolve();
+    });
+    const fail = settle(reject);
+    const failIfReported = (lines) => {
+      const failure = lines.map(readStartFailure).find(Boolean);
+      if (failure) {
+        fail(new StartError(failure, `Middleware reported ${failure.code}`));
+      }
+    };
+    /** Output can still arrive after `exit`, until `close`. */
+    const failAfterLastOutput = (error) => {
+      if (isSettled || lastOutputTimer) return;
+      const finish = () => {
+        failIfReported([unfinishedLine]);
+        fail(error);
+      };
+      daemon.once('close', finish);
+      lastOutputTimer = setTimeout(finish, LAST_OUTPUT_WAIT_MS);
     };
 
     daemon.on('error', (error) => {
@@ -85,20 +104,27 @@ const spawnDaemon = ({
     });
     daemon.on('exit', (code, signal) => {
       logger.electron(`Middleware exited (code ${code}, signal ${signal})`);
-      fail(new Error(`Middleware exited with code ${code}`));
+      failAfterLastOutput(new Error(`Middleware exited with code ${code}`));
     });
-    sendLaunchConfig(daemon, daemonLaunch.config, logger, fail);
+    sendLaunchConfig(daemon, daemonLaunch.config, logger, failAfterLastOutput);
 
     daemon.stderr.on('data', (data) => {
       const output = data.toString();
-      if (output.includes(DAEMON_RUNNING)) {
-        daemonLaunch.markServing();
-        succeed();
-      }
-      if (output.includes(DAEMON_PORT_IN_USE)) {
-        fail(new Error('Middleware port already in use'));
-      }
       logger.cli(output.trim());
+      if (isSettled) return;
+      const seen = unfinishedLine + output;
+      const lines = seen.split(/\r?\n/);
+      unfinishedLine = lines.pop();
+      failIfReported(lines);
+      if (seen.includes(DAEMON_PORT_IN_USE)) {
+        fail(
+          new StartError(
+            { code: 'PORT_IN_USE' },
+            'Middleware port already in use',
+          ),
+        );
+      }
+      if (seen.includes(DAEMON_RUNNING)) succeed();
     });
     daemon.stdout.on('data', (data) => {
       logger.cli(data.toString().trim());
