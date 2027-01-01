@@ -390,6 +390,7 @@ describe('Sidebar with unreadable agents', () => {
 
     expect(screen.getByTestId('group-trader').children).toHaveLength(2);
     expect(screen.getByTestId('group-trader')).toHaveTextContent('Omenstrat');
+    openTab('Current');
     expect(screen.getAllByText('Unknown agent')).toHaveLength(1);
   });
 
