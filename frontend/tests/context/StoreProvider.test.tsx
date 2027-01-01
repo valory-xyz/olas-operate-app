@@ -582,6 +582,32 @@ describe('StoreProvider', () => {
       jest.useRealTimers();
     });
 
+    it('ends a replay under way once loading is given up', async () => {
+      jest.useFakeTimers();
+      const { Wrapper, storeSet } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+        { key: 'lastSelectedServiceConfigId', op: 'set', value: 'svc-1' },
+      ]);
+      const firstWrite = deferred<void>();
+      mockGetStore.mockResolvedValue({});
+      mockSetStoreKey.mockReturnValueOnce(firstWrite.promise);
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(result.current.isStoreFailed).toBe(true);
+      firstWrite.resolve();
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
+      expect(storeSet).not.toHaveBeenCalledWith(
+        'pendingStoreWrites',
+        expect.anything(),
+      );
+      jest.useRealTimers();
+    });
+
     it('sends nothing to a store that cannot be read', async () => {
       jest.useFakeTimers();
       const { Wrapper } = makeFlushWrapper([

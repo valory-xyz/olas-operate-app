@@ -9,7 +9,7 @@ type RetryOptions = {
   onFailedTry: (error: unknown) => void;
 };
 
-/** Calls `attempt` until it succeeds; rejects after 30 seconds, also when a try hangs. */
+/** Calls `attempt` until it succeeds; rejects after `LIMIT_MS`, also when a try hangs. */
 export const retryFor = <T>(
   attempt: () => Promise<T>,
   { signal, onFailedTry }: RetryOptions,

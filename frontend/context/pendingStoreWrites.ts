@@ -240,7 +240,7 @@ type FlushDeps = {
   storeSet: (key: string, value: unknown) => Promise<void>;
   /** Appends to the Pearl log. */
   log: (msg: string) => void;
-  /** True once the owning provider has unmounted. */
+  /** True once the owning provider has unmounted or given up loading the store. */
   isCancelled: () => boolean;
 };
 

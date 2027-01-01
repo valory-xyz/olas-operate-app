@@ -1,6 +1,5 @@
 type Api = Record<string, unknown>;
 
-/** Runs a preload with `electron` as it requires it, and returns what it exposes. */
 const loadExposed = (
   electronModule: string,
   ipcRenderer: object,
