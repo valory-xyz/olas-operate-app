@@ -43,7 +43,11 @@ const AvailableAssets = () => {
         <AvailableAssetsTooltip />
       </Flex>
       <CardFlex $noBorder $padding="24px 24px 16px">
-        <BalanceStatusAlert balance={balanceStatus} centered />
+        <BalanceStatusAlert
+          key={balanceStatus.chainName}
+          balance={balanceStatus}
+          centered
+        />
         <AvailableAssetsTable />
       </CardFlex>
     </Flex>

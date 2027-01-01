@@ -225,7 +225,10 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
           <PearlWalletToAgentWallet />
 
           <div>
-            <BalanceStatusAlert balance={balanceStatus} />
+            <BalanceStatusAlert
+              key={balanceStatus.chainName}
+              balance={balanceStatus}
+            />
             <Flex justify="space-between" align="center" vertical gap={16}>
               {availableAssets.map(({ amount, symbol }) => {
                 const hasError =
