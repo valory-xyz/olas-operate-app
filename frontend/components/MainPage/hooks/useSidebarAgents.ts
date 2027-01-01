@@ -23,8 +23,12 @@ import {
 export const useSidebarAgents = () => {
   const { goto: gotoSetup } = useSetup();
   const { goto: gotoPage } = usePageState();
-  const { services, selectedServiceConfigId, updateSelectedServiceConfigId } =
-    useServices();
+  const {
+    services,
+    unreadableAgents,
+    selectedServiceConfigId,
+    updateSelectedServiceConfigId,
+  } = useServices();
   const { archivedInstances, archiveInstance } = useArchivedAgents();
 
   const [pendingArchiveInstanceId, setPendingArchiveInstanceId] = useState<
@@ -47,8 +51,12 @@ export const useSidebarAgents = () => {
 
     // Select next available instance if the archived one was selected
     if (selectedServiceConfigId === pendingArchiveInstanceId) {
-      const nextId = activeServiceConfigIds.find(
-        (id) => id !== pendingArchiveInstanceId,
+      const unreadableIds = (unreadableAgents ?? []).map(
+        ({ serviceConfigId }) => serviceConfigId,
+      );
+      const nextId = [...activeServiceConfigIds, ...unreadableIds].find(
+        (id) =>
+          id !== pendingArchiveInstanceId && !archivedInstances.includes(id),
       );
       if (nextId) {
         updateSelectedServiceConfigId(nextId);
@@ -68,6 +76,7 @@ export const useSidebarAgents = () => {
     gotoSetup,
     pendingArchiveInstanceId,
     selectedServiceConfigId,
+    unreadableAgents,
     updateSelectedServiceConfigId,
   ]);
 

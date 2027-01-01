@@ -139,7 +139,9 @@ export const AgentTreeMenu = ({
   onInstanceSelect,
   onArchiveRequest,
 }: AgentTreeMenuProps) => {
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => {
+  const [expandedGroups, setExpandedGroups] = useState<
+    Set<SidebarAgentGroup['agentType']>
+  >(() => {
     if (!selectedServiceConfigId) return new Set();
     const group = groups.find((g) =>
       g.instances.some((i) => i.serviceConfigId === selectedServiceConfigId),
@@ -151,7 +153,7 @@ export const AgentTreeMenu = ({
   const canArchive = totalInstanceCount > 1;
 
   const toggleGroup = useCallback(
-    (agentType: string) => {
+    (agentType: SidebarAgentGroup['agentType']) => {
       setExpandedGroups((prev) => {
         const next = new Set(prev);
         if (next.has(agentType)) {
@@ -184,7 +186,7 @@ export const AgentTreeMenu = ({
         );
 
         return (
-          <div key={group.agentType}>
+          <div key={group.agentType ?? 'unknown'}>
             <GroupHeader
               align="center"
               gap={10}
@@ -216,7 +218,8 @@ export const AgentTreeMenu = ({
                     const isRunning = runningServiceConfigIds.has(
                       instance.serviceConfigId,
                     );
-                    const showArchive = canArchive && !isRunning;
+                    const showArchive =
+                      canArchive && !isRunning && !instance.isUnreadable;
                     const { hasEarnedRewards } = instance;
 
                     return (

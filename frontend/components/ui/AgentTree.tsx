@@ -4,7 +4,8 @@ import { ReactNode } from 'react';
 import styled from 'styled-components';
 
 import { AGENT_CONFIG } from '@/config/agents';
-import { AgentType, COLOR } from '@/constants';
+import { AgentType, COLOR, UNKNOWN_AGENT_NAME } from '@/constants';
+import { Nullable } from '@/types';
 
 import { BetaTag } from './BetaTag';
 
@@ -28,7 +29,8 @@ export const TreeLine = styled.div`
 `;
 
 type AgentGroupHeaderProps = {
-  agentType: AgentType;
+  /** Null for an agent whose type isn't known. */
+  agentType: Nullable<AgentType>;
   /** Sidebar navigation row look: rounder thumbnail, wider name-to-tag gap. */
   isNavItem?: boolean;
   /** Rendered after the display name (e.g. running dot). */
@@ -41,16 +43,19 @@ export const AgentGroupHeader = ({
   isNavItem,
   children,
 }: AgentGroupHeaderProps) => {
-  const config = AGENT_CONFIG[agentType];
+  const config = agentType && AGENT_CONFIG[agentType];
+  const name = config?.displayName ?? UNKNOWN_AGENT_NAME;
   return (
     <>
-      <Image
-        src={`/agent-${agentType}-icon.png`}
-        alt={config.displayName}
-        width={28}
-        height={28}
-        style={{ borderRadius: isNavItem ? 6 : 5.25 }}
-      />
+      {agentType && (
+        <Image
+          src={`/agent-${agentType}-icon.png`}
+          alt={name}
+          width={28}
+          height={28}
+          style={{ borderRadius: isNavItem ? 6 : 5.25 }}
+        />
+      )}
       <Flex
         justify="space-between"
         align="center"
@@ -58,9 +63,9 @@ export const AgentGroupHeader = ({
       >
         <Flex align="center" gap={isNavItem ? 10 : 8} style={{ minWidth: 0 }}>
           <Text ellipsis style={{ fontSize: 14, lineHeight: '20px' }}>
-            {config.displayName}
+            {name}
           </Text>
-          {config.isBeta && <BetaTag />}
+          {config?.isBeta && <BetaTag />}
         </Flex>
         {children}
       </Flex>

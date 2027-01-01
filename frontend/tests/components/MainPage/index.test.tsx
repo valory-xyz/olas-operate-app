@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ReactNode } from 'react';
 
 import { useNotifyOnActivityGoal } from '../../../components/MainPage/hooks/useNotifyOnActivityGoal';
@@ -10,7 +10,8 @@ import { useSetupTrayIcon } from '../../../components/MainPage/hooks/useSetupTra
 // ---------------------------------------------------------------------------
 import { Main } from '../../../components/MainPage/index';
 import { PAGES, Pages } from '../../../constants/pages';
-import { usePageState } from '../../../hooks';
+import { SupportModalContext } from '../../../context/SupportModalProvider';
+import { usePageState, useServices } from '../../../hooks';
 
 // ---------------------------------------------------------------------------
 // Module mocks -- stub every child component & hook
@@ -88,6 +89,7 @@ jest.mock('../../../components/FundPearlWallet', () => ({
 
 // ContentTransition: pass children through; stub the hook as identity
 jest.mock('../../../components/ui', () => ({
+  ...jest.requireActual('../../../components/ui/Alert'),
   ContentTransition: ({ children }: { children?: ReactNode }) => (
     <div data-testid="content-transition">{children}</div>
   ),
@@ -97,6 +99,11 @@ jest.mock('../../../components/ui', () => ({
 // Hooks -- use inline jest.fn() inside factories to avoid hoisting issues
 jest.mock('../../../hooks', () => ({
   usePageState: jest.fn(),
+  useServices: jest.fn(() => ({})),
+}));
+
+jest.mock('../../../components/SupportModal/SupportModal', () => ({
+  SupportModal: () => null,
 }));
 
 jest.mock('../../../components/MainPage/hooks/useScrollPage', () => ({
@@ -197,6 +204,8 @@ describe('Main (MainPage entry)', () => {
   });
 
   describe('page routing', () => {
+    afterEach(() => (useServices as jest.Mock).mockReturnValue({}));
+
     const routingCases: {
       label: string;
       pageState: Pages;
@@ -264,6 +273,45 @@ describe('Main (MainPage entry)', () => {
       ({ pageState, expectedTestId }) => {
         renderWithPage(pageState);
         expect(screen.getByTestId(expectedTestId)).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      [
+        'technicalIssue',
+        "It looks like this agent has encountered a technical issue and won't be able to run. Contact support to get help resolving this.",
+        true,
+      ],
+      [
+        'newerVersion',
+        'This agent was last used by a newer version of Pearl. Install the latest version of Pearl to run it.',
+        false,
+      ],
+    ])(
+      "shows an unreadable agent's message in place of its page (%s)",
+      (reason, text, canContactSupport) => {
+        (useServices as jest.Mock).mockReturnValue({
+          selectedUnreadableAgent: { reason },
+        });
+        const toggleSupportModal = jest.fn();
+        mockUsePageState.mockReturnValue({ pageState: PAGES.Main });
+        render(
+          <SupportModalContext.Provider
+            value={{ supportModalOpen: false, toggleSupportModal }}
+          >
+            <Main />
+          </SupportModalContext.Provider>,
+        );
+
+        expect(screen.getByText(text)).toBeInTheDocument();
+        const button = screen.queryByRole('button', {
+          name: 'Contact Support',
+        });
+        expect(!!button).toBe(canContactSupport);
+        if (button) fireEvent.click(button);
+        expect(toggleSupportModal).toHaveBeenCalledTimes(
+          canContactSupport ? 1 : 0,
+        );
       },
     );
 

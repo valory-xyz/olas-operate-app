@@ -62,6 +62,12 @@ describe('AgentTreeMenu', () => {
 
   const mockOnArchiveRequest = jest.fn();
 
+  const unreadableInstance = {
+    serviceConfigId: 'sc-unreadable',
+    name: 'Unknown agent',
+    isUnreadable: true,
+  };
+
   const defaultProps = {
     groups: [traderGroup, optimusGroup],
     selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
@@ -98,6 +104,28 @@ describe('AgentTreeMenu', () => {
       expect.stringContaining('/chains/celo-chain.png'),
     );
     expect(screen.getAllByRole('img', { name: /logo$/ })).toHaveLength(1);
+  });
+
+  it('lists an unreadable agent of an unknown type, without an archive menu', () => {
+    render(
+      <AgentTreeMenu
+        {...defaultProps}
+        groups={[
+          { agentType: null, instances: [unreadableInstance] },
+          traderGroup,
+        ]}
+        selectedServiceConfigId={unreadableInstance.serviceConfigId}
+      />,
+    );
+    expect(screen.getAllByText('Unknown agent')).toHaveLength(2);
+    expect(
+      screen.queryByRole('button', { name: /^Archive/ }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByText('Unknown agent')[1]);
+    expect(mockOnInstanceSelect).toHaveBeenCalledWith(
+      unreadableInstance.serviceConfigId,
+    );
   });
 
   it('renders all group headers', () => {

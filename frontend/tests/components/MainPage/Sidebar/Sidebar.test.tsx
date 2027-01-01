@@ -3,7 +3,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 // Import after mocks
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
-import { PAGES, SETUP_SCREEN } from '../../../../constants';
+import {
+  AgentMap,
+  AgentType,
+  PAGES,
+  SETUP_SCREEN,
+} from '../../../../constants';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   MOCK_SERVICE_CONFIG_ID_2,
@@ -345,6 +350,60 @@ describe('Sidebar order', () => {
     expect(renderedGroups()).toEqual(['group-connect']);
     openTab('Legacy');
     expect(renderedGroups()).toEqual(['group-modius']);
+  });
+});
+
+describe('Sidebar with unreadable agents', () => {
+  const trader = mockServiceWithConfig(
+    'sc-trader',
+    'valory/trader_pearl:0.1.0',
+  );
+  const unreadable = (
+    serviceConfigId: string,
+    agentType: AgentType | null,
+  ) => ({ serviceConfigId, agentType, reason: 'technicalIssue' });
+
+  const setup = (overrides: object) => {
+    jest.clearAllMocks();
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+    mockUseServices.mockReturnValue({
+      services: [trader],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-trader',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+      ...overrides,
+    });
+    render(<Sidebar />);
+  };
+
+  it('lists them with their type, or as unknown, and leaves out archived ones', () => {
+    mockArchivedInstances = ['sc-archived'];
+    setup({
+      unreadableAgents: [
+        unreadable('sc-trader-2', AgentMap.PredictTrader),
+        unreadable('sc-unknown', null),
+        unreadable('sc-archived', null),
+      ],
+    });
+
+    expect(screen.getByTestId('group-trader').children).toHaveLength(2);
+    expect(screen.getByTestId('group-trader')).toHaveTextContent('Omenstrat');
+    expect(screen.getAllByText('Unknown agent')).toHaveLength(1);
+  });
+
+  it.each([
+    ['cannot be read', [unreadable('sc-2', null)]],
+    ['may turn out to be unreadable', undefined],
+  ])('keeps a selected agent that %s', (_, unreadableAgents) => {
+    setup({ selectedServiceConfigId: 'sc-2', unreadableAgents });
+    expect(mockUpdateSelectedServiceConfigId).not.toHaveBeenCalled();
+  });
+
+  it('selects another agent when the selected one no longer exists', () => {
+    setup({ selectedServiceConfigId: 'sc-2', unreadableAgents: [] });
+    expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-trader');
   });
 });
 

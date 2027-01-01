@@ -19,7 +19,7 @@ import styled from 'styled-components';
 
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
 import { CompactTag } from '@/components/ui';
-import { ACTIVE_AGENTS } from '@/config/agents';
+import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
 import {
   AgentMap,
   AgentType,
@@ -29,6 +29,7 @@ import {
   Pages,
   SETUP_SCREEN,
   SIDER_WIDTH,
+  UNKNOWN_AGENT_NAME,
 } from '@/constants';
 import {
   useAgentRunning,
@@ -39,6 +40,7 @@ import {
   useServices,
   useSetup,
 } from '@/hooks';
+import { Nullable } from '@/types';
 import {
   getServiceEvmChainId,
   getServiceInstanceName,
@@ -161,6 +163,7 @@ export const Sidebar = () => {
   const { pageState, goto: gotoPage } = usePageState();
   const {
     services,
+    unreadableAgents,
     isLoading,
     selectedServiceConfigId,
     updateSelectedServiceConfigId,
@@ -186,7 +189,7 @@ export const Sidebar = () => {
   const agentGroups = useMemo<SidebarAgentGroup[]>(() => {
     if (!services) return [];
 
-    const groupMap = new Map<AgentType, SidebarAgentGroup>();
+    const groupMap = new Map<Nullable<AgentType>, SidebarAgentGroup>();
 
     for (const service of sortServicesAsSidebar(services, archivedInstances)) {
       if (archivedInstances.includes(service.service_config_id)) continue;
@@ -211,8 +214,21 @@ export const Sidebar = () => {
       });
     }
 
+    for (const { serviceConfigId, agentType } of unreadableAgents ?? []) {
+      if (archivedInstances.includes(serviceConfigId)) continue;
+      const group = groupMap.get(agentType) ?? { agentType, instances: [] };
+      group.instances.push({
+        serviceConfigId,
+        name: agentType
+          ? AGENT_CONFIG[agentType].displayName
+          : UNKNOWN_AGENT_NAME,
+        isUnreadable: true,
+      });
+      groupMap.set(agentType, group);
+    }
+
     return Array.from(groupMap.values());
-  }, [services, archivedInstances, rewardStatusByConfigId]);
+  }, [services, unreadableAgents, archivedInstances, rewardStatusByConfigId]);
 
   const { runningServiceConfigId } = useAgentRunning();
 
@@ -242,8 +258,15 @@ export const Sidebar = () => {
 
   // If selected instance is not in any group, select the first available
   useEffect(() => {
-    if (!services?.length) return;
+    if (!services) return;
     if (!selectedServiceConfigId) return;
+    // Until then, an agent missing from `services` may be one that can't be read.
+    if (
+      !unreadableAgents &&
+      !services.some((s) => s.service_config_id === selectedServiceConfigId)
+    ) {
+      return;
+    }
 
     const isSelectedAvailable = agentGroups.some((group) =>
       group.instances.some(
@@ -260,6 +283,7 @@ export const Sidebar = () => {
     agentGroups,
     selectedServiceConfigId,
     services,
+    unreadableAgents,
     updateSelectedServiceConfigId,
   ]);
 

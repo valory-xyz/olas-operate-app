@@ -6,8 +6,8 @@ import { getSidebarTab, SidebarTab } from '@/utils/agentStatus';
 
 import { SidebarAgentGroup } from '../types';
 
-const getGroupTab = ({ agentType }: SidebarAgentGroup) =>
-  getSidebarTab(agentType, AGENT_CONFIG[agentType]);
+const getGroupTab = ({ agentType }: SidebarAgentGroup): SidebarTab =>
+  agentType ? getSidebarTab(agentType, AGENT_CONFIG[agentType]) : 'current';
 
 type UseSidebarTabsParams = {
   agentGroups: SidebarAgentGroup[];

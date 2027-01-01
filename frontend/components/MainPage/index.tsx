@@ -14,7 +14,7 @@ import { Settings } from '@/components/SettingsPage';
 import { ContentTransition, useContentTransitionValue } from '@/components/ui';
 import { UpdateAgentPage } from '@/components/UpdateAgentPage';
 import { PAGES, SIDER_WIDTH, TOP_BAR_HEIGHT } from '@/constants';
-import { usePageState } from '@/hooks';
+import { usePageState, useServices } from '@/hooks';
 
 import { AchievementModal } from '../AchievementModal';
 import { AgentWallet } from '../AgentWallet';
@@ -28,6 +28,7 @@ import { useNotifyOnNewEpoch } from './hooks/useNotifyOnNewEpoch';
 import { useScrollPage } from './hooks/useScrollPage';
 import { useSetupTrayIcon } from './hooks/useSetupTrayIcon';
 import { Sidebar } from './Sidebar/Sidebar';
+import { UnreadableAgent } from './UnreadableAgent';
 
 const { Content: MainContent } = MainLayout;
 
@@ -69,6 +70,8 @@ const usePageInitialization = () => {
 
 export const Main = () => {
   const { pageState } = usePageState();
+  const { selectedUnreadableAgent } = useServices();
+  const unreadableReason = selectedUnreadableAgent?.reason;
   const contentContainerRef = useScrollPage();
   usePageInitialization();
 
@@ -97,9 +100,13 @@ export const Main = () => {
       case PAGES.FundPearlWallet:
         return <FundPearlWallet />;
       default:
-        return <Home />;
+        return unreadableReason ? (
+          <UnreadableAgent reason={unreadableReason} />
+        ) : (
+          <Home />
+        );
     }
-  }, [pageState]);
+  }, [pageState, unreadableReason]);
 
   const isSplitScreenPage = useContentTransitionValue(
     pageState === PAGES.UpdateAgentTemplate,

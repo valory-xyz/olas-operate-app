@@ -1,5 +1,4 @@
 import { QueryObserverBaseResult, useQuery } from '@tanstack/react-query';
-import { message, MessageArgsProps } from 'antd';
 import { noop } from 'lodash';
 import {
   createContext,
@@ -21,7 +20,6 @@ import {
   FIFTEEN_SECONDS_INTERVAL,
   FIVE_SECONDS_INTERVAL,
   isActiveDeploymentStatus,
-  MESSAGE_WIDTH,
   MiddlewareDeploymentStatus,
   MiddlewareDeploymentStatusMap,
   PAGES,
@@ -46,7 +44,9 @@ import {
   Service,
   ServiceDeployment,
   ServiceValidationResponse,
+  UnreadableAgent,
 } from '@/types';
+import { PearlStore } from '@/types/ElectronApi';
 import {
   asEvmChainId,
   getServiceEvmChainId,
@@ -63,14 +63,17 @@ import { migrateIsInitialFunded } from './migrations/isInitialFunded';
 import { resolveSelectedServiceConfigId } from './migrations/serviceSelection';
 import { OnlineStatusContext } from './OnlineStatusProvider';
 
-const TECHNICAL_ISSUE: MessageArgsProps = {
-  type: 'error',
-  content:
-    "It looks like one of your agents has encountered a technical issue and won't be able to run. You can join the Olas community on Telegram to get help resolving this.",
-  key: 'service-error',
-  duration: 5,
-  style: { maxWidth: MESSAGE_WIDTH, margin: '0 auto' },
-};
+/** The type an agent had when its "funded" record was written. */
+const findRecordedAgentType = (
+  storeState: Optional<PearlStore>,
+  serviceConfigId: string,
+): Nullable<AgentType> =>
+  Object.values(AgentMap).find((agentType) => {
+    const record = storeState?.[agentType]?.isInitialFunded;
+    return (
+      typeof record === 'object' && record?.[serviceConfigId] !== undefined
+    );
+  }) ?? null;
 
 type ServicesResponse = Pick<
   QueryObserverBaseResult<MiddlewareServiceResponse[]>,
@@ -95,6 +98,9 @@ type ServicesContextType = {
   serviceWallets?: AgentWallet[];
   selectedService?: Service;
   selectedServiceConfigId: Nullable<string>;
+  /** Undefined until the middleware has answered which agents it can read. */
+  unreadableAgents?: UnreadableAgent[];
+  selectedUnreadableAgent?: UnreadableAgent;
   allDeployments?: Record<string, ServiceDeployment>;
   serviceStatusOverrides?: Record<string, Maybe<MiddlewareDeploymentStatus>>;
   isSelectedServiceDeploymentStatusLoading: boolean;
@@ -161,10 +167,6 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     Record<string, Maybe<MiddlewareDeploymentStatus>>
   >({});
 
-  // state to track the services ids message shown
-  // so that it is not shown again for the same service
-  const [isInvalidMessageShown, setIsInvalidMessageShown] = useState(false);
-
   const serviceConfigIdFromStore = storeState?.lastSelectedServiceConfigId;
   const [selectedServiceConfigId, setSelectedServiceConfigId] = useState<
     Nullable<string>
@@ -205,10 +207,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     refetchIntervalInBackground: true,
   });
 
-  const {
-    data: servicesValidationStatus,
-    isLoading: isServicesValidationStatusLoading,
-  } = useQuery<ServiceValidationResponse>({
+  const { data: validationStatus } = useQuery<ServiceValidationResponse>({
     queryKey: REACT_QUERY_KEYS.SERVICES_VALIDATION_STATUS_KEY,
     queryFn: ({ signal }) =>
       ServicesService.getServicesValidationStatus(signal),
@@ -266,25 +265,28 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     );
   }, [selectedServiceConfigId, services]);
 
-  // If the selected service is not valid,
-  // show a message to the user only in the main screen.
-  useEffect(() => {
-    if (isServicesValidationStatusLoading) return;
-    if (!servicesValidationStatus) return;
-    if (pageState !== PAGES.Main) return;
-    if (isInvalidMessageShown) return;
+  const unreadableAgents = useMemo(() => {
+    if (!services || !validationStatus) return;
+    return Object.entries(validationStatus)
+      .filter(
+        ([id, validity]) =>
+          validity !== true &&
+          // The two answers can be of different moments; a service that was read wins.
+          !services.some(({ service_config_id }) => service_config_id === id),
+      )
+      .map(
+        ([id, validity]): UnreadableAgent => ({
+          serviceConfigId: id,
+          reason:
+            validity === 'newer_version' ? 'newerVersion' : 'technicalIssue',
+          agentType: findRecordedAgentType(storeState, id),
+        }),
+      );
+  }, [services, validationStatus, storeState]);
 
-    const isValid = Object.values(servicesValidationStatus).every((x) => !!x);
-    if (isValid) return;
-
-    message.error(TECHNICAL_ISSUE);
-    setIsInvalidMessageShown(true);
-  }, [
-    isServicesValidationStatusLoading,
-    servicesValidationStatus,
-    isInvalidMessageShown,
-    pageState,
-  ]);
+  const selectedUnreadableAgent = unreadableAgents?.find(
+    ({ serviceConfigId }) => serviceConfigId === selectedServiceConfigId,
+  );
 
   const selectedServiceWithStatus = useMemo<Service | undefined>(() => {
     if (!selectedService) return;
@@ -390,10 +392,16 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
   const selectedAgentType = useMemo<AgentType>(() => {
     return (
       getAgentTypeFromService(selectedServiceConfigId) ??
+      selectedUnreadableAgent?.agentType ??
       pendingAgentType ??
       AgentMap.PredictTrader
     );
-  }, [selectedServiceConfigId, getAgentTypeFromService, pendingAgentType]);
+  }, [
+    selectedServiceConfigId,
+    getAgentTypeFromService,
+    selectedUnreadableAgent?.agentType,
+    pendingAgentType,
+  ]);
 
   const selectedServiceHomeChain = selectedService?.home_chain;
   const selectedAgentConfig = useMemo(() => {
@@ -410,7 +418,6 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
       setPendingAgentType(null);
       setSelectedServiceConfigId(serviceConfigId);
       store?.set?.('lastSelectedServiceConfigId', serviceConfigId);
-      setIsInvalidMessageShown(false);
     },
     [store],
   );
@@ -436,11 +443,13 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
   // `lastSelectedAgentType` field in their electron store.
   useEffect(() => {
     if (storeState === undefined) return; // Wait for store hydration
-    if (isNilOrEmpty(services)) return;
+    if (!services) return;
+    if (!services.length && !unreadableAgents?.length) return;
     if (pendingAgentType) return;
 
     const result = resolveSelectedServiceConfigId({
       services,
+      unreadableAgents,
       currentServiceConfigId: selectedServiceConfigId,
       legacyAgentType: storeState?.lastSelectedAgentType,
       hasMigrated: hasSelectedServiceMigrated.current,
@@ -461,6 +470,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
   }, [
     pendingAgentType,
     services,
+    unreadableAgents,
     selectedServiceConfigId,
     storeState?.lastSelectedAgentType,
     store,
@@ -520,6 +530,8 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
         // selected service info
         selectedService: selectedServiceWithStatus,
         selectedServiceConfigId,
+        unreadableAgents,
+        selectedUnreadableAgent,
         isSelectedServiceDeploymentStatusLoading,
         selectedAgentConfig,
         selectedAgentType,
