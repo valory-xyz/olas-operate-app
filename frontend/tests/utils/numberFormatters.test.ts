@@ -5,6 +5,7 @@ import {
   formatBelowPrecision,
   formatEther,
   formatNumber,
+  formatTokenAmount,
   formatUnits,
   formatUnitsToNumber,
   numberToPlainString,
@@ -160,6 +161,17 @@ describe('formatAmountNormalized', () => {
     expect(formatAmountNormalized(null)).toBe('0');
     // @ts-expect-error Testing nullish values
     expect(formatAmountNormalized(undefined)).toBe('0');
+  });
+});
+
+describe('formatTokenAmount', () => {
+  it.each([
+    ['1240.56', '1,240.56'],
+    ['12.0', '12'],
+    ['0.12345699', '0.123456'],
+    ['0.0000004', '<0.000001'],
+  ])('reads %s as %s', (amount, text) => {
+    expect(formatTokenAmount(amount)).toBe(text);
   });
 });
 

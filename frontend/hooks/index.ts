@@ -45,6 +45,7 @@ export * from './useLogs';
 export * from './useMasterBalances';
 export * from './useMasterSafeCreationAndTransfer';
 export * from './useMnemonicExists';
+export * from './useMoneyAction';
 export * from './useMultisig';
 export * from './useOnboardingSurvey';
 export * from './useOnlineStatus';

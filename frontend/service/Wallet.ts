@@ -3,8 +3,18 @@ import {
   CONTENT_TYPE_JSON_UTF8,
   MiddlewareChain,
 } from '@/constants';
-import { MiddlewareWalletResponse, SafeCreationResponse } from '@/types';
-import { parseApiError, parseSafeCreationError } from '@/utils';
+import {
+  Address,
+  MiddlewareWalletResponse,
+  RequestedTransfer,
+  SafeCreationResponse,
+  TransferResult,
+} from '@/types';
+import {
+  parseApiError,
+  parseSafeCreationError,
+  sendMoneyRequest,
+} from '@/utils';
 
 /**
  * Returns a list of available wallets
@@ -65,9 +75,23 @@ const getRecoverySeedPhrase = async (
     : parseApiError(response, 'Failed to login');
 };
 
+export type WithdrawalRequest = {
+  password: string;
+  to: Address;
+  /** Token amounts in base units, by chain. */
+  withdraw_assets: Partial<Record<MiddlewareChain, Record<Address, string>>>;
+};
+
+const withdraw = (
+  request: WithdrawalRequest,
+  requested: RequestedTransfer[],
+): Promise<TransferResult> =>
+  sendMoneyRequest(`${BACKEND_URL}/wallet/withdraw`, request, requested);
+
 export const WalletService = {
   getWallets,
   createEoa,
   createSafe,
   getRecoverySeedPhrase,
+  withdraw,
 };

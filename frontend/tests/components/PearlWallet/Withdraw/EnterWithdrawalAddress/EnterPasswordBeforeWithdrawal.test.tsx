@@ -36,7 +36,6 @@ const prompt = () => (
   <EnterPasswordBeforeWithdrawal
     password="pass"
     onPasswordChange={jest.fn()}
-    isSubmitDisabled={false}
     onWithdrawalFunds={jest.fn()}
     onCancel={jest.fn()}
   />
@@ -54,18 +53,16 @@ describe('EnterPasswordBeforeWithdrawal', () => {
     mockUseValidatePassword.mockReturnValue(passwordCheck(null));
   });
 
-  it.each<PasswordCheck>(['invalid', 'failed'])(
-    'a %s check keeps the existing message',
-    (lastCheck) => {
-      mockUseValidatePassword.mockReturnValue(passwordCheck(lastCheck));
-      renderPrompt();
+  it.each<[PasswordCheck, string]>([
+    ['invalid', INCORRECT_PASSWORD_MESSAGE],
+    ['failed', "Couldn't check your password. Nothing was sent. Try again."],
+  ])('an %s check says what went wrong', (lastCheck, message) => {
+    mockUseValidatePassword.mockReturnValue(passwordCheck(lastCheck));
+    renderPrompt();
 
-      expect(screen.getByTestId('error-alert')).toHaveTextContent(
-        INCORRECT_PASSWORD_MESSAGE,
-      );
-      expect(getSubmitButton()).toBeEnabled();
-    },
-  );
+    expect(screen.getByTestId('error-alert')).toHaveTextContent(message);
+    expect(getSubmitButton()).toBeEnabled();
+  });
 
   it.each<PasswordCheck | null>([null, 'valid'])(
     'shows no message after a %s check',

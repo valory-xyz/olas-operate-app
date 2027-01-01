@@ -101,6 +101,7 @@ jest.mock('../../hooks', () => ({
 
 jest.mock('../../components/PearlWallet/utils', () => ({
   getInitialDepositForMasterSafe: jest.fn(),
+  getReviewedTransfers: (_amounts: unknown, assets: unknown) => assets,
 }));
 
 jest.mock('../../utils', () => {
@@ -1254,6 +1255,32 @@ describe('PearlWalletProvider', () => {
         result.current.updateStep(step);
       });
       expect(result.current.walletStep).toBe(step);
+    });
+  });
+
+  describe('reviewWithdrawal', () => {
+    it('keeps the reviewed amounts when the balance changes, until the reset', () => {
+      const setBalance = (amountInStr: string) => {
+        const availableAssets = [{ symbol: 'OLAS', amountInStr }];
+        mockUseAvailableAssets.mockReturnValue({
+          isLoading: false,
+          availableAssets,
+        });
+        return availableAssets;
+      };
+      const reviewed = setBalance('40');
+      const { result, rerender } = renderHook(() => usePearlWallet(), {
+        wrapper,
+      });
+      act(() => result.current.reviewWithdrawal());
+      expect(result.current.reviewedTransfers).toEqual(reviewed);
+
+      setBalance('10');
+      rerender();
+      expect(result.current.reviewedTransfers).toEqual(reviewed);
+
+      act(() => result.current.onReset());
+      expect(result.current.reviewedTransfers).toEqual([]);
     });
   });
 

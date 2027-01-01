@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 
 import { PearlWallet } from '../../../components/PearlWallet/PearlWallet';
@@ -16,6 +16,7 @@ jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 jest.mock('../../../config/providers', () => ({ providers: [] }));
 
 const mockUpdateStep = jest.fn();
+const mockReviewWithdrawal = jest.fn();
 let mockActiveRun: FundingRun | null = null;
 let mockWalletStep: string = 'PEARL_WALLET_SCREEN';
 
@@ -23,6 +24,7 @@ jest.mock('../../../context/PearlWalletProvider', () => ({
   usePearlWallet: () => ({
     walletStep: mockWalletStep,
     updateStep: mockUpdateStep,
+    reviewWithdrawal: mockReviewWithdrawal,
   }),
 }));
 
@@ -33,6 +35,13 @@ jest.mock('../../../hooks', () => ({
 jest.mock(
   '../../../components/PearlWallet/Withdraw/BalancesAndAssets/BalancesAndAssets',
   () => ({ BalancesAndAssets: () => createElement('div') }),
+);
+jest.mock(
+  '../../../components/PearlWallet/Withdraw/SelectAmountToWithdraw',
+  () => ({
+    SelectAmountToWithdraw: ({ onContinue }: { onContinue: () => void }) =>
+      createElement('button', { onClick: onContinue }, 'Continue'),
+  }),
 );
 jest.mock('../../../components/PearlDeposit', () => ({
   PearlDeposit: () => createElement('div'),
@@ -79,4 +88,13 @@ describe('PearlWallet — funding run', () => {
 
     expect(mockUpdateStep).not.toHaveBeenCalledWith(STEPS.DEPOSIT);
   });
+});
+
+it('fixes the amounts when the withdrawal goes on to its review', () => {
+  mockWalletStep = STEPS.SELECT_AMOUNT_TO_WITHDRAW;
+  render(<PearlWallet />);
+  fireEvent.click(screen.getByText('Continue'));
+
+  expect(mockReviewWithdrawal).toHaveBeenCalledTimes(1);
+  expect(mockUpdateStep).toHaveBeenCalledWith(STEPS.ENTER_WITHDRAWAL_ADDRESS);
 });

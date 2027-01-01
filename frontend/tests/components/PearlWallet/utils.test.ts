@@ -16,7 +16,7 @@ jest.mock(
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 
 // Dynamically import after mocks are in place
-const { getInitialDepositForMasterSafe } =
+const { getInitialDepositForMasterSafe, getReviewedTransfers } =
   require('../../../components/PearlWallet/utils') as typeof import('../../../components/PearlWallet/utils');
 /* eslint-enable @typescript-eslint/no-var-requires */
 
@@ -315,5 +315,55 @@ describe('getInitialDepositForMasterSafe', () => {
     expect(result).toEqual({
       [TokenSymbolMap.XDAI]: { amount: 1.123456 },
     });
+  });
+});
+
+describe('getReviewedTransfers', () => {
+  const availableAssets = [
+    {
+      symbol: 'OLAS' as const,
+      amount: 40,
+      amountInStr: '40.000000000000000001',
+    },
+    { symbol: 'XDAI' as const, amount: 3, amountInStr: '3' },
+  ];
+
+  it('fixes typed amounts and the exact balance for 100%, leaving out zeros', () => {
+    expect(
+      getReviewedTransfers(
+        {
+          OLAS: { amount: 40, withdrawAll: true },
+          XDAI: { amount: 1.5 },
+          WXDAI: { amount: 0 },
+        },
+        availableAssets,
+        EvmChainIdMap.Gnosis,
+      ),
+    ).toEqual([
+      {
+        chain: 'gnosis',
+        token: GNOSIS_OLAS_ADDRESS,
+        symbol: 'OLAS',
+        amount: '40.000000000000000001',
+        baseUnits: '40000000000000000001',
+      },
+      {
+        chain: 'gnosis',
+        token: AddressZero,
+        symbol: 'XDAI',
+        amount: '1.5',
+        baseUnits: '1500000000000000000',
+      },
+    ]);
+  });
+
+  it('skips a token the chain does not have', () => {
+    expect(
+      getReviewedTransfers(
+        { 'USDC.e': { amount: 1 }, pUSD: { amount: 2 } },
+        availableAssets,
+        EvmChainIdMap.Base,
+      ),
+    ).toEqual([]);
   });
 });

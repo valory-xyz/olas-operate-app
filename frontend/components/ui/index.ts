@@ -45,4 +45,3 @@ export * from './TransferCompletedModal';
 export * from './Typography';
 export * from './VisuallyHidden';
 export * from './WalletTransferDirection';
-export * from './WithdrawalFailed';

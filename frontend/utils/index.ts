@@ -11,6 +11,7 @@ export * from './error';
 export * from './generateAgentName';
 export * from './lodashExtensions';
 export * from './middlewareHelpers';
+export * from './moneyRequest';
 export * from './numberFormatters';
 export * from './sanitizeHtml';
 export * from './service';

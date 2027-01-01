@@ -3,6 +3,7 @@ import {
   StakingProgramMap,
 } from '../../config/stakingPrograms';
 import { ACHIEVEMENT_TYPE } from '../../constants/achievement';
+import { AddressZero } from '../../constants/address';
 import { AgentMap, AgentType } from '../../constants/agent';
 import {
   EvmChainId,
@@ -76,6 +77,7 @@ import {
   TransactionHistoryResponseSqd,
   TransactionHistoryResponseV2,
 } from '../../types/TransactionHistory';
+import { TransferResult } from '../../types/Transfer';
 import { TokenRequirement } from '../../types/Wallet';
 import { LocalChatMessage } from '../../utils/agentChat';
 
@@ -730,6 +732,22 @@ export const makeInsufficientGasError = (
   error_code: ERROR_CODE.INSUFFICIENT_SIGNER_GAS,
   chain: MiddlewareChainMap.GNOSIS,
   prefill_amount_wei: '750000000000000000',
+  ...overrides,
+});
+
+/** The body of the four money routes. */
+export const makeTransferResult = (
+  overrides: Partial<TransferResult> = {},
+): TransferResult => ({
+  outcome: 'sent',
+  error: null,
+  transfers: [
+    {
+      chain: MiddlewareChainMap.GNOSIS,
+      token: AddressZero,
+      tx_hash: MOCK_TX_HASH_1,
+    },
+  ],
   ...overrides,
 });
 

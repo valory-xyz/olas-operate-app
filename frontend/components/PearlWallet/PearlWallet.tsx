@@ -17,7 +17,7 @@ import { SelectAmountToWithdraw } from './Withdraw/SelectAmountToWithdraw';
  * To display the Pearl Wallet page.
  */
 const PearlWalletContent = () => {
-  const { walletStep: step, updateStep } = usePearlWallet();
+  const { walletStep: step, updateStep, reviewWithdrawal } = usePearlWallet();
   const { activeRun } = useFundingRun();
 
   // Coming back mid-transfer (e.g. via the sidebar) shows the deposit's
@@ -37,12 +37,13 @@ const PearlWalletContent = () => {
         updateStep(STEPS.SELECT_AMOUNT_TO_WITHDRAW);
         break;
       case STEPS.SELECT_AMOUNT_TO_WITHDRAW:
+        reviewWithdrawal();
         updateStep(STEPS.ENTER_WITHDRAWAL_ADDRESS);
         break;
       default:
         break;
     }
-  }, [step, updateStep]);
+  }, [reviewWithdrawal, step, updateStep]);
 
   const handleBack = useCallback(() => {
     switch (step) {

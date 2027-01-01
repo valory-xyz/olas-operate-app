@@ -1,5 +1,5 @@
 import { BigNumberish, ethers } from 'ethers';
-import { ceil, isNil } from 'lodash';
+import { ceil, floor, isNil } from 'lodash';
 
 /**
  * Displays balance in a human readable format
@@ -156,3 +156,15 @@ export const formatBelowPrecision = (
   if (amount > 0 && amount < smallest) return `<${smallest.toFixed(decimals)}`;
   return null;
 };
+
+const TOKEN_AMOUNT_DECIMALS = 6;
+
+/**
+ * An amount that was or will be sent: never rounded up, no padded zeros.
+ * @example formatTokenAmount('1240.5600009') => '1,240.56'
+ */
+export const formatTokenAmount = (amount: string): string =>
+  formatBelowPrecision(Number(amount), TOKEN_AMOUNT_DECIMALS) ??
+  Intl.NumberFormat('en-US', {
+    maximumFractionDigits: TOKEN_AMOUNT_DECIMALS,
+  }).format(floor(Number(amount), TOKEN_AMOUNT_DECIMALS));

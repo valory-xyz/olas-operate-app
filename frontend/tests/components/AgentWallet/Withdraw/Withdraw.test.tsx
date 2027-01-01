@@ -1,346 +1,188 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { useAgentWallet } from '../../../../components/AgentWallet/AgentWalletProvider';
 import { STEPS } from '../../../../components/AgentWallet/types';
-import { useWithdrawFunds } from '../../../../components/AgentWallet/Withdraw/useWithdrawFunds';
 import { Withdraw } from '../../../../components/AgentWallet/Withdraw/Withdraw';
+import { GNOSIS_TOKEN_CONFIG } from '../../../../config/tokens';
 import { AddressZero } from '../../../../constants';
-import { makeInsufficientGasError } from '../../../helpers/factories';
+import { PAGES } from '../../../../constants/pages';
+import {
+  AutoRunHoldProvider,
+  useAutoRunHold,
+} from '../../../../context/AutoRunHoldProvider';
+import { ServicesService } from '../../../../service/Services';
+import { TransferOutcome } from '../../../../types/Transfer';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  makeInsufficientGasError,
+  makeTransferResult,
+} from '../../../helpers/factories';
+import { mockUpdateBalances } from '../../../helpers/moneyActionMocks';
+import { createQueryClientWrapper } from '../../../helpers/queryClient';
 
-jest.mock(
-  '../../../../components/AgentWallet/Withdraw/useWithdrawFunds',
-  () => ({ useWithdrawFunds: jest.fn() }),
+const mockGoto = jest.fn();
+const mockAgentWallet = {
+  availableAssets: [
+    { symbol: 'OLAS', amount: 0.7 },
+    { symbol: 'XDAI', amount: 2 },
+    { symbol: 'WXDAI', amount: 0 },
+  ],
+  setFundInitialValues: jest.fn(),
+  setFundEntrySource: jest.fn(),
+  updateStep: jest.fn(),
+};
+
+/* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock('../../../../hooks/useBalanceContext', () =>
+  require('../../../helpers/moneyActionMocks').balanceContextMock(),
 );
+jest.mock('../../../../hooks/useBalanceAndRefillRequirementsContext', () =>
+  require('../../../helpers/moneyActionMocks').requirementsContextMock(),
+);
+jest.mock('../../../../hooks', () => ({
+  ...require('../../../helpers/moneyActionMocks').realMoneyHooks(),
+  ...require('../../../helpers/moneyActionMocks').balanceContextMock(),
+  usePageState: () => ({ goto: mockGoto }),
+  useServices: () => ({
+    selectedService: { service_config_id: DEFAULT_SERVICE_CONFIG_ID },
+    selectedAgentConfig: { evmHomeChainId: 100 },
+  }),
+}));
+/* eslint-enable @typescript-eslint/no-var-requires */
+
 jest.mock('../../../../components/AgentWallet/AgentWalletProvider', () => ({
-  useAgentWallet: jest.fn(),
+  useAgentWallet: () => mockAgentWallet,
 }));
 jest.mock(
   '../../../../components/AgentWallet/Withdraw/ChainAndAmountOverview',
   () => ({
     ChainAndAmountOverview: ({ onWithdraw }: { onWithdraw: () => void }) => (
-      <button data-testid="withdraw-button" onClick={onWithdraw}>
-        Withdraw
-      </button>
+      <button onClick={onWithdraw}>Decommission</button>
     ),
   }),
 );
+jest.mock('../../../../service/Services', () => ({
+  ServicesService: { withdrawBalance: jest.fn() },
+}));
 jest.mock('../../../../context/SupportModalProvider', () => ({
   useSupportModal: () => ({ toggleSupportModal: jest.fn() }),
 }));
-/* eslint-disable @typescript-eslint/no-var-requires */
-jest.mock('../../../../hooks', () => ({
-  usePageState: () => ({ goto: jest.fn() }),
-  useInsufficientGasModal: require('../../../../hooks/useInsufficientGasModal')
-    .useInsufficientGasModal,
-}));
-/* eslint-enable @typescript-eslint/no-var-requires */
-
-jest.mock('antd', () => {
-  const antd = jest.requireActual('antd');
-  return {
-    ...antd,
-    Modal: ({
-      children,
-      open,
-      width,
-      styles,
-    }: {
-      children: React.ReactNode;
-      open: boolean;
-      width?: number;
-      styles?: { content?: React.CSSProperties };
-    }) =>
-      open ? (
-        <div
-          data-testid="withdraw-state-modal"
-          data-width={width}
-          style={styles?.content}
-        >
-          {children}
-        </div>
-      ) : null,
-  };
-});
-
-/* eslint-disable @typescript-eslint/no-var-requires */
-jest.mock('../../../../components/ui', () => {
-  const {
-    insufficientGasModalMock,
-  } = require('../../../helpers/insufficientGasModalMock');
-  return {
-    cardStyles: {},
-    InsufficientSignerGasModal: insufficientGasModalMock,
-    WithdrawalFailed: jest.requireActual(
-      '../../../../components/ui/WithdrawalFailed',
-    ).WithdrawalFailed,
-  };
-});
-/* eslint-enable @typescript-eslint/no-var-requires */
-
 jest.mock('../../../../components/custom-icons', () => ({
-  LoadingOutlined: () => <span data-testid="loading-icon" />,
-  SuccessOutlined: () => <span data-testid="success-icon" />,
-  WarningOutlined: () => <span data-testid="warning-icon" />,
+  LoadingOutlined: () => null,
+  SuccessOutlined: () => null,
+  WarningOutlined: () => null,
 }));
 
-const mockUseWithdrawFunds = useWithdrawFunds as jest.Mock;
-const mockUseAgentWallet = useAgentWallet as jest.Mock;
+const mockWithdrawBalance = ServicesService.withdrawBalance as jest.Mock;
 
-describe('Withdraw (AgentWallet)', () => {
-  const setFundInitialValues = jest.fn();
-  const updateStep = jest.fn();
-  const setFundEntrySource = jest.fn();
+let isAutoRunHeld: () => boolean;
+const HoldProbe = () => {
+  isAutoRunHeld = useAutoRunHold().isHeld;
+  return null;
+};
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockUseAgentWallet.mockReturnValue({
-      setFundInitialValues,
-      setFundEntrySource,
-      updateStep,
-    });
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      isSuccess: false,
-      error: null,
-      onWithdrawFunds: jest.fn(),
-    });
+const decommission = async (
+  reply: Promise<ReturnType<typeof makeTransferResult>>,
+) => {
+  mockWithdrawBalance.mockReturnValue(reply);
+  render(
+    <AutoRunHoldProvider>
+      <HoldProbe />
+      <Withdraw onBack={jest.fn()} />
+    </AutoRunHoldProvider>,
+    { wrapper: createQueryClientWrapper() },
+  );
+  await act(async () => {
+    const button = screen.getByRole('button', { name: 'Decommission' });
+    button.click();
+    button.click();
   });
+};
 
-  it('renders the InsufficientSignerGasModal when the mutation returns INSUFFICIENT_SIGNER_GAS', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: makeInsufficientGasError(),
-      onWithdrawFunds: jest.fn(),
-    });
+describe('Withdraw (decommission)', () => {
+  beforeEach(() => jest.clearAllMocks());
 
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
+  it('sends one request on a double click and holds Auto-run meanwhile', async () => {
+    await decommission(new Promise(() => {}));
 
-    expect(screen.getByTestId('insufficient-gas-modal')).toBeInTheDocument();
-    expect(screen.getByTestId('gas-modal-case')).toHaveTextContent(
-      'agent-withdraw',
+    expect(mockWithdrawBalance).toHaveBeenCalledTimes(1);
+    expect(mockWithdrawBalance).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceConfigId: DEFAULT_SERVICE_CONFIG_ID }),
     );
-    expect(screen.getByTestId('gas-modal-chain')).toHaveTextContent('gnosis');
-    expect(screen.getByTestId('gas-modal-amount')).toHaveTextContent(
-      '750000000000000000',
-    );
-    expect(
-      screen.queryByTestId('withdraw-state-modal'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('falls back to the generic WithdrawalFailed modal for non-gas errors (no regression)', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: new Error('Network timeout'),
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    expect(
-      screen.queryByTestId('insufficient-gas-modal'),
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId('withdraw-state-modal')).toBeInTheDocument();
-    expect(screen.getByText('Withdrawal Failed')).toBeInTheDocument();
-  });
-
-  it('prefills fund initial values and steps to FUND_AGENT when Fund Agent CTA is clicked', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: makeInsufficientGasError({
-        prefill_amount_wei: '2500000000000000',
-      }),
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-    fireEvent.click(screen.getByTestId('gas-modal-fund'));
-
-    expect(setFundInitialValues).toHaveBeenCalledWith({
-      [AddressZero]: '2500000000000000',
-    });
-    expect(setFundEntrySource).toHaveBeenCalledWith('gas-error');
-    expect(updateStep).toHaveBeenCalledWith(STEPS.FUND_AGENT);
-  });
-
-  it('closes the modal without side effects when gas-modal dismiss is clicked', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: makeInsufficientGasError(),
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-    fireEvent.click(screen.getByTestId('gas-modal-close'));
-
-    expect(
-      screen.queryByTestId('insufficient-gas-modal'),
-    ).not.toBeInTheDocument();
-    expect(setFundInitialValues).not.toHaveBeenCalled();
-    expect(setFundEntrySource).not.toHaveBeenCalled();
-    expect(updateStep).not.toHaveBeenCalled();
-  });
-
-  it('renders the decommission-flow loading copy while the mutation is pending', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: true,
-      isError: false,
-      isSuccess: false,
-      error: null,
-      onWithdrawFunds: jest.fn(),
-    });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    // Decommission flow uses 3-4 minute copy; partial-withdraw uses 1-2.
     expect(
       screen.getByText('Agent Decommission in Progress'),
     ).toBeInTheDocument();
     expect(
       screen.getByText('It usually takes 3-4 minutes.'),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('insufficient-gas-modal'),
-    ).not.toBeInTheDocument();
-  });
-
-  it.each([
-    {
-      state: 'in progress',
-      status: {
-        isLoading: true,
-        isError: false,
-        isSuccess: false,
-        error: null,
-      },
-      title: 'Agent Decommission in Progress',
-    },
-    {
-      state: 'complete',
-      status: {
-        isLoading: false,
-        isError: false,
-        isSuccess: true,
-        error: null,
-      },
-      title: 'Withdrawal Complete!',
-    },
-    {
-      state: 'failed',
-      status: {
-        isLoading: false,
-        isError: true,
-        isSuccess: false,
-        error: new Error('Network timeout'),
-      },
-      title: 'Withdrawal Failed',
-    },
-  ])(
-    'sets the $state title as a level-5 modal title (row 46o)',
-    ({ status, title }) => {
-      mockUseWithdrawFunds.mockReturnValue({
-        ...status,
-        onWithdrawFunds: jest.fn(),
-      });
-
-      render(<Withdraw onBack={jest.fn()} />);
-      fireEvent.click(screen.getByTestId('withdraw-button'));
-
-      expect(
-        screen.getByRole('heading', { level: 5, name: title }),
-      ).toBeInTheDocument();
-    },
-  );
-
-  it.each([
-    {
-      state: 'in progress',
-      status: { isLoading: true, isError: false, isSuccess: false },
+    expect(document.querySelector('.ant-modal-content')).toHaveStyle({
       padding: '48px 32px',
-      description: 'It usually takes 3-4 minutes.',
-    },
-    {
-      state: 'complete',
-      status: { isLoading: false, isError: false, isSuccess: true },
-      padding: '32px',
-      description: 'Funds transferred to the Pearl wallet.',
-    },
-    {
-      state: 'failed',
-      status: { isLoading: false, isError: true, isSuccess: false },
-      padding: '32px',
-      description: /Something went wrong with your withdrawal/,
-    },
-  ])(
-    'rows 158a, 158b, 159a, 160a: $state modal is 460 wide, $padding padding, secondary description',
-    ({ status, padding, description }) => {
-      mockUseWithdrawFunds.mockReturnValue({
-        ...status,
-        error: status.isError ? new Error('Network timeout') : null,
-        onWithdrawFunds: jest.fn(),
-      });
-
-      render(<Withdraw onBack={jest.fn()} />);
-      fireEvent.click(screen.getByTestId('withdraw-button'));
-
-      const modal = screen.getByTestId('withdraw-state-modal');
-      expect(modal).toHaveAttribute('data-width', '460');
-      expect(modal).toHaveStyle({ padding });
-      expect(screen.getByText(description)).toHaveClass(
-        'ant-typography-secondary',
-      );
-    },
-  );
-
-  it('rows 160b, 161a: failed actions are middle size, 12 px apart', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: true,
-      isSuccess: false,
-      error: new Error('Network timeout'),
-      onWithdrawFunds: jest.fn(),
     });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    const tryAgain = screen.getByRole('button', { name: 'Try Again' });
-    expect(tryAgain).not.toHaveClass('ant-btn-lg');
-    expect(
-      screen.getByRole('button', { name: 'Contact Support' }),
-    ).not.toHaveClass('ant-btn-lg');
-    expect(tryAgain.parentElement).toHaveStyle({ gap: '12px' });
+    expect(isAutoRunHeld()).toBe(true);
   });
 
-  it('row 160b: Go to Pearl Wallet is middle size', () => {
-    mockUseWithdrawFunds.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      isSuccess: true,
-      error: null,
-      onWithdrawFunds: jest.fn(),
+  it.each<[TransferOutcome, string]>([
+    ['sent', 'Withdrawal Complete!'],
+    ['not_sent', 'Withdrawal Failed'],
+    ['unknown', 'Couldn’t Confirm Withdrawal'],
+  ])('shows a %s result, which is gone once closed', async (outcome, title) => {
+    await decommission(Promise.resolve(makeTransferResult({ outcome })));
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(mockUpdateBalances).toHaveBeenCalledTimes(1);
+    expect(isAutoRunHeld()).toBe(false);
+
+    fireEvent.click(document.querySelector('.ant-modal-close')!);
+    expect(screen.queryByText(title)).not.toBeInTheDocument();
+  });
+
+  it('adds the OLAS coming back from staking to an unconfirmed result', async () => {
+    await decommission(
+      Promise.resolve(
+        makeTransferResult({
+          outcome: 'unknown',
+          transfers: [
+            {
+              chain: 'gnosis',
+              token: GNOSIS_TOKEN_CONFIG.OLAS!.address!,
+              tx_hash: null,
+            },
+            { chain: 'gnosis', token: AddressZero, tx_hash: null },
+          ],
+        }),
+      ),
+    );
+    expect(screen.getByText('20.7 OLAS')).toBeInTheDocument();
+    expect(screen.getByText('2 XDAI')).toBeInTheDocument();
+    expect(screen.queryByText(/WXDAI/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['sent', 'Go to Pearl Wallet'],
+    ['unknown', 'View Pearl Wallet'],
+  ] as const)('leads to the Pearl Wallet when %s', async (outcome, name) => {
+    await decommission(Promise.resolve(makeTransferResult({ outcome })));
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(mockGoto).toHaveBeenCalledWith(PAGES.PearlWallet);
+  });
+
+  it('prefills Fund Agent from the gas window', async () => {
+    await decommission(
+      Promise.resolve(
+        makeTransferResult({
+          outcome: 'not_sent',
+          ...makeInsufficientGasError({
+            prefill_amount_wei: '2500000000000000',
+          }),
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Fund Agent' }));
+
+    expect(mockAgentWallet.setFundInitialValues).toHaveBeenCalledWith({
+      [AddressZero]: '2500000000000000',
     });
-
-    render(<Withdraw onBack={jest.fn()} />);
-    fireEvent.click(screen.getByTestId('withdraw-button'));
-
-    expect(
-      screen.getByRole('button', { name: 'Go to Pearl Wallet' }),
-    ).not.toHaveClass('ant-btn-lg');
+    expect(mockAgentWallet.setFundEntrySource).toHaveBeenCalledWith(
+      'gas-error',
+    );
+    expect(mockAgentWallet.updateStep).toHaveBeenCalledWith(STEPS.FUND_AGENT);
   });
 });

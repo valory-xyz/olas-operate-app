@@ -128,6 +128,8 @@ const useFundAgent = () => {
     [],
   );
 
+  const clearAmounts = useCallback(() => setAmountsToFund({}), []);
+
   // Prefill inputs with initial values if provided
   useEffect(() => {
     // Convert address-indexed wei amounts into symbol-indexed decimal numbers
@@ -169,12 +171,14 @@ const useFundAgent = () => {
     availableAssets: filteredAvailableAssets,
     amountsToFund,
     onAmountChange,
+    clearAmounts,
   };
 };
 
 export const FundAgent = ({ onBack }: { onBack: () => void }) => {
   const { selectedAgentType } = useServices();
-  const { availableAssets, amountsToFund, onAmountChange } = useFundAgent();
+  const { availableAssets, amountsToFund, onAmountChange, clearAmounts } =
+    useFundAgent();
   // Connect is user-driven and can send funds anywhere; other agents only
   // spend within their own strategy, so the custody warning is Connect-only.
   const isConnect = selectedAgentType === AgentMap.Connect;
@@ -236,7 +240,9 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
           <ConfirmTransfer
             canTransfer={canTransfer}
             fundsToTransfer={amountsToFund}
-            onSuccess={onBack}
+            onClose={(outcome) =>
+              outcome === 'not_sent' ? clearAmounts() : onBack()
+            }
           />
         </Flex>
       </CardFlex>

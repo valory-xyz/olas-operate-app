@@ -1,9 +1,11 @@
+import { BACKEND_URL_V2, SupportedMiddlewareChain } from '@/constants';
 import {
-  BACKEND_URL_V2,
-  CONTENT_TYPE_JSON_UTF8,
-  SupportedMiddlewareChain,
-} from '@/constants';
-import { Address, ServiceConfigId } from '@/types';
+  Address,
+  RequestedTransfer,
+  ServiceConfigId,
+  TransferResult,
+} from '@/types';
+import { sendMoneyRequest } from '@/utils';
 
 export type TokenAmountMap = {
   [address: Address]: string; // amount (in wei/units)
@@ -15,34 +17,21 @@ export type ChainFunds = Partial<{
   };
 }>;
 
-/**
- * Fund an agent by sending funds to its service safe.
- *
- * On a non-OK response, rejects with the parsed JSON error body (or `{}`
- * if the body isn't JSON). Callers that care about the
- * `INSUFFICIENT_SIGNER_GAS` branch should narrow the rejection via
- * `isInsufficientGasError(err)` from `@/constants`.
- *
- * @throws InsufficientGasErrorBody | Record<string, unknown>
- */
-const fundAgent = async ({
+/** Fund an agent by sending funds to its service safe. */
+const fundAgent = ({
   funds,
   serviceConfigId,
+  requested,
 }: {
   funds: ChainFunds;
   serviceConfigId: ServiceConfigId;
-}): Promise<{ error: string | null }> => {
-  const response = await fetch(
+  requested: RequestedTransfer[];
+}): Promise<TransferResult> =>
+  sendMoneyRequest(
     `${BACKEND_URL_V2}/service/${serviceConfigId}/fund`,
-    {
-      method: 'POST',
-      body: JSON.stringify(funds),
-      headers: { ...CONTENT_TYPE_JSON_UTF8 },
-    },
+    funds,
+    requested,
   );
-  if (response.ok) return response.json();
-  throw await response.json().catch(() => ({}));
-};
 
 export const FundService = {
   fundAgent,

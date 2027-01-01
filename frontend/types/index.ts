@@ -12,5 +12,6 @@ export * from './Funding';
 export * from './FundingRun';
 export * from './FundRecovery';
 export * from './Service';
+export * from './Transfer';
 export * from './Util';
 export * from './Wallet';

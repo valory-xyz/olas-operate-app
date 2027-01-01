@@ -5,6 +5,7 @@ import { WalletService } from '../../service/Wallet';
 import { SafeCreationError } from '../../utils/error';
 import {
   GNOSIS_SAFE_ADDRESS,
+  makeTransferResult,
   MOCK_BACKUP_OWNER,
   MOCK_TX_HASH_1,
   SECOND_SAFE_ADDRESS,
@@ -261,6 +262,23 @@ describe('WalletService', () => {
       await expect(
         WalletService.getRecoverySeedPhrase('password'),
       ).rejects.toThrow('Failed to login');
+    });
+  });
+
+  it('withdraw posts the request and answers with the transfer result', async () => {
+    const reply = makeTransferResult();
+    jest.spyOn(global, 'fetch').mockReturnValue(mockJsonResponse(reply));
+    const request = {
+      password: 'pass',
+      to: SECOND_SAFE_ADDRESS,
+      withdraw_assets: { gnosis: { [GNOSIS_SAFE_ADDRESS]: '5' } },
+    };
+
+    await expect(WalletService.withdraw(request, [])).resolves.toEqual(reply);
+    expect(fetch).toHaveBeenCalledWith(`${BACKEND_URL}/wallet/withdraw`, {
+      method: 'POST',
+      headers: expectedHeaders,
+      body: JSON.stringify(request),
     });
   });
 });

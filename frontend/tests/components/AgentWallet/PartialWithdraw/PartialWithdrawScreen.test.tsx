@@ -1,22 +1,32 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import React from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { useAgentWallet } from '../../../../components/AgentWallet/AgentWalletProvider';
 import { PartialWithdrawScreen } from '../../../../components/AgentWallet/PartialWithdraw/PartialWithdrawScreen';
-import { usePartialWithdraw } from '../../../../components/AgentWallet/PartialWithdraw/usePartialWithdraw';
 import { useSafeWithdrawableBalance } from '../../../../components/AgentWallet/PartialWithdraw/useSafeWithdrawableBalance';
 import { STEPS } from '../../../../components/AgentWallet/types';
 import { TransferDirectionRow } from '../../../../components/ui/WalletTransferDirection';
 import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../../../config/tokens';
+import { AddressZero } from '../../../../constants/address';
 import { MiddlewareChainMap } from '../../../../constants/chains';
 import { COLOR } from '../../../../constants/colors';
+import { PAGES } from '../../../../constants/pages';
+import {
+  AutoRunHoldProvider,
+  useAutoRunHold,
+} from '../../../../context/AutoRunHoldProvider';
 import { useAvailableAgentAssets, useServices } from '../../../../hooks';
-import { makeInsufficientGasError } from '../../../helpers/factories';
+import { ServicesService } from '../../../../service/Services';
+import { TransferOutcome } from '../../../../types/Transfer';
+import {
+  DEFAULT_SERVICE_CONFIG_ID,
+  makeInsufficientGasError,
+  makeTransferResult,
+} from '../../../helpers/factories';
+import { mockUpdateBalances } from '../../../helpers/moneyActionMocks';
+import { createQueryClientWrapper } from '../../../helpers/queryClient';
 
-jest.mock(
-  '../../../../components/AgentWallet/PartialWithdraw/usePartialWithdraw',
-  () => ({ usePartialWithdraw: jest.fn() }),
-);
+const mockGoto = jest.fn();
+
 jest.mock(
   '../../../../components/AgentWallet/PartialWithdraw/useSafeWithdrawableBalance',
   () => ({ useSafeWithdrawableBalance: jest.fn() }),
@@ -26,54 +36,22 @@ jest.mock('../../../../components/AgentWallet/AgentWalletProvider', () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock('../../../../hooks/useBalanceContext', () =>
+  require('../../../helpers/moneyActionMocks').balanceContextMock(),
+);
+jest.mock('../../../../hooks/useBalanceAndRefillRequirementsContext', () =>
+  require('../../../helpers/moneyActionMocks').requirementsContextMock(),
+);
 jest.mock('../../../../hooks', () => ({
+  ...require('../../../helpers/moneyActionMocks').realMoneyHooks(),
   useServices: jest.fn(),
-  usePageState: () => ({ goto: jest.fn() }),
+  usePageState: () => ({ goto: mockGoto }),
   useAvailableAgentAssets: jest.fn(),
-  useInsufficientGasModal: require('../../../../hooks/useInsufficientGasModal')
-    .useInsufficientGasModal,
 }));
 /* eslint-enable @typescript-eslint/no-var-requires */
-
-jest.mock('antd', () => {
-  const antd = jest.requireActual('antd');
-  return {
-    ...antd,
-    Modal: ({
-      children,
-      open,
-      width,
-      styles,
-    }: {
-      children: React.ReactNode;
-      open: boolean;
-      width?: number;
-      styles?: { content?: React.CSSProperties };
-    }) =>
-      open ? (
-        <div
-          data-testid="withdraw-state-modal"
-          data-width={width}
-          style={styles?.content}
-        >
-          {children}
-        </div>
-      ) : null,
-  };
-});
-
-/* eslint-disable @typescript-eslint/no-var-requires */
-jest.mock('../../../../components/ui', () => {
-  const ui = jest.requireActual('../../../../components/ui');
-  const {
-    insufficientGasModalMock,
-  } = require('../../../helpers/insufficientGasModalMock');
-  return {
-    ...ui,
-    InsufficientSignerGasModal: insufficientGasModalMock,
-  };
-});
-/* eslint-enable @typescript-eslint/no-var-requires */
+jest.mock('../../../../service/Services', () => ({
+  ServicesService: { withdrawSafe: jest.fn() },
+}));
 
 jest.mock('../../../../components/custom-icons', () => ({
   LoadingOutlined: () => <span data-testid="loading-icon" />,
@@ -81,18 +59,22 @@ jest.mock('../../../../components/custom-icons', () => ({
   WarningOutlined: () => <span data-testid="warning-icon" />,
 }));
 
-const mockUsePartialWithdraw = usePartialWithdraw as jest.Mock;
+const mockWithdrawSafe = ServicesService.withdrawSafe as jest.Mock;
 const mockUseSafeWithdrawableBalance = useSafeWithdrawableBalance as jest.Mock;
 const mockUseAgentWallet = useAgentWallet as jest.Mock;
 const mockUseServices = useServices as jest.Mock;
 const mockUseAvailableAgentAssets = useAvailableAgentAssets as jest.Mock;
 
-const onPartialWithdraw = jest.fn();
-const resetMutation = jest.fn();
 const setFundInitialValues = jest.fn();
 const updateStep = jest.fn();
 const setFundEntrySource = jest.fn();
 const onBack = jest.fn();
+
+let isAutoRunHeld: () => boolean;
+const HoldProbe = () => {
+  isAutoRunHeld = useAutoRunHold().isHeld;
+  return null;
+};
 
 const WXDAI_ADDRESS = GNOSIS_TOKEN_CONFIG[TokenSymbolMap.WXDAI]!
   .address as string;
@@ -123,25 +105,17 @@ const defaultAvailableAssets = [
   },
 ];
 
+const renderScreen = () =>
+  render(<PartialWithdrawScreen onBack={onBack} />, {
+    wrapper: createQueryClientWrapper(),
+  });
+
 const setUpHookMocks = (
   overrides: {
     isBalanceLoading?: boolean;
     isBalanceError?: boolean;
-    isMutating?: boolean;
-    isSuccess?: boolean;
-    isError?: boolean;
-    error?: unknown;
   } = {},
 ) => {
-  mockUsePartialWithdraw.mockReturnValue({
-    isLoading: overrides.isMutating ?? false,
-    isError: overrides.isError ?? false,
-    isSuccess: overrides.isSuccess ?? false,
-    error: overrides.error ?? null,
-    onPartialWithdraw,
-    resetMutation,
-  });
-
   mockUseSafeWithdrawableBalance.mockReturnValue({
     data: overrides.isBalanceError ? undefined : gnosisResponse,
     isLoading: overrides.isBalanceLoading ?? false,
@@ -159,6 +133,7 @@ describe('PartialWithdrawScreen', () => {
       updateStep,
     });
     mockUseServices.mockReturnValue({
+      selectedService: { service_config_id: DEFAULT_SERVICE_CONFIG_ID },
       selectedAgentConfig: {
         evmHomeChainId: 100,
         middlewareHomeChainId: MiddlewareChainMap.GNOSIS,
@@ -173,7 +148,7 @@ describe('PartialWithdrawScreen', () => {
 
   it('shows a Skeleton while the withdrawable balance is loading', () => {
     setUpHookMocks({ isBalanceLoading: true });
-    const { container } = render(<PartialWithdrawScreen onBack={onBack} />);
+    const { container } = renderScreen();
     // Antd Skeleton renders elements with ant-skeleton class.
     expect(container.querySelector('.ant-skeleton')).toBeInTheDocument();
   });
@@ -187,7 +162,7 @@ describe('PartialWithdrawScreen', () => {
       refetch,
     });
 
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     expect(
       screen.getByText(/Couldn't load withdrawable balance/i),
@@ -210,7 +185,7 @@ describe('PartialWithdrawScreen', () => {
       refetch: jest.fn(),
     });
 
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     const title = screen.getByText(/Couldn't load withdrawable balance/i);
     expect(title).toHaveClass('text-neutral-secondary');
@@ -228,7 +203,7 @@ describe('PartialWithdrawScreen', () => {
       setFundEntrySource,
       updateStep,
     });
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     expect(screen.getByText(/Enter the token amounts/)).toHaveClass(
       'text-neutral-secondary',
@@ -242,7 +217,7 @@ describe('PartialWithdrawScreen', () => {
   });
 
   it('sets the page title as a level-3 heading, 24 / 32 like other page titles (row 46q)', () => {
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     expect(
       screen.getByRole('heading', {
@@ -253,7 +228,7 @@ describe('PartialWithdrawScreen', () => {
   });
 
   it('draws the transfer strip on the library pattern (row 109b)', () => {
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     const strip = screen
       .getByText('From')
@@ -265,7 +240,7 @@ describe('PartialWithdrawScreen', () => {
   });
 
   it('renders one row per available asset in useAvailableAgentAssets order', () => {
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
 
     const tokenLabels = screen.getAllByText(/OLAS|XDAI|WXDAI/);
     // First three matches should be in availableAssets order.
@@ -275,7 +250,7 @@ describe('PartialWithdrawScreen', () => {
   });
 
   it('does not render an info-icon tooltip on any row (backend no longer returns a gas reserve — Safes do not pay their own gas)', () => {
-    const { container } = render(<PartialWithdrawScreen onBack={onBack} />);
+    const { container } = renderScreen();
 
     // Each TokenAmountInput renders one balance-row container.  Since the
     // gas_reserve field was dropped in olas-operate-middleware#449, the
@@ -290,123 +265,105 @@ describe('PartialWithdrawScreen', () => {
   });
 
   it('disables the Withdraw button when all amounts are zero', () => {
-    render(<PartialWithdrawScreen onBack={onBack} />);
+    renderScreen();
     expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
   });
 
-  it('opens the modal and calls onPartialWithdraw with non-zero amounts only', () => {
-    render(<PartialWithdrawScreen onBack={onBack} />);
+  const enterFiveXdai = () =>
+    // XDAI is the second row, after OLAS.
+    fireEvent.change(screen.getAllByRole('spinbutton')[1], {
+      target: { value: '5' },
+    });
 
-    // Enter 5 in the second input (XDAI native row — index 1 after OLAS row).
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
+  const withdraw = async (
+    reply: Promise<ReturnType<typeof makeTransferResult>>,
+  ) => {
+    mockWithdrawSafe.mockReturnValue(reply);
+    render(
+      <AutoRunHoldProvider>
+        <HoldProbe />
+        <PartialWithdrawScreen onBack={onBack} />
+      </AutoRunHoldProvider>,
+      { wrapper: createQueryClientWrapper() },
+    );
+    enterFiveXdai();
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'Withdraw' });
+      button.click();
+      button.click();
+    });
+  };
 
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+  it('sends the non-zero amounts once on a double click and holds Auto-run meanwhile', async () => {
+    await withdraw(new Promise(() => {}));
 
-    expect(onPartialWithdraw).toHaveBeenCalledTimes(1);
-    const payload = onPartialWithdraw.mock.calls[0][0];
-    const chainKey = MiddlewareChainMap.GNOSIS;
-    // Only native (AddressZero) is present — OLAS + WXDAI are zero and omitted.
-    expect(Object.keys(payload[chainKey])).toEqual([
-      '0x0000000000000000000000000000000000000000',
-    ]);
+    expect(mockWithdrawSafe).toHaveBeenCalledTimes(1);
+    expect(mockWithdrawSafe).toHaveBeenCalledWith({
+      serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      amounts: { gnosis: { [AddressZero]: '5000000000000000000' } },
+      requested: [
+        { chain: 'gnosis', token: AddressZero, symbol: 'XDAI', amount: '5' },
+      ],
+    });
+    expect(screen.getByText('Withdrawal in Progress')).toBeInTheDocument();
+    expect(document.querySelector('.ant-modal-content')).toHaveStyle({
+      padding: '48px 32px',
+    });
+    expect(screen.getByText('Withdraw').closest('button')).toBeDisabled();
+    expect(isAutoRunHeld()).toBe(true);
   });
 
-  it('renders WithdrawalFailed when mutation errors and resets on Try Again', () => {
-    setUpHookMocks({ isError: true });
-    render(<PartialWithdrawScreen onBack={onBack} />);
-
-    // Show the modal first by clicking Withdraw — needs a non-zero amount.
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
-
-    expect(screen.getByTestId('withdraw-state-modal')).toBeInTheDocument();
-    expect(screen.getByText('Withdrawal Failed')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-    expect(resetMutation).toHaveBeenCalled();
-    expect(onPartialWithdraw).toHaveBeenCalled();
-  });
-
-  it.each([
-    { state: 'in progress', overrides: {}, padding: '48px 32px' },
-    { state: 'failed', overrides: { isError: true }, padding: '32px' },
-    { state: 'complete', overrides: { isSuccess: true }, padding: '32px' },
+  it.each<[TransferOutcome, string]>([
+    ['sent', 'Withdrawal Complete!'],
+    ['not_sent', 'Withdrawal Failed'],
+    ['unknown', 'Couldn’t Confirm Withdrawal'],
   ])(
-    'rows 158a, 159a, 160a: $state modal is 460 wide with $padding padding',
-    ({ overrides, padding }) => {
-      setUpHookMocks(overrides);
-      render(<PartialWithdrawScreen onBack={onBack} />);
+    'shows a %s result; closing it clears the amounts',
+    async (outcome, title) => {
+      await withdraw(Promise.resolve(makeTransferResult({ outcome })));
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(mockUpdateBalances).toHaveBeenCalledTimes(1);
+      expect(isAutoRunHeld()).toBe(false);
 
-      const inputs = screen.getAllByRole('spinbutton');
-      fireEvent.change(inputs[1], { target: { value: '5' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
-
-      const modal = screen.getByTestId('withdraw-state-modal');
-      expect(modal).toHaveAttribute('data-width', '460');
-      expect(modal).toHaveStyle({ padding });
+      fireEvent.click(document.querySelector('.ant-modal-close')!);
+      expect(screen.queryByText(title)).not.toBeInTheDocument();
+      expect(screen.getAllByRole('spinbutton')[1]).toHaveValue('0');
     },
   );
 
-  it('renders InsufficientSignerGasModal when error is INSUFFICIENT_SIGNER_GAS and routes Fund Agent to FUND_AGENT step', () => {
-    setUpHookMocks({ isError: true, error: makeInsufficientGasError() });
-    render(<PartialWithdrawScreen onBack={onBack} />);
+  it('sends the same request again on Try Again', async () => {
+    await withdraw(
+      Promise.resolve(makeTransferResult({ outcome: 'not_sent' })),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    expect(mockWithdrawSafe).toHaveBeenCalledTimes(2);
+    expect(mockWithdrawSafe.mock.calls[1]).toEqual(
+      mockWithdrawSafe.mock.calls[0],
+    );
+  });
 
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+  it('leads to the Pearl Wallet from an unconfirmed withdrawal', async () => {
+    await withdraw(Promise.resolve(makeTransferResult({ outcome: 'unknown' })));
+    fireEvent.click(screen.getByRole('button', { name: 'View Pearl Wallet' }));
+    expect(mockGoto).toHaveBeenCalledWith(PAGES.PearlWallet);
+  });
 
-    expect(screen.getByTestId('insufficient-gas-modal')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('gas-modal-fund'));
+  it('prefills Fund Agent from the gas window', async () => {
+    await withdraw(
+      Promise.resolve(
+        makeTransferResult({
+          outcome: 'not_sent',
+          ...makeInsufficientGasError(),
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Fund Agent' }));
     expect(updateStep).toHaveBeenCalledWith(STEPS.FUND_AGENT);
-    expect(setFundInitialValues).toHaveBeenCalled();
+    expect(setFundInitialValues).toHaveBeenCalledWith({
+      [AddressZero]: '750000000000000000',
+    });
     expect(setFundEntrySource).toHaveBeenCalledWith('gas-error');
-  });
-
-  // Try Again is the user-facing retry on the WithdrawalFailed modal —
-  // it must explicitly reset the mutation before re-firing so the modal
-  // does not flash the stale "Failed" state during the retry. The
-  // closeModal dismiss path (X / outside-click) is handled by useMutation
-  // itself — calling mutateAsync transitions the mutation back to
-  // 'pending' synchronously, so no stale isError ever renders.
-  it('Try Again invokes resetMutation before re-firing the mutation', () => {
-    setUpHookMocks({ isError: true });
-    render(<PartialWithdrawScreen onBack={onBack} />);
-
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-    expect(resetMutation).toHaveBeenCalled();
-    expect(onPartialWithdraw).toHaveBeenCalled();
-  });
-
-  it('disables Withdraw while a mutation is in flight', () => {
-    setUpHookMocks({ isMutating: true });
-    render(<PartialWithdrawScreen onBack={onBack} />);
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
-    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
-  });
-
-  it('clears entered amounts after a successful withdrawal', () => {
-    // Render the form with a non-zero amount staged in the native row,
-    // then re-render with isSuccess=true to drive the post-success effect.
-    const { rerender } = render(<PartialWithdrawScreen onBack={onBack} />);
-    const inputs = screen.getAllByRole('spinbutton');
-    fireEvent.change(inputs[1], { target: { value: '5' } });
-    expect((inputs[1] as HTMLInputElement).value).toBe('5');
-
-    setUpHookMocks({ isSuccess: true });
-    rerender(<PartialWithdrawScreen onBack={onBack} />);
-
-    // The native-row input is back to its zero/initial state — without
-    // this reset the user would see "Not enough funds" red borders against
-    // the freshly-refetched (lower) withdrawable amounts. Antd's controlled
-    // NumberInput renders `0` (not "") when the bound state is missing.
-    const inputsAfter = screen.getAllByRole('spinbutton');
-    expect((inputsAfter[1] as HTMLInputElement).value).toBe('0');
   });
 });
