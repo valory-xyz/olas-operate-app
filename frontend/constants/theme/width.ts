@@ -10,8 +10,6 @@ export const MODAL_WIDTH = 512;
 
 export const POPOVER_WIDTH_LARGE = 340;
 
-export const MESSAGE_WIDTH = 280;
-
 export const MAIN_CONTENT_MAX_WIDTH = 744;
 
 export const ANTD_BREAKPOINTS = {
