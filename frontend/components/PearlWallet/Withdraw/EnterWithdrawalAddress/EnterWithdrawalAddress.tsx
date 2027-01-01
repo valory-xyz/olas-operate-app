@@ -1,14 +1,13 @@
 import { Button, Flex, Input, Modal, Typography } from 'antd';
-import { isAddress } from 'ethers/lib/utils';
 import { useCallback, useState } from 'react';
 
 import { MoneyActionWindow } from '@/components/MoneyAction';
-import { CardFlex, cardStyles } from '@/components/ui';
+import { AddressRefusalMessage, CardFlex, cardStyles } from '@/components/ui';
 import { PAGES } from '@/constants';
-import { useMessageApi } from '@/context/MessageProvider';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
-import { usePageState } from '@/hooks';
+import { useMasterWalletContext, usePageState } from '@/hooks';
 import { Address } from '@/types';
+import { AddressRefusal, getAddressRefusal } from '@/utils';
 
 import { ChainAndAmountOverview } from './ChainAndAmountOverview';
 import { EnterPasswordBeforeWithdrawal } from './EnterPasswordBeforeWithdrawal';
@@ -27,11 +26,13 @@ const WithdrawAddressLabel = () => (
 
 type WithdrawalAddressInputProps = {
   withdrawAddress: string;
+  refusal: AddressRefusal | null;
   onWithAddressChange: (value: string) => void;
   onContinue: () => void;
 };
 const WithdrawalAddressInput = ({
   withdrawAddress,
+  refusal,
   onWithAddressChange,
   onContinue,
 }: WithdrawalAddressInputProps) => (
@@ -44,11 +45,16 @@ const WithdrawalAddressInput = ({
           onChange={(e) => onWithAddressChange(e.target.value)}
           placeholder="0x..."
           className="text-base"
+          status={refusal ? 'error' : undefined}
         />
-        <Text className="text-neutral-secondary text-sm">
-          Ensure this is an EVM-compatible address you can access on all
-          relevant chains. ENS names aren’t supported.
-        </Text>
+        {refusal ? (
+          <AddressRefusalMessage refusal={refusal} />
+        ) : (
+          <Text className="text-neutral-secondary text-sm">
+            Ensure this is an EVM-compatible address you can access on all
+            relevant chains. ENS names aren’t supported.
+          </Text>
+        )}
       </Flex>
 
       <Button onClick={onContinue} type="primary" block size="large">
@@ -63,23 +69,27 @@ type EnterWithdrawalAddressProps = { onBack: () => void };
 export const EnterWithdrawalAddress = ({
   onBack,
 }: EnterWithdrawalAddressProps) => {
-  const message = useMessageApi();
+  const { masterSafes } = useMasterWalletContext();
   const { onReset } = usePearlWallet();
   const { goto } = usePageState();
   const { action, withdraw } = useWithdrawFunds();
 
   const [withdrawalAddress, setWithdrawalAddress] = useState('');
+  const [refusal, setRefusal] = useState<AddressRefusal | null>(null);
   const [password, setPassword] = useState('');
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const handleContinue = useCallback(() => {
-    if (!isAddress(withdrawalAddress)) {
-      message.error('Please enter a valid address');
-      return;
-    }
+    const pearlSafes = masterSafes?.map(({ address }) => address) ?? [];
+    const newRefusal = getAddressRefusal(withdrawalAddress, pearlSafes);
+    setRefusal(newRefusal);
+    if (!newRefusal) setIsPasswordModalOpen(true);
+  }, [withdrawalAddress, masterSafes]);
 
-    setIsPasswordModalOpen(true);
-  }, [withdrawalAddress, message]);
+  const handleAddressChange = (address: string) => {
+    setRefusal(null);
+    setWithdrawalAddress(address);
+  };
 
   const closePasswordModal = useCallback(() => {
     setIsPasswordModalOpen(false);
@@ -98,7 +108,8 @@ export const EnterWithdrawalAddress = ({
       <ChainAndAmountOverview onBack={onBack} />
       <WithdrawalAddressInput
         withdrawAddress={withdrawalAddress}
-        onWithAddressChange={setWithdrawalAddress}
+        refusal={refusal}
+        onWithAddressChange={handleAddressChange}
         onContinue={handleContinue}
       />
 

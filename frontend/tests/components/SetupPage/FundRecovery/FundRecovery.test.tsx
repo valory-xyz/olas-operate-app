@@ -93,8 +93,15 @@ jest.mock(
   () => ({
     aggregateChainBalances: jest.fn(() => []),
     FundRecoveryChainBalances: () => <div data-testid="chain-balances" />,
-    FundRecoveryWithdrawForm: ({ onRecover }: { onRecover: () => void }) => (
+    FundRecoveryWithdrawForm: ({
+      onRecover,
+      pearlSafes,
+    }: {
+      onRecover: () => void;
+      pearlSafes: string[];
+    }) => (
       <div data-testid="scan-results">
+        <div data-testid="pearl-safes">{pearlSafes.join(' ')}</div>
         <button data-testid="recover-btn" onClick={onRecover}>
           Recover
         </button>
@@ -133,6 +140,7 @@ jest.mock('../../../../components/ui/BackButton', () => ({
 
 const SAMPLE_SCAN_RESPONSE: FundRecoveryScanResponse = {
   master_eoa_address: '0x1234567890abcdef1234567890abcdef12345678',
+  master_safes: {},
   balances: {},
   services: [],
   gas_warning: {},
@@ -227,6 +235,21 @@ describe('FundRecovery', () => {
 
       expect(screen.getByTestId('scan-results')).toBeInTheDocument();
       expect(screen.queryByTestId('seed-phrase')).not.toBeInTheDocument();
+    });
+
+    it('gives the form the Pearl Wallets of every chain', () => {
+      const { mockMutateScan } = createDefaultHookMocks();
+      mockMutateScan.mockImplementation((_request, { onSuccess }) =>
+        onSuccess({
+          ...SAMPLE_SCAN_RESPONSE,
+          master_safes: { '100': ['0xa', '0xb'], '8453': ['0xc'] },
+        }),
+      );
+      render(<FundRecovery />);
+      fireEvent.click(screen.getByTestId('scan-btn'));
+      expect(screen.getByTestId('pearl-safes')).toHaveTextContent(
+        '0xa 0xb 0xc',
+      );
     });
 
     it('shows scan error when scan fails', () => {

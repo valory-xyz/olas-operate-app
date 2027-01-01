@@ -5,6 +5,8 @@ import {
   FundRecoveryChainBalances,
   FundRecoveryWithdrawForm,
 } from '../../../../components/SetupPage/FundRecovery/FundRecoveryScanResults';
+import { AddressZero } from '../../../../constants/address';
+import { Address } from '../../../../types/Address';
 import { FundRecoveryScanResponse } from '../../../../types/FundRecovery';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -22,6 +24,9 @@ jest.mock('next/image', () => ({
 }));
 
 jest.mock('../../../../components/ui', () => ({
+  AddressRefusalMessage: jest.requireActual(
+    '../../../../components/ui/AddressRefusalMessage',
+  ).AddressRefusalMessage,
   // Marked, as the mocked styled-components can't give it its padding here.
   CompactTag: (props: Record<string, unknown>) => {
     const { CompactTag } = jest.requireActual(
@@ -62,6 +67,7 @@ const VALID_DESTINATION = '0xABcdEFABcdEFabcdEfAbCdefabcdeFABcDEFabCD';
 
 const scanResultWithBalance: FundRecoveryScanResponse = {
   master_eoa_address: MASTER_EOA,
+  master_safes: {},
   balances: {
     [String(GNOSIS_CHAIN_ID)]: {
       [MASTER_EOA]: {
@@ -75,6 +81,7 @@ const scanResultWithBalance: FundRecoveryScanResponse = {
 
 const scanResultWithGasWarning: FundRecoveryScanResponse = {
   master_eoa_address: MASTER_EOA,
+  master_safes: {},
   balances: {
     [String(GNOSIS_CHAIN_ID)]: {
       [MASTER_EOA]: {
@@ -88,6 +95,7 @@ const scanResultWithGasWarning: FundRecoveryScanResponse = {
 
 const scanResultEmpty: FundRecoveryScanResponse = {
   master_eoa_address: MASTER_EOA,
+  master_safes: {},
   balances: {},
   services: [],
   gas_warning: {},
@@ -112,8 +120,11 @@ const defaultChainBalancesProps = {
   chainBalances: chainBalancesWithBalance,
 };
 
+const PEARL_SAFE: Address = '0x3333333333333333333333333333333333333333';
+
 const defaultWithdrawFormProps = {
   chainBalances: chainBalancesWithBalance,
+  pearlSafes: [PEARL_SAFE],
   destinationAddress: '',
   isExecuting: false,
   onDestinationAddressChange: jest.fn(),
@@ -274,16 +285,6 @@ describe('FundRecoveryWithdrawForm', () => {
       expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
     });
 
-    it('is disabled when destination address is invalid', () => {
-      render(
-        <FundRecoveryWithdrawForm
-          {...defaultWithdrawFormProps}
-          destinationAddress="not-an-address"
-        />,
-      );
-      expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
-    });
-
     it('is disabled when there are no balances', () => {
       render(
         <FundRecoveryWithdrawForm
@@ -332,25 +333,58 @@ describe('FundRecoveryWithdrawForm', () => {
     });
   });
 
-  describe('address validation', () => {
-    it('shows an error message for an invalid address after input', () => {
-      render(
-        <FundRecoveryWithdrawForm
-          {...defaultWithdrawFormProps}
-          destinationAddress="0xinvalid"
-        />,
-      );
-      expect(screen.getByText(/valid EVM address/i)).toBeInTheDocument();
-    });
+  describe('address refusal', () => {
+    const REFUSALS: [string, string][] = [
+      [
+        AddressZero,
+        'Funds sent to the zero address are lost. Enter another address.',
+      ],
+      [
+        '1111111111111111111111111111111111111111',
+        'The address must start with 0x. Check that you copied all of it.',
+      ],
+      [
+        PEARL_SAFE,
+        'This is your Pearl Wallet address. Enter an external wallet address.',
+      ],
+      ['0x1234', 'Enter a valid address. Check that you copied all of it.'],
+    ];
 
-    it('does not show error for empty address', () => {
+    it.each(REFUSALS)(
+      'refuses %s on Withdraw, and the text goes away on edit',
+      (address, text) => {
+        const onRecover = jest.fn();
+        render(
+          <FundRecoveryWithdrawForm
+            {...defaultWithdrawFormProps}
+            destinationAddress={address}
+            onRecover={onRecover}
+          />,
+        );
+        expect(screen.queryByText(text)).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(onRecover).not.toHaveBeenCalled();
+
+        fireEvent.change(screen.getByPlaceholderText('0x...'), {
+          target: { value: '0x' },
+        });
+        expect(screen.queryByText(text)).not.toBeInTheDocument();
+      },
+    );
+
+    it('accepts the Safe of an agent', () => {
+      const onRecover = jest.fn();
       render(
         <FundRecoveryWithdrawForm
           {...defaultWithdrawFormProps}
-          destinationAddress=""
+          destinationAddress="0x4444444444444444444444444444444444444444"
+          onRecover={onRecover}
         />,
       );
-      expect(screen.queryByText(/valid EVM address/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+      expect(onRecover).toHaveBeenCalledTimes(1);
     });
   });
 

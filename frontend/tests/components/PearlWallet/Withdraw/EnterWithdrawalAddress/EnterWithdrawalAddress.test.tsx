@@ -19,6 +19,9 @@ import { createQueryClientWrapper } from '../../../../helpers/queryClient';
 const ADDRESS = '0x1111111111111111111111111111111111111111';
 const OTHER_ADDRESS = '0x2222222222222222222222222222222222222222';
 
+const PEARL_SAFE = '0x3333333333333333333333333333333333333333';
+const AGENT_SAFE = '0x4444444444444444444444444444444444444444';
+
 const mockGoto = jest.fn();
 const mockOnReset = jest.fn();
 const mockOnPasswordRefused = jest.fn();
@@ -50,6 +53,12 @@ jest.mock('../../../../../hooks/useBalanceAndRefillRequirementsContext', () =>
 jest.mock('../../../../../hooks', () => ({
   ...require('../../../../helpers/moneyActionMocks').realMoneyHooks(),
   useOnPasswordRefused: () => mockOnPasswordRefused,
+  useMasterWalletContext: () => ({
+    masterSafes: [
+      { address: '0x5555555555555555555555555555555555555555' },
+      { address: PEARL_SAFE },
+    ],
+  }),
   usePageState: () => ({ goto: mockGoto }),
   usePasswordLimiter: () => passwordLimiterOpen(),
   useValidatePassword: () => ({
@@ -62,9 +71,6 @@ jest.mock('../../../../../hooks', () => ({
 
 jest.mock('../../../../../service/Wallet', () => ({
   WalletService: { withdraw: jest.fn() },
-}));
-jest.mock('../../../../../context/MessageProvider', () => ({
-  useMessageApi: () => ({ error: jest.fn() }),
 }));
 jest.mock('../../../../../context/PearlWalletProvider', () => ({
   usePearlWallet: () => ({
@@ -293,5 +299,54 @@ describe('EnterWithdrawalAddress', () => {
     expect(document.querySelector('.ant-modal-content')).toHaveStyle({
       padding: '24px',
     });
+  });
+
+  const REFUSALS: [string, string][] = [
+    [
+      AddressZero,
+      'Funds sent to the zero address are lost. Enter another address.',
+    ],
+    [
+      '1111111111111111111111111111111111111111',
+      'The address must start with 0x. Check that you copied all of it.',
+    ],
+    [
+      PEARL_SAFE,
+      'This is your Pearl Wallet address. Enter an external wallet address.',
+    ],
+    ['0x1234', 'Enter a valid address. Check that you copied all of it.'],
+  ];
+  it.each(REFUSALS)(
+    'refuses %s, and the text goes away on edit',
+    (address, text) => {
+      renderScreen();
+      fireEvent.change(screen.getByPlaceholderText('0x...'), {
+        target: { value: address },
+      });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      continueWith(address);
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(screen.queryByText(/Ensure this is an EVM/)).toBeNull();
+      expect(
+        screen.queryByPlaceholderText('Enter your password'),
+      ).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByPlaceholderText('0x...'), {
+        target: { value: '0x' },
+      });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      continueWith(address);
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+    },
+  );
+
+  it('accepts the Safe of an agent', () => {
+    renderScreen();
+    continueWith(AGENT_SAFE);
+    expect(
+      screen.getByPlaceholderText('Enter your password'),
+    ).toBeInTheDocument();
   });
 });

@@ -1,32 +1,24 @@
 import { WarningOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Typography } from 'antd';
-import { getAddress } from 'ethers/lib/utils';
 import Image from 'next/image';
-import { ChangeEvent, useCallback } from 'react';
+import { ChangeEvent, useState } from 'react';
 import styled from 'styled-components';
 
-import { Alert, CompactTag } from '@/components/ui';
+import { AddressRefusalMessage, Alert, CompactTag } from '@/components/ui';
 import { CHAIN_CONFIG } from '@/config/chains';
 import { TOKEN_CONFIG, TokenSymbolConfigMap } from '@/config/tokens';
 import { AddressZero, CHAIN_IMAGE_MAP, COLOR, EvmChainName } from '@/constants';
 import { Address } from '@/types';
 import { ChainAmounts } from '@/types/FundRecovery';
 import {
+  AddressRefusal,
   areAddressesEqual,
   formatUnitsToNumber,
+  getAddressRefusal,
   truncateAddress,
 } from '@/utils';
 
 const { Title, Text } = Typography;
-
-const isValidEvmAddress = (address: string): boolean => {
-  try {
-    getAddress(address);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 const ChainRow = styled(Flex)`
   padding: 12px 16px;
@@ -242,6 +234,8 @@ export const FundRecoveryChainBalances = ({
 
 type FundRecoveryWithdrawFormProps = {
   chainBalances: ChainBalance[];
+  /** Pearl Wallets of this recovery phrase; funds can't be sent to them */
+  pearlSafes: Address[];
   destinationAddress: string;
   isExecuting: boolean;
   onDestinationAddressChange: (address: string) => void;
@@ -250,6 +244,7 @@ type FundRecoveryWithdrawFormProps = {
 
 export const FundRecoveryWithdrawForm = ({
   chainBalances,
+  pearlSafes,
   destinationAddress,
   isExecuting,
   onDestinationAddressChange,
@@ -257,15 +252,19 @@ export const FundRecoveryWithdrawForm = ({
 }: FundRecoveryWithdrawFormProps) => {
   const hasBalances = chainBalances.length > 0;
 
-  const isAddressValid = isValidEvmAddress(destinationAddress);
-  const canWithdraw = hasBalances && isAddressValid && !isExecuting;
+  const [refusal, setRefusal] = useState<AddressRefusal | null>(null);
+  const canWithdraw = hasBalances && !!destinationAddress && !isExecuting;
 
-  const handleAddressChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      onDestinationAddressChange(e.target.value);
-    },
-    [onDestinationAddressChange],
-  );
+  const handleAddressChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setRefusal(null);
+    onDestinationAddressChange(e.target.value);
+  };
+
+  const handleWithdraw = () => {
+    const newRefusal = getAddressRefusal(destinationAddress, pearlSafes);
+    setRefusal(newRefusal);
+    if (!newRefusal) onRecover();
+  };
 
   return (
     <Flex vertical gap={16}>
@@ -280,17 +279,16 @@ export const FundRecoveryWithdrawForm = ({
           value={destinationAddress}
           onChange={handleAddressChange}
           placeholder="0x..."
-          status={destinationAddress && !isAddressValid ? 'error' : undefined}
+          status={refusal ? 'error' : undefined}
         />
-        {destinationAddress && !isAddressValid && (
-          <Text type="danger" style={{ fontSize: 12 }}>
-            Please enter a valid EVM address (0x followed by 40 hex characters)
+        {refusal ? (
+          <AddressRefusalMessage refusal={refusal} />
+        ) : (
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            Ensure this is an EVM-compatible address you can access on all
+            relevant chains. ENS names aren&apos;t supported.
           </Text>
         )}
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          Ensure this is an EVM-compatible address you can access on all
-          relevant chains. ENS names aren&apos;t supported.
-        </Text>
       </Flex>
 
       <Button
@@ -299,7 +297,7 @@ export const FundRecoveryWithdrawForm = ({
         block
         disabled={!canWithdraw}
         loading={isExecuting}
-        onClick={onRecover}
+        onClick={handleWithdraw}
       >
         Withdraw
       </Button>

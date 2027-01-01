@@ -30,6 +30,7 @@ const SAMPLE_ADDRESS =
 
 const SAMPLE_SCAN_RESPONSE: FundRecoveryScanResponse = {
   master_eoa_address: SAMPLE_ADDRESS,
+  master_safes: {},
   balances: {
     '100': {
       [SAMPLE_ADDRESS]: {

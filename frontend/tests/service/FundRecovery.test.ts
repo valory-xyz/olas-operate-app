@@ -35,6 +35,7 @@ const SAMPLE_EXECUTE_REQUEST: FundRecoveryExecuteRequest = {
 
 const SAMPLE_SCAN_RESPONSE: FundRecoveryScanResponse = {
   master_eoa_address: SAMPLE_DESTINATION,
+  master_safes: {},
   balances: {
     '100': {
       [SAMPLE_DESTINATION as `0x${string}`]: {
