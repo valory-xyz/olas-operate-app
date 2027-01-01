@@ -1,7 +1,7 @@
 import { Button, Flex, Typography } from 'antd';
 import { floor, isNil } from 'lodash';
 import Image from 'next/image';
-import { ReactNode, useCallback } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { TbInfoCircle, TbWallet } from 'react-icons/tb';
 import styled from 'styled-components';
 
@@ -15,6 +15,9 @@ import { Tooltip } from './tooltips';
 const { Text } = Typography;
 
 const DECIMAL_PLACES = 6;
+
+const AMBIGUOUS_AMOUNT =
+  'This amount can be read in two ways. Type it with a point for decimals, like 1234.56.';
 
 const Container = styled.div<{ $hasError?: boolean }>`
   width: 100%;
@@ -74,8 +77,11 @@ export const TokenAmountInput = ({
   hasError = false,
   tooltipInfo,
 }: TokenAmountInputProps) => {
+  const [isPasteAmbiguous, setIsPasteAmbiguous] = useState(false);
+
   const handleChange = useCallback(
     (newValue: number | null) => {
+      setIsPasteAmbiguous(false);
       if (isNil(newValue)) {
         onChange(null, { withdrawAll: false });
         return;
@@ -94,8 +100,8 @@ export const TokenAmountInput = ({
     [onChange],
   );
 
-  return (
-    <Container $hasError={hasError}>
+  const input = (
+    <Container $hasError={hasError || isPasteAmbiguous}>
       <Flex
         className="input-wrapper"
         gap={12}
@@ -107,6 +113,9 @@ export const TokenAmountInput = ({
           value={value}
           min={0}
           max={maxAmount}
+          maxDecimals={DECIMAL_PLACES}
+          onInput={() => setIsPasteAmbiguous(false)}
+          onAmbiguousPaste={() => setIsPasteAmbiguous(true)}
           variant="borderless"
           size="large"
           controls={false}
@@ -139,6 +148,7 @@ export const TokenAmountInput = ({
               <Button
                 key={percentage}
                 onClick={() => {
+                  setIsPasteAmbiguous(false);
                   // Calculate the amount based on the percentage
                   // and ceil to the allowed decimal places.
                   const ceiledAmount = floor(
@@ -158,5 +168,16 @@ export const TokenAmountInput = ({
         )}
       </Flex>
     </Container>
+  );
+
+  return (
+    <Flex vertical gap={8} className="w-full">
+      {input}
+      {isPasteAmbiguous && (
+        <Text type="danger" className="text-sm" role="alert">
+          {AMBIGUOUS_AMOUNT}
+        </Text>
+      )}
+    </Flex>
   );
 };

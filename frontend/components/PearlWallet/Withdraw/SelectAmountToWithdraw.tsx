@@ -24,10 +24,13 @@ export const SelectAmountToWithdraw = ({
   const { availableAssets, amountsToWithdraw, onAmountChange } =
     usePearlWallet();
 
-  const isContinueDisabled = availableAssets.every(({ symbol, amount }) => {
-    const amountToWithdraw = amountsToWithdraw?.[symbol]?.amount ?? 0;
-    return amountToWithdraw <= 0 || amountToWithdraw > amount;
-  });
+  const amounts = availableAssets.map(({ symbol, amount: balance }) => ({
+    amount: amountsToWithdraw?.[symbol]?.amount ?? 0,
+    balance,
+  }));
+  const canContinue =
+    amounts.some(({ amount }) => amount > 0) &&
+    amounts.every(({ amount, balance }) => amount <= balance);
 
   return (
     <CardFlex $noBorder $padding="32px" style={cardStyles}>
@@ -59,7 +62,7 @@ export const SelectAmountToWithdraw = ({
         </Flex>
 
         <Button
-          disabled={isContinueDisabled}
+          disabled={!canContinue}
           onClick={onContinue}
           type="primary"
           size="large"
