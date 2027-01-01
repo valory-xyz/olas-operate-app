@@ -30,6 +30,7 @@ import {
 import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
+import { logToElectron } from '@/utils/electronWindow';
 import { PasswordAttemptsError } from '@/utils/error';
 
 import { ContentTransition, LoadingSpinner } from '../ui';
@@ -276,7 +277,12 @@ export const SetupWelcomeLogin = () => {
       try {
         await AccountService.loginAccount(password);
 
-        const wallets = await WalletService.getWallets();
+        const wallets = await WalletService.getWallets().catch(
+          (error: unknown) => {
+            logToElectron(`Reading the wallets at sign in failed: ${error}`);
+            throw error;
+          },
+        );
         if (wallets.length === 0) {
           setWalletPassword(password);
           return;

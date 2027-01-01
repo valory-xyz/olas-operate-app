@@ -25,7 +25,7 @@ const getAccount = (): Promise<{ is_setup: boolean; status: AccountStatus }> =>
   fetch(`${BACKEND_URL}/account`, {
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
   }).then(async (res) => {
-    if (!res.ok) throw new Error('Failed to get account');
+    if (!res.ok) throw new Error(`Failed to get account (HTTP ${res.status})`);
     const account = await res.json();
     if (!ACCOUNT_STATUSES.includes(account.status)) {
       throw new Error(`Unknown account status: ${account.status}`);

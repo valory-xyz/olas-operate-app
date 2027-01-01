@@ -222,6 +222,12 @@ jest.mock('../../../service/Wallet', () => ({
   },
 }));
 
+const mockLogToElectron = jest.fn();
+jest.mock('../../../utils/electronWindow', () => ({
+  ...jest.requireActual('../../../utils/electronWindow'),
+  logToElectron: (message: string) => mockLogToElectron(message),
+}));
+
 // ---------------------------------------------------------------------------
 // Hook mocks
 // ---------------------------------------------------------------------------
@@ -569,6 +575,7 @@ describe('SetupWelcomeLogin', () => {
         expect(mockMessageError).toHaveBeenCalledWith('Password is not valid.'),
       );
       expect(getContinue()).toBeEnabled();
+      expect(mockLogToElectron).not.toHaveBeenCalled();
     });
 
     it('status read failure does not block the prompt until a refusal arrives', async () => {
@@ -1011,7 +1018,7 @@ describe('SetupWelcomeLogin', () => {
       expect(mockCreateFirstWallet.mock.calls).toEqual([['test-password']]);
     });
 
-    it('creates none when the wallets could not be read', async () => {
+    it('creates none when the wallets could not be read, and logs why', async () => {
       mockGetWallets.mockRejectedValue(new Error('Failed to fetch wallets'));
       renderSetupWelcomeLogin();
       fireEvent.submit(screen.getByTestId('login-form'));
@@ -1021,6 +1028,9 @@ describe('SetupWelcomeLogin', () => {
           'Failed to fetch wallets',
         );
       });
+      expect(mockLogToElectron).toHaveBeenCalledWith(
+        'Reading the wallets at sign in failed: Error: Failed to fetch wallets',
+      );
       expect(mockCreateFirstWallet).not.toHaveBeenCalled();
       expect(mockSetUserLoggedIn).not.toHaveBeenCalled();
     });
@@ -1111,6 +1121,24 @@ describe('SetupWelcomeLogin', () => {
     });
   });
 
+  it('waits for an agent to be selected when there is one', async () => {
+    setupHooksInitialFunded();
+    mockUseServices.mockReturnValue({
+      ...mockUseServices(),
+      selectedService: undefined,
+      unreadableAgents: [],
+    });
+    mockLoginAccount.mockResolvedValue({ message: 'ok' });
+    renderSetupWelcomeLogin();
+    fireEvent.submit(screen.getByTestId('login-form'));
+    await waitFor(() => {
+      expect(mockSetUserLoggedIn).toHaveBeenCalledTimes(1);
+    });
+
+    expect(mockGotoPage).not.toHaveBeenCalled();
+    expect(mockGoto).not.toHaveBeenCalled();
+  });
+
   describe('store hydration gate', () => {
     it('does not navigate when storeState is undefined (pearl store not yet hydrated)', async () => {
       setupHooksStoreNotHydrated();
@@ -1147,8 +1175,7 @@ describe('SetupWelcome', () => {
     };
   });
 
-  /** Lets the account status settle, as it does once recovery status loads. */
-  const settleAccountStatus = () => {
+  const settleRecoveryStatus = () => {
     mockSharedContext = {
       isAccountRecoveryStatusLoading: false,
       hasActiveRecoverySwap: false,
@@ -1176,7 +1203,7 @@ describe('SetupWelcome', () => {
   });
 
   it('pads the create-state card 32px with 24px at the bottom (row 208a)', async () => {
-    settleAccountStatus();
+    settleRecoveryStatus();
     mockGetAccount.mockResolvedValue({ status: 'none' });
     renderSetupWelcome();
 
@@ -1189,7 +1216,7 @@ describe('SetupWelcome', () => {
   });
 
   it('clears the saved data once for a new account, after it has loaded', async () => {
-    settleAccountStatus();
+    settleRecoveryStatus();
     mockGetAccount.mockResolvedValue({ status: 'none' });
     mockUseStore.mockReturnValue({ storeState: undefined });
     const { rerender } = renderSetupWelcome();
@@ -1211,7 +1238,7 @@ describe('SetupWelcome', () => {
     "Pearl couldn't check your account. Quit Pearl and open it again. If you see this message again, contact Valory support at support@valory.zendesk.com.";
 
   it('says that the account file is missing, without clearing the saved data', async () => {
-    settleAccountStatus();
+    settleRecoveryStatus();
     mockGetAccount.mockResolvedValue({ status: 'missing' });
     renderSetupWelcome();
 
@@ -1222,13 +1249,18 @@ describe('SetupWelcome', () => {
     expect(mockStoreClear).not.toHaveBeenCalled();
   });
 
-  it('opens no sign up, and clears nothing, before the recovery status is known', async () => {
-    mockGetAccount.mockResolvedValue({ status: 'none' });
-    renderSetupWelcome();
-    await act(async () => {});
-    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
-    expect(mockStoreClear).not.toHaveBeenCalled();
-  });
+  it.each(['none', 'missing'])(
+    'keeps loading, and clears nothing, before the recovery status is known (%s)',
+    async (status) => {
+      mockGetAccount.mockResolvedValue({ status });
+      renderSetupWelcome();
+      await act(async () => {});
+      expect(
+        screen.getByRole('status', { name: 'Loading' }),
+      ).toBeInTheDocument();
+      expect(mockStoreClear).not.toHaveBeenCalled();
+    },
+  );
 
   it('shows an unfinished recovery over a missing account file', async () => {
     mockSharedContext = {
@@ -1245,7 +1277,7 @@ describe('SetupWelcome', () => {
   });
 
   it('shows a missing account file over settings that never loaded', async () => {
-    settleAccountStatus();
+    settleRecoveryStatus();
     mockGetAccount.mockResolvedValue({ status: 'missing' });
     mockUseStore.mockReturnValue({
       storeState: undefined,
@@ -1258,7 +1290,7 @@ describe('SetupWelcome', () => {
   it.each(['none', 'ready'])(
     'says that the account could not be checked when the settings never loaded (%s)',
     async (status) => {
-      settleAccountStatus();
+      settleRecoveryStatus();
       mockGetAccount.mockResolvedValue({ status });
       mockUseStore.mockReturnValue({
         storeState: undefined,
@@ -1276,7 +1308,7 @@ describe('SetupWelcome', () => {
     beforeEach(() => {
       jest.useFakeTimers();
       consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-      settleAccountStatus();
+      settleRecoveryStatus();
     });
     afterEach(() => {
       consoleSpy.mockRestore();
@@ -1296,7 +1328,20 @@ describe('SetupWelcome', () => {
       expect(screen.getByTestId('login-form')).toBeInTheDocument();
     });
 
-    it('says so after 30 seconds when it keeps failing', async () => {
+    it('keeps loading after it while the recovery status is not known', async () => {
+      mockSharedContext = {
+        isAccountRecoveryStatusLoading: true,
+        hasActiveRecoverySwap: false,
+      };
+      mockGetAccount.mockRejectedValue(new Error('down'));
+      renderSetupWelcome();
+      await wait(30_000);
+      expect(
+        screen.getByRole('status', { name: 'Loading' }),
+      ).toBeInTheDocument();
+    });
+
+    it('says so after 30 seconds when it keeps failing, and logs why', async () => {
       mockGetAccount.mockRejectedValue(new Error('down'));
       renderSetupWelcome();
       await wait(29_999);
@@ -1304,6 +1349,11 @@ describe('SetupWelcome', () => {
       await wait(1);
       expect(screen.getByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
       expect(mockStoreClear).not.toHaveBeenCalled();
+      const logged = mockLogToElectron.mock.calls.map(([message]) => message);
+      expect(logged[0]).toBe('Account check failed: Error: down');
+      expect(logged.at(-1)).toBe(
+        'Account check given up: Error: No success within 30000 ms',
+      );
     });
 
     it('gives the check 30 more seconds when the connection changes', async () => {
@@ -1348,7 +1398,7 @@ describe('SetupWelcome', () => {
   });
 
   it('keeps sign in open while the recovery status loads after a reconnect, then shows an unfinished recovery', async () => {
-    settleAccountStatus();
+    settleRecoveryStatus();
     mockUseOnlineStatusContext.mockReturnValue({ isOnline: false });
     mockGetAccount.mockResolvedValue({ status: 'ready' });
     const { rerender } = renderSetupWelcome();

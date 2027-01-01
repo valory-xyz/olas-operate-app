@@ -36,13 +36,13 @@ describe('AccountService', () => {
       });
     });
 
-    it('throws generic error on non-ok response', async () => {
+    it('names the HTTP status of a non-ok response', async () => {
       jest
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse({}, false, 500));
 
       await expect(AccountService.getAccount()).rejects.toThrow(
-        'Failed to get account',
+        'Failed to get account (HTTP 500)',
       );
     });
 

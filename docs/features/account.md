@@ -253,7 +253,7 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 
 | Condition | Behavior |
 |---|---|
-| `getAccount` returns non-ok | Throws `"Failed to get account"`; `useAccountCheck` retries for 30 seconds, then the first screen says Pearl couldn't check the account |
+| `getAccount` returns non-ok | Throws `"Failed to get account (HTTP <status>)"`; `useAccountCheck` retries for 30 seconds, then the first screen says Pearl couldn't check the account |
 | `getAccount` returns a `status` it doesn't know | Throws, and is handled the same way |
 | Signing in finds no wallet (sign up stopped halfway) | Once the Pearl store has loaded, the wallet is created, then the setup goes on at the backup wallet step |
 | In sign up, the login or the wallet creation fails after the account was created | The error shows and the first screen opens: signing in creates the wallet |
