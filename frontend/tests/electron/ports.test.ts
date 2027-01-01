@@ -248,7 +248,7 @@ describe('freePort', () => {
   });
 
   it('waits for the port when its holder exits just before it is looked up', async () => {
-    const deps = setup([false, false, false, true], []);
+    const deps = setup([false, false, false, false, true], []);
     await expect(freePort(deps)).resolves.toBeUndefined();
     expect(deps.stopTree).not.toHaveBeenCalled();
   });
