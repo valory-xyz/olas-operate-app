@@ -130,6 +130,9 @@ describe('logger', () => {
     expect(consoleError).toHaveBeenCalledWith(
       'Stopped writing electron.log: Error: disk full',
     );
+    expect(logger.log.mock.calls).toEqual([
+      ['cli', 'Stopped writing electron.log (Error)'],
+    ]);
   });
 
   const diskFull = () =>
@@ -227,16 +230,26 @@ describe('logger', () => {
     },
   );
 
-  it('says so again when a file that worked again fails', () => {
-    const { logger, getFile } = loadLogger();
-    failWrite(getFile('cli.log'));
-    jest.advanceTimersByTime(3 * ONE_MINUTE_IN_MS);
-    logger.log.mockClear();
-    failWrite(logger.add.mock.lastCall[0]);
-    expect(logger.log.mock.calls).toEqual([
-      ['electron', 'Stopped writing cli.log (ENOSPC)'],
-    ]);
-  });
+  it.each([
+    ['says nothing more', 'within a minute', ONE_MINUTE_IN_MS, []],
+    [
+      'says so again',
+      'after more than a minute',
+      ONE_MINUTE_IN_MS + 1,
+      [['electron', 'Stopped writing cli.log (ENOSPC)']],
+    ],
+  ])(
+    '%s when a file opened again fails %s',
+    (_, __, workedForMs, expectedLines) => {
+      const { logger, getFile } = loadLogger();
+      failWrite(getFile('cli.log'));
+      jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
+      logger.log.mockClear();
+      jest.advanceTimersByTime(workedForMs);
+      failWrite(logger.add.mock.lastCall[0]);
+      expect(logger.log.mock.calls).toEqual(expectedLines);
+    },
+  );
 
   it.each([
     ['the console', {}],
