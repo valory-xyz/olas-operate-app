@@ -1095,6 +1095,25 @@ describe('SetupWelcomeLogin', () => {
     );
 
     it.each([
+      ['can be read', { unreadableAgents: [] }],
+      ['cannot be read', { services: [], unreadableAgents: [unreadableAgent] }],
+    ])(
+      'waits for an agent to be selected when the only one %s',
+      async (_, agents) => {
+        setupHooksInitialFunded();
+        mockUseServices.mockReturnValue({
+          ...mockUseServices(),
+          selectedService: undefined,
+          ...agents,
+        });
+        await logIn();
+
+        expect(mockGotoPage).not.toHaveBeenCalled();
+        expect(mockGoto).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
       ['which agents can be read', { services: [] }],
       ['the agents', { unreadableAgents: [] }],
     ])('waits to hear %s before going to setup', async (_, known) => {
@@ -1119,24 +1138,6 @@ describe('SetupWelcomeLogin', () => {
         expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.AgentOnboarding);
       });
     });
-  });
-
-  it('waits for an agent to be selected when there is one', async () => {
-    setupHooksInitialFunded();
-    mockUseServices.mockReturnValue({
-      ...mockUseServices(),
-      selectedService: undefined,
-      unreadableAgents: [],
-    });
-    mockLoginAccount.mockResolvedValue({ message: 'ok' });
-    renderSetupWelcomeLogin();
-    fireEvent.submit(screen.getByTestId('login-form'));
-    await waitFor(() => {
-      expect(mockSetUserLoggedIn).toHaveBeenCalledTimes(1);
-    });
-
-    expect(mockGotoPage).not.toHaveBeenCalled();
-    expect(mockGoto).not.toHaveBeenCalled();
   });
 
   describe('store hydration gate', () => {
