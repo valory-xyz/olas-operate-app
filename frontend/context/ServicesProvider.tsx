@@ -103,7 +103,7 @@ type ServicesContextType = {
   unreadableAgents?: UnreadableAgent[];
   selectedUnreadableAgent?: UnreadableAgent;
   /** The selected agent isn't in `services`, and whether it can't be read isn't known yet. */
-  isSelectedAgentUnknown?: boolean;
+  isSelectedAgentCheckPending?: boolean;
   allDeployments?: Record<string, ServiceDeployment>;
   serviceStatusOverrides?: Record<string, Maybe<MiddlewareDeploymentStatus>>;
   isSelectedServiceDeploymentStatusLoading: boolean;
@@ -304,12 +304,13 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     ({ serviceConfigId }) => serviceConfigId === selectedServiceConfigId,
   );
 
-  const isSelectedAgentUnknown =
+  const isSelectedAgentCheckPending =
     !!services &&
     !!selectedServiceConfigId &&
     !selectedService &&
     (!validationStatus || validationStatus[selectedServiceConfigId] === true);
-  const isValidationOutdated = isSelectedAgentUnknown && !!validationStatus;
+  const isValidationOutdated =
+    isSelectedAgentCheckPending && !!validationStatus;
   useEffect(() => {
     if (isValidationOutdated) refetchValidation();
   }, [isValidationOutdated, refetchValidation]);
@@ -471,7 +472,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     if (storeState === undefined) return; // Wait for store hydration
     if (!services) return;
     if (!services.length && !unreadableAgents?.length) return;
-    if (pendingAgentType || isSelectedAgentUnknown) return;
+    if (pendingAgentType || isSelectedAgentCheckPending) return;
 
     const result = resolveSelectedServiceConfigId({
       services,
@@ -495,7 +496,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     }
   }, [
     pendingAgentType,
-    isSelectedAgentUnknown,
+    isSelectedAgentCheckPending,
     services,
     unreadableAgents,
     selectedServiceConfigId,
@@ -559,7 +560,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
         selectedServiceConfigId,
         unreadableAgents,
         selectedUnreadableAgent,
-        isSelectedAgentUnknown,
+        isSelectedAgentCheckPending,
         isSelectedServiceDeploymentStatusLoading,
         selectedAgentConfig,
         selectedAgentType,

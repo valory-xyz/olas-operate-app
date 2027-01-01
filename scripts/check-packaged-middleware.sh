@@ -19,9 +19,14 @@ CURL_LOG="$WORK_DIR/curl.log"
 PID=""
 
 cleanup() {
-  # It may still write to the folder until it has stopped.
+  # It may still write to the folder until it has stopped, and may not stop when asked.
   if [ -n "$PID" ]; then
     kill "$PID" 2>/dev/null || true
+    for _ in {1..10}; do
+      kill -0 "$PID" 2>/dev/null || break
+      sleep 1
+    done
+    kill -9 "$PID" 2>/dev/null || true
     wait "$PID" 2>/dev/null || true
   fi
   rm -rf "$WORK_DIR" || true

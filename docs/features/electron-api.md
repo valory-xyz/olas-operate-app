@@ -22,7 +22,7 @@ electron-store, BrowserWindow, Tray, etc.
 - `electron/preload.js` — defines `window.electronAPI` via `contextBridge` (the actual IPC bindings)
 - `frontend/context/ElectronApiProvider.tsx` — React context type (`ElectronApiContextProps`) and provider that wraps `window.electronAPI`
 - `frontend/hooks/useElectronApi.ts` — hook to consume the Electron API context
-- `electron/store.js` — Electron store schema, defaults, IPC handlers, and change broadcasting
+- `electron/store.js` — Electron store schema, defaults, and IPC handlers
 - `frontend/context/StoreProvider.tsx` — reactive store wrapper
 - `frontend/hooks/useStore.ts` — hook to consume store state
 
@@ -93,5 +93,4 @@ On mount, `StoreProvider` reads the store with `GET /store`, replays the writes 
 - **Mocking `window.electronAPI`:** Tests for `ElectronApiProvider` must provide a **complete** `window.electronAPI` object with every method the provider resolves. Missing any single method will throw. See the provider's value object in `ElectronApiProvider.tsx` for the full list of dot-paths resolved.
 - **Mocking for consumers:** Tests for hooks/components that call `useElectronApi()` should mock `ElectronApiProvider` or the context directly — they don't need a real `window.electronAPI`.
 - **StoreProvider** depends on `ElectronApiContext` directly (not via the hook) — it calls `useContext(ElectronApiContext)`.
-- **No listener cleanup:** `StoreProvider` registers an `ipcRenderer.on` listener but never removes it. In tests, this means the listener persists until the component unmounts.
 - **Used by:** Almost everything — notifications, tray icon, store persistence, logging, support, window management. Refer to `ElectronApiProvider.tsx` for the full consumer list.

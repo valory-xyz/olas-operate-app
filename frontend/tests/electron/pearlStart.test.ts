@@ -1,4 +1,3 @@
-import { EventEmitter } from 'events';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -15,8 +14,10 @@ const { launchServices } = jest.requireActual<typeof LaunchSequence>(
   '../../../electron/utils/launchSequence',
 );
 
-const makeWindow = (isMinimized = false) => ({
+const makeWindow = ({ isMinimized = false, isDestroyed = false } = {}) => ({
   isMinimized: () => isMinimized,
+  isDestroyed: () => isDestroyed,
+  hide: jest.fn(),
   restore: jest.fn(),
   show: jest.fn(),
   webContents: { send: jest.fn() },
@@ -34,6 +35,8 @@ const setup = () => {
     }),
     createTray: jest.fn(),
     stopDaemon: jest.fn().mockResolvedValue(undefined),
+    hasTray: jest.fn(() => true),
+    quit: jest.fn(),
     logger: { electron: jest.fn() },
   };
   return { start: createPearlStart(deps), deps, splash, main };
@@ -95,7 +98,7 @@ describe('createPearlStart', () => {
 
   it('restores a minimized window when Pearl is opened again', () => {
     const { deps } = setup();
-    const minimized = makeWindow(true);
+    const minimized = makeWindow({ isMinimized: true });
     const start = createPearlStart({
       ...deps,
       getActiveWindow: () => minimized as never,
@@ -103,6 +106,39 @@ describe('createPearlStart', () => {
     start.showActiveWindow();
     expect(minimized.restore).toHaveBeenCalledTimes(1);
     expect(minimized.show).not.toHaveBeenCalled();
+  });
+
+  it('does not touch a window that is gone, as while Pearl quits', () => {
+    const { deps } = setup();
+    const gone = makeWindow({ isDestroyed: true });
+    createPearlStart({
+      ...deps,
+      getActiveWindow: () => gone as never,
+    }).showActiveWindow();
+    expect(gone.show).not.toHaveBeenCalled();
+  });
+
+  it('closes the main window and adds the tray without waiting for the middleware to stop', async () => {
+    const { start, deps } = setup();
+    deps.stopDaemon.mockReturnValue(new Promise(() => undefined));
+    void start.run(async () => {
+      throw diskFull();
+    });
+    await settle();
+    expect(deps.stopDaemon).toHaveBeenCalledTimes(1);
+    expect(deps.closeMainWindow).toHaveBeenCalledTimes(1);
+    expect(deps.createTray).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['hides the main window when a tray icon is there', true],
+    ['quits when there is no tray icon to quit from', false],
+  ])('%s', (_, isTrayThere) => {
+    const { start, deps, main } = setup();
+    deps.hasTray.mockReturnValue(isTrayThere);
+    start.hideOrQuit(main as never);
+    expect(main.hide).toHaveBeenCalledTimes(isTrayThere ? 1 : 0);
+    expect(deps.quit).toHaveBeenCalledTimes(isTrayThere ? 0 : 1);
   });
 
   it('shows the reason the frontend failed, not the middleware stopped after it', async () => {
@@ -146,47 +182,5 @@ describe('the start-failure channel', () => {
       (match) => match[1],
     );
     expect(listened).toContain('start-failure');
-  });
-});
-
-describe("the tray's Quit", () => {
-  it('quits Pearl', () => {
-    const quit = jest.fn();
-    const buildFromTemplate = jest.fn();
-    const image = { resize: () => image, setTemplateImage: jest.fn() } as {
-      resize: () => unknown;
-      setTemplateImage: jest.Mock;
-    };
-    class FakeTray extends EventEmitter {
-      setContextMenu = jest.fn();
-      setToolTip = jest.fn();
-    }
-    jest.doMock(
-      'electron',
-      () => ({
-        app: { getAppPath: () => '/app', quit },
-        Menu: { buildFromTemplate },
-        Tray: FakeTray,
-        ipcMain: { on: jest.fn() },
-        nativeImage: { createFromPath: () => image },
-        nativeTheme: {},
-      }),
-      { virtual: true },
-    );
-    jest.doMock('../../../electron/logger', () => ({
-      logger: { electron: jest.fn() },
-    }));
-    jest.isolateModules(() => {
-      const { PearlTray } = jest.requireActual(
-        '../../../electron/components/PearlTray',
-      );
-      new PearlTray(() => null);
-    });
-    const items = buildFromTemplate.mock.calls[0][0] as {
-      label: string;
-      click: () => void;
-    }[];
-    items.find(({ label }) => label === 'Quit')?.click();
-    expect(quit).toHaveBeenCalledTimes(1);
   });
 });

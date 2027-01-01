@@ -6,7 +6,7 @@ class StartOverError extends Error {}
 const START_LIMIT_MS = 5 * 60 * 1000;
 
 /**
- * Pearl's one start. It ends once: loaded, failed or cancelled, and ignores whatever comes later.
+ * Pearl's one start. It ends once: loaded, failed or cancelled.
  * @param {{
  *   showFailure: (failure: import('./startFailure').StartFailure) => void,
  *   cleanUpSteps: Record<string, () => unknown>,

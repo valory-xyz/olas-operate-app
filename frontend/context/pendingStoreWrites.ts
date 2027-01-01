@@ -1,6 +1,6 @@
 import { StoreService } from '@/service/StoreService';
 import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
-import { toLogText } from '@/utils/error';
+import { toErrorText } from '@/utils/error';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -247,8 +247,7 @@ export const flushPendingWrites = async ({
     );
   }
 
-  // A key already mutated this session has a newer value, held until the store
-  // has loaded, than anything the previous session left on disk.
+  // A write made this session is newer than anything an earlier one left on disk.
   const replayable = parsed.filter((entry) => !latestSeqByKey.has(entry.key));
   const superseded = parsed.length - replayable.length;
   if (superseded > 0) {
@@ -284,8 +283,7 @@ export const flushPendingWrites = async ({
       aborted = true;
       break;
     }
-    // Skips an entry dropped from the queue since the replay began; the loop and
-    // the queue share the same objects.
+    // Compared by identity: the loop and the queue share the same objects.
     if (!queue.includes(entry)) continue;
 
     try {
@@ -297,7 +295,7 @@ export const flushPendingWrites = async ({
       succeeded.push(entry);
     } catch (error) {
       failedKeys.push(entry.key);
-      log(`Flush failed for '${entry.key}': ${toLogText(error)}`);
+      log(`Flush failed for '${entry.key}': ${toErrorText(error)}`);
     }
   }
 
@@ -314,7 +312,7 @@ export const flushPendingWrites = async ({
   const flushed = new Set(succeeded);
   queue = queue.filter((entry) => !flushed.has(entry));
   await storeSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
-    log(`Failed to save the queue after the flush: ${toLogText(error)}`);
+    log(`Failed to save the queue after the flush: ${toErrorText(error)}`);
     console.error('[StoreProvider] Saving the write queue failed:', error);
   });
 

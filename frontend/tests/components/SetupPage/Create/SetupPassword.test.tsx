@@ -398,22 +398,26 @@ describe('SetupPassword', () => {
       expect(mockGoto).not.toHaveBeenCalled();
     });
 
-    it('sends the user to sign in when the account was created but its wallet was not', async () => {
-      WalletService.createEoa.mockRejectedValue(
-        new Error('Failed to create EOA'),
-      );
-      render(<SetupPassword />);
-      await act(async () => {
-        fillField('Enter password', 'validpass123!');
-        fillField('Confirm password', 'validpass123!');
-      });
-      await act(async () => {
-        fireEvent.click(getSubmitButton());
-      });
+    it.each([
+      ['its wallet was not', () => WalletService.createEoa],
+      ['the login failed', () => AccountService.loginAccount],
+    ])(
+      'sends the user to sign in when the account was created but %s',
+      async (_, getStep) => {
+        getStep().mockRejectedValue(new Error('No space left'));
+        render(<SetupPassword />);
+        await act(async () => {
+          fillField('Enter password', 'validpass123!');
+          fillField('Confirm password', 'validpass123!');
+        });
+        await act(async () => {
+          fireEvent.click(getSubmitButton());
+        });
 
-      expect(mockError).toHaveBeenCalledWith('Failed to create EOA');
-      expect(mockGoto.mock.calls).toEqual([[SETUP_SCREEN.Welcome]]);
-    });
+        expect(mockError).toHaveBeenCalledWith('No space left');
+        expect(mockGoto.mock.calls).toEqual([[SETUP_SCREEN.Welcome]]);
+      },
+    );
 
     it('shows error toast on failure', async () => {
       AccountService.createAccount.mockRejectedValue(

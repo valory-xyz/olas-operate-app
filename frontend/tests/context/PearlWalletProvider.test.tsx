@@ -272,6 +272,30 @@ describe('PearlWalletProvider', () => {
       expect(result.current.walletChainId).toBe(EvmChainIdMap.Base);
     });
 
+    const gnosisService = {
+      service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+      service_public_id: SERVICE_PUBLIC_ID_MAP.TRADER,
+      home_chain: MiddlewareChainMap.GNOSIS,
+    };
+
+    it("stays on the agent's own chain when it is offered", () => {
+      setup([gnosisService]);
+      mockUseServices.mockReturnValue({
+        ...mockUseServices(),
+        selectedAgentConfig: { evmHomeChainId: EvmChainIdMap.Base },
+      });
+      mockUseMasterWalletContext.mockReturnValue({ masterSafes: [baseSafe] });
+      const { result } = renderHook(() => usePearlWallet(), { wrapper });
+      expect(result.current.chains[0].chainId).toBe(EvmChainIdMap.Gnosis);
+      expect(result.current.walletChainId).toBe(EvmChainIdMap.Base);
+    });
+
+    it('leaves the chain of a readable selection alone', () => {
+      mockUseMasterWalletContext.mockReturnValue({ masterSafes: [baseSafe] });
+      const { result } = renderHook(() => usePearlWallet(), { wrapper });
+      expect(result.current.walletChainId).toBe(EvmChainIdMap.Gnosis);
+    });
+
     it('moves to that chain when the Safes load with the wallet already open', () => {
       setup([], PAGES.PearlWallet);
       mockUseMasterWalletContext.mockReturnValue({ masterSafes: undefined });
@@ -286,13 +310,7 @@ describe('PearlWalletProvider', () => {
     });
 
     it('lists the chain of its Safe after the chains of the other agents', () => {
-      setup([
-        {
-          service_config_id: MOCK_SERVICE_CONFIG_ID_2,
-          service_public_id: SERVICE_PUBLIC_ID_MAP.TRADER,
-          home_chain: MiddlewareChainMap.GNOSIS,
-        },
-      ]);
+      setup([gnosisService]);
       mockUseMasterWalletContext.mockReturnValue({
         masterSafes: [
           baseSafe,

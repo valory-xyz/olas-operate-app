@@ -48,13 +48,17 @@ const hasLogFolder = () => {
   }
 };
 
+const dropTransport = (error, transport) => {
+  console.error(`Stopped writing ${transport?.filename ?? 'a log'}: ${error}`);
+  logger.remove(transport);
+};
+
 /** winston ignores a failed write to its log file, and then stalls every other log too. */
 class FileTransport extends winston.transports.File {
   _createStream(source) {
-    return super._createStream(source).on('error', (error) => {
-      console.error(`Stopped writing ${this.filename}: ${error}`);
-      logger.remove(this);
-    });
+    return super
+      ._createStream(source)
+      .on('error', (error) => dropTransport(error, this));
   }
 }
 
@@ -96,6 +100,9 @@ const logger = winston.createLogger({
   ],
   format: combine(timestamp(), logFormat),
 });
+
+// A log file that cannot be read fails here, and would end Pearl without a listener.
+logger.on('error', dropTransport);
 
 // Electron logger configuration for frontend logs
 log.transports.file.resolvePathFn = () => paths.nextLogFile;

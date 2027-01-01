@@ -164,7 +164,7 @@ export const Sidebar = () => {
   const {
     services,
     unreadableAgents,
-    isSelectedAgentUnknown,
+    isSelectedAgentCheckPending,
     isLoading,
     selectedServiceConfigId,
     updateSelectedServiceConfigId,
@@ -258,7 +258,7 @@ export const Sidebar = () => {
   // If selected instance is not in any group, select the first available
   useEffect(() => {
     if (!services) return;
-    if (!selectedServiceConfigId || isSelectedAgentUnknown) return;
+    if (!selectedServiceConfigId || isSelectedAgentCheckPending) return;
 
     const isSelectedAvailable = agentGroups.some((group) =>
       group.instances.some(
@@ -275,7 +275,7 @@ export const Sidebar = () => {
     agentGroups,
     selectedServiceConfigId,
     services,
-    isSelectedAgentUnknown,
+    isSelectedAgentCheckPending,
     updateSelectedServiceConfigId,
   ]);
 

@@ -1,4 +1,5 @@
 import { retryFor } from '../../utils/retryFor';
+import { deferred } from '../helpers/deferred';
 
 describe('retryFor', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -41,16 +42,11 @@ describe('retryFor', () => {
   });
 
   it('does not start again when a try that hung fails after the limit', async () => {
-    let failLate = () => {};
-    const attempt = jest.fn(
-      () =>
-        new Promise((_, reject) => {
-          failLate = () => reject(new Error('late'));
-        }),
-    );
+    const hung = deferred();
+    const attempt = jest.fn(() => hung.promise);
     const { settled, onFailedTry } = setup(attempt);
     await jest.advanceTimersByTimeAsync(30_000);
-    failLate();
+    hung.reject(new Error('late'));
     await jest.advanceTimersByTimeAsync(60_000);
     expect(attempt).toHaveBeenCalledTimes(1);
     expect(onFailedTry).not.toHaveBeenCalled();

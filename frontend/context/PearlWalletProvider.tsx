@@ -51,10 +51,7 @@ const getMasterSafeAddress = (
   masterSafes?: MasterSafe[],
 ) => masterSafes?.find((safe) => safe.evmChainId === chainId)?.address ?? null;
 
-/**
- * The chains of the services, in sidebar order, then those where only a Pearl Safe is:
- * the agent there may be one that can't be read.
- */
+/** Includes chains with only a Pearl Safe: the agent there may be one that can't be read. */
 const getChainList = (
   services: MiddlewareServiceResponse[] | undefined,
   archivedInstances: string[],

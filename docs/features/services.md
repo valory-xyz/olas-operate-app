@@ -204,7 +204,7 @@ The selected service's `deploymentDetails` is derived from the bulk all-deployme
 - `unreadableAgents` holds these as `{ serviceConfigId, reason, agentType }`. `agentType` comes from the store's `isInitialFunded` records, and is `null` when none names the agent.
 - They stay in the sidebar ("Unknown agent" without a type). A selected one is `selectedUnreadableAgent`, and the main page shows `UnreadableAgent` instead of the agent's page.
 - The selection keeps pointing at such an agent rather than moving to another one.
-- A selected agent that is missing from `services` while the last validation is absent or still says `true` isn't known yet (`isSelectedAgentUnknown`): the selection stays, and an outdated validation is asked again at once.
+- A selected agent that is missing from `services` while the last validation is absent or still says `true` is still being checked (`isSelectedAgentCheckPending`): the selection stays, and an outdated validation is asked again at once.
 - A failed `GET /services` or `/services/validate` is logged to `electron.log`.
 
 ### Status override system

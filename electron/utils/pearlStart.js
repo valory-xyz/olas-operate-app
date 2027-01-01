@@ -8,6 +8,8 @@ const { createStart } = require('./start');
  *   closeMainWindow: () => void,
  *   createTray: () => void,
  *   stopDaemon: () => Promise<void>,
+ *   hasTray: () => boolean,
+ *   quit: () => void,
  *   logger: { electron: (message: string) => void },
  * }} options
  */
@@ -17,6 +19,8 @@ const createPearlStart = ({
   closeMainWindow,
   createTray,
   stopDaemon,
+  hasTray,
+  quit,
   logger,
 }) => {
   const start = createStart({
@@ -39,9 +43,12 @@ const createPearlStart = ({
     /** For when the user opens Pearl while it already runs. */
     showActiveWindow: () => {
       const window = getActiveWindow();
-      if (window?.isMinimized()) window.restore();
-      else window?.show();
+      if (!window || window.isDestroyed()) return;
+      if (window.isMinimized()) window.restore();
+      else window.show();
     },
+    /** For when the user closes the main window: without a tray icon, a hidden Pearl could not be quit. */
+    hideOrQuit: (window) => (hasTray() ? window.hide() : quit()),
   };
 };
 

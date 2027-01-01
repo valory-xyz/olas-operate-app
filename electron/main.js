@@ -295,6 +295,8 @@ const start = createPearlStart({
   },
   createTray,
   stopDaemon: launchedDaemon.stop,
+  hasTray: () => !!tray,
+  quit: () => app.quit(),
   logger,
 });
 
@@ -519,9 +521,7 @@ const createMainWindow = async () => {
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
     event.preventDefault();
-    // Without a tray icon, a hidden Pearl could not be quit.
-    if (tray) mainWindow.hide();
-    else app.quit();
+    start.hideOrQuit(mainWindow);
   });
 
   try {

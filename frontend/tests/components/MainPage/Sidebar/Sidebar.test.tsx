@@ -396,7 +396,7 @@ describe('Sidebar with unreadable agents', () => {
 
   it.each([
     ['cannot be read', { unreadableAgents: [unreadable('sc-2', null)] }],
-    ['may turn out to be unreadable', { isSelectedAgentUnknown: true }],
+    ['may turn out to be unreadable', { isSelectedAgentCheckPending: true }],
   ])('keeps a selected agent that %s', (_, known) => {
     setup({ selectedServiceConfigId: 'sc-2', ...known });
     expect(mockUpdateSelectedServiceConfigId).not.toHaveBeenCalled();

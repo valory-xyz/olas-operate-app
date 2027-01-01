@@ -1,6 +1,17 @@
+import { EventEmitter } from 'events';
 import fs from 'fs';
 
 const mockFileTransport = jest.fn();
+class MockFile {
+  filename: string;
+  constructor(options: { filename: string }) {
+    mockFileTransport(options);
+    this.filename = options.filename;
+  }
+  _createStream(source: EventEmitter) {
+    return source;
+  }
+}
 const mockCreateLogger = jest.fn();
 
 jest.mock('../../../electron/constants', () => ({
@@ -12,7 +23,7 @@ jest.mock(
   () => ({
     addColors: jest.fn(),
     format: mockFormat(),
-    transports: { Console: jest.fn(), File: mockFileTransport },
+    transports: { Console: jest.fn(), File: MockFile },
     createLogger: mockCreateLogger,
   }),
   { virtual: true },
@@ -38,9 +49,20 @@ const mockFormat = () =>
   );
 
 const loadLogger = () => {
+  const logger = Object.assign(new EventEmitter(), { remove: jest.fn() });
+  mockCreateLogger.mockReturnValue(logger);
   jest.isolateModules(() => {
     jest.requireActual('../../../electron/logger');
   });
+  const { transports } = mockCreateLogger.mock.lastCall[0] as {
+    transports: MockFile[];
+  };
+  return {
+    logger,
+    electronLog: transports.find(
+      ({ filename }) => filename === 'electron.log',
+    )!,
+  };
 };
 
 describe('logger', () => {
@@ -63,6 +85,26 @@ describe('logger', () => {
     expect(mkdir).toHaveBeenCalledWith('/home/user/.operate', {
       recursive: true,
     });
+  });
+
+  it.each([
+    [
+      'a write fails',
+      (_: EventEmitter, file: MockFile, error: Error) =>
+        file._createStream(new EventEmitter()).emit('error', error),
+    ],
+    [
+      'the file cannot be read',
+      (logger: EventEmitter, file: MockFile, error: Error) =>
+        logger.emit('error', error, file),
+    ],
+  ])('drops a log file when %s, and says so', (_, fail) => {
+    const { logger, electronLog } = loadLogger();
+    fail(logger, electronLog, new Error('disk full'));
+    expect(logger.remove.mock.calls).toEqual([[electronLog]]);
+    expect(consoleError).toHaveBeenCalledWith(
+      'Stopped writing electron.log: Error: disk full',
+    );
   });
 
   it('logs to the console only when the log folder cannot be made', () => {

@@ -9,7 +9,7 @@ import {
 
 import { StoreService } from '@/service/StoreService';
 import type { PearlStore } from '@/types/ElectronApi';
-import { toLogText } from '@/utils/error';
+import { toErrorText } from '@/utils/error';
 import { retryFor } from '@/utils/retryFor';
 
 import { ElectronApiContext } from './ElectronApiProvider';
@@ -182,7 +182,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
       if (signal.aborted) return data;
 
       const flush = runFlush().catch((error) => {
-        log(`Flush failed: ${toLogText(error)}`);
+        log(`Flush failed: ${toErrorText(error)}`);
         console.error('[StoreProvider] Flush pending writes failed:', error);
         return 0;
       });
@@ -197,7 +197,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
     retryFor(loadStore, {
       signal,
       onFailedTry: (error) => {
-        log(`Hydration failed: ${toLogText(error)}`);
+        log(`Hydration failed: ${toErrorText(error)}`);
         console.error('[StoreProvider] Hydration failed:', error);
       },
     }).then(
@@ -209,7 +209,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         log(`Hydrated (${Object.keys(data).length} keys)`);
       },
       (error) => {
-        log(`Hydration given up: ${toLogText(error)}`);
+        log(`Hydration given up: ${toErrorText(error)}`);
         dropHeldWrites();
         setIsStoreFailed(true);
       },
@@ -354,7 +354,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         log('Migration complete');
       })
       .catch((error) => {
-        log(`Migration failed: ${toLogText(error)}`);
+        log(`Migration failed: ${toErrorText(error)}`);
         console.error('[StoreProvider] Migration failed:', error);
       });
   }, [store, storeState]);

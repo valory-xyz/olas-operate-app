@@ -26,6 +26,7 @@ import {
   MiddlewareServiceResponse,
   ServiceValidationResponse,
 } from '../../types';
+import { deferred } from '../helpers/deferred';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAgentLiveness,
@@ -989,12 +990,8 @@ describe('ServicesProvider', () => {
       });
       expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(1);
 
-      let answer: (status: ServiceValidationResponse) => void = () => {};
-      mockGetServicesValidationStatus.mockReturnValue(
-        new Promise((resolve) => {
-          answer = resolve;
-        }),
-      );
+      const check = deferred<ServiceValidationResponse>();
+      mockGetServicesValidationStatus.mockReturnValue(check.promise);
       mockGetServices.mockResolvedValue([serviceFor()]);
       await act(async () => {
         await result.current.refetch?.();
@@ -1002,13 +999,13 @@ describe('ServicesProvider', () => {
       await waitFor(() => {
         expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(2);
       });
-      expect(result.current.isSelectedAgentUnknown).toBe(true);
+      expect(result.current.isSelectedAgentCheckPending).toBe(true);
       expect(result.current.selectedServiceConfigId).toBe(
         MOCK_SERVICE_CONFIG_ID_2,
       );
 
       await act(async () =>
-        answer({
+        check.resolve({
           [DEFAULT_SERVICE_CONFIG_ID]: true,
           [MOCK_SERVICE_CONFIG_ID_2]: false,
         }),
@@ -1018,10 +1015,28 @@ describe('ServicesProvider', () => {
           MOCK_SERVICE_CONFIG_ID_2,
         );
       });
+      expect(result.current.isSelectedAgentCheckPending).toBe(false);
       expect(mockStoreSet).not.toHaveBeenCalledWith(
         'lastSelectedServiceConfigId',
         expect.anything(),
       );
+    });
+
+    it('leaves a selected agent that is in neither answer', async () => {
+      mockStoreState = {
+        lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      };
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: true,
+      });
+      const { result } = renderServices();
+      await waitFor(() => {
+        expect(result.current.selectedServiceConfigId).toBe(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
+      });
+      expect(result.current.isSelectedAgentCheckPending).toBe(false);
     });
 
     it('logs each request that fails', async () => {
