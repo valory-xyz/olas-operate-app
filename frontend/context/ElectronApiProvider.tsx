@@ -29,6 +29,7 @@ import {
   enqueueFailedDelete,
   enqueueFailedWrite,
   logStoreEvent,
+  sendOnceStoreLoaded,
 } from './pendingStoreWrites';
 
 type ElectronApiContextProps = {
@@ -345,7 +346,9 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
             // Two-callback form, not .then().catch() — the success path must
             // not be able to fall into the enqueue path. Both paths return the
             // queue write, so awaiting store.set awaits queue durability.
-            return StoreService.setStoreKey(key, value).then(
+            return sendOnceStoreLoaded(() =>
+              StoreService.setStoreKey(key, value),
+            ).then(
               () => dropQueuedWritesFor(key),
               (error) => {
                 logStoreEvent(`Failed to persist key '${key}': ${error}`);
@@ -366,7 +369,9 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
             // Claim the key so an earlier set that rejects late cannot queue —
             // replaying it would resurrect a key the user has just deleted.
             const seq = beginWrite(key);
-            return StoreService.deleteStoreKey(key).then(
+            return sendOnceStoreLoaded(() =>
+              StoreService.deleteStoreKey(key),
+            ).then(
               // A queued write for a key the user has since deleted must not be
               // replayed — that would resurrect the value on the next launch.
               () => dropQueuedWritesFor(key),

@@ -7,8 +7,8 @@ import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
  * When a write to pearl_store.json fails — typically because the Python backend
  * is unreachable during shutdown — the value is queued here and persisted to
  * electron-store, which survives the restart. StoreProvider replays the queue on
- * the next launch before hydrating, so the user's last intent wins over the
- * stale backend snapshot.
+ * the next launch once the store has loaded, then reads it again, so the user's
+ * last intent wins over the stale backend snapshot.
  *
  * The state is process-wide rather than React state, so it lives outside both
  * providers — same pattern as pearlStoreEventBus.
@@ -43,7 +43,30 @@ let writeSeq = 0;
 const latestSeqByKey = new Map<string, number>();
 
 let flushAborted = false;
-let flushInFlight: Promise<void> | null = null;
+let flushInFlight: Promise<unknown> | null = null;
+
+let isStoreLoaded = false;
+let waitingForStore: Array<() => void> = [];
+
+/** Lets the backend writes go that waited for the store to load. */
+export const markStoreLoaded = () => {
+  isStoreLoaded = true;
+  waitingForStore.forEach((send) => send());
+  waitingForStore = [];
+};
+
+/**
+ * Sends a backend write once the store has loaded, so that a store that can't be
+ * read is never written to. While it hasn't loaded, the promise stays pending.
+ */
+export const sendOnceStoreLoaded = (
+  send: () => Promise<void>,
+): Promise<void> => {
+  if (isStoreLoaded) return send();
+  return new Promise((resolve, reject) => {
+    waitingForStore.push(() => send().then(resolve, reject));
+  });
+};
 
 /**
  * Write the live queue to electron-store via raw IPC.
@@ -147,13 +170,18 @@ export const abortPendingWriteFlush = () => {
 };
 
 /** Register (or clear) the startup flush, so `store.clear` can wait for it. */
-export const setPendingWriteFlush = (flush: Promise<void> | null) => {
+export const setPendingWriteFlush = (flush: Promise<unknown> | null) => {
   flushInFlight = flush;
 };
 
 /** Resolves once any in-flight startup flush has settled. Never rejects. */
 export const awaitPendingWriteFlush = () =>
-  flushInFlight ? flushInFlight.catch(() => {}) : Promise.resolve();
+  flushInFlight
+    ? flushInFlight.then(
+        () => {},
+        () => {},
+      )
+    : Promise.resolve();
 
 /**
  * Narrow whatever electron-store handed back to well-formed entries.
@@ -189,7 +217,7 @@ type FlushDeps = {
 };
 
 /**
- * Replay writes queued by a previous session, before hydration reads the
+ * Replay writes queued by a previous session, and return how many reached the
  * backend. Failure is non-fatal — anything still failing stays queued for the
  * next launch.
  */
@@ -198,7 +226,7 @@ export const flushPendingWrites = async ({
   storeSet,
   log,
   isCancelled,
-}: FlushDeps) => {
+}: FlushDeps): Promise<number> => {
   const persisted = await storeGet(PENDING_STORE_WRITES_KEY);
   const parsed = toPendingStoreWrites(persisted);
   const discarded =
@@ -230,7 +258,7 @@ export const flushPendingWrites = async ({
     if (discarded > 0 || superseded > 0) {
       await storeSet(PENDING_STORE_WRITES_KEY, []);
     }
-    return;
+    return 0;
   }
 
   log(`Flushing ${replayable.length} pending write(s) to backend`);
@@ -273,7 +301,7 @@ export const flushPendingWrites = async ({
     log(
       `Flush aborted after ${succeeded.length} write(s) — store cleared or provider unmounted`,
     );
-    return;
+    return succeeded.length;
   }
 
   // Drop what landed, keeping anything queued since the flush began. Identity
@@ -292,6 +320,7 @@ export const flushPendingWrites = async ({
       `[StoreProvider] ${failedKeys.length} pending write(s) could not be flushed: ${failedKeys.join(', ')}`,
     );
   }
+  return succeeded.length;
 };
 
 /** Read the in-memory queue. Used by tests only. */
@@ -304,4 +333,6 @@ export const resetPendingStoreWrites = () => {
   latestSeqByKey.clear();
   flushAborted = false;
   flushInFlight = null;
+  isStoreLoaded = false;
+  waitingForStore = [];
 };

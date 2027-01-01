@@ -12,6 +12,7 @@ export * from './generateAgentName';
 export * from './lodashExtensions';
 export * from './middlewareHelpers';
 export * from './numberFormatters';
+export * from './retryFor';
 export * from './sanitizeHtml';
 export * from './service';
 export * from './setupMulticall';

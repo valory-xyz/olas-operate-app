@@ -199,29 +199,23 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     await setKey(session1, 'autoRun', { enabled: false });
     quit(session1);
 
-    // Second launch, backend still unreachable: the flush fails and the user
-    // changes another setting, which must not displace the queued Auto-Run write.
+    // Second launch, backend still unreachable: nothing is sent, and the queue stays.
     const session2 = startSession();
     await waitFor(() => {
-      expect(mockSetStoreKey).toHaveBeenCalledWith('autoRun', {
-        enabled: false,
-      });
+      expect(mockGetStore).toHaveBeenCalledTimes(2);
     });
-    await setKey(session2, 'lastSelectedServiceConfigId', 'svc-2');
-
+    expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
     expect(electronStore.pendingStoreWrites).toEqual([
       { key: 'autoRun', op: 'set', value: { enabled: false } },
-      { key: 'lastSelectedServiceConfigId', op: 'set', value: 'svc-2' },
     ]);
     quit(session2);
 
-    // Third launch, backend healthy: both settings are restored.
+    // Third launch, backend healthy: the setting is restored.
     backend.reachable = true;
     const session3 = startSession();
     await waitFor(() => {
       expect(session3.result.current.store.storeState).toEqual({
         autoRun: { enabled: false },
-        lastSelectedServiceConfigId: 'svc-2',
       });
     });
 

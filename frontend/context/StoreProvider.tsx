@@ -9,6 +9,7 @@ import {
 
 import { StoreService } from '@/service/StoreService';
 import type { PearlStore } from '@/types/ElectronApi';
+import { retryFor } from '@/utils/retryFor';
 
 import { ElectronApiContext } from './ElectronApiProvider';
 import {
@@ -16,15 +17,19 @@ import {
   registerPearlStoreSetHandler,
 } from './pearlStoreEventBus';
 import { BACKEND_BOUND_KEYS } from './pearlStoreKeys';
-import { flushPendingWrites, setPendingWriteFlush } from './pendingStoreWrites';
+import {
+  flushPendingWrites,
+  markStoreLoaded,
+  setPendingWriteFlush,
+} from './pendingStoreWrites';
 
 export const StoreContext = createContext<{
   storeState?: PearlStore;
-  /** False while loading, and when `storeState` is the empty fallback for a store that can't be read. */
-  isStoreRead: boolean;
+  /** True when the store could not be loaded; `storeState` then stays undefined. */
+  isStoreFailed: boolean;
 }>({
   storeState: undefined,
-  isStoreRead: false,
+  isStoreFailed: false,
 });
 
 /** Apply a dot-notation key write to a store object, returning a new object. */
@@ -72,15 +77,15 @@ type PendingOp =
   | { type: 'set'; key: string; value: unknown }
   | { type: 'delete'; key: string };
 
-const HYDRATION_RETRY_DELAY_MS = 3000;
-const HYDRATION_MAX_RETRIES = 3;
+const toMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 
 const LOG_PREFIX = 'pearl_store:';
 
 export const StoreProvider = ({ children }: PropsWithChildren) => {
   const { store, logEvent } = useContext(ElectronApiContext);
   const [storeState, setStoreState] = useState<PearlStore>();
-  const [isStoreRead, setIsStoreRead] = useState(false);
+  const [isStoreFailed, setIsStoreFailed] = useState(false);
   const hydrationAttempted = useRef(false);
 
   // Stable ref so async callbacks can log without stale closures.
@@ -148,18 +153,15 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
 
   // Load initial store state from the backend HTTP API (on mount only).
   // No polling — all writes originate in the frontend so state stays in sync.
-  // Retries up to HYDRATION_MAX_RETRIES times on failure to avoid permanently
-  // stuck state when the backend is briefly unavailable.
   //
-  // Before hydration, flushes any pending writes that failed on a previous
-  // session (e.g. backend was down during shutdown). This ensures
-  // pearl_store.json reflects the user's last intent before getStore() reads it.
+  // Once it has loaded, replays the writes that failed in a previous session
+  // (e.g. backend was down during shutdown), and reads it again if any landed.
   useEffect(() => {
     if (hydrationAttempted.current) return;
     hydrationAttempted.current = true;
 
-    let cancelled = false;
-    let retryTimeout: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const runFlush = async () => {
       const storeGet = store?.get;
@@ -168,99 +170,55 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         // Not silent: this is the guard on the whole reason the flush exists,
         // so a missing bridge must be visible in the Pearl log.
         log('Skipped flush — Electron store bridge unavailable');
-        return;
+        return 0;
       }
 
-      await flushPendingWrites({
+      return flushPendingWrites({
         storeGet,
         storeSet,
         log,
-        isCancelled: () => cancelled,
+        isCancelled: () => signal.aborted,
       });
     };
 
-    const attemptHydration = (retriesLeft: number) => {
-      const attempt = HYDRATION_MAX_RETRIES - retriesLeft + 1;
-      StoreService.getStore()
-        .then((data) => {
-          if (cancelled) return;
-          hydrationSnapshotRef.current = data;
-          const finalState = drainPendingOps(data);
-          isHydratedRef.current = true;
-          setStoreState(finalState);
-          setIsStoreRead(true);
+    const loadStore = async () => {
+      const data = await StoreService.getStore();
+      if (signal.aborted) return data;
 
-          // Report raw backend key count (before draining pending ops).
-          const keyCount = Object.keys(data).length;
-          if (keyCount === 0) {
-            log(`Hydrated on attempt ${attempt} (empty store)`);
-          } else {
-            log(`Hydrated on attempt ${attempt} (${keyCount} keys)`);
-          }
-        })
-        .catch((error) => {
-          const msg = error instanceof Error ? error.message : String(error);
-          log(`Hydration attempt ${attempt} failed: ${msg}`);
-          console.error(
-            `[StoreProvider] Hydration attempt ${attempt} failed:`,
-            error,
-          );
-
-          // Data corruption errors (500, bad JSON) won't recover on retry —
-          // fall back to empty store immediately so the app is usable.
-          const isCorrupt =
-            msg.includes('HTTP 500') ||
-            msg.includes('not valid JSON') ||
-            msg.includes('not a valid object');
-          if (!cancelled && isCorrupt) {
-            log('Store appears corrupt, falling back to empty store');
-            const finalState = drainPendingOps({});
-            isHydratedRef.current = true;
-            setStoreState(finalState);
-            return;
-          }
-
-          if (!cancelled && retriesLeft > 0) {
-            retryTimeout = setTimeout(
-              () => attemptHydration(retriesLeft - 1),
-              HYDRATION_RETRY_DELAY_MS,
-            );
-          } else if (!cancelled) {
-            log(
-              'Hydration failed after all retries, falling back to empty store',
-            );
-            console.error(
-              '[StoreProvider] Hydration failed after all retries.',
-            );
-            const finalState = drainPendingOps({});
-            isHydratedRef.current = true;
-            setStoreState(finalState);
-          }
-        });
-    };
-
-    // Flush first, then hydrate — flush failure is non-fatal.
-    const flush = runFlush().catch((error) => {
-      const msg = error instanceof Error ? error.message : String(error);
-      log(`Flush failed: ${msg}`);
-      console.error('[StoreProvider] Flush pending writes failed:', error);
-    });
-
-    // Published so `store.clear` can wait for a replay in progress rather than
-    // racing its deletes against it.
-    setPendingWriteFlush(flush);
-
-    flush.then(() => {
+      const flush = runFlush().catch((error) => {
+        log(`Flush failed: ${toMessage(error)}`);
+        console.error('[StoreProvider] Flush pending writes failed:', error);
+        return 0;
+      });
+      // Published so `store.clear` can wait for a replay in progress rather than
+      // racing its deletes against it.
+      setPendingWriteFlush(flush);
+      const flushedCount = await flush;
       setPendingWriteFlush(null);
-      if (!cancelled) {
-        attemptHydration(HYDRATION_MAX_RETRIES);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(retryTimeout);
+      return flushedCount > 0 ? StoreService.getStore() : data;
     };
+
+    retryFor(loadStore, {
+      signal,
+      onFailedTry: (error) => {
+        log(`Hydration failed: ${toMessage(error)}`);
+        console.error('[StoreProvider] Hydration failed:', error);
+      },
+    }).then(
+      (data) => {
+        hydrationSnapshotRef.current = data;
+        isHydratedRef.current = true;
+        setStoreState(drainPendingOps(data));
+        markStoreLoaded();
+        log(`Hydrated (${Object.keys(data).length} keys)`);
+      },
+      (error) => {
+        log(`Hydration given up: ${toMessage(error)}`);
+        setIsStoreFailed(true);
+      },
+    );
+
+    return () => controller.abort();
   }, []);
 
   // Migration: copy backend-bound keys from Electron store to pearl_store.json.
@@ -394,7 +352,6 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
           const data = await StoreService.getStore();
           const finalState = drainPendingOps(data);
           setStoreState(finalState);
-          setIsStoreRead(true);
         }
 
         log('Migration complete');
@@ -407,7 +364,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
   }, [store, storeState]);
 
   return (
-    <StoreContext.Provider value={{ storeState, isStoreRead }}>
+    <StoreContext.Provider value={{ storeState, isStoreFailed }}>
       {children}
     </StoreContext.Provider>
   );
