@@ -339,8 +339,6 @@ StakedAgentService (abstract base)
 - `hooks/useInitialFundingRequirements.ts` — first-time funding
 - `context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider.tsx` — consolidated provider
 - `service/Fund.ts` — fund API client
-- `hooks/useTotalNativeTokenRequired.ts` — total native token calc with freeze logic
-- `hooks/useTotalFiatFromNativeToken.ts` — fiat price conversion
 
 **Funding components:**
 - `components/SetupPage/FundYourAgent/hooks/` — funding setup hooks

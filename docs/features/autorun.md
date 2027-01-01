@@ -259,7 +259,7 @@ All waits are guarded by `enabledRef.current`, `sleepAwareDelay()`, and hard tim
 `AutoRunHoldProvider` lets a withdrawal from an agent block Auto-run, so the agent isn't started or stopped under it.
 
 - `hold()` blocks new start and stop attempts at once, then waits for the attempt already running. The withdrawal is sent only after that.
-- Starts end as `ABORTED`; stops, rotations and watchdog actions are skipped and come up again on a later check.
+- Starts end as `aborted` with the reason `held while money leaves an agent`; stops, rotations and watchdog actions are skipped and come up again on a later check.
 - The hold is released on any outcome, and is kept in memory only, so a reload can't leave Auto-run blocked.
 
 ---
@@ -273,11 +273,11 @@ All waits are guarded by `enabledRef.current`, `sleepAwareDelay()`, and hard tim
 | `started` | Agent deployed and running | Done |
 | `agent_blocked` | Deterministic blocker (low balance, evicted, a `failed` prestart check, etc.) | Skip with notification, advance queue |
 | `infra_failed` | Transient failure (RPC/network/timeout) | Mark `hasInfraFailed`, continue scan to try remaining candidates; schedule short rescan if all fail |
-| `aborted` | Auto-run disabled | Stop processing |
+| `aborted` | Auto-run disabled or held (§4.1) | Stop processing |
 
 A `PrestartCheckFailedError` from `startService` with status `failed` (a host the agent's package declares didn't answer) returns `agent_blocked` at once, without retries, like `Region restricted`, and sends the deduplicated skip notification (`notifySkipOnce`) with the agent's issue titles and descriptions. Status `error` (the check could not complete) throws only for an agent with `hasPrestartCheck` (Polystrat), where it is an ordinary start error: retried with backoff, then `infra_failed`. Any other agent starts.
 
-`aborted` is returned only when auto-run is actually disabled (`enabledRef.current` is false). Transient gates that fail while auto-run is still enabled — a balance-wait timeout, an interrupted retry backoff — return `infra_failed`, not `aborted`, so a single stalled agent does not pause the whole rotation.
+`aborted` is returned only when auto-run is disabled (`enabledRef.current` is false) or held (§4.1). A held start carries a `reason`, and the scanner logs it instead of a timeout. Transient gates that fail while auto-run is still enabled — a balance-wait timeout, an interrupted retry backoff — return `infra_failed`, not `aborted`, so a single stalled agent does not pause the whole rotation.
 
 The `infra_failed` handling prevents the scanner from permanently rotating the selected agent on a transient failure. Remaining candidates in the current scan cycle are still tried (they may have different staking contracts and sufficient balance), but the selected agent is not replaced as the preferred choice.
 
@@ -622,6 +622,8 @@ All auto-run logs are prefixed with `autorun::`.
 |-----|---------|----------|
 | `rotation triggered: X earned rewards` | Rewards transition detected, rotation starting | Normal |
 | `stop timeout for X, aborting rotation` | All stop attempts exhausted | Warning |
+| `stop held for X, aborting rotation` | Stop skipped while money leaves an agent (§4.1) | Normal |
+| `phase=start_request status=held service=X` | Start skipped for the same reason | Normal |
 | `reset rewards guard for X, scheduling rescan in Ns` | Recovery from stop timeout | Warning |
 | `cycle=… trigger=… keeping X running, no runnable alternate rescan=Ns` | Pre-check found no other agent that can start | Normal |
 | `cycle=… trigger=… pass over X: <check>` | X excluded by the pre-check or a rotation's scan, and why | Normal |
@@ -640,7 +642,7 @@ All auto-run logs are prefixed with `autorun::`.
 | `scan: started X in degraded mode (empty reward pool)` | Agent started despite earning no staking rewards | Normal |
 | `scan: X no longer startable in degraded mode (reason)` | Re-validation before a degraded start found a newer blocker | Normal |
 | `scan: X infra_failed in degraded mode (...), trying next deferred candidate` | Degraded start failed transiently; moving on | Warning |
-| `scan paused on X (degraded mode): start gates timed out, rescan in Ns` | Degraded start aborted on gate timeout | Warning |
+| `scan paused on X (degraded mode): <start gates timed out\|held while money leaves an agent>, rescan in Ns` | Degraded start aborted on gate timeout or hold | Warning |
 | `balances stale, triggering refetch` | Balance data older than 120s | Normal |
 | `balances refetch failed: ...` | Refetch threw an error | Warning |
 | `rewards fetch error: X: ...` | RPC error fetching rewards | Warning |

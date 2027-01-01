@@ -26,7 +26,7 @@ Master EOA (single, derived from mnemonic)
 - `frontend/hooks/useBackupSigner.ts` — resolves the backup signer (linked backup wallet → setup context → on-chain fallback; a Google/Apple pick is ignored while Web3Auth is off) and its readiness
 - `frontend/hooks/useMultisig.ts` — multisig owners via on-chain calls (single and batch)
 - `frontend/hooks/useMasterSafeCreationAndTransfer.ts` — safe creation + asset transfer mutation
-- `frontend/utils/wallet.ts` — token resolution helpers (`getTokenDetails`, `getFromToken`, `tokenBalancesToSentence`)
+- `frontend/utils/wallet.ts` — token resolution helpers (`getTokenDetails`, `tokenBalancesToSentence`)
 - `frontend/constants/wallet.ts` — wallet type hierarchy (`MasterEoa`, `MasterSafe`, `MasterWallet`, etc.)
 - `frontend/types/Wallet.ts` — middleware response types, `SafeCreationResponse`, `SafeCreationStatus`
 
@@ -259,8 +259,6 @@ Pure functions for token resolution:
 | `useMasterSafeCreationAndTransfer` — any other mutation error | `console.error` + `message.error('Failed to create master safe.')` |
 | `useMultisigs` owners read fails (`provider.all` rejects) | Logs the first chain whose owners read fails, then the query errors (`masterSafesOwnersIsError`) and the remaining chains are skipped; earlier owner data is kept |
 | `usePearlWallet` outside `PearlWalletProvider` | Returns the context default (no-op stubs) — the guard in the source (`if (!context)`) is unreachable because `createContext` provides a non-null default object |
-| `getFromToken` — token symbol not found on destination chain | Throws `"Failed to get token symbol for the destination token: {address}"` |
-| `getFromToken` — source token not found on source chain | Throws `"Failed to get source token for the destination token: {address}"` |
 
 ## Test-relevant notes
 
