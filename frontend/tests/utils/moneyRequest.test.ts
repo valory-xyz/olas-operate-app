@@ -41,6 +41,19 @@ describe('sendMoneyRequest', () => {
   it.each([
     ['sent', 200, makeTransferResult()],
     [
+      'sent, one rest without a transaction,',
+      200,
+      makeTransferResult({
+        transfers: [
+          {
+            chain: MiddlewareChainMap.GNOSIS,
+            token: AddressZero,
+            tx_hash: null,
+          },
+        ],
+      }),
+    ],
+    [
       'not_sent',
       400,
       makeTransferResult({
@@ -98,6 +111,62 @@ describe('sendMoneyRequest', () => {
       requested.map(({ chain, token }) => ({ chain, token, tx_hash: null })),
     );
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('log', () => {
+    const PASSWORD = 'my-secret-password';
+    const send = async (reply: () => Promise<Response>) => {
+      mockFetch(reply);
+      await sendMoneyRequest(URL, { password: PASSWORD }, requested);
+      const { calls } = (console.error as jest.Mock).mock;
+      expect(JSON.stringify(calls)).not.toContain(PASSWORD);
+      return calls;
+    };
+
+    it('names route, status and error of a reply that is not sent', async () => {
+      const reply = makeTransferResult({
+        outcome: 'not_sent',
+        error: 'The stake is locked',
+        error_code: 'STAKE_LOCKED',
+      });
+      expect(await send(async () => makeJsonResponse(reply, 409))).toEqual([
+        [
+          expect.any(String),
+          {
+            route: '/fund',
+            status: 409,
+            outcome: 'not_sent',
+            error: 'The stake is locked',
+            error_code: 'STAKE_LOCKED',
+          },
+        ],
+      ]);
+    });
+
+    it('names the status of a reply without outcome, or without a readable body', async () => {
+      const [[, refused]] = await send(async () =>
+        makeJsonResponse({ error: 'Unauthorized' }, 401),
+      );
+      expect(refused).toMatchObject({ status: 401, error: 'Unauthorized' });
+
+      (console.error as jest.Mock).mockClear();
+      const [[, unreadable]] = await send(async () =>
+        makeTextResponse('<html>', 502),
+      );
+      expect(unreadable).toMatchObject({ route: '/fund', status: 502 });
+    });
+
+    it('names the route of a lost connection, and nothing when sent', async () => {
+      const [[lost]] = await send(async () =>
+        Promise.reject(new TypeError('lost')),
+      );
+      expect(lost).toContain('/fund');
+
+      (console.error as jest.Mock).mockClear();
+      expect(
+        await send(async () => makeJsonResponse(makeTransferResult())),
+      ).toEqual([]);
+    });
   });
 
   it('throws when the middleware refused to check the password', async () => {

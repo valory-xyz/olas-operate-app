@@ -17,7 +17,7 @@ export type ChainFunds = Partial<{
   };
 }>;
 
-/** Fund an agent by sending funds to its service safe. */
+/** Sends funds from the Pearl Wallet to an agent's wallets. */
 const fundAgent = ({
   funds,
   serviceConfigId,

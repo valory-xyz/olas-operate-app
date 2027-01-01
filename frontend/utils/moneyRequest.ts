@@ -27,13 +27,21 @@ const isTransferResult = (value: unknown): value is TransferResult =>
   Array.isArray(value.transfers) &&
   value.transfers.every(isTransferEntry);
 
-/**
- * Sends a money request once, with no time limit: a transaction can take the
- * middleware 10 minutes. Any answer that doesn't say what happened means the
- * money may have gone out, so it counts as `unknown`.
- *
- * @throws PasswordAttemptsError when the middleware refused to check the password
- */
+/** Never logs the request body, which can hold the password. */
+const logReply = (
+  url: string,
+  status: number,
+  { outcome, error, error_code }: Record<string, unknown>,
+) =>
+  console.error('Money request not confirmed as sent:', {
+    route: new URL(url).pathname,
+    status,
+    outcome,
+    error,
+    error_code,
+  });
+
+/** No time limit, as a transaction can take 10 minutes; an unclear answer is `unknown`. */
 export const sendMoneyRequest = async (
   url: string,
   body: unknown,
@@ -46,10 +54,14 @@ export const sendMoneyRequest = async (
   })
     .then(async (response) => ({
       status: response.status,
-      body: (await response.json()) as unknown,
+      // An unreadable body still has a status to log.
+      body: (await response.json().catch(() => null)) as unknown,
     }))
     .catch((error) => {
-      console.error('No usable reply to a money request:', error);
+      console.error(
+        `No reply to the money request ${new URL(url).pathname}:`,
+        error,
+      );
       return null;
     });
 
@@ -60,7 +72,13 @@ export const sendMoneyRequest = async (
     );
     if (passwordAttemptsError) throw passwordAttemptsError;
   }
-  if (reply && isTransferResult(reply.body)) return reply.body;
+  if (reply && isTransferResult(reply.body)) {
+    if (reply.body.outcome !== 'sent') logReply(url, reply.status, reply.body);
+    return reply.body;
+  }
+  if (reply) {
+    logReply(url, reply.status, isRecord(reply.body) ? reply.body : {});
+  }
 
   return {
     outcome: 'unknown',
