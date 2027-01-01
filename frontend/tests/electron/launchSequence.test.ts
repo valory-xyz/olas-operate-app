@@ -194,6 +194,15 @@ describe('spawnDaemon', () => {
     await expect(ready).resolves.toBeUndefined();
   });
 
+  it('is not ready when the line that says so arrives after the exit', async () => {
+    const { ready, fake, daemonLaunch } = startDaemon();
+    fake.emit('exit', 1, null);
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
+    fake.emit('close', 1, null);
+    await expect(ready).rejects.toThrow('Middleware exited with code 1');
+    expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+  });
+
   it('fails the launch without `close` when a child keeps the output open', async () => {
     jest.useFakeTimers();
     const { ready, fake } = startDaemon();

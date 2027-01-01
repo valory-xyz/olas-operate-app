@@ -123,7 +123,7 @@ const spawnDaemon = ({
           ),
         );
       }
-      if (seen.includes(DAEMON_RUNNING)) succeed();
+      if (!lastOutputTimer && seen.includes(DAEMON_RUNNING)) succeed();
     });
     daemon.stdout.on('data', (data) => {
       logger.cli(data.toString().trim());
