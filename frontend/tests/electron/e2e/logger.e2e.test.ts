@@ -70,11 +70,11 @@ describe('The logs, with the real winston', () => {
     for (const level of ['cli', 'electron', 'next']) {
       const log = readFileSync(join(logFolder, `${level}.log`), 'utf8');
       expect(log).toContain(`${level}: Logging was interrupted (`);
-      const otherLevels = log
+      const linesOfOtherLevels = log
         .trim()
         .split('\n')
         .filter((line) => !line.includes(` ${level}: `));
-      expect(otherLevels).toEqual([]);
+      expect(linesOfOtherLevels).toEqual([]);
     }
     expect(readFileSync(join(logFolder, 'electron.log'), 'utf8')).toMatch(
       /after the repair$/m,
