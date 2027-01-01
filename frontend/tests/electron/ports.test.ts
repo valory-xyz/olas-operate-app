@@ -142,7 +142,7 @@ describe('freePort', () => {
     expect(deps.stopTree).toHaveBeenCalledWith(4242);
   });
 
-  it('fails at once, naming it, when the refused port is held by a middleware it cannot stop', async () => {
+  it('fails at once as in use, naming it, when the refused port is held by a middleware it cannot stop', async () => {
     const deps = setup([true]);
     deps.isPortAvailable.mockReset().mockRejectedValue(refused());
     deps.stopTree.mockResolvedValue(false);
@@ -150,7 +150,10 @@ describe('freePort', () => {
     await expect(failure).rejects.toThrow(
       'Could not stop the leftover middleware (process 4242) holding port 8765',
     );
-    await expect(failure).rejects.toHaveProperty('cause.code', 'EACCES');
+    await expect(failure).rejects.toMatchObject({
+      failure: { code: 'PORT_IN_USE' },
+      cause: { code: 'EACCES' },
+    });
     expect(deps.sleep).not.toHaveBeenCalled();
   });
 
