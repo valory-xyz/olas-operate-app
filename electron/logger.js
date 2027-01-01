@@ -2,6 +2,7 @@ const fs = require('fs');
 const winston = require('winston');
 const { format } = require('logform');
 const { paths } = require('./constants');
+const { errorLabel } = require('./utils/errorLabel');
 const log = require('electron-log');
 
 const { combine, timestamp, printf } = format;
@@ -49,7 +50,6 @@ const hasLogFolder = () => {
 };
 
 const REOPEN_DELAY_MS = 60 * 1000;
-const MAX_REOPENINGS = 24 * 60;
 
 const LOG_FILES = {
   cli: { filename: paths.cliLogFile, maxFiles: 5 },
@@ -57,29 +57,13 @@ const LOG_FILES = {
   next: { filename: paths.nextLogFile, maxFiles: 1 },
 };
 
-const errorLabel = (error) => error?.code ?? error;
-
-const logToOtherFile = (failedLevel, message, error) =>
-  logger.log(
-    failedLevel === 'electron' ? 'cli' : 'electron',
-    `${message} (${errorLabel(error)})`,
-  );
-
-const reopenLater = (level, error, tries) => {
-  if (tries > MAX_REOPENINGS) {
-    logToOtherFile(
-      level,
-      `${level}.log stays closed until Pearl restarts`,
-      error,
-    );
-    return;
-  }
+const reopenLater = (level, error) => {
   setTimeout(() => {
     try {
-      logger.add(createFileTransport(level, tries));
+      logger.add(createFileTransport(level, Date.now()));
     } catch (openError) {
       console.error(`Could not reopen ${level}.log: ${openError}`);
-      reopenLater(level, openError, tries + 1);
+      reopenLater(level, openError);
       return;
     }
     logger.log(level, `Logging was interrupted (${errorLabel(error)})`);
@@ -94,25 +78,21 @@ const dropTransport = (error, transport) => {
   if (!(transport instanceof FileTransport) || dropped.has(transport)) return;
   dropped.add(transport);
   console.error(`Stopped writing ${transport.filename}: ${error}`);
-  // A file that stayed open past the delay was working again, so its tries start over.
-  const wasWorking = Date.now() - transport.openedAt > REOPEN_DELAY_MS;
-  const tries = wasWorking ? 1 : transport.tries + 1;
-  if (tries === 1) {
-    logToOtherFile(
-      transport.level,
-      `Stopped writing ${transport.filename}`,
-      error,
+  // Said once, not at every failed try to open the file again.
+  if (Date.now() - transport.reopenedAt > REOPEN_DELAY_MS) {
+    logger.log(
+      transport.level === 'electron' ? 'cli' : 'electron',
+      `Stopped writing ${transport.filename} (${errorLabel(error)})`,
     );
   }
-  reopenLater(transport.level, error, tries);
+  reopenLater(transport.level, error);
 };
 
 /** winston ignores a failed write to its log file, and then stalls every other log too. */
 class FileTransport extends winston.transports.File {
-  constructor(options, tries) {
+  constructor(options, reopenedAt) {
     super(options);
-    this.tries = tries;
-    this.openedAt = Date.now();
+    this.reopenedAt = reopenedAt;
   }
 
   _createStream(source) {
@@ -122,7 +102,7 @@ class FileTransport extends winston.transports.File {
   }
 }
 
-const createFileTransport = (level, tries = 0) =>
+const createFileTransport = (level, reopenedAt = -Infinity) =>
   new FileTransport(
     {
       ...LOG_FILES[level],
@@ -130,7 +110,7 @@ const createFileTransport = (level, tries = 0) =>
       format: combine(levelFilter(level), timestamp(), logFormat),
       maxsize: TEN_MEGABYTES,
     },
-    tries,
+    reopenedAt,
   );
 
 const logger = winston.createLogger({

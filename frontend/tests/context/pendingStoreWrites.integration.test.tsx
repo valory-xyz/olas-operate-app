@@ -225,6 +225,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
       });
     });
     expect(electronStore.pendingStoreWrites).toHaveLength(1);
+    expect(getQueueSaveLogLines()).toEqual([failedSaveOf('autoRun')]);
 
     isFull = false;
     await setKey(session1, key, value);
@@ -255,6 +256,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     isFull = true;
     await setKey(session, 'autoRun', { enabled: true });
     expect(electronStore.pendingStoreWrites).toHaveLength(1);
+    expect(getQueueSaveLogLines()).toEqual([failedSaveOf('autoRun')]);
 
     isFull = false;
     await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');

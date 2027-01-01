@@ -188,56 +188,54 @@ describe('logger', () => {
   const DAY_IN_MINUTES = 24 * 60;
 
   it.each([
-    ['cli', 'electron', 'at once', failWrite],
-    ['electron', 'cli', 'at once', failWrite],
+    ['at once', 'ENOSPC', failWrite],
     [
-      'cli',
-      'electron',
-      '5 ms after it opens',
+      '5 ms after they open',
+      'ENOSPC',
       (file: MockFile) => setTimeout(() => failWrite(file), 5),
     ],
     [
-      'cli',
-      'electron',
-      'while it opens',
+      'while they open',
+      'EACCES',
       () => {
-        throw diskFull();
+        throw Object.assign(new Error('denied'), { code: 'EACCES' });
       },
     ],
   ])(
-    'stops after a day in which %s.log fails, and says so in %s.log: %s',
-    (level, otherLevel, _, failAgain) => {
+    'opens all files again when they failed %s for over a day',
+    (_, code, failAgain) => {
       const { logger, getFile } = loadLogger();
       logger.add.mockImplementation(failAgain);
-      failWrite(getFile(`${level}.log`));
+      const levels = ['cli', 'electron', 'next'];
+      levels.forEach((level) => failWrite(getFile(`${level}.log`)));
       jest.advanceTimersByTime((DAY_IN_MINUTES + 10) * ONE_MINUTE_IN_MS);
-      expect(logger.add).toHaveBeenCalledTimes(DAY_IN_MINUTES);
       expect(
-        logger.log.mock.calls.filter(([written]) => written === otherLevel),
+        logger.log.mock.calls.filter(([, line]) => line.startsWith('Stopped')),
       ).toEqual([
-        [otherLevel, `Stopped writing ${level}.log (ENOSPC)`],
-        [otherLevel, `${level}.log stays closed until Pearl restarts (ENOSPC)`],
+        ['electron', 'Stopped writing cli.log (ENOSPC)'],
+        ['cli', 'Stopped writing electron.log (ENOSPC)'],
+        ['electron', 'Stopped writing next.log (ENOSPC)'],
       ]);
+
+      logger.add.mockReset();
+      logger.log.mockClear();
+      jest.advanceTimersByTime(2 * ONE_MINUTE_IN_MS);
+      expect(logger.add.mock.calls.map(([{ level }]) => level)).toEqual(levels);
+      expect(logger.log.mock.calls).toEqual(
+        levels.map((level) => [level, `Logging was interrupted (${code})`]),
+      );
     },
   );
 
-  it('counts the tries again after a file that worked', () => {
+  it('says so again when a file that worked again fails', () => {
     const { logger, getFile } = loadLogger();
-    logger.add.mockImplementation(failWrite);
     failWrite(getFile('cli.log'));
-    jest.advanceTimersByTime((DAY_IN_MINUTES - 1) * ONE_MINUTE_IN_MS);
-    logger.add.mockImplementation(() => {});
     jest.advanceTimersByTime(3 * ONE_MINUTE_IN_MS);
-    const reopened = logger.add.mock.lastCall[0];
-
-    logger.add.mockClear().mockImplementation(failWrite);
     logger.log.mockClear();
-    failWrite(reopened);
-    jest.advanceTimersByTime(10 * ONE_MINUTE_IN_MS);
-    expect(logger.add).toHaveBeenCalledTimes(10);
-    expect(
-      logger.log.mock.calls.filter(([level]) => level === 'electron'),
-    ).toEqual([['electron', 'Stopped writing cli.log (ENOSPC)']]);
+    failWrite(logger.add.mock.lastCall[0]);
+    expect(logger.log.mock.calls).toEqual([
+      ['electron', 'Stopped writing cli.log (ENOSPC)'],
+    ]);
   });
 
   it.each([
