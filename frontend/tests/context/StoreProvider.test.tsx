@@ -15,6 +15,7 @@ import {
 import { StoreContext, StoreProvider } from '../../context/StoreProvider';
 import { StoreService } from '../../service/StoreService';
 import { PearlStore } from '../../types/ElectronApi';
+import { deferred } from '../helpers/deferred';
 
 jest.mock('../../service/StoreService', () => ({
   StoreService: {
@@ -509,6 +510,76 @@ describe('StoreProvider', () => {
       });
       expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
       consoleSpy.mockRestore();
+    });
+
+    it('shows the store as it is after the replay when reading it again fails once', async () => {
+      jest.useFakeTimers();
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockRejectedValueOnce(new Error('HTTP 500'))
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(3_000));
+      expect(result.current.storeState).toEqual({
+        autoRun: { enabled: false },
+      });
+      consoleSpy.mockRestore();
+      jest.useRealTimers();
+    });
+
+    it('reads the store again when only some of the queued writes landed', async () => {
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+        { key: 'lastSelectedServiceConfigId', op: 'set', value: 'svc-1' },
+      ]);
+      mockSetStoreKey
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('HTTP 500'));
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await waitFor(() => {
+        expect(result.current.storeState).toEqual({
+          autoRun: { enabled: false },
+        });
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it('sends no queued write when the store answers after loading was given up', async () => {
+      jest.useFakeTimers();
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      const answer = deferred<PearlStore>();
+      mockGetStore.mockReturnValue(answer.promise);
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(result.current.isStoreFailed).toBe(true);
+      answer.resolve({});
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      expect(mockSetStoreKey).not.toHaveBeenCalled();
+      jest.useRealTimers();
     });
 
     it('sends nothing to a store that cannot be read', async () => {

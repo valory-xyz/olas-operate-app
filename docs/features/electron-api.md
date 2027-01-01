@@ -84,7 +84,7 @@ On mount, `StoreProvider` reads the store with `GET /store`, replays the writes 
 | `window.electronAPI` is missing entirely | Throws `"Function {name} not found in window.electronAPI"` for the first method resolved |
 | `window.electronAPI` is partial (e.g., has `closeApp` but not `saveLogs`) | Throws for every missing method — a partial mock is not enough |
 | A property exists on `window.electronAPI` but is not a function | Throws `"Function {name} not found in window.electronAPI"` |
-| The Pearl store can't be loaded at start | Retried for 30 seconds, then `isStoreFailed` is `true` and `storeState` stays `undefined` |
+| The Pearl store can't be loaded at start | Retried for 30 seconds, then `isStoreFailed` is `true`, `storeState` stays `undefined`, and a late answer no longer replays queued writes |
 | A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`) and its key is logged, so an unreadable store is never overwritten; once loading has been given up, the write is dropped and its key logged |
 | The queue of failed writes can't be saved | Its keys are logged, and the next successful write of any backend-bound key saves the queue again, so an old value isn't replayed over a newer one |
 | No `ElectronApiProvider` in tree | Consumers get the context default (no-op stubs), not `undefined` |

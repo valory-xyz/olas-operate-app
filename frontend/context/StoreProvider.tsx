@@ -209,6 +209,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         log(`Hydrated (${Object.keys(data).length} keys)`);
       },
       (error) => {
+        controller.abort();
         log(`Hydration given up: ${toErrorText(error)}`);
         markStoreFailed();
         setIsStoreFailed(true);

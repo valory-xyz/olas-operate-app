@@ -324,7 +324,7 @@ export const flushPendingWrites = async ({
   if (aborted) {
     // The queue belongs to whoever aborted us — don't write it back.
     log(
-      `Flush aborted after ${succeeded.length} write(s) — store cleared or provider unmounted`,
+      `Flush aborted after ${succeeded.length} write(s) — store cleared, loading given up or provider unmounted`,
     );
     return succeeded.length;
   }
