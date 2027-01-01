@@ -1,5 +1,6 @@
+const { DISK_FULL_ERROR_CODES } = require('../constants');
+
 const START_FAILURE_PREFIX = 'PEARL_START_FAILURE ';
-const DISK_FULL_ERROR_CODES = ['ENOSPC', 'EDQUOT'];
 const PART_STOPPED = { code: 'PART_STOPPED' };
 
 /**

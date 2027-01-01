@@ -395,11 +395,24 @@ describe('Sidebar with unreadable agents', () => {
   });
 
   it.each([
-    ['cannot be read', [unreadable('sc-2', null)]],
-    ['may turn out to be unreadable', undefined],
-  ])('keeps a selected agent that %s', (_, unreadableAgents) => {
-    setup({ selectedServiceConfigId: 'sc-2', unreadableAgents });
+    ['cannot be read', { unreadableAgents: [unreadable('sc-2', null)] }],
+    ['may turn out to be unreadable', { isSelectedAgentUnknown: true }],
+  ])('keeps a selected agent that %s', (_, known) => {
+    setup({ selectedServiceConfigId: 'sc-2', ...known });
     expect(mockUpdateSelectedServiceConfigId).not.toHaveBeenCalled();
+  });
+
+  it('leaves an archived agent when the only others cannot be read', () => {
+    mockArchivedInstances = ['sc-archived'];
+    setup({
+      services: [],
+      selectedServiceConfigId: 'sc-archived',
+      unreadableAgents: [
+        unreadable('sc-archived', null),
+        unreadable('sc-2', null),
+      ],
+    });
+    expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-2');
   });
 
   it('selects another agent when the selected one no longer exists', () => {

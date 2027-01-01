@@ -998,6 +998,33 @@ describe('SetupWelcomeLogin', () => {
       expect(mockGetRecoverySeedPhrase).not.toHaveBeenCalled();
     });
 
+    it('waits for the saved settings first', async () => {
+      mockUseStore.mockReturnValue({ storeState: undefined });
+      const { rerender } = renderSetupWelcomeLogin();
+      fireEvent.submit(screen.getByTestId('login-form'));
+      await waitFor(() => expect(mockGetWallets).toHaveBeenCalled());
+      await act(async () => {});
+      expect(mockCreateFirstWallet).not.toHaveBeenCalled();
+
+      mockUseStore.mockReturnValue({ storeState: {} });
+      rerender(<SetupWelcomeLogin />);
+      expect(mockCreateFirstWallet.mock.calls).toEqual([['test-password']]);
+    });
+
+    it('creates none when the wallets could not be read', async () => {
+      mockGetWallets.mockRejectedValue(new Error('Failed to fetch wallets'));
+      renderSetupWelcomeLogin();
+      fireEvent.submit(screen.getByTestId('login-form'));
+
+      await waitFor(() => {
+        expect(mockMessageError).toHaveBeenCalledWith(
+          'Failed to fetch wallets',
+        );
+      });
+      expect(mockCreateFirstWallet).not.toHaveBeenCalled();
+      expect(mockSetUserLoggedIn).not.toHaveBeenCalled();
+    });
+
     it('shows why the wallet could not be created, and lets the user try again', async () => {
       mockCreateFirstWallet.mockRejectedValueOnce(
         new Error('Failed to create EOA'),
@@ -1034,22 +1061,28 @@ describe('SetupWelcomeLogin', () => {
       agentType: null,
     };
 
-    it('opens the main page, not agent setup, when no agent can be read', async () => {
-      setupHooksNotInitialFunded();
-      mockUseServices.mockReturnValue({
-        ...mockUseServices(),
-        services: [],
-        selectedService: undefined,
-        unreadableAgents: [unreadableAgent],
-        selectedUnreadableAgent: unreadableAgent,
-      });
-      await logIn();
+    it.each(['0xbackup', undefined])(
+      'opens the main page, not setup, when no agent can be read (backup wallet: %s)',
+      async (backupSignerAddress) => {
+        setupHooksNotInitialFunded();
+        mockUseBackupSignerState.mockReturnValue(
+          signerState(backupSignerAddress),
+        );
+        mockUseServices.mockReturnValue({
+          ...mockUseServices(),
+          services: [],
+          selectedService: undefined,
+          unreadableAgents: [unreadableAgent],
+          selectedUnreadableAgent: unreadableAgent,
+        });
+        await logIn();
 
-      await waitFor(() => {
-        expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Main);
-      });
-      expect(mockGoto).not.toHaveBeenCalled();
-    });
+        await waitFor(() => {
+          expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Main);
+        });
+        expect(mockGoto).not.toHaveBeenCalled();
+      },
+    );
 
     it.each([
       ['which agents can be read', { services: [] }],
@@ -1189,6 +1222,39 @@ describe('SetupWelcome', () => {
     expect(mockStoreClear).not.toHaveBeenCalled();
   });
 
+  it('opens no sign up, and clears nothing, before the recovery status is known', async () => {
+    mockGetAccount.mockResolvedValue({ status: 'none' });
+    renderSetupWelcome();
+    await act(async () => {});
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(mockStoreClear).not.toHaveBeenCalled();
+  });
+
+  it('shows an unfinished recovery over a missing account file', async () => {
+    mockSharedContext = {
+      isAccountRecoveryStatusLoading: false,
+      hasActiveRecoverySwap: true,
+    };
+    mockGetAccount.mockResolvedValue({ status: 'missing' });
+    renderSetupWelcome();
+    await act(async () => {});
+    expect(
+      screen.getByText(/Account recovery was in progress/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(MISSING_TEXT)).not.toBeInTheDocument();
+  });
+
+  it('shows a missing account file over settings that never loaded', async () => {
+    settleAccountStatus();
+    mockGetAccount.mockResolvedValue({ status: 'missing' });
+    mockUseStore.mockReturnValue({
+      storeState: undefined,
+      isStoreFailed: true,
+    });
+    renderSetupWelcome();
+    expect(await screen.findByText(MISSING_TEXT)).toBeInTheDocument();
+  });
+
   it.each(['none', 'ready'])(
     'says that the account could not be checked when the settings never loaded (%s)',
     async (status) => {
@@ -1230,17 +1296,28 @@ describe('SetupWelcome', () => {
       expect(screen.getByTestId('login-form')).toBeInTheDocument();
     });
 
-    it.each([
-      ['fails', () => Promise.reject(new Error('down'))],
-      ['gives an unknown status', () => Promise.resolve({ is_setup: false })],
-    ])('says so after 30 seconds when it %s', async (_, getAccount) => {
-      mockGetAccount.mockImplementation(getAccount);
+    it('says so after 30 seconds when it keeps failing', async () => {
+      mockGetAccount.mockRejectedValue(new Error('down'));
       renderSetupWelcome();
       await wait(29_999);
       expect(screen.queryByText(NOT_CHECKED_TEXT)).not.toBeInTheDocument();
       await wait(1);
       expect(screen.getByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
       expect(mockStoreClear).not.toHaveBeenCalled();
+    });
+
+    it('gives the check 30 more seconds when the connection changes', async () => {
+      mockUseOnlineStatusContext.mockReturnValue({ isOnline: false });
+      mockGetAccount.mockRejectedValue(new Error('down'));
+      const { rerender } = renderSetupWelcome();
+      await wait(20_000);
+
+      mockUseOnlineStatusContext.mockReturnValue({ isOnline: true });
+      rerender(<SetupWelcome />);
+      await wait(29_999);
+      expect(screen.queryByText(NOT_CHECKED_TEXT)).not.toBeInTheDocument();
+      await wait(1);
+      expect(screen.getByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
     });
 
     it('keeps sign in open when a later check fails', async () => {

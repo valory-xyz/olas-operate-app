@@ -28,13 +28,19 @@ export const SetupPassword = () => {
     if (!isValid) return;
 
     setIsLoading(true);
-    AccountService.createAccount(newPassword)
-      .then(() => AccountService.loginAccount(newPassword))
-      .then(() => createFirstWallet(newPassword))
-      .catch((e: unknown) => {
-        message.error(getErrorMessage(e));
-      })
-      .finally(() => setIsLoading(false));
+    let isAccountCreated = false;
+    try {
+      await AccountService.createAccount(newPassword);
+      isAccountCreated = true;
+      await AccountService.loginAccount(newPassword);
+      await createFirstWallet(newPassword);
+    } catch (e) {
+      message.error(getErrorMessage(e));
+      // The account can't be created twice; signing in creates the wallet that is missing.
+      if (isAccountCreated) goto(SETUP_SCREEN.Welcome);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

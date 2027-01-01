@@ -9,6 +9,7 @@ const IPV6_UNAVAILABLE_CODES = ['EADDRNOTAVAIL', 'EAFNOSUPPORT'];
 const ERROR_ADDRESS_IN_USE = 'EADDRINUSE';
 /** Bind errors for a port the OS reserves or another process holds exclusively. */
 const PORT_REFUSED_CODES = ['EACCES', 'EPERM'];
+const DISK_FULL_ERROR_CODES = ['ENOSPC', 'EDQUOT'];
 
 // OS specific constants
 const isWindows = process.platform === 'win32';
@@ -37,6 +38,7 @@ const paths = {
   servicesDir: path.join(dotOperateDirectory, 'services'),
   venvDir: path.join(dotOperateDirectory, 'venv'),
   tempDir: path.join(dotOperateDirectory, 'temp'),
+  appSettingsFile: path.join(dotOperateDirectory, 'app_settings.json'),
   versionFile: path.join(dotOperateDirectory, 'version.txt'),
   cliLogFile: path.join(dotOperateDirectory, 'cli.log'),
   electronLogFile: path.join(dotOperateDirectory, 'electron.log'),
@@ -87,6 +89,7 @@ module.exports = {
   IPV6_UNAVAILABLE_CODES,
   ERROR_ADDRESS_IN_USE,
   PORT_REFUSED_CODES,
+  DISK_FULL_ERROR_CODES,
   isWindows,
   isMac,
   isLinux,

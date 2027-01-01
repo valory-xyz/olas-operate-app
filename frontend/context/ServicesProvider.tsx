@@ -57,6 +57,7 @@ import {
   sortByCreationTime,
   withServiceHomeChain,
 } from '@/utils';
+import { logToElectron } from '@/utils/electronWindow';
 
 import { observeAgentLiveness } from './agentAnsweredLatch';
 import { migrateIsInitialFunded } from './migrations/isInitialFunded';
@@ -101,6 +102,8 @@ type ServicesContextType = {
   /** Undefined until the middleware has answered which agents it can read. */
   unreadableAgents?: UnreadableAgent[];
   selectedUnreadableAgent?: UnreadableAgent;
+  /** The selected agent isn't in `services`, and whether it can't be read isn't known yet. */
+  isSelectedAgentUnknown?: boolean;
   allDeployments?: Record<string, ServiceDeployment>;
   serviceStatusOverrides?: Record<string, Maybe<MiddlewareDeploymentStatus>>;
   isSelectedServiceDeploymentStatusLoading: boolean;
@@ -198,6 +201,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
   const {
     data: services,
     isLoading: isServicesLoading,
+    error: servicesError,
     refetch,
   } = useQuery<MiddlewareServiceResponse[]>({
     queryKey: REACT_QUERY_KEYS.SERVICES_KEY,
@@ -207,13 +211,25 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     refetchIntervalInBackground: true,
   });
 
-  const { data: validationStatus } = useQuery<ServiceValidationResponse>({
+  const {
+    data: validationStatus,
+    error: validationError,
+    refetch: refetchValidation,
+  } = useQuery<ServiceValidationResponse>({
     queryKey: REACT_QUERY_KEYS.SERVICES_VALIDATION_STATUS_KEY,
     queryFn: ({ signal }) =>
       ServicesService.getServicesValidationStatus(signal),
     enabled: isOnline && !paused && isUserLoggedIn,
     refetchInterval: FIFTEEN_SECONDS_INTERVAL,
   });
+
+  useEffect(() => {
+    if (servicesError) logToElectron(`Reading agents failed: ${servicesError}`);
+  }, [servicesError]);
+  useEffect(() => {
+    if (!validationError) return;
+    logToElectron(`Checking agents failed: ${validationError}`);
+  }, [validationError]);
 
   const { data: allDeployments, isLoading: isAllDeploymentsLoading } = useQuery(
     {
@@ -287,6 +303,16 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
   const selectedUnreadableAgent = unreadableAgents?.find(
     ({ serviceConfigId }) => serviceConfigId === selectedServiceConfigId,
   );
+
+  const isSelectedAgentUnknown =
+    !!services &&
+    !!selectedServiceConfigId &&
+    !selectedService &&
+    (!validationStatus || validationStatus[selectedServiceConfigId] === true);
+  const isValidationOutdated = isSelectedAgentUnknown && !!validationStatus;
+  useEffect(() => {
+    if (isValidationOutdated) refetchValidation();
+  }, [isValidationOutdated, refetchValidation]);
 
   const selectedServiceWithStatus = useMemo<Service | undefined>(() => {
     if (!selectedService) return;
@@ -445,7 +471,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     if (storeState === undefined) return; // Wait for store hydration
     if (!services) return;
     if (!services.length && !unreadableAgents?.length) return;
-    if (pendingAgentType) return;
+    if (pendingAgentType || isSelectedAgentUnknown) return;
 
     const result = resolveSelectedServiceConfigId({
       services,
@@ -469,6 +495,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
     }
   }, [
     pendingAgentType,
+    isSelectedAgentUnknown,
     services,
     unreadableAgents,
     selectedServiceConfigId,
@@ -532,6 +559,7 @@ export const ServicesProvider = ({ children }: PropsWithChildren) => {
         selectedServiceConfigId,
         unreadableAgents,
         selectedUnreadableAgent,
+        isSelectedAgentUnknown,
         isSelectedServiceDeploymentStatusLoading,
         selectedAgentConfig,
         selectedAgentType,

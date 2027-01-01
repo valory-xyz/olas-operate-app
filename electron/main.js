@@ -36,7 +36,7 @@ const {
   spawnDaemon,
   waitForDevServer,
 } = require('./utils/launchSequence');
-const { createStart } = require('./utils/start');
+const { createPearlStart } = require('./utils/pearlStart');
 const { loadAppSettings } = require('./utils/appSettings');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
 const { secureMainWindow } = require('./windows/mainWindow');
@@ -237,7 +237,7 @@ function createTray() {
   try {
     tray = new PearlTray(getActiveWindow);
   } catch (e) {
-    logger.electron(`Could not create the tray icon: ${e}`);
+    logger.electron(`Could not create the tray icon: ${e?.stack ?? e}`);
   }
 }
 
@@ -248,10 +248,7 @@ function setAppAutostart(is_set) {
 
 function handleAppSettings() {
   logger.electron('Handle app settings');
-  const settings = loadAppSettings(
-    path.join(paths.dotOperateDirectory, 'app_settings.json'),
-    logger,
-  );
+  const settings = loadAppSettings(paths.appSettingsFile, logger);
   logger.electron(`App settings: ${JSON.stringify(settings)}`);
   if (settings) setAppAutostart(settings.app_auto_start);
 }
@@ -289,19 +286,15 @@ const launchedDaemon = createLaunchedDaemon({
   logger,
 });
 
-const start = createStart({
-  showFailure: (failure) => {
-    splashWindow?.webContents.send('start-failure', failure);
-    splashWindow?.show();
+const start = createPearlStart({
+  getSplashWindow: () => splashWindow,
+  getActiveWindow,
+  closeMainWindow: () => {
+    mainWindow?.destroy();
+    mainWindow = null;
   },
-  cleanUpSteps: [
-    () => {
-      mainWindow?.destroy();
-      mainWindow = null;
-    },
-    createTray,
-    launchedDaemon.stop,
-  ],
+  createTray,
+  stopDaemon: launchedDaemon.stop,
   logger,
 });
 
@@ -479,19 +472,11 @@ const createMainWindow = async () => {
     mainWindow?.minimize();
   });
 
-  app.on('activate', () => {
-    if (mainWindow?.isMinimized()) {
-      mainWindow?.restore();
-    } else {
-      mainWindow?.show();
-    }
-  });
-
   ipcMain.on('show-notification', (_event, title, description) => {
     showNotification(title, description || undefined);
   });
 
-  // if app (ie. mainWindow) is loaded, destroy splash window.
+  // If the app has loaded, destroy the splash window; it stays when the start has failed.
   ipcMain.on('is-app-loaded', (_event, isLoaded) => {
     if (isLoaded && start.markLoaded()) {
       splashWindow?.destroy();
@@ -534,7 +519,9 @@ const createMainWindow = async () => {
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
     event.preventDefault();
-    mainWindow.hide();
+    // Without a tray icon, a hidden Pearl could not be quit.
+    if (tray) mainWindow.hide();
+    else app.quit();
   });
 
   try {
@@ -632,9 +619,7 @@ async function launchDaemon(ports, allowedOrigin) {
     logger,
   });
   await ready;
-  daemon.once('exit', () =>
-    start.fail(new Error('The middleware stopped before Pearl had loaded')),
-  );
+  start.watchDaemon(daemon);
   await checkTokenRequired({
     backendUrl: backendUrl(),
     requestStatus: certificatePin.status,
@@ -719,7 +704,6 @@ async function launchPearl(splash) {
       );
       await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
     },
-    stopDaemon: launchedDaemon.stop,
   });
 
   start.assertRunning();
@@ -733,9 +717,11 @@ ipcMain.on('check', (event) => start.run(() => launchPearl(event.sender)));
 // APP-SPECIFIC EVENTS
 app.on('second-instance', () => {
   logger.electron('User attempted to open a second instance.');
-
-  getActiveWindow()?.show();
+  start.showActiveWindow();
 });
+
+// macOS: Pearl opened again, or its Dock icon clicked.
+app.on('activate', start.showActiveWindow);
 
 app.once('ready', async () => {
   app.on('window-all-closed', () => {

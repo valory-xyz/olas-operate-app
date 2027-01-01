@@ -121,6 +121,15 @@ describe('WalletService', () => {
         'Failed to create EOA',
       );
     });
+
+    it("keeps the middleware's reason", async () => {
+      jest
+        .spyOn(global, 'fetch')
+        .mockReturnValue(
+          mockJsonResponse({ error: 'No space left' }, false, 500),
+        );
+      await expect(WalletService.createEoa()).rejects.toThrow('No space left');
+    });
   });
 
   describe('createSafe', () => {

@@ -1,12 +1,15 @@
 const { StartError, toStartFailure } = require('./startFailure');
 
+/** Ends a launch that is still going after its start has ended. */
+class StartOverError extends Error {}
+
 const START_LIMIT_MS = 5 * 60 * 1000;
 
 /**
  * Pearl's one start. It ends once: loaded, failed or cancelled, and ignores whatever comes later.
  * @param {{
  *   showFailure: (failure: import('./startFailure').StartFailure) => void,
- *   cleanUpSteps: Array<() => unknown>,
+ *   cleanUpSteps: Record<string, () => unknown>,
  *   logger: { electron: (message: string) => void },
  *   limitMs?: number,
  * }} options `cleanUpSteps` run in order after a failure, each even if an earlier one failed
@@ -20,6 +23,8 @@ const createStart = ({
   /** @type {'idle' | 'running' | 'loaded' | 'failed' | 'cancelled'} */
   let state = 'idle';
   let timer;
+  /** @type {import('./startFailure').StartFailure | undefined} */
+  let failure;
 
   const end = (outcome) => {
     if (state !== 'running') return false;
@@ -29,16 +34,24 @@ const createStart = ({
   };
 
   const fail = async (error) => {
-    if (!end('failed')) return;
-    const failure = toStartFailure(error);
+    if (!end('failed')) {
+      if (state === 'failed' && !(error instanceof StartOverError)) {
+        logger.electron(`After the failed start: ${error?.stack ?? error}`);
+      }
+      return;
+    }
+    failure = toStartFailure(error);
     logger.electron(
       `Pearl could not start (${failure.code}): ${error?.stack ?? error}`,
     );
-    for (const step of [() => showFailure(failure), ...cleanUpSteps]) {
+    const steps = { showFailure: () => showFailure(failure), ...cleanUpSteps };
+    for (const [name, step] of Object.entries(steps)) {
       try {
         await step();
       } catch (stepError) {
-        logger.electron(`Cleaning up the failed start: ${stepError}`);
+        logger.electron(
+          `After the failed start, ${name} failed: ${stepError?.stack ?? stepError}`,
+        );
       }
     }
   };
@@ -53,10 +66,16 @@ const createStart = ({
     },
     /** Stops `launch` from going on after the start has ended. */
     assertRunning: () => {
-      if (state !== 'running') throw new Error(`The start is ${state}`);
+      if (state !== 'running') {
+        throw new StartOverError(`The start is ${state}`);
+      }
     },
-    /** @param {() => Promise<void>} launch */
+    /**
+     * Called again after a failure, as when its window is reloaded, it shows the failure again.
+     * @param {() => Promise<void>} launch
+     */
     run: async (launch) => {
+      if (state === 'failed') showFailure(failure);
       if (state !== 'idle') return;
       state = 'running';
       timer = setTimeout(

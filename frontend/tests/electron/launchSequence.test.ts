@@ -217,6 +217,34 @@ describe('spawnDaemon', () => {
     });
   });
 
+  it('reports a port in use when the line that says so arrives in pieces', async () => {
+    const { ready, fake } = startDaemon();
+    fake.stderr.emit('data', Buffer.from('ERROR: error while attem'));
+    fake.stderr.emit('data', Buffer.from('pting to bind on address'));
+    await expect(ready).rejects.toHaveProperty('failure', {
+      code: 'PORT_IN_USE',
+    });
+  });
+
+  it('reads the reason in output that arrives half a second after the exit', async () => {
+    jest.useFakeTimers();
+    try {
+      const { ready, fake } = startDaemon();
+      const failure = ready.catch((error: unknown) => error);
+      fake.emit('exit', 1, null);
+      await jest.advanceTimersByTimeAsync(500);
+      fake.stderr.emit(
+        'data',
+        Buffer.from('PEARL_START_FAILURE {"code": "DISK_FULL"}\n'),
+      );
+      await expect(failure).resolves.toHaveProperty('failure', {
+        code: 'DISK_FULL',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('fails the launch when the daemon closes stdin before reading its config', async () => {
     const { ready, fake } = startDaemon();
     fake.stdin.emit(
@@ -338,7 +366,6 @@ describe('launchServices', () => {
       freeMiddlewarePort: jest.fn(record('freeMiddlewarePort')),
       startDaemon: jest.fn(record('startDaemon')),
       startFrontend: jest.fn(record('startFrontend')),
-      stopDaemon: jest.fn(record('stopDaemon')),
     };
     return { steps, calls, launch: () => launchServices(steps) };
   };
@@ -431,20 +458,11 @@ describe('launchServices', () => {
     });
   });
 
-  it('does not start the frontend when the daemon fails to start, and stops the daemon', async () => {
+  it('does not start the frontend when the daemon fails to start', async () => {
     const { steps, launch } = run();
     steps.startDaemon.mockRejectedValueOnce(new Error('Middleware exited'));
     await expect(launch()).rejects.toThrow('Middleware exited');
     expect(steps.startFrontend).not.toHaveBeenCalled();
-    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops the daemon when the frontend fails to start', async () => {
-    const { steps, calls, launch } = run();
-    steps.startFrontend.mockRejectedValueOnce(new Error('EADDRINUSE'));
-    await expect(launch()).rejects.toThrow('EADDRINUSE');
-    expect(calls.slice(-2)).toEqual(['startDaemon', 'stopDaemon']);
-    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
   });
 
   it("probes Next's port on the addresses production and dev bind", async () => {
@@ -477,7 +495,6 @@ describe('launchServices', () => {
     'freeMiddlewarePort',
     'startDaemon',
     'startFrontend',
-    'stopDaemon',
   ] as const)(
     'refuses to start, naming it, when %s is missing',
     async (missing) => {
@@ -489,12 +506,6 @@ describe('launchServices', () => {
       expect(calls).toEqual([]);
     },
   );
-
-  it('leaves the daemon running when the launch succeeds', async () => {
-    const { steps, launch } = run();
-    await launch();
-    expect(steps.stopDaemon).not.toHaveBeenCalled();
-  });
 });
 
 describe('listen', () => {
@@ -739,49 +750,6 @@ describe('waitForDevServer', () => {
     const { devServer, logger } = setUp();
     devServer.stderr.emit('data', Buffer.from('Error: something broke\n'));
     expect(logger.next).toHaveBeenCalledWith('Error: something broke');
-  });
-
-  describe('start-up deadline', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it.each([
-      ['the given deadline', 1000, 1000],
-      ['five minutes by default', undefined, 5 * 60 * 1000],
-    ])(
-      'fails after %s when Next never reports ready',
-      async (_name, given, deadline) => {
-        const devServer = makeFakeDaemon();
-        const ready = waitForDevServer(
-          devServer as never,
-          { next: jest.fn() },
-          given,
-        );
-        const settled = jest.fn();
-        ready.then(settled, settled);
-        jest.advanceTimersByTime(deadline - 1);
-        await Promise.resolve();
-        expect(settled).not.toHaveBeenCalled();
-        jest.advanceTimersByTime(1);
-        await expect(ready).rejects.toThrow(
-          'Next dev server did not start in time',
-        );
-      },
-    );
-
-    it('does not fire once Next is ready', async () => {
-      const devServer = makeFakeDaemon();
-      const ready = waitForDevServer(
-        devServer as never,
-        { next: jest.fn() },
-        1000,
-      );
-      say(devServer, ' ✓ Ready in 1s\n');
-      await ready;
-      jest.advanceTimersByTime(1000);
-      devServer.emit('exit', 1);
-      await expect(ready).resolves.toBeUndefined();
-    });
   });
 });
 

@@ -40,6 +40,23 @@ describe('retryFor', () => {
     ]);
   });
 
+  it('does not start again when a try that hung fails after the limit', async () => {
+    let failLate = () => {};
+    const attempt = jest.fn(
+      () =>
+        new Promise((_, reject) => {
+          failLate = () => reject(new Error('late'));
+        }),
+    );
+    const { settled, onFailedTry } = setup(attempt);
+    await jest.advanceTimersByTimeAsync(30_000);
+    failLate();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(onFailedTry).not.toHaveBeenCalled();
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
   it('stops trying and never settles once aborted', async () => {
     const attempt = jest.fn().mockRejectedValue(new Error('down'));
     const { controller, settled } = setup(attempt);

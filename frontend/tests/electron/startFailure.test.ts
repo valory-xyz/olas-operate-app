@@ -1,5 +1,7 @@
 import type * as StartFailureModule from '../../../electron/utils/startFailure';
 
+jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
+
 const { StartError, readStartFailure, toStartFailure } = jest.requireActual<
   typeof StartFailureModule
 >('../../../electron/utils/startFailure');

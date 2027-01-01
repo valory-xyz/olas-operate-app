@@ -1,5 +1,6 @@
 import { StoreService } from '@/service/StoreService';
 import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
+import { toLogText } from '@/utils/error';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -46,23 +47,33 @@ let flushAborted = false;
 let flushInFlight: Promise<unknown> | null = null;
 
 let isStoreLoaded = false;
-let waitingForStore: Array<() => void> = [];
+let waitingForStore: Array<{ key: string; send: () => void }> = [];
 
 /** Lets the backend writes go that waited for the store to load. */
 export const markStoreLoaded = () => {
   isStoreLoaded = true;
-  waitingForStore.forEach((send) => send());
+  waitingForStore.forEach(({ send }) => send());
   waitingForStore = [];
 };
 
 /** A store that can't be read is never written to: until it loads, the promise stays pending. */
 export const sendOnceStoreLoaded = (
+  key: string,
   send: () => Promise<void>,
 ): Promise<void> => {
   if (isStoreLoaded) return send();
+  logStoreEvent(`Holding the write of '${key}' until the store has loaded`);
   return new Promise((resolve, reject) => {
-    waitingForStore.push(() => send().then(resolve, reject));
+    waitingForStore.push({ key, send: () => send().then(resolve, reject) });
   });
+};
+
+/** For when the store could not be loaded: what waited for it is lost. */
+export const dropHeldWrites = () => {
+  if (waitingForStore.length === 0) return;
+  const keys = waitingForStore.map(({ key }) => key).join(', ');
+  logStoreEvent(`Dropped the held writes of: ${keys}`);
+  waitingForStore = [];
 };
 
 /**
@@ -236,9 +247,8 @@ export const flushPendingWrites = async ({
     );
   }
 
-  // A key already mutated this session has a newer value than anything the
-  // previous session left on disk — whether that mutation succeeded or failed
-  // and re-queued itself. Replaying the disk entry would revert it.
+  // A key already mutated this session has a newer value, held until the store
+  // has loaded, than anything the previous session left on disk.
   const replayable = parsed.filter((entry) => !latestSeqByKey.has(entry.key));
   const superseded = parsed.length - replayable.length;
   if (superseded > 0) {
@@ -274,9 +284,8 @@ export const flushPendingWrites = async ({
       aborted = true;
       break;
     }
-    // A successful in-session write already superseded this entry — replaying
-    // it would revert the newer value. Identity works because the loop and the
-    // queue share the same objects.
+    // Skips an entry dropped from the queue since the replay began; the loop and
+    // the queue share the same objects.
     if (!queue.includes(entry)) continue;
 
     try {
@@ -287,9 +296,8 @@ export const flushPendingWrites = async ({
       }
       succeeded.push(entry);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
       failedKeys.push(entry.key);
-      log(`Flush failed for '${entry.key}': ${msg}`);
+      log(`Flush failed for '${entry.key}': ${toLogText(error)}`);
     }
   }
 
@@ -305,7 +313,10 @@ export const flushPendingWrites = async ({
   // comparison so a fresh failure for the same key is never dropped.
   const flushed = new Set(succeeded);
   queue = queue.filter((entry) => !flushed.has(entry));
-  await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+  await storeSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
+    log(`Failed to save the queue after the flush: ${toLogText(error)}`);
+    console.error('[StoreProvider] Saving the write queue failed:', error);
+  });
 
   if (failedKeys.length === 0) {
     log(`Flushed ${succeeded.length} pending write(s) successfully`);

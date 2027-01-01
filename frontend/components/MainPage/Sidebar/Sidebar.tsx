@@ -19,7 +19,8 @@ import styled from 'styled-components';
 
 import { FeedbackAlert } from '@/components/OnboardingSurvey/FeedbackAlert';
 import { CompactTag } from '@/components/ui';
-import { ACTIVE_AGENTS, AGENT_CONFIG } from '@/config/agents';
+import { getAgentTypeName } from '@/components/ui/AgentTree';
+import { ACTIVE_AGENTS } from '@/config/agents';
 import {
   AgentMap,
   AgentType,
@@ -29,7 +30,6 @@ import {
   Pages,
   SETUP_SCREEN,
   SIDER_WIDTH,
-  UNKNOWN_AGENT_NAME,
 } from '@/constants';
 import {
   useAgentRunning,
@@ -164,6 +164,7 @@ export const Sidebar = () => {
   const {
     services,
     unreadableAgents,
+    isSelectedAgentUnknown,
     isLoading,
     selectedServiceConfigId,
     updateSelectedServiceConfigId,
@@ -219,9 +220,7 @@ export const Sidebar = () => {
       const group = groupMap.get(agentType) ?? { agentType, instances: [] };
       group.instances.push({
         serviceConfigId,
-        name: agentType
-          ? AGENT_CONFIG[agentType].displayName
-          : UNKNOWN_AGENT_NAME,
+        name: getAgentTypeName(agentType),
         isUnreadable: true,
       });
       groupMap.set(agentType, group);
@@ -259,14 +258,7 @@ export const Sidebar = () => {
   // If selected instance is not in any group, select the first available
   useEffect(() => {
     if (!services) return;
-    if (!selectedServiceConfigId) return;
-    // Until then, an agent missing from `services` may be one that can't be read.
-    if (
-      !unreadableAgents &&
-      !services.some((s) => s.service_config_id === selectedServiceConfigId)
-    ) {
-      return;
-    }
+    if (!selectedServiceConfigId || isSelectedAgentUnknown) return;
 
     const isSelectedAvailable = agentGroups.some((group) =>
       group.instances.some(
@@ -283,7 +275,7 @@ export const Sidebar = () => {
     agentGroups,
     selectedServiceConfigId,
     services,
-    unreadableAgents,
+    isSelectedAgentUnknown,
     updateSelectedServiceConfigId,
   ]);
 

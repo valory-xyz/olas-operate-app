@@ -36,7 +36,7 @@ Two IPC patterns are used:
 - `send` — fire-and-forget, no response (e.g., `ipcRenderer.send`)
 - `invoke` — request-response, returns a Promise (e.g., `store.get`, `saveLogs`)
 
-`ipcRenderer` is also exposed for custom channels (e.g., `store-changed` listener in `StoreProvider`).
+`ipcRenderer` is also exposed for custom channels.
 
 ### Persistent Store
 
@@ -44,14 +44,11 @@ The store schema (keys, types, defaults, per-agent settings) is defined in `elec
 
 **Layer 1 — Direct store operations** (via `ElectronApiProvider`):
 
-Access via `useElectronApi().store` — provides `store()` (full snapshot), `get(key)`, `set(key, value)`, `delete(key)`, `clear()`. All are Promise-based, each invoking an IPC handler (`store-get`, `store-set`, `store-delete`, `store-clear`) on the main process.
+Access via `useElectronApi().store` — provides `store()` (full snapshot), `get(key)`, `set(key, value)`, `delete(key)`, `clear()`. All are Promise-based. Electron-native keys invoke an IPC handler (`store-get`, `store-set`, `store-delete`, `store-clear`) on the main process; `set` and `delete` of a backend-bound key go to the middleware.
 
 **Layer 2 — Reactive store state** (via `StoreProvider`):
 
-1. **On mount:** Calls `store.store()` to fetch the initial snapshot into React state
-2. **Live sync:** Registers an `ipcRenderer.on('store-changed', ...)` listener
-3. **When main process updates store:** `electron-store` fires `onDidAnyChange`, which broadcasts `store-changed` to the renderer via `webContents.send()`
-4. `StoreProvider` receives the event and calls `setStoreState(data)` — React re-renders
+`storeState` holds the backend-bound keys, which live in `pearl_store.json` and are read and written through the middleware (`StoreService`). See *StoreProvider initialization* and *Store change flow* below.
 
 ## Runtime behavior
 
@@ -67,21 +64,17 @@ The context default value (used when no provider is mounted) contains no-op stub
 ### Store change flow
 
 ```
-Component calls store.set('lastSelectedAgentType', 'modius')
-  → IPC invoke 'store-set'
-  → electron-store writes to disk
-  → onDidAnyChange fires
-  → webContents.send('store-changed', newStoreData)
-  → StoreProvider's ipcRenderer.on('store-changed') fires
-  → setStoreState(newStoreData)
-  → Components re-render with new storeState
+Component calls store.set('lastSelectedServiceConfigId', id)
+  → StoreProvider updates storeState at once (pearlStoreEventBus), or once it has loaded
+  → StoreService.setStoreKey writes it to the middleware, once the store has loaded
+  → a write that fails is queued in electron-store and replayed at the next start
 ```
 
-Any store change (even from another window) is automatically reflected in React.
+Electron-native keys (`ELECTRON_NATIVE_KEYS`) go to `electron-store` over IPC instead, and aren't part of `storeState`.
 
 ### StoreProvider initialization
 
-`StoreProvider` only calls `setupStore()` if `storeState` is currently `undefined`. This means the initial fetch and listener registration happen exactly once. The `store-changed` listener persists for the lifetime of the component — there is no cleanup/unsubscribe in `useEffect`.
+On mount, `StoreProvider` reads the store with `GET /store`, replays the writes an earlier session queued, and reads it again if any of them landed. It tries for 30 seconds (`retryFor`). Once the store has loaded, `storeState` is set and the writes that waited are sent in order; otherwise `isStoreFailed` is `true`, and those writes are dropped and their keys logged.
 
 ## Failure / guard behavior
 
@@ -92,7 +85,7 @@ Any store change (even from another window) is automatically reflected in React.
 | `window.electronAPI` is partial (e.g., has `closeApp` but not `saveLogs`) | Throws for every missing method — a partial mock is not enough |
 | A property exists on `window.electronAPI` but is not a function | Throws `"Function {name} not found in window.electronAPI"` |
 | The Pearl store can't be loaded at start | Retried for 30 seconds, then `isStoreFailed` is `true` and `storeState` stays `undefined` |
-| A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`), so an unreadable store is never overwritten |
+| A backend-bound key is written before the store has loaded | The write waits for the load (`sendOnceStoreLoaded`) and its key is logged, so an unreadable store is never overwritten |
 | No `ElectronApiProvider` in tree | Consumers get the context default (no-op stubs), not `undefined` |
 
 ## Test-relevant notes

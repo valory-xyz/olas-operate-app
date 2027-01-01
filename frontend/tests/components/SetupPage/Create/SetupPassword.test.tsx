@@ -398,6 +398,23 @@ describe('SetupPassword', () => {
       expect(mockGoto).not.toHaveBeenCalled();
     });
 
+    it('sends the user to sign in when the account was created but its wallet was not', async () => {
+      WalletService.createEoa.mockRejectedValue(
+        new Error('Failed to create EOA'),
+      );
+      render(<SetupPassword />);
+      await act(async () => {
+        fillField('Enter password', 'validpass123!');
+        fillField('Confirm password', 'validpass123!');
+      });
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+
+      expect(mockError).toHaveBeenCalledWith('Failed to create EOA');
+      expect(mockGoto.mock.calls).toEqual([[SETUP_SCREEN.Welcome]]);
+    });
+
     it('shows error toast on failure', async () => {
       AccountService.createAccount.mockRejectedValue(
         new Error('Account creation failed'),
@@ -417,6 +434,7 @@ describe('SetupPassword', () => {
       await waitFor(() => {
         expect(mockError).toHaveBeenCalledWith('Account creation failed');
       });
+      expect(mockGoto).not.toHaveBeenCalled();
     });
   });
 });

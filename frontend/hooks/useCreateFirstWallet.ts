@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { SETUP_SCREEN } from '@/constants';
 import { WalletService } from '@/service/Wallet';
+import { logToElectron } from '@/utils/electronWindow';
 
 import { useMnemonicExists } from './useMnemonicExists';
 import { usePageState } from './usePageState';
@@ -15,8 +16,11 @@ export const useCreateFirstWallet = () => {
 
   return useCallback(
     async (password: string) => {
-      await WalletService.createEoa();
-      // Mnemonic is always created for new accounts
+      await WalletService.createEoa().catch((error: unknown) => {
+        logToElectron(`Wallet creation failed: ${error}`);
+        throw error;
+      });
+      // A new wallet always comes with its mnemonic
       setMnemonicExists(true);
       setUserLoggedIn();
       // The backup step writes canonical_backup_owner with it; `useApplyBackupDuringSetup` clears it.

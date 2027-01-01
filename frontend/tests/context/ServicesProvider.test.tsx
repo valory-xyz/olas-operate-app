@@ -971,6 +971,74 @@ describe('ServicesProvider', () => {
       );
     });
 
+    it('keeps the selection while an agent that stopped being readable is checked again', async () => {
+      const agent = serviceFor(AgentMap.PredictTrader, {
+        service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+      });
+      mockStoreState = {
+        lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      };
+      mockGetServices.mockResolvedValue([serviceFor(), agent]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: true,
+        [MOCK_SERVICE_CONFIG_ID_2]: true,
+      });
+      const { result } = renderServices();
+      await waitFor(() => {
+        expect(result.current.unreadableAgents).toEqual([]);
+      });
+      expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(1);
+
+      let answer: (status: ServiceValidationResponse) => void = () => {};
+      mockGetServicesValidationStatus.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      await act(async () => {
+        await result.current.refetch?.();
+      });
+      await waitFor(() => {
+        expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(2);
+      });
+      expect(result.current.isSelectedAgentUnknown).toBe(true);
+      expect(result.current.selectedServiceConfigId).toBe(
+        MOCK_SERVICE_CONFIG_ID_2,
+      );
+
+      await act(async () =>
+        answer({
+          [DEFAULT_SERVICE_CONFIG_ID]: true,
+          [MOCK_SERVICE_CONFIG_ID_2]: false,
+        }),
+      );
+      await waitFor(() => {
+        expect(result.current.selectedUnreadableAgent?.serviceConfigId).toBe(
+          MOCK_SERVICE_CONFIG_ID_2,
+        );
+      });
+      expect(mockStoreSet).not.toHaveBeenCalledWith(
+        'lastSelectedServiceConfigId',
+        expect.anything(),
+      );
+    });
+
+    it('logs each request that fails', async () => {
+      const logEvent = jest.fn();
+      (window as unknown as Record<string, unknown>).electronAPI = { logEvent };
+      mockGetServices.mockRejectedValue(new Error('HTTP 500'));
+      mockGetServicesValidationStatus.mockRejectedValue(new Error('down'));
+
+      renderServices();
+      await waitFor(() => expect(logEvent).toHaveBeenCalledTimes(2));
+      expect(logEvent.mock.calls.flat().sort()).toEqual([
+        'Checking agents failed: Error: down',
+        'Reading agents failed: Error: HTTP 500',
+      ]);
+      delete (window as unknown as Record<string, unknown>).electronAPI;
+    });
+
     it('selects an unreadable agent, with its type, when there is no other', async () => {
       mockStoreState = {
         [AgentMap.Optimus]: {

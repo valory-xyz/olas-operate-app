@@ -277,6 +277,21 @@ describe('Main (MainPage entry)', () => {
     );
 
     it.each([
+      [PAGES.PearlWallet, 'pearl-wallet'],
+      [PAGES.Settings, 'settings'],
+      [PAGES.HelpAndSupport, 'help-and-support'],
+    ])(
+      'keeps %s open to a user whose selected agent cannot be read',
+      (page, testId) => {
+        (useServices as jest.Mock).mockReturnValue({
+          selectedUnreadableAgent: { reason: 'technicalIssue' },
+        });
+        renderWithPage(page);
+        expect(screen.getByTestId(testId)).toBeInTheDocument();
+      },
+    );
+
+    it.each([
       [
         'technicalIssue',
         "It looks like this agent has encountered a technical issue and won't be able to run. Contact support to get help resolving this.",

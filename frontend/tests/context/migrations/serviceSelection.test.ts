@@ -132,13 +132,10 @@ describe('resolveSelectedServiceConfigId', () => {
       agentType: null,
     };
 
-    it.each([
-      ['cannot be read', [unreadableAgent]],
-      ['may turn out to be unreadable', undefined],
-    ])('keeps a selected agent that %s', (_, unreadableAgents) => {
+    it('keeps a selected agent that cannot be read', () => {
       const result = resolveSelectedServiceConfigId({
         services: [serviceFor(AgentMap.PredictTrader)],
-        unreadableAgents,
+        unreadableAgents: [unreadableAgent],
         currentServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
         hasMigrated: true,
       });

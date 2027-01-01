@@ -236,6 +236,7 @@ export const SetupWelcomeLogin = () => {
   const { setUserLoggedIn } = usePageState();
   const { setMnemonicExists } = useMnemonicExists();
   const createFirstWallet = useCreateFirstWallet();
+  const { storeState } = useStore();
   const {
     message: limiterMessage,
     isBlocked,
@@ -261,6 +262,7 @@ export const SetupWelcomeLogin = () => {
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [canNavigate, setCanNavigate] = useState(false);
+  const [needsWallet, setNeedsWallet] = useState(false);
   const loginPasswordRef = useRef<string | null>(null);
   const { isBackupSignerError } = useSetupNavigation({
     canNavigate,
@@ -276,7 +278,8 @@ export const SetupWelcomeLogin = () => {
 
         const wallets = await WalletService.getWallets();
         if (wallets.length === 0) {
-          await createFirstWallet(password);
+          loginPasswordRef.current = password;
+          setNeedsWallet(true);
           return;
         }
 
@@ -305,8 +308,20 @@ export const SetupWelcomeLogin = () => {
         setIsLoggingIn(false);
       }
     },
-    [createFirstWallet, setUserLoggedIn, message, setMnemonicExists, onRefused],
+    [setUserLoggedIn, message, setMnemonicExists, onRefused],
   );
+
+  // The setup after the wallet saves the user's choices, so the store has to be loaded first.
+  useEffect(() => {
+    const password = loginPasswordRef.current;
+    if (!needsWallet || !storeState || !password) return;
+    loginPasswordRef.current = null;
+    setNeedsWallet(false);
+    createFirstWallet(password).catch((e: unknown) => {
+      message.error(getErrorMessage(e));
+      setIsLoggingIn(false);
+    });
+  }, [needsWallet, storeState, createFirstWallet, message]);
 
   return (
     <Flex vertical>

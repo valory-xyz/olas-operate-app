@@ -11,6 +11,7 @@ import { DISABLE_RACE_STOP_CHECK_INTERVAL_MS } from '../../../context/AutoRunPro
 import { IncludedAgentInstance } from '../../../context/AutoRunProvider/types';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
+  makeAgentService,
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../../helpers/factories';
@@ -244,6 +245,39 @@ describe('AutoRunProvider', () => {
       expect(mockUseWakeLock).toHaveBeenLastCalledWith(false);
     });
   });
+
+  it.each(['technicalIssue', 'newerVersion'])(
+    'skips an agent that cannot be read (%s) and runs the next one',
+    (reason) => {
+      const optimus = makeAgentService(AGENT_CONFIG[AgentMap.Optimus], {
+        service_config_id: scOptimus,
+      });
+      useServices.mockReturnValue({
+        ...useServices(),
+        services: [optimus],
+        unreadableAgents: [{ serviceConfigId: scTrader, reason }],
+      });
+      useConfiguredAgents.mockImplementation(
+        jest.requireActual(
+          '../../../context/AutoRunProvider/hooks/useConfiguredAgents',
+        ).useConfiguredAgents,
+      );
+      mockAutoRunStore.enabled = true;
+      mockAutoRunStore.isInitialized = true;
+      mockAutoRunStore.includedInstances = [
+        { serviceConfigId: scTrader, order: 0 },
+        { serviceConfigId: scOptimus, order: 1 },
+      ];
+
+      renderHook(() => useAutoRunContext(), { wrapper });
+      expect(useAutoRunController).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          enabled: true,
+          orderedIncludedInstances: [scOptimus],
+        }),
+      );
+    },
+  );
 
   describe('seeding', () => {
     it('seeds included instances on first initialization', () => {

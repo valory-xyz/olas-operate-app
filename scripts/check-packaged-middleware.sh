@@ -15,11 +15,16 @@ TIMEOUT_SECONDS=120
 
 WORK_DIR=$(mktemp -d)
 LOG="$WORK_DIR/middleware.log"
+CURL_LOG="$WORK_DIR/curl.log"
 PID=""
 
 cleanup() {
-  if [ -n "$PID" ]; then kill "$PID" 2>/dev/null || true; fi
-  rm -rf "$WORK_DIR"
+  # It may still write to the folder until it has stopped.
+  if [ -n "$PID" ]; then
+    kill "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+  fi
+  rm -rf "$WORK_DIR" || true
 }
 trap cleanup EXIT
 
@@ -41,12 +46,13 @@ PID=$!
 
 SECONDS=0
 while ((SECONDS < TIMEOUT_SECONDS)); do
-  if curl --silent --fail --max-time 5 --cacert "$WORK_DIR/cert.pem" --output /dev/null \
-    --header "Authorization: Bearer $TOKEN" "https://localhost:$PORT/api"; then
+  if curl --silent --show-error --fail --max-time 5 --cacert "$WORK_DIR/cert.pem" --output /dev/null \
+    --header "Authorization: Bearer $TOKEN" "https://localhost:$PORT/api" \
+    2> "$CURL_LOG"; then
     echo "The middleware answers"
     exit 0
   fi
   kill -0 "$PID" 2>/dev/null || fail "The middleware stopped"
   sleep 1
 done
-fail "The middleware did not answer within $TIMEOUT_SECONDS seconds"
+fail "The middleware did not answer within $TIMEOUT_SECONDS seconds: $(cat "$CURL_LOG")"

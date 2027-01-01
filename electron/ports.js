@@ -190,7 +190,7 @@ const stopProcessTree = async (pid, deps) => {
 
 /**
  * So a middleware left over from an earlier launch never blocks start-up. Rejects with
- * `PORT_IN_USE` when another program holds the port.
+ * `PORT_IN_USE` when another program, or one it cannot name, holds the port.
  * @param {{ port: number, hosts?: Array<string | undefined> } & Record<string, any>} options `hosts` as for `isPortAvailable`
  */
 const freePort = async ({
@@ -256,8 +256,8 @@ const freePort = async ({
       { code: 'PORT_IN_USE' },
       `Port ${port} is still in use (process ${holders.join(', ') || 'unknown'})`,
     );
+  if (refusal && otherHolders.length > 0) throw portInUse(otherHolders);
   if (refusal && !stoppedMiddleware) {
-    if (otherHolders.length > 0) throw portInUse(otherHolders);
     if (unstopped.length === 0) throw refusal;
     throw new Error(
       `Could not stop the leftover middleware (process ${unstopped.join(', ')}) holding port ${port}`,
@@ -266,7 +266,7 @@ const freePort = async ({
   }
 
   if (!(await waitForPort(timeoutMs))) {
-    if (refusal) throw refusal;
+    if (refusal && otherHolders.length === 0) throw refusal;
     throw portInUse(pids);
   }
 };

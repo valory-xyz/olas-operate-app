@@ -147,7 +147,6 @@ const LAUNCH_STEPS = [
   'freeMiddlewarePort',
   'startDaemon',
   'startFrontend',
-  'stopDaemon',
 ];
 
 /**
@@ -162,7 +161,6 @@ const LAUNCH_STEPS = [
  *   freeMiddlewarePort: () => Promise<void>,
  *   startDaemon: (ports: { operate: number, next: number }, allowedOrigin: string) => Promise<unknown>,
  *   startFrontend: (ports: { operate: number, next: number }) => Promise<unknown>,
- *   stopDaemon: () => Promise<void>,
  * }} steps
  */
 const launchServices = async (steps) => {
@@ -182,7 +180,6 @@ const launchServices = async (steps) => {
     freeMiddlewarePort,
     startDaemon,
     startFrontend,
-    stopDaemon,
   } = steps;
 
   await stopBackend();
@@ -203,44 +200,24 @@ const launchServices = async (steps) => {
   });
   const chosen = { operate, next };
 
-  try {
-    await startDaemon(chosen, pearlOriginFor(next));
-    await startFrontend(chosen);
-  } catch (error) {
-    await stopDaemon();
-    throw error;
-  }
+  await startDaemon(chosen, pearlOriginFor(next));
+  await startFrontend(chosen);
   return chosen;
 };
 
 const NEXT_DEV_READY = /\bReady in\b/;
-/** First compiles can be slow; only a dev server that never gets ready reaches it. */
-const DEV_SERVER_START_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
- * Resolves once `next dev` reports it is listening; rejects if it fails or exits first,
- * or after `startTimeoutMs`.
+ * Resolves once `next dev` reports it is listening; rejects if it fails or exits first.
  * @param {import('child_process').ChildProcess} devServer
  * @param {{ next: (message: string) => void }} logger
  */
-const waitForDevServer = (
-  devServer,
-  logger,
-  startTimeoutMs = DEV_SERVER_START_TIMEOUT_MS,
-) =>
+const waitForDevServer = (devServer, logger) =>
   new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error('Next dev server did not start in time')),
-      startTimeoutMs,
-    );
-    const settle = (settler) => (value) => {
-      clearTimeout(timer);
-      settler(value);
-    };
     let recent = '';
-    devServer.on('error', settle(reject));
+    devServer.on('error', reject);
     devServer.on('exit', (code) =>
-      settle(reject)(new Error(`Next dev server exited with code ${code}`)),
+      reject(new Error(`Next dev server exited with code ${code}`)),
     );
     devServer.stderr.on('data', (data) => logger.next(data.toString().trim()));
     devServer.stdout.on('data', (data) => {
@@ -248,7 +225,7 @@ const waitForDevServer = (
       logger.next(text.trim());
       // The ready line can arrive split across chunks.
       const seen = recent + text;
-      if (NEXT_DEV_READY.test(seen)) settle(resolve)();
+      if (NEXT_DEV_READY.test(seen)) resolve();
       recent = seen.slice(-200);
     });
   });

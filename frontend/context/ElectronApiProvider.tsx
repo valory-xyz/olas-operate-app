@@ -346,7 +346,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
             // Two-callback form, not .then().catch() — the success path must
             // not be able to fall into the enqueue path. Both paths return the
             // queue write, so awaiting store.set awaits queue durability.
-            return sendOnceStoreLoaded(() =>
+            return sendOnceStoreLoaded(key, () =>
               StoreService.setStoreKey(key, value),
             ).then(
               () => dropQueuedWritesFor(key),
@@ -369,7 +369,7 @@ export const ElectronApiProvider = ({ children }: PropsWithChildren) => {
             // Claim the key so an earlier set that rejects late cannot queue —
             // replaying it would resurrect a key the user has just deleted.
             const seq = beginWrite(key);
-            return sendOnceStoreLoaded(() =>
+            return sendOnceStoreLoaded(key, () =>
               StoreService.deleteStoreKey(key),
             ).then(
               // A queued write for a key the user has since deleted must not be

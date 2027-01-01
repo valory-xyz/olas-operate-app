@@ -28,6 +28,9 @@ export const TreeLine = styled.div`
   }
 `;
 
+export const getAgentTypeName = (agentType: Nullable<AgentType>) =>
+  agentType ? AGENT_CONFIG[agentType].displayName : UNKNOWN_AGENT_NAME;
+
 type AgentGroupHeaderProps = {
   agentType: Nullable<AgentType>;
   /** Sidebar navigation row look: rounder thumbnail, wider name-to-tag gap. */
@@ -43,7 +46,7 @@ export const AgentGroupHeader = ({
   children,
 }: AgentGroupHeaderProps) => {
   const config = agentType && AGENT_CONFIG[agentType];
-  const name = config?.displayName ?? UNKNOWN_AGENT_NAME;
+  const name = getAgentTypeName(agentType);
   return (
     <>
       {agentType && (

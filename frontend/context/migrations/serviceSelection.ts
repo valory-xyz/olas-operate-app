@@ -31,8 +31,7 @@ export const resolveSelectedServiceConfigId = ({
     services.some(
       (service) => service.service_config_id === currentServiceConfigId,
     ) ||
-    !unreadableAgents ||
-    unreadableAgents.some(
+    unreadableAgents?.some(
       ({ serviceConfigId }) => serviceConfigId === currentServiceConfigId,
     );
   if (currentServiceConfigId && isCurrentKept) {

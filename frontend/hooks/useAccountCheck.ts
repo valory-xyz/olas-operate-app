@@ -6,15 +6,8 @@ import { retryFor } from '@/utils/retryFor';
 
 import { useOnlineStatusContext } from './useOnlineStatus';
 
-const ACCOUNT_STATUSES: AccountStatus[] = ['ready', 'missing', 'none'];
-
-const readAccountStatus = async () => {
-  const { status } = await AccountService.getAccount();
-  if (!ACCOUNT_STATUSES.includes(status)) {
-    throw new Error(`Unknown account status: ${status}`);
-  }
-  return status;
-};
+const readAccountStatus = async () =>
+  (await AccountService.getAccount()).status;
 
 /** Checks the account at start and whenever the connection changes, keeping the last answer meanwhile. */
 export const useAccountCheck = () => {

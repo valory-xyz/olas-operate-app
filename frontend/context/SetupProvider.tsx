@@ -21,8 +21,8 @@ type SetupObjectType = {
 type SetupContextType = {
   setupObject: SetupObjectType;
   setSetupObject: Dispatch<SetStateAction<SetupObjectType>>;
-  // Password captured in SetupPassword (new account) or SetupWelcomeLogin (when
-  // replacing an ignored Google/Apple pick), and consumed by the backup-wallet
+  // Password captured when the first wallet is created (useCreateFirstWallet) or in
+  // SetupWelcomeLogin (when replacing an ignored Google/Apple pick), and consumed by the backup-wallet
   // eager-write call (useApplyBackupDuringSetup). Cleared once used, or once
   // nothing will use it.
   password: string | null;

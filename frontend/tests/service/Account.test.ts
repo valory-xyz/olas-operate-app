@@ -24,7 +24,7 @@ describe('AccountService', () => {
 
   describe('getAccount', () => {
     it('returns account status on success', async () => {
-      const responseBody = { is_setup: true };
+      const responseBody = { is_setup: true, status: 'ready' };
       jest
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse(responseBody));
@@ -46,14 +46,26 @@ describe('AccountService', () => {
       );
     });
 
+    it.each([undefined, 'damaged'])(
+      'refuses a status it does not know (%s)',
+      async (status) => {
+        jest
+          .spyOn(global, 'fetch')
+          .mockReturnValue(mockJsonResponse({ is_setup: true, status }));
+        await expect(AccountService.getAccount()).rejects.toThrow(
+          `Unknown account status: ${status}`,
+        );
+      },
+    );
+
     it('returns is_setup: false for new account', async () => {
-      const responseBody = { is_setup: false };
+      const responseBody = { is_setup: false, status: 'none' };
       jest
         .spyOn(global, 'fetch')
         .mockReturnValue(mockJsonResponse(responseBody));
 
       const result = await AccountService.getAccount();
-      expect(result).toEqual({ is_setup: false });
+      expect(result).toEqual(responseBody);
     });
   });
 

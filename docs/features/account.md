@@ -233,12 +233,12 @@ Prompts that use it show `message` in place of their own error, where the table 
 | A recovery swap is unfinished | Recovery in progress |
 | Recovery status loading, unless sign in already shows | Spinner |
 | Account `missing` | "Couldn't Read Your Pearl Account": the file is missing |
-| Account check or Pearl store failed for 30 seconds | "Couldn't Read Your Pearl Account": Pearl couldn't check |
+| No account check worked for 30 seconds, or the Pearl store didn't load in them | "Couldn't Read Your Pearl Account": Pearl couldn't check |
 | Account `ready` | Sign in |
 | Account `none` and the store has loaded | Sign up; clears the store once |
 | Anything else | Spinner |
 
-- **Connection:** the account check runs again on every connection change and keeps its last answer meanwhile, so an offline start needs no restart.
+- **Connection:** the account check runs again on every connection change and keeps its last answer, so an offline start needs no restart and a later failed check doesn't replace sign in.
 - **After sign in:** routing waits for a selected agent, readable or not, or for both `services` and `unreadableAgents` to be empty. A selected agent that can't be read opens the main page, never the setup.
 
 ### Mnemonic existence flag (`useMnemonicExists`)
@@ -254,7 +254,10 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 | Condition | Behavior |
 |---|---|
 | `getAccount` returns non-ok | Throws `"Failed to get account"`; `useAccountCheck` retries for 30 seconds, then the first screen says Pearl couldn't check the account |
-| Signing in finds no wallet (sign up stopped halfway) | The wallet is created, then the setup goes on at the backup wallet step |
+| `getAccount` returns a `status` it doesn't know | Throws, and is handled the same way |
+| Signing in finds no wallet (sign up stopped halfway) | Once the Pearl store has loaded, the wallet is created, then the setup goes on at the backup wallet step |
+| In sign up, the login or the wallet creation fails after the account was created | The error shows and the first screen opens: signing in creates the wallet |
+| The wallet can't be created | The middleware's reason shows and is logged; the user can try again |
 | `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws (`loginAccount`: `LoginRejectedError` on `401`) |
 | Recovery endpoints return non-ok | Each throws its own descriptive error string (e.g., `"Failed to fetch recovery status"`) |
 | A password-checking route returns `429` `too_many_attempts` | `PasswordAttemptsError`; the prompt records it with `onRefused` and shows the limiter message with submit disabled |

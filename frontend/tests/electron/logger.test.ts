@@ -1,4 +1,3 @@
-import { EventEmitter } from 'events';
 import fs from 'fs';
 
 const mockFileTransport = jest.fn();
@@ -39,12 +38,9 @@ const mockFormat = () =>
   );
 
 const loadLogger = () => {
-  const logger = new EventEmitter();
-  mockCreateLogger.mockReturnValue(logger);
   jest.isolateModules(() => {
     jest.requireActual('../../../electron/logger');
   });
-  return logger;
 };
 
 describe('logger', () => {
@@ -61,14 +57,12 @@ describe('logger', () => {
     consoleError.mockRestore();
   });
 
-  it('goes on when a log file cannot be written', () => {
-    const logger = loadLogger();
+  it('writes three log files, in a folder that can already exist', () => {
+    loadLogger();
     expect(mockFileTransport).toHaveBeenCalledTimes(3);
-    const error = Object.assign(new Error('disk full'), { code: 'ENOSPC' });
-    logger.emit('error', error, { filename: 'cli.log' });
-    expect(consoleError).toHaveBeenCalledWith(
-      'Could not write cli.log: Error: disk full',
-    );
+    expect(mkdir).toHaveBeenCalledWith('/home/user/.operate', {
+      recursive: true,
+    });
   });
 
   it('logs to the console only when the log folder cannot be made', () => {

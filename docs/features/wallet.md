@@ -33,7 +33,7 @@ Master EOA (single, derived from mnemonic)
 
 Methods: `getWallets`, `createEoa`, `createSafe`, `getRecoverySeedPhrase`. See [middleware API docs](https://github.com/valory-xyz/olas-operate-middleware/blob/main/docs/api.md) for endpoint details.
 
-`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). `createSafe` throws `SafeCreationError` with the body's `error` or `message` (fallback `"Failed to create safe"`) and `code` for any backup wallet `error_code`, including `BACKUP_OWNER_CHECK_FAILED`. `createEoa` throws a generic error. Backend errors use the format `{ "error": "message" }`.
+`getWallets` accepts an `AbortSignal` for cancellation (used by React Query). `getRecoverySeedPhrase` uses `parseApiError` on failure (note: the error message is `"Failed to login"` — a copy-paste artifact). `createSafe` throws `SafeCreationError` with the body's `error` or `message` (fallback `"Failed to create safe"`) and `code` for any backup wallet `error_code`, including `BACKUP_OWNER_CHECK_FAILED`. `createEoa` uses `parseApiError` (fallback `"Failed to create EOA"`). Backend errors use the format `{ "error": "message" }`.
 
 ### Example: `getWallets` response
 
@@ -162,7 +162,7 @@ It has two modes. **Routing** (the default; `SetupWelcome`) never waits on the w
 
 ### Linking the setup pick (`useApplyBackupDuringSetup`)
 
-Right after the user picks a backup wallet during onboarding, `useApplyBackupDuringSetup` links it with `PUT /api/wallet/safe` (`chain: "all"`), which with no Safes only stores `canonical_backup_owner`: no gas, no funds. Settings then shows the wallet before any Safe exists. It needs the account password: `SetupPassword` (new account) keeps it in SetupContext after login, and `SetupWelcomeLogin` does too, but only when it routes to the backup step to replace an ignored Google/Apple pick. The hook clears it on success; the backup step clears it when a failed link won't be retried. With no password it does nothing, and `BackupSignerGate` links the stored pick before any Safe is created.
+Right after the user picks a backup wallet during onboarding, `useApplyBackupDuringSetup` links it with `PUT /api/wallet/safe` (`chain: "all"`), which with no Safes only stores `canonical_backup_owner`: no gas, no funds. Settings then shows the wallet before any Safe exists. It needs the account password: it is kept in SetupContext after a sign up or a sign in that creates the wallet (`useCreateFirstWallet`), and by `SetupWelcomeLogin` when it routes to the backup step to replace an ignored Google/Apple pick. The hook clears it on success; the backup step clears it when a failed link won't be retried. With no password it does nothing, and `BackupSignerGate` links the stored pick before any Safe is created.
 
 ### Linked wallet for Safe creation (`useLinkedBackupOwnerRead`)
 
@@ -197,11 +197,11 @@ Native gas tokens are looked up via `AddressZero` (`0x000...000`). On success, r
 
 Manages the chain-aware wallet UI for viewing balances, depositing, and withdrawing. Key state:
 
-- `walletChainId` — which chain's wallet to display. Initialized to `selectedAgentConfig.evmHomeChainId`, auto-synced when the selected agent changes — **except** when the user is on `PAGES.PearlWallet` or `PAGES.FundPearlWallet` (prevents auto-run agent rotation from switching the tab under the user).
+- `walletChainId` — which chain's wallet to display. Initialized to `selectedAgentConfig.evmHomeChainId`, auto-synced when the selected agent changes — **except** when the user is on `PAGES.PearlWallet` or `PAGES.FundPearlWallet` (prevents auto-run agent rotation from switching the tab under the user). When the selected agent can't be read and this chain isn't in `chains`, it is the first of `chains` instead.
 - `walletStep` — current step in the wallet flow (`PEARL_WALLET_SCREEN`, `DEPOSIT`, `WITHDRAW`, etc.)
 - `amountsToWithdraw` / `amountsToDeposit` — per-token amounts (`TokenAmounts` = `Record<TokenSymbol, { amount, withdrawAll? }>`)
 - `defaultRequirementDepositValues` — pre-filled deposit amounts from refill requirements (via `getInitialDepositForMasterSafe`)
-- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs), in sidebar order via `sortServicesAsSidebar`; chains with only archived instances come last
+- `chains` — unique list of chains derived from services via `getChainList` (matches services to `ACTIVE_AGENTS` configs), in sidebar order via `sortServicesAsSidebar`; chains with only archived instances come after the others, and last the chains where the user has a Pearl Safe but no readable agent
 - `stakedAssets` — OLAS staked per service on the current chain, with agent name and icon
 - `availableAssets` — available master wallet assets on the current chain (via `useAvailableAssets`; excludes master EOA assets during deposit on staking pages)
 
@@ -225,7 +225,7 @@ Pure functions for token resolution:
 | Condition | Behavior |
 |---|---|
 | `getWallets` returns non-ok | Throws `"Failed to fetch wallets"` |
-| `createEoa` returns non-ok | Throws `"Failed to create EOA"` |
+| `createEoa` returns non-ok | Throws the middleware's reason, or `"Failed to create EOA"` |
 | `createSafe` returns non-ok | Throws `SafeCreationError` as described above |
 | `createSafe` / funding-run create refused with `error_code` | Throws `SafeCreationError` with `code`. `BACKUP_OWNER_NOT_LINKED` / `BACKUP_OWNER_INVALID`: through `sendToLinkBackupWallet`, both show "Please confirm your backup wallet to continue."; onboarding then returns to `SetupBackupSigner` and other paths open Settings. Auto-Run shows no such message: it skips the agent with the missing-backup-signer notice. `BACKUP_OWNER_CHECK_FAILED`: temporary error (Auto-Run skips this turn only) |
 | Funding run `FAILED` with `error.error_code` | See [funding-and-refill.md](funding-and-refill.md) step 4 (Progress) |

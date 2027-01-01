@@ -4,6 +4,7 @@ import { createContext, PropsWithChildren, useEffect, useState } from 'react';
 import { AgentMap, REACT_QUERY_KEYS } from '@/constants';
 import { useServices } from '@/hooks/useServices';
 import { RecoveryService } from '@/service/Recovery';
+import { logToElectron } from '@/utils/electronWindow';
 
 import { useOnlineStatus } from '../OnlineStatusProvider';
 
@@ -75,6 +76,7 @@ export const SharedProvider = ({ children }: PropsWithChildren) => {
   const {
     data: hasActiveRecoverySwap,
     isLoading: isAccountRecoveryStatusLoading,
+    error: recoveryStatusError,
   } = useQuery({
     queryKey: REACT_QUERY_KEYS.RECOVERY_STATUS_KEY,
     queryFn: ({ signal }) => RecoveryService.getRecoveryStatus(signal),
@@ -85,6 +87,11 @@ export const SharedProvider = ({ children }: PropsWithChildren) => {
     refetchOnMount: false,
     staleTime: Infinity,
   });
+
+  useEffect(() => {
+    if (!recoveryStatusError) return;
+    logToElectron(`Recovery status check failed: ${recoveryStatusError}`);
+  }, [recoveryStatusError]);
 
   return (
     <SharedContext.Provider

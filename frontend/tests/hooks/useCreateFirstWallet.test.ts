@@ -22,8 +22,16 @@ jest.mock('../../service/Wallet', () => ({
   WalletService: { createEoa: jest.fn() },
 }));
 
+const mockLogToElectron = jest.fn();
+jest.mock('../../utils/electronWindow', () => ({
+  logToElectron: (message: string) => mockLogToElectron(message),
+}));
+
 describe('useCreateFirstWallet', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (WalletService.createEoa as jest.Mock).mockResolvedValue({});
+  });
 
   it('creates the wallet, then goes on to the backup wallet step', async () => {
     const { result } = renderHook(() => useCreateFirstWallet());
@@ -36,7 +44,7 @@ describe('useCreateFirstWallet', () => {
     expect(mockGoto).toHaveBeenCalledWith(SETUP_SCREEN.SetupBackupSigner);
   });
 
-  it('stays where it is when the wallet cannot be created', async () => {
+  it('logs why the wallet cannot be created, and stays where it is', async () => {
     (WalletService.createEoa as jest.Mock).mockRejectedValueOnce(
       new Error('Failed to create EOA'),
     );
@@ -44,6 +52,9 @@ describe('useCreateFirstWallet', () => {
 
     await expect(result.current('password')).rejects.toThrow(
       'Failed to create EOA',
+    );
+    expect(mockLogToElectron).toHaveBeenCalledWith(
+      'Wallet creation failed: Error: Failed to create EOA',
     );
     expect(mockSetUserLoggedIn).not.toHaveBeenCalled();
     expect(mockGoto).not.toHaveBeenCalled();

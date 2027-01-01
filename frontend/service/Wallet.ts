@@ -24,10 +24,9 @@ const createEoa = async () =>
     method: 'POST',
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
     body: JSON.stringify({ ledger_type: 'ethereum' }),
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to create EOA');
-  });
+  }).then((res) =>
+    res.ok ? res.json() : parseApiError(res, 'Failed to create EOA'),
+  );
 
 /**
  * Creates a new safe (master safe) on the specified chain with an optional backup owner.

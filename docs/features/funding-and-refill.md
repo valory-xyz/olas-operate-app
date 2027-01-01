@@ -290,7 +290,7 @@ Fetches a Transak price quote to convert native token amount to USD:
 - `FundService` is a single-method API client — test by mocking `fetch`. The frontend rejects with a generic string for any non-ok response (no status-specific handling)
 - `BalancesAndRefillRequirementsProvider` has adaptive polling with three tiers + exponential backoff — test each tier transition and backoff counter behavior
 - `isRefillRequired` uses `|| true` (not `?? true`) — always true when data is undefined. Test this edge case.
-- `isPearlWalletRefillRequired` cross-references all-services data with Electron store's `isInitialFunded` — test with various combinations of funded/unfunded agents
+- `isPearlWalletRefillRequired` cross-references all-services data with each agent's `isInitialFunded` record or Agent Safe — test with various combinations of funded/unfunded agents
 - `useGetRefillRequirements` caches requirements in state and only recalculates when empty — test the caching behavior and reset on agent type change
 - `useGetRefillRequirements` combines native token requirements from master safe + master EOA — test both `AddressBalanceRecord` (real address) and `MasterSafeBalanceRecord` (placeholder) paths
 - `useAgentFundingRequests` merges BigInt values across wallets — test with multiple agent wallets contributing to the same token

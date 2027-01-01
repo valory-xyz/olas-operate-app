@@ -16,7 +16,7 @@ ServicesService (middleware API)
         ├── useService (single service details + wallets)
         ├── useAgentRunning (cross-service active deployment check)
         ├── useAgentActivity (selected service deployment status)
-        ├── useIsInitiallyFunded (per-agent persistent flag)
+        ├── useIsInitiallyFunded (per-agent flag, or its Agent Safe)
         └── useIsAgentGeoRestricted (geo eligibility API)
 ```
 
@@ -28,7 +28,7 @@ ServicesService (middleware API)
 - `frontend/hooks/useService.ts` — single-service details, wallet extraction, status booleans
 - `frontend/hooks/useAgentRunning.ts` — detects if another agent has an active deployment
 - `frontend/hooks/useAgentActivity.ts` — selected service deployment status flags
-- `frontend/hooks/useIsInitiallyFunded.ts` — per-agent initial funding flag (Electron store)
+- `frontend/hooks/useIsInitiallyFunded.ts` — whether the agent was set up: its Agent Safe, or the flag in the store
 - `frontend/hooks/useIsAgentGeoRestricted.ts` — geo eligibility check (Pearl API)
 
 ## Contract / schema
@@ -204,6 +204,8 @@ The selected service's `deploymentDetails` is derived from the bulk all-deployme
 - `unreadableAgents` holds these as `{ serviceConfigId, reason, agentType }`. `agentType` comes from the store's `isInitialFunded` records, and is `null` when none names the agent.
 - They stay in the sidebar ("Unknown agent" without a type). A selected one is `selectedUnreadableAgent`, and the main page shows `UnreadableAgent` instead of the agent's page.
 - The selection keeps pointing at such an agent rather than moving to another one.
+- A selected agent that is missing from `services` while the last validation is absent or still says `true` isn't known yet (`isSelectedAgentUnknown`): the selection stays, and an outdated validation is asked again at once.
+- A failed `GET /services` or `/services/validate` is logged to `electron.log`.
 
 ### Status override system
 
@@ -261,7 +263,7 @@ Reads `storeState[selectedAgentType].isInitialFunded[selectedServiceConfigId]`, 
 - `useService` derives wallets from `chain_configs` — test wallet extraction with multi-chain services containing various combinations of instances/multisig
 - `useAgentRunning` cross-references `serviceStatusOverrides` with backend status — test both override and non-override paths
 - `useAgentActivity` only checks DEPLOYED and DEPLOYING (not STOPPING) — verify this distinction
-- `useIsInitiallyFunded` depends on Electron store — mock `useElectronApi` and `useStore`
+- `useIsInitiallyFunded` depends on the store and on the services' Agent Safe — mock `useElectronApi`, `useStore` and `useServices`
 - `useIsAgentGeoRestricted` has a guard on `isGeoLocationRestricted` — test with both restricted and non-restricted agent configs
 - Status classification has subtle differences: `isServiceRunning` includes STOPPING but `isServiceActive` does not
 - `availableServiceConfigIds` filters out under-construction agents — verify this filter

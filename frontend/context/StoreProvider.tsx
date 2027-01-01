@@ -9,6 +9,7 @@ import {
 
 import { StoreService } from '@/service/StoreService';
 import type { PearlStore } from '@/types/ElectronApi';
+import { toLogText } from '@/utils/error';
 import { retryFor } from '@/utils/retryFor';
 
 import { ElectronApiContext } from './ElectronApiProvider';
@@ -18,6 +19,7 @@ import {
 } from './pearlStoreEventBus';
 import { BACKEND_BOUND_KEYS } from './pearlStoreKeys';
 import {
+  dropHeldWrites,
   flushPendingWrites,
   markStoreLoaded,
   setPendingWriteFlush,
@@ -76,9 +78,6 @@ const applyNestedDelete = (store: PearlStore, key: string): PearlStore => {
 type PendingOp =
   | { type: 'set'; key: string; value: unknown }
   | { type: 'delete'; key: string };
-
-const toMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 const LOG_PREFIX = 'pearl_store:';
 
@@ -183,7 +182,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
       if (signal.aborted) return data;
 
       const flush = runFlush().catch((error) => {
-        log(`Flush failed: ${toMessage(error)}`);
+        log(`Flush failed: ${toLogText(error)}`);
         console.error('[StoreProvider] Flush pending writes failed:', error);
         return 0;
       });
@@ -198,7 +197,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
     retryFor(loadStore, {
       signal,
       onFailedTry: (error) => {
-        log(`Hydration failed: ${toMessage(error)}`);
+        log(`Hydration failed: ${toLogText(error)}`);
         console.error('[StoreProvider] Hydration failed:', error);
       },
     }).then(
@@ -210,7 +209,8 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         log(`Hydrated (${Object.keys(data).length} keys)`);
       },
       (error) => {
-        log(`Hydration given up: ${toMessage(error)}`);
+        log(`Hydration given up: ${toLogText(error)}`);
+        dropHeldWrites();
         setIsStoreFailed(true);
       },
     );
@@ -354,8 +354,7 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
         log('Migration complete');
       })
       .catch((error) => {
-        const msg = error instanceof Error ? error.message : String(error);
-        log(`Migration failed: ${msg}`);
+        log(`Migration failed: ${toLogText(error)}`);
         console.error('[StoreProvider] Migration failed:', error);
       });
   }, [store, storeState]);

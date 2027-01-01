@@ -487,6 +487,30 @@ describe('StoreProvider', () => {
       expect(callOrder).toEqual(['getStore', 'setStoreKey', 'getStore']);
     });
 
+    it('reads the store again when a replay landed but the queue could not be saved', async () => {
+      const { Wrapper, storeSet } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      storeSet.mockRejectedValue(new Error('disk full'));
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await waitFor(() => {
+        expect(result.current.storeState).toEqual({
+          autoRun: { enabled: false },
+        });
+      });
+      expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
+      consoleSpy.mockRestore();
+    });
+
     it('sends nothing to a store that cannot be read', async () => {
       jest.useFakeTimers();
       const { Wrapper } = makeFlushWrapper([
@@ -496,28 +520,41 @@ describe('StoreProvider', () => {
       const consoleSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});
+      const logged: string[] = [];
+      (window as unknown as Record<string, unknown>).electronAPI = {
+        logEvent: (message: string) => logged.push(message),
+      };
       const sendNewWrite = jest.fn().mockResolvedValue(undefined);
-      void sendOnceStoreLoaded(sendNewWrite);
+      void sendOnceStoreLoaded('autoRun', sendNewWrite);
 
       renderHook(() => useContext(StoreContext), { wrapper: Wrapper });
       await act(() => jest.advanceTimersByTimeAsync(60_000));
 
       expect(mockSetStoreKey).not.toHaveBeenCalled();
       expect(sendNewWrite).not.toHaveBeenCalled();
+      expect(logged).toEqual([
+        "pearl_store: Holding the write of 'autoRun' until the store has loaded",
+        'pearl_store: Dropped the held writes of: autoRun',
+      ]);
+      delete (window as unknown as Record<string, unknown>).electronAPI;
       consoleSpy.mockRestore();
       jest.useRealTimers();
     });
 
-    it('sends a write that waited, once the store has loaded', async () => {
+    it('sends the writes that waited, in order, once the store has loaded', async () => {
       const { Wrapper } = makeFlushWrapper([]);
       mockGetStore.mockResolvedValue({});
-      const send = jest.fn().mockResolvedValue(undefined);
-      const sent = sendOnceStoreLoaded(send);
-      expect(send).not.toHaveBeenCalled();
+      const sentValues: string[] = [];
+      const send = (value: string) =>
+        sendOnceStoreLoaded('autoRun', async () => {
+          sentValues.push(value);
+        });
+      const sent = Promise.all([send('on'), send('off')]);
+      expect(sentValues).toEqual([]);
 
       renderHook(() => useContext(StoreContext), { wrapper: Wrapper });
       await sent;
-      expect(send).toHaveBeenCalledTimes(1);
+      expect(sentValues).toEqual(['on', 'off']);
     });
 
     it('replays queued writes sequentially, not concurrently', async () => {
