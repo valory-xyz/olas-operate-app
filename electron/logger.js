@@ -1,4 +1,3 @@
-const fs = require('fs');
 const winston = require('winston');
 const { format } = require('logform');
 const { paths } = require('./constants');
@@ -37,17 +36,6 @@ const levelFilter = (level) =>
 winston.addColors(customLevels.colors);
 
 const TEN_MEGABYTES = 10 * 1024 * 1024;
-
-/** The File transports throw without their folder, which a full disk can keep from existing. */
-const hasLogFolder = () => {
-  try {
-    fs.mkdirSync(paths.dotOperateDirectory, { recursive: true });
-    return true;
-  } catch (error) {
-    console.error(`Logging to the console only (${error.code})`);
-    return false;
-  }
-};
 
 const REOPEN_DELAY_MS = 60 * 1000;
 
@@ -113,6 +101,18 @@ const createFileTransport = (level, reopenedAt = -Infinity) =>
     reopenedAt,
   );
 
+/** winston makes the log folder, and throws when it cannot, as on a full disk. */
+const openLogFiles = () =>
+  Object.keys(LOG_FILES).flatMap((level) => {
+    try {
+      return [createFileTransport(level)];
+    } catch (error) {
+      console.error(`Could not open ${level}.log: ${error}`);
+      reopenLater(level, error);
+      return [];
+    }
+  });
+
 const logger = winston.createLogger({
   levels: customLevels.levels,
   transports: [
@@ -120,9 +120,7 @@ const logger = winston.createLogger({
       level: 'electron',
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
-    ...(hasLogFolder()
-      ? Object.keys(LOG_FILES).map((level) => createFileTransport(level))
-      : []),
+    ...openLogFiles(),
   ],
   format: combine(timestamp(), logFormat),
 });

@@ -1,8 +1,7 @@
 import { EventEmitter } from 'events';
-import fs from 'fs';
 import path from 'path';
 
-import { ONE_MINUTE_IN_MS } from '../../utils/time';
+import { ONE_DAY_IN_MS, ONE_MINUTE_IN_MS } from '../../utils/time';
 
 const mockFileTransport = jest.fn();
 class MockFile {
@@ -79,22 +78,19 @@ const loadLogger = () => {
 };
 
 describe('logger', () => {
-  let mkdir: jest.SpyInstance;
   let consoleError: jest.SpyInstance;
 
   beforeEach(() => {
     jest.useFakeTimers();
     mockFileTransport.mockClear();
-    mkdir = jest.spyOn(fs, 'mkdirSync').mockReturnValue(undefined);
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
-    mkdir.mockRestore();
     consoleError.mockRestore();
     jest.useRealTimers();
   });
 
-  it('writes three log files, in a folder that can already exist', () => {
+  it('writes three log files', () => {
     loadLogger();
     expect(
       mockFileTransport.mock.calls.map(([{ filename, maxFiles }]) => [
@@ -106,9 +102,6 @@ describe('logger', () => {
       ['/home/user/.operate/electron.log', 1],
       ['/home/user/.operate/next.log', 1],
     ]);
-    expect(mkdir).toHaveBeenCalledWith('/home/user/.operate', {
-      recursive: true,
-    });
   });
 
   it.each([
@@ -133,6 +126,11 @@ describe('logger', () => {
     expect(logger.log.mock.calls).toEqual([
       ['cli', 'Stopped writing electron.log (Error)'],
     ]);
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
+    expect(logger.log).toHaveBeenLastCalledWith(
+      'electron',
+      'Logging was interrupted (Error)',
+    );
   });
 
   const diskFull = () =>
@@ -188,8 +186,6 @@ describe('logger', () => {
     expect(logger.add).toHaveBeenCalledTimes(1);
   });
 
-  const DAY_IN_MINUTES = 24 * 60;
-
   it.each([
     ['at once', 'ENOSPC', failWrite],
     [
@@ -211,7 +207,7 @@ describe('logger', () => {
       logger.add.mockImplementation(failAgain);
       const levels = ['cli', 'electron', 'next'];
       levels.forEach((level) => failWrite(getFile(`${level}.log`)));
-      jest.advanceTimersByTime((DAY_IN_MINUTES + 10) * ONE_MINUTE_IN_MS);
+      jest.advanceTimersByTime(ONE_DAY_IN_MS + 10 * ONE_MINUTE_IN_MS);
       expect(
         logger.log.mock.calls.filter(([, line]) => line.startsWith('Stopped')),
       ).toEqual([
@@ -261,11 +257,30 @@ describe('logger', () => {
     expect(logger.add).not.toHaveBeenCalled();
   });
 
-  it('logs to the console only when the log folder cannot be made', () => {
-    mkdir.mockImplementation(() => {
-      throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
-    });
-    loadLogger();
-    expect(mockFileTransport).not.toHaveBeenCalled();
+  it('opens all files a minute later when the log folder could not be made at the start', () => {
+    for (let file = 0; file < 3; file += 1)
+      mockFileTransport.mockImplementationOnce(() => {
+        throw diskFull();
+      });
+    const { logger } = loadLogger();
+    const { transports } = mockCreateLogger.mock.lastCall[0];
+    expect(transports).toHaveLength(1);
+    expect(consoleError.mock.calls).toEqual(
+      ['cli', 'electron', 'next'].map((level) => [
+        `Could not open ${level}.log: Error: disk full`,
+      ]),
+    );
+
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
+    expect(logger.add.mock.calls.map(([{ level }]) => level)).toEqual([
+      'cli',
+      'electron',
+      'next',
+    ]);
+    expect(logger.log.mock.calls).toEqual([
+      ['cli', 'Logging was interrupted (ENOSPC)'],
+      ['electron', 'Logging was interrupted (ENOSPC)'],
+      ['next', 'Logging was interrupted (ENOSPC)'],
+    ]);
   });
 });

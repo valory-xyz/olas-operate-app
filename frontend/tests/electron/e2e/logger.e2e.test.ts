@@ -16,6 +16,21 @@ describe('The logs, with the real winston', () => {
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
 
+  const runApp = (...args: string[]) =>
+    new Promise<string>((resolve, reject) => {
+      execFile(
+        process.execPath,
+        [APP, String(LINES), ...args],
+        {
+          cwd: home,
+          env: { ...process.env, HOME: home, NODE_ENV: 'production' },
+          timeout: 30000,
+          maxBuffer: 64 * 1024 * 1024,
+        },
+        (error, _stdout, errors) => (error ? reject(error) : resolve(errors)),
+      );
+    });
+
   // `/dev/full` is a device on which every write fails with ENOSPC; only Linux has it.
   it.each([
     ['written', '/dev/full', 'ENOSPC'],
@@ -26,19 +41,7 @@ describe('The logs, with the real winston', () => {
       const logFolder = join(home, '.operate');
       mkdirSync(logFolder);
       symlinkSync(target, join(logFolder, 'electron.log'));
-      const stderr = await new Promise<string>((resolve, reject) => {
-        execFile(
-          process.execPath,
-          [APP, String(LINES)],
-          {
-            cwd: home,
-            env: { ...process.env, HOME: home, NODE_ENV: 'production' },
-            timeout: 30000,
-            maxBuffer: 64 * 1024 * 1024,
-          },
-          (error, _stdout, errors) => (error ? reject(error) : resolve(errors)),
-        );
-      });
+      const stderr = await runApp();
 
       expect(stderr).toContain('Stopped writing electron.log');
       expect(stderr).toContain(code);
@@ -55,4 +58,21 @@ describe('The logs, with the real winston', () => {
     },
     40000,
   );
+
+  it('start once the log folder can be made', async () => {
+    const logFolder = join(home, '.operate');
+    const missing = join(home, 'missing');
+    // No folder can be made where a link to nothing is.
+    symlinkSync(missing, logFolder);
+    const stderr = await runApp(missing);
+
+    expect(stderr).toMatch(/Could not open electron\.log: Error: E[A-Z]+/);
+    for (const level of ['cli', 'electron', 'next'])
+      expect(readFileSync(join(logFolder, `${level}.log`), 'utf8')).toContain(
+        `${level}: Logging was interrupted (`,
+      );
+    expect(readFileSync(join(logFolder, 'electron.log'), 'utf8')).toMatch(
+      /after the repair$/m,
+    );
+  }, 40000);
 });

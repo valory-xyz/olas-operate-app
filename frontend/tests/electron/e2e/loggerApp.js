@@ -14,6 +14,7 @@ const { paths } = require('../../../../electron/constants');
 const { logger } = require('../../../../electron/logger');
 
 const LINES = Number(process.argv[2]);
+const MISSING_FOLDER = process.argv[3];
 
 /** Past winston's buffer, so that one stalled log file would hold back the others. */
 const writeLines = async () => {
@@ -25,7 +26,8 @@ const writeLines = async () => {
 };
 
 writeLines().then(async () => {
-  fs.unlinkSync(paths.electronLogFile);
+  if (MISSING_FOLDER) fs.mkdirSync(MISSING_FOLDER);
+  else fs.unlinkSync(paths.electronLogFile);
   for (
     let tries = 0;
     tries < 50 && !fs.existsSync(paths.electronLogFile);
