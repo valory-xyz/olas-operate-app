@@ -55,6 +55,12 @@ describe('AgentGroupHeader', () => {
     expect(screen.getByAltText('Optimus')).toBeInTheDocument();
   });
 
+  it('names an agent of an unknown type, without an icon', () => {
+    render(<AgentGroupHeader agentType={null} />);
+    expect(screen.getByText('Unknown agent')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
   it('renders children after the display name', () => {
     render(
       <AgentGroupHeader agentType={AgentMap.PredictTrader}>

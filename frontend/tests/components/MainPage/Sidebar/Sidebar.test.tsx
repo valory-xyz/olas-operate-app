@@ -122,7 +122,11 @@ jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>
           {g.instances.map((i) => (
-            <div key={i.serviceConfigId} data-chain-id={i.logoChainId}>
+            <div
+              key={i.serviceConfigId}
+              data-chain-id={i.logoChainId}
+              data-unreadable={!!i.isUnreadable}
+            >
               {i.name}
             </div>
           ))}
@@ -388,7 +392,10 @@ describe('Sidebar with unreadable agents', () => {
       ],
     });
 
-    expect(screen.getByTestId('group-trader').children).toHaveLength(2);
+    const traders = [...screen.getByTestId('group-trader').children];
+    expect(
+      traders.map((trader) => trader.getAttribute('data-unreadable')),
+    ).toEqual(['false', 'true']);
     expect(screen.getByTestId('group-trader')).toHaveTextContent('Omenstrat');
     openTab('Current');
     expect(screen.getAllByText('Unknown agent')).toHaveLength(1);

@@ -4,6 +4,7 @@ import { act } from 'react';
 import { AgentMap } from '../../constants/agent';
 import { MiddlewareChainMap } from '../../constants/chains';
 import { useIsInitiallyFunded } from '../../hooks/useIsInitiallyFunded';
+import { Address } from '../../types/Address';
 import { PearlStore } from '../../types/ElectronApi';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
@@ -142,25 +143,34 @@ describe('useIsInitiallyFunded', () => {
   });
 
   describe('reading (agent with an Agent Safe)', () => {
-    it.each([
-      ['no record', {}],
-      ['a record that says not funded', { [DEFAULT_SERVICE_CONFIG_ID]: false }],
-    ])('counts as set up with %s', (_, isInitialFunded) => {
+    const mockAgentSafe = (multisig?: Address) =>
       mockUseServices.mockReturnValue({
         services: [
           makeService({
             home_chain: MiddlewareChainMap.GNOSIS,
             chain_configs: makeChainConfig(MiddlewareChainMap.GNOSIS, {
-              multisig: MOCK_MULTISIG_ADDRESS,
+              multisig,
             }),
           }),
         ],
         selectedAgentType: AgentMap.PredictTrader,
         selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
       });
-      mockUseStore.mockReturnValue({
-        storeState: { [AgentMap.PredictTrader]: { isInitialFunded } },
-      });
+
+    it.each([
+      ['an empty store', {}],
+      ['no record', { [AgentMap.PredictTrader]: { isInitialFunded: {} } }],
+      [
+        'a record that says not funded',
+        {
+          [AgentMap.PredictTrader]: {
+            isInitialFunded: { [DEFAULT_SERVICE_CONFIG_ID]: false },
+          },
+        },
+      ],
+    ])('counts as set up with %s', (_, storeState) => {
+      mockAgentSafe(MOCK_MULTISIG_ADDRESS);
+      mockUseStore.mockReturnValue({ storeState });
 
       const { result } = renderHook(() => useIsInitiallyFunded());
       expect(result.current.isInitialFunded).toBe(true);
@@ -173,18 +183,7 @@ describe('useIsInitiallyFunded', () => {
     });
 
     it('does not count an agent without one as set up', () => {
-      mockUseServices.mockReturnValue({
-        services: [
-          makeService({
-            home_chain: MiddlewareChainMap.GNOSIS,
-            chain_configs: makeChainConfig(MiddlewareChainMap.GNOSIS, {
-              multisig: undefined,
-            }),
-          }),
-        ],
-        selectedAgentType: AgentMap.PredictTrader,
-        selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
-      });
+      mockAgentSafe();
       mockUseStore.mockReturnValue({ storeState: {} });
 
       const { result } = renderHook(() => useIsInitiallyFunded());

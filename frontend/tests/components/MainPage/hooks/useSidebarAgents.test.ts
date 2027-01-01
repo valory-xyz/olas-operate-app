@@ -287,6 +287,14 @@ describe('useSidebarAgents', () => {
       expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Main);
     });
 
+    it('selects an agent that can be read before one that cannot', () => {
+      defaultSetup({ unreadableAgents: [{ serviceConfigId: 'sc-3' }] });
+      const { result } = renderHook(() => useSidebarAgents());
+      act(() => result.current.setPendingArchiveInstanceId('sc-1'));
+      act(() => result.current.handleArchiveConfirm());
+      expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-2');
+    });
+
     it('selects an unreadable agent, unless archived, when no other is left', () => {
       defaultSetup({
         services: [twoServices[0]],

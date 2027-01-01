@@ -1,9 +1,9 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { EventEmitter } from 'events';
 
 import type * as LaunchSequence from '../../../electron/utils/launchSequence';
 import type * as PearlStart from '../../../electron/utils/pearlStart';
 import { makeFakeDaemon } from '../helpers/fakeDaemon';
+import { loadSplashPreload } from '../helpers/loadPreload';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 
@@ -113,15 +113,26 @@ describe('createPearlStart', () => {
   });
 });
 
-describe('the start-failure channel', () => {
-  it('is the one the splash listens to', () => {
-    const preload = readFileSync(
-      join(__dirname, '../../../electron/preload-splash.js'),
-      'utf8',
+describe('a failure sent to the splash', () => {
+  it('reaches its page through the bridge, until it stops listening', async () => {
+    const { start, splash } = setup();
+    const ipcRenderer = new EventEmitter();
+    splash.webContents.send.mockImplementation((channel, ...args) =>
+      ipcRenderer.emit(channel, {}, ...args),
     );
-    const listened = [...preload.matchAll(/ipcRenderer\.on\('([^']+)'/g)].map(
-      (match) => match[1],
-    );
-    expect(listened).toContain('start-failure');
+    const { onStartFailure } = loadSplashPreload(ipcRenderer) as {
+      onStartFailure: (callback: jest.Mock) => () => void;
+    };
+    const showFailure = jest.fn();
+    const stopListening = onStartFailure(showFailure);
+
+    await start.run(async () => {
+      throw diskFull();
+    });
+    stopListening();
+    await start.run(async () => undefined);
+
+    expect(splash.webContents.send).toHaveBeenCalledTimes(2);
+    expect(showFailure.mock.calls).toEqual([[{ code: 'DISK_FULL' }]]);
   });
 });

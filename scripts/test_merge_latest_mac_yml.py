@@ -59,6 +59,7 @@ class TestMergeLatestMacYml(unittest.TestCase):
                     ["minimumSystemVersion: 22.0.0"],
                 )
                 self.assertIn("version: 1.2.3", lines)
+                self.assertNotIn("releaseNotes: |", lines)
                 self.assertIn("releaseDate: '2027-01-01T00:00:00.000Z'", lines)
                 for arch in archs:
                     self.assertIn(f"  - url: Pearl-1.2.3-{arch}-mac.zip", lines)

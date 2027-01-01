@@ -56,6 +56,8 @@ describe('useCreateFirstWallet', () => {
     expect(mockLogToElectron).toHaveBeenCalledWith(
       'Wallet creation failed: Error: Failed to create EOA',
     );
+    expect(mockSetMnemonicExists).not.toHaveBeenCalled();
+    expect(mockSetPassword).not.toHaveBeenCalled();
     expect(mockSetUserLoggedIn).not.toHaveBeenCalled();
     expect(mockGoto).not.toHaveBeenCalled();
   });
