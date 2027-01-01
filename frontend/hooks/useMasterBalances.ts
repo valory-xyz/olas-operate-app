@@ -41,7 +41,7 @@ const formatRequirement = (requirement?: string) => {
 export const useMasterBalances = () => {
   const { selectedAgentConfig } = useServices();
   const { masterSafes, masterEoa } = useMasterWalletContext();
-  const { isLoaded, walletBalances } = useBalanceContext();
+  const { isLoaded, isLoading, walletBalances } = useBalanceContext();
 
   /**
    * Unstaked balances across all master safes and EOA (all chains)
@@ -229,6 +229,7 @@ export const useMasterBalances = () => {
 
   return {
     isLoaded,
+    isLoading,
 
     // master safe
     getMasterSafeNativeBalanceOf,

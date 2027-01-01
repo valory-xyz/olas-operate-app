@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { sum } from 'lodash';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { compact, sum, toLower } from 'lodash';
 import {
   createContext,
   Dispatch,
@@ -7,7 +7,9 @@ import {
   SetStateAction,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -15,20 +17,36 @@ import { TokenSymbolMap } from '@/config/tokens';
 import { EvmChainId, FIFTEEN_SECONDS_INTERVAL } from '@/constants';
 import { usePageState } from '@/hooks/usePageState';
 import { Address } from '@/types/Address';
-import { CrossChainStakedBalances, WalletBalance } from '@/types/Balance';
+import {
+  ChainBalanceState,
+  ChainReads,
+  CrossChainStakedBalances,
+  WalletBalance,
+} from '@/types/Balance';
 import { areAddressesEqual } from '@/utils';
 
 import { MasterWalletContext } from '../MasterWalletProvider';
 import { OnlineStatusContext } from '../OnlineStatusProvider';
 import { ServicesContext } from '../ServicesProvider';
-import { getCrossChainBalances } from './utils';
+import { getCrossChainBalances, mergeChainReads } from './utils';
+
+const NEVER_READ: ChainBalanceState = { status: 'never_read', readAt: null };
 
 export const BalanceContext = createContext<{
+  /** The first read of the current wallets is running, also after an older one. */
   isLoading: boolean;
   /** @deprecated use isLoading instead */
   isLoaded: boolean;
   updateBalances: () => Promise<void>;
   setIsPaused: Dispatch<SetStateAction<boolean>>;
+  /**
+   * Whether the balances of a chain are current. With a wallet address, a chain
+   * whose last complete read didn't cover that wallet counts as never read.
+   */
+  getChainBalanceState: (
+    chainId: EvmChainId,
+    walletAddress?: Address,
+  ) => ChainBalanceState;
   walletBalances?: WalletBalance[];
   stakedBalances?: CrossChainStakedBalances;
   totalOlasBalance?: number;
@@ -60,6 +78,7 @@ export const BalanceContext = createContext<{
   isLoading: false,
   isLoaded: false,
   updateBalances: async () => {},
+  getChainBalanceState: () => NEVER_READ,
   getStakedOlasBalanceOf: () => 0,
   getStakedOlasBalanceByServiceConfigId: () => 0,
   isPaused: false,
@@ -74,15 +93,24 @@ export const BalanceProvider = ({ children }: PropsWithChildren) => {
     useContext(ServicesContext);
   const [isPaused, setIsPaused] = useState(false);
 
+  // Only in memory: a restart starts without balances.
+  const chainReads = useRef<ChainReads>({});
+
+  // Reads pause while offline, which counts as a failed read.
+  const [lastOfflineAt, setLastOfflineAt] = useState(0);
+  useEffect(() => {
+    if (!isOnline) return;
+    return () => setLastOfflineAt(Date.now());
+  }, [isOnline]);
+
   const refetchInterval = useMemo(
     () => (isPaused ? false : FIFTEEN_SECONDS_INTERVAL),
     [isPaused],
   );
 
-  const { isLoading, data, refetch } = useQuery({
+  const { data, isFetching, isPending, isPlaceholderData, refetch } = useQuery({
     queryKey: [
       'balances',
-      isOnline,
       masterWallets?.map((w) => w.address),
       services?.map((s) => s.service_config_id),
       serviceWallets?.map((sw) => sw.address),
@@ -92,12 +120,49 @@ export const BalanceProvider = ({ children }: PropsWithChildren) => {
         throw new Error('Invalid state, should not be enabled');
       }
 
-      return getCrossChainBalances({ services, masterWallets, serviceWallets });
+      const balances = await getCrossChainBalances({
+        services,
+        masterWallets,
+        serviceWallets,
+      });
+      chainReads.current = mergeChainReads(chainReads.current, balances, {
+        wallets: [...masterWallets, ...(serviceWallets ?? [])].map(
+          ({ address }) => address,
+        ),
+        readAt: Date.now(),
+      });
+
+      const reads = compact(Object.values(chainReads.current));
+      return {
+        chainReads: chainReads.current,
+        walletBalances: reads.flatMap((read) => read.walletBalances),
+        stakedBalances: reads.flatMap((read) => read.stakedBalances),
+      };
     },
+    placeholderData: keepPreviousData,
+    // Coming back to earlier wallets must not bring back their older read.
+    gcTime: 0,
     enabled:
       isOnline && isUserLoggedIn && !!masterWallets?.length && !!services,
     refetchInterval,
   });
+
+  const isFirstRead = isPending || isPlaceholderData;
+
+  const getChainBalanceState = useCallback(
+    (chainId: EvmChainId, walletAddress?: Address): ChainBalanceState => {
+      const read = data?.chainReads[chainId];
+      if (!read) return NEVER_READ;
+      if (walletAddress && !read.wallets.includes(toLower(walletAddress))) {
+        return NEVER_READ;
+      }
+
+      const isOld =
+        !isOnline || read.hasFailedSince || read.readAt <= lastOfflineAt;
+      return { status: isOld ? 'old' : 'fresh', readAt: read.readAt };
+    },
+    [data, isOnline, lastOfflineAt],
+  );
 
   const walletBalances = useMemo(() => data?.walletBalances ?? [], [data]);
   const stakedBalances = useMemo(() => data?.stakedBalances ?? [], [data]);
@@ -179,8 +244,9 @@ export const BalanceProvider = ({ children }: PropsWithChildren) => {
   return (
     <BalanceContext.Provider
       value={{
-        isLoading,
-        isLoaded: !!data,
+        isLoading: isFetching && isFirstRead,
+        isLoaded: !!data && !isPlaceholderData,
+        getChainBalanceState,
         walletBalances,
         totalOlasBalance,
         totalEthBalance,

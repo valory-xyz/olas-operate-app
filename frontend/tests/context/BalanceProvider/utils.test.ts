@@ -5,7 +5,11 @@ import {
   TokenSymbolMap,
   TokenType,
 } from '../../../config/tokens';
-import { EvmChainIdMap, MiddlewareChainMap } from '../../../constants/chains';
+import {
+  EvmChainId,
+  EvmChainIdMap,
+  MiddlewareChainMap,
+} from '../../../constants/chains';
 import { SERVICE_REGISTRY_L2_SERVICE_STATE } from '../../../constants/serviceRegistryL2ServiceState';
 import {
   AgentWallet,
@@ -15,8 +19,10 @@ import {
 import {
   getCrossChainBalances,
   getCrossChainWalletBalances,
+  mergeChainReads,
 } from '../../../context/BalanceProvider/utils';
 import { StakedAgentService } from '../../../service/agents/shared-services/StakedAgentService';
+import { WalletBalance } from '../../../types/Balance';
 import { MiddlewareServiceResponse } from '../../../types/Service';
 import {
   AGENT_KEY_ADDRESS,
@@ -89,6 +95,9 @@ beforeEach(() => {
 });
 
 // --- Helpers ---
+
+const readZeroes = async (calls: unknown[]) =>
+  calls.map(() => BigNumber.from(0));
 
 /**
  * Sets up mockProviders with a single chain entry.
@@ -174,10 +183,10 @@ describe('getCrossChainWalletBalances', () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
       // Multicall for ERC20 tokens — return zero for each wallet
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const eoa = makeMasterEoa();
-      const result = await getCrossChainWalletBalances([eoa]);
+      const { balances: result } = await getCrossChainWalletBalances([eoa]);
 
       // Should have native + ERC20/wrapped entries for the EOA
       expect(result.length).toBeGreaterThan(0);
@@ -200,10 +209,10 @@ describe('getCrossChainWalletBalances', () => {
           .mockResolvedValue(BigNumber.from('3000000000000000000')),
       };
       const gnosisMulticall = {
-        all: jest.fn().mockResolvedValue([]),
+        all: jest.fn(readZeroes),
       };
       const baseMulticall = {
-        all: jest.fn().mockResolvedValue([]),
+        all: jest.fn(readZeroes),
       };
 
       mockProviders = [
@@ -219,7 +228,9 @@ describe('getCrossChainWalletBalances', () => {
 
       const gnosisSafe = makeMasterSafe(EvmChainIdMap.Gnosis);
 
-      const result = await getCrossChainWalletBalances([gnosisSafe]);
+      const { balances: result } = await getCrossChainWalletBalances([
+        gnosisSafe,
+      ]);
 
       // Should have results on Gnosis (native balance fetched)
       expect(gnosisProvider.getBalance).toHaveBeenCalledTimes(1);
@@ -244,10 +255,10 @@ describe('getCrossChainWalletBalances', () => {
       const oneEther = BigNumber.from('1000000000000000000');
       mockGetBalance.mockResolvedValue(oneEther);
       // Multicall for non-native tokens
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const eoa = makeMasterEoa();
-      const result = await getCrossChainWalletBalances([eoa]);
+      const { balances: result } = await getCrossChainWalletBalances([eoa]);
 
       const nativeBalance = result.find((r) => r.isNative);
       expect(nativeBalance).toBeDefined();
@@ -261,23 +272,6 @@ describe('getCrossChainWalletBalances', () => {
         (t) => t.tokenType === TokenType.NativeGas,
       );
       expect(nativeBalance!.symbol).toBe(nativeToken!.symbol);
-    });
-
-    it('handles native balance fetch errors gracefully', async () => {
-      setupSingleChainProvider(EvmChainIdMap.Gnosis);
-      mockGetBalance.mockRejectedValue(new Error('RPC error'));
-      // Multicall for ERC20 tokens
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
-
-      const eoa = makeMasterEoa();
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      const result = await getCrossChainWalletBalances([eoa]);
-
-      // Native balance call fails, so no native entries
-      const nativeBalances = result.filter((r) => r.isNative);
-      expect(nativeBalances).toHaveLength(0);
-
-      consoleSpy.mockRestore();
     });
   });
 
@@ -299,7 +293,7 @@ describe('getCrossChainWalletBalances', () => {
       mockMulticallAll.mockResolvedValue(erc20Balances);
 
       const eoa = makeMasterEoa();
-      const result = await getCrossChainWalletBalances([eoa]);
+      const { balances: result } = await getCrossChainWalletBalances([eoa]);
 
       const erc20Results = result.filter((r) => !r.isNative);
       expect(erc20Results.length).toBe(erc20Tokens.length);
@@ -319,7 +313,9 @@ describe('getCrossChainWalletBalances', () => {
         .mockResolvedValueOnce([BigNumber.from(5_000_000)]) // USDC
         .mockResolvedValueOnce([BigNumber.from(7_000_000)]); // USDG
 
-      const result = await getCrossChainWalletBalances([makeMasterEoa()]);
+      const { balances: result } = await getCrossChainWalletBalances([
+        makeMasterEoa(),
+      ]);
 
       expect(
         result
@@ -346,7 +342,7 @@ describe('getCrossChainWalletBalances', () => {
       );
 
       const eoa = makeMasterEoa();
-      const result = await getCrossChainWalletBalances([eoa]);
+      const { balances: result } = await getCrossChainWalletBalances([eoa]);
 
       const wrappedTokenConfigs = Object.values(gnosisTokens).filter(
         (t) => t.tokenType === TokenType.Wrapped,
@@ -385,7 +381,7 @@ describe('getCrossChainWalletBalances', () => {
       }
 
       const eoa = makeMasterEoa();
-      const result = await getCrossChainWalletBalances([eoa]);
+      const { balances: result } = await getCrossChainWalletBalances([eoa]);
 
       // Gnosis always has a 6-decimal token (USDC.e)
       expect(sixDecimalToken).toBeDefined();
@@ -404,15 +400,15 @@ describe('getCrossChainWalletBalances', () => {
       // Two wallets => two getBalance calls
       mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
       // Multicall returns balances for 2 wallets per call
-      mockMulticallAll.mockResolvedValue([
-        BigNumber.from(0),
-        BigNumber.from(0),
-      ]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const eoa = makeMasterEoa();
       const safe = makeMasterSafe(EvmChainIdMap.Gnosis);
 
-      const result = await getCrossChainWalletBalances([eoa, safe]);
+      const { balances: result } = await getCrossChainWalletBalances([
+        eoa,
+        safe,
+      ]);
 
       // Both wallets should have native balance entries
       const nativeResults = result.filter((r) => r.isNative);
@@ -426,52 +422,61 @@ describe('getCrossChainWalletBalances', () => {
   describe('empty wallets', () => {
     it('returns empty array when no wallets provided', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
-      const result = await getCrossChainWalletBalances([]);
+      const { balances: result } = await getCrossChainWalletBalances([]);
       expect(result).toEqual([]);
     });
   });
 
-  describe('chain-level error handling', () => {
-    it('catches per-chain errors and continues', async () => {
-      // Setup two chains: first throws, second succeeds
-      const failingProvider = {
-        getBalance: jest.fn().mockImplementation(() => {
-          throw new Error('Chain unavailable');
-        }),
+  describe('a balance that cannot be read', () => {
+    const ONE = BigNumber.from('1000000000000000000');
+    const readWith = (
+      gnosisGetBalance: jest.Mock,
+      gnosisMulticall: jest.Mock,
+    ) => {
+      const working = {
+        provider: { getBalance: jest.fn().mockResolvedValue(ONE) },
+        multicallProvider: { all: jest.fn().mockResolvedValue([ONE]) },
       };
-      const workingProvider = {
-        getBalance: jest
-          .fn()
-          .mockResolvedValue(BigNumber.from('1000000000000000000')),
-      };
-      const failingMulticall = { all: jest.fn() };
-      const workingMulticall = {
-        all: jest.fn().mockResolvedValue([BigNumber.from(0)]),
-      };
-
       mockProviders = [
         [
           String(EvmChainIdMap.Gnosis),
-          { provider: failingProvider, multicallProvider: failingMulticall },
+          {
+            provider: { getBalance: gnosisGetBalance },
+            multicallProvider: { all: gnosisMulticall },
+          },
         ],
-        [
-          String(EvmChainIdMap.Base),
-          { provider: workingProvider, multicallProvider: workingMulticall },
-        ],
+        [String(EvmChainIdMap.Base), working],
       ] as unknown as ProviderEntry[];
+      return getCrossChainWalletBalances([makeMasterEoa()]);
+    };
 
-      const eoa = makeMasterEoa();
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      const result = await getCrossChainWalletBalances([eoa]);
+    it.each([
+      [
+        'native balance',
+        jest.fn().mockRejectedValue(new Error('RPC error')),
+        jest.fn().mockResolvedValue([ONE]),
+      ],
+      [
+        'one token',
+        jest.fn().mockResolvedValue(ONE),
+        jest
+          .fn()
+          .mockResolvedValueOnce([ONE])
+          .mockRejectedValueOnce(new Error('RPC error'))
+          .mockResolvedValue([ONE]),
+      ],
+    ])(
+      'leaves out the whole chain when its %s fails, and keeps the others',
+      async (_, getBalance, multicall) => {
+        const { balances, readChains } = await readWith(getBalance, multicall);
 
-      // Should still get results from Base
-      const baseResults = result.filter(
-        (r) => r.evmChainId === EvmChainIdMap.Base,
-      );
-      expect(baseResults.length).toBeGreaterThan(0);
-
-      consoleSpy.mockRestore();
-    });
+        expect(readChains).toEqual([EvmChainIdMap.Base]);
+        expect(balances.length).toBeGreaterThan(0);
+        expect(
+          balances.every(({ evmChainId }) => evmChainId === EvmChainIdMap.Base),
+        ).toBe(true);
+      },
+    );
   });
 });
 
@@ -480,7 +485,7 @@ describe('getCrossChainBalances', () => {
     it('returns wallet balances and staked balances', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       mockGetServiceRegistryInfo.mockResolvedValue({
         bondValue: 10,
@@ -509,7 +514,7 @@ describe('getCrossChainBalances', () => {
     it('includes serviceWallets in wallet balance fetching', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from('500000000000000000'));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
       mockGetServiceRegistryInfo.mockResolvedValue({
         bondValue: 0,
         depositValue: 0,
@@ -543,7 +548,7 @@ describe('getCrossChainBalances', () => {
     it('passes only Safe wallets as masterSafeAddresses for staked balances', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
       mockGetServiceRegistryInfo.mockResolvedValue({
         bondValue: 5,
         depositValue: 10,
@@ -567,65 +572,21 @@ describe('getCrossChainBalances', () => {
     });
   });
 
-  describe('Promise.allSettled graceful degradation', () => {
-    it('returns empty walletBalances if wallet balance fetch rejects', async () => {
-      // Make providers throw on iteration to fail getCrossChainWalletBalances
-      mockProviders = [
-        [
-          String(EvmChainIdMap.Gnosis),
-          {
-            provider: {
-              getBalance: jest.fn().mockImplementation(() => {
-                throw new Error('Provider exploded');
-              }),
-            },
-            multicallProvider: mockMulticallProvider,
-          },
-        ],
-      ] as unknown as ProviderEntry[];
+  it("leaves out the service's whole chain when its staked balance cannot be read", async () => {
+    setupSingleChainProvider(EvmChainIdMap.Gnosis);
+    mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
+    mockMulticallAll.mockImplementation(readZeroes);
+    mockGetServiceRegistryInfo.mockRejectedValue(new Error('Registry error'));
 
-      // Note: getCrossChainWalletBalances catches per-chain errors internally,
-      // so it doesn't actually reject. Let's test the staked side instead.
-      mockGetServiceRegistryInfo.mockRejectedValue(new Error('Registry down'));
-
-      const eoa = makeMasterEoa();
-      const safe = makeMasterSafe(EvmChainIdMap.Gnosis);
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-      const result = await getCrossChainBalances({
-        services: [makeMiddlewareService()],
-        masterWallets: [eoa, safe],
-      });
-
-      // Staked balances should be empty due to rejection
-      // (Promise.allSettled catches it)
-      expect(result.stakedBalances).toEqual([]);
-
-      consoleSpy.mockRestore();
+    const result = await getCrossChainBalances({
+      services: [makeMiddlewareService()],
+      masterWallets: [makeMasterEoa(), makeMasterSafe(EvmChainIdMap.Gnosis)],
     });
 
-    it('returns empty stakedBalances if registry info fetch fails', async () => {
-      setupSingleChainProvider(EvmChainIdMap.Gnosis);
-      mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
-
-      mockGetServiceRegistryInfo.mockRejectedValue(new Error('Registry error'));
-
-      const eoa = makeMasterEoa();
-      const safe = makeMasterSafe(EvmChainIdMap.Gnosis);
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-      const result = await getCrossChainBalances({
-        services: [makeMiddlewareService()],
-        masterWallets: [eoa, safe],
-      });
-
-      // Wallet balances should still work
-      expect(result.walletBalances.length).toBeGreaterThan(0);
-      // Staked balances should be empty
-      expect(result.stakedBalances).toEqual([]);
-
-      consoleSpy.mockRestore();
+    expect(result).toEqual({
+      readChains: [],
+      walletBalances: [],
+      stakedBalances: [],
     });
   });
 
@@ -672,7 +633,7 @@ describe('getCrossChainBalances', () => {
       async ({ state, expectedBond, expectedDeposit }) => {
         setupSingleChainProvider(EvmChainIdMap.Gnosis);
         mockGetBalance.mockResolvedValue(BigNumber.from(0));
-        mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+        mockMulticallAll.mockImplementation(readZeroes);
 
         mockGetServiceRegistryInfo.mockResolvedValue({
           bondValue: 100,
@@ -699,7 +660,7 @@ describe('getCrossChainBalances', () => {
     it('unknown state: keeps both unchanged and logs error', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       mockGetServiceRegistryInfo.mockResolvedValue({
         bondValue: 100,
@@ -729,7 +690,7 @@ describe('getCrossChainBalances', () => {
     it('skips services with null/invalid serviceNftTokenId', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const serviceNoToken = makeMiddlewareService({ token: null });
       const eoa = makeMasterEoa();
@@ -747,7 +708,7 @@ describe('getCrossChainBalances', () => {
     it('skips services with token = 0 (invalid service id)', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const serviceZeroToken = makeMiddlewareService({ token: 0 });
       const eoa = makeMasterEoa();
@@ -765,7 +726,7 @@ describe('getCrossChainBalances', () => {
     it('skips services with token = -1 (invalid service id)', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const serviceMinusOne = makeMiddlewareService({ token: -1 });
       const eoa = makeMasterEoa();
@@ -783,7 +744,7 @@ describe('getCrossChainBalances', () => {
     it('skips services when no matching masterSafe exists for the chain', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       // Service is on Gnosis, but Safe is on Base
       const service = makeMiddlewareService();
@@ -812,7 +773,7 @@ describe('getCrossChainBalances', () => {
       ] as unknown as ProviderEntry[];
 
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const SECOND_CONFIG_ID = MOCK_SERVICE_CONFIG_ID_3;
 
@@ -867,7 +828,7 @@ describe('getCrossChainBalances', () => {
     it('logs error for rejected individual service promises', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       mockGetServiceRegistryInfo.mockRejectedValue(new Error('Network error'));
 
@@ -883,6 +844,7 @@ describe('getCrossChainBalances', () => {
       expect(consoleSpy).toHaveBeenCalledWith(
         'Error fetching registry details for',
         DEFAULT_SERVICE_CONFIG_ID,
+        expect.any(Error),
       );
       expect(result.stakedBalances).toHaveLength(0);
 
@@ -892,7 +854,7 @@ describe('getCrossChainBalances', () => {
     it('includes multisig address from chain_configs in staked balance result', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       mockGetServiceRegistryInfo.mockResolvedValue({
         bondValue: 5,
@@ -921,7 +883,7 @@ describe('getCrossChainBalances', () => {
     it('skips wallets with invalid addresses for native balance fetch', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from('1000000000000000000'));
-      mockMulticallAll.mockResolvedValue([BigNumber.from(0)]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       // Create a wallet with an invalid (non-checksummed, invalid) address
       const invalidWallet = {
@@ -930,7 +892,9 @@ describe('getCrossChainBalances', () => {
         owner: WALLET_OWNER.Master,
       };
 
-      const result = await getCrossChainWalletBalances([invalidWallet]);
+      const { balances: result } = await getCrossChainWalletBalances([
+        invalidWallet,
+      ]);
 
       // The invalid address wallet should be skipped for native balance
       const nativeResults = result.filter((r) => r.isNative);
@@ -938,41 +902,11 @@ describe('getCrossChainBalances', () => {
     });
   });
 
-  describe('walletBalances rejected in getCrossChainBalances', () => {
-    it('returns empty walletBalances when getCrossChainWalletBalances rejects', async () => {
-      // Make providers throw an error that breaks the iteration
-      // by setting providers as an object with a throwing iterator
-      const throwingProviders = {
-        [Symbol.iterator]: () => {
-          throw new Error('Providers iteration exploded');
-        },
-      };
-      mockProviders = throwingProviders as unknown as typeof mockProviders;
-
-      mockGetServiceRegistryInfo.mockResolvedValue({
-        bondValue: 10,
-        depositValue: 20,
-        serviceState: SERVICE_REGISTRY_L2_SERVICE_STATE.Deployed,
-      });
-
-      const eoa = makeMasterEoa();
-      const safe = makeMasterSafe(EvmChainIdMap.Gnosis);
-
-      const result = await getCrossChainBalances({
-        services: [makeMiddlewareService()],
-        masterWallets: [eoa, safe],
-      });
-
-      // walletBalances should be empty due to rejection
-      expect(result.walletBalances).toEqual([]);
-    });
-  });
-
   describe('empty inputs', () => {
     it('returns empty arrays when services is empty', async () => {
       setupSingleChainProvider(EvmChainIdMap.Gnosis);
       mockGetBalance.mockResolvedValue(BigNumber.from(0));
-      mockMulticallAll.mockResolvedValue([]);
+      mockMulticallAll.mockImplementation(readZeroes);
 
       const eoa = makeMasterEoa();
 
@@ -994,6 +928,53 @@ describe('getCrossChainBalances', () => {
 
       expect(result.walletBalances).toEqual([]);
       expect(result.stakedBalances).toEqual([]);
+    });
+  });
+});
+
+describe('mergeChainReads', () => {
+  const makeBalance = (
+    evmChainId: EvmChainId,
+    balance: number,
+  ): WalletBalance => ({
+    walletAddress: DEFAULT_EOA_ADDRESS,
+    evmChainId,
+    symbol: TokenSymbolMap.OLAS,
+    isNative: false,
+    balance,
+  });
+  const { Gnosis, Base } = EvmChainIdMap;
+  const wallets = [DEFAULT_EOA_ADDRESS];
+
+  it('takes over the chains that were read and keeps the last read of the others', () => {
+    const first = mergeChainReads(
+      {},
+      {
+        readChains: [Gnosis, Base],
+        walletBalances: [makeBalance(Gnosis, 1), makeBalance(Base, 2)],
+        stakedBalances: [],
+      },
+      { wallets, readAt: 1000 },
+    );
+    const second = mergeChainReads(
+      first,
+      {
+        readChains: [Base],
+        walletBalances: [makeBalance(Base, 3)],
+        stakedBalances: [],
+      },
+      { wallets, readAt: 2000 },
+    );
+
+    expect(second[Gnosis]).toMatchObject({
+      readAt: 1000,
+      hasFailedSince: true,
+      walletBalances: [makeBalance(Gnosis, 1)],
+    });
+    expect(second[Base]).toMatchObject({
+      readAt: 2000,
+      hasFailedSince: false,
+      walletBalances: [makeBalance(Base, 3)],
     });
   });
 });

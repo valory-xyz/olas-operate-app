@@ -125,20 +125,6 @@ describe('ALL_STAKING_CONTRACT_DETAILS', () => {
   });
 });
 
-describe('STAKING_PROGRAM_KEY', () => {
-  it('embeds chainId and serviceConfigId in the key', () => {
-    const key = REACT_QUERY_KEYS.STAKING_PROGRAM_KEY(100, 3);
-    expect(key[0]).toBe('stakingProgram');
-    expect(key[1]).toBe(100);
-    expect(key[2]).toBe(3);
-  });
-
-  it('defaults serviceConfigId to 0 when omitted', () => {
-    const key = REACT_QUERY_KEYS.STAKING_PROGRAM_KEY(100);
-    expect(key[2]).toBe(0);
-  });
-});
-
 describe('LATEST_EPOCH_TIME_KEY', () => {
   it('embeds chainId and stakingProgramId in the key', () => {
     const key = REACT_QUERY_KEYS.LATEST_EPOCH_TIME_KEY(100, 'pearl_beta_6');

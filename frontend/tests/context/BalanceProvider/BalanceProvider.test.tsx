@@ -1,6 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import { act, PropsWithChildren, useContext } from 'react';
+import { act, PropsWithChildren, useContext, useState } from 'react';
 
 import { AGENT_CONFIG } from '../../../config/agents';
 import { TokenSymbolMap } from '../../../config/tokens';
@@ -44,8 +44,16 @@ jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 
 const mockGetCrossChainBalances = jest.fn();
 jest.mock('../../../context/BalanceProvider/utils', () => ({
-  getCrossChainBalances: (...args: unknown[]) =>
-    mockGetCrossChainBalances(...args),
+  ...jest.requireActual('../../../context/BalanceProvider/utils'),
+  getCrossChainBalances: async (...args: unknown[]) => {
+    const balances = await mockGetCrossChainBalances(...args);
+    return {
+      readChains: [EvmChainIdMap.Gnosis, EvmChainIdMap.Base],
+      stakedBalances: [],
+      walletBalances: [],
+      ...balances,
+    };
+  },
 }));
 
 const defaultAgentConfig: AgentConfig = AGENT_CONFIG[AgentMap.PredictTrader];
@@ -88,7 +96,11 @@ type WrapperOptions = {
   selectedAgentConfig?: AgentConfig;
 };
 
-const createWrapper = (options: WrapperOptions = {}) => {
+const Providers = ({
+  children,
+  client,
+  ...options
+}: PropsWithChildren<WrapperOptions & { client: QueryClient }>) => {
   const {
     isOnline = true,
     isUserLoggedIn = true,
@@ -103,11 +115,8 @@ const createWrapper = (options: WrapperOptions = {}) => {
       ? undefined
       : (options.services ?? [defaultService]);
 
-  const queryClient = createTestQueryClient();
-
-  // eslint-disable-next-line react/display-name
-  return ({ children }: PropsWithChildren) => (
-    <QueryClientProvider client={queryClient}>
+  return (
+    <QueryClientProvider client={client}>
       <OnlineStatusContext.Provider value={{ isOnline }}>
         <PageStateContext.Provider
           value={
@@ -152,6 +161,17 @@ const createWrapper = (options: WrapperOptions = {}) => {
         </PageStateContext.Provider>
       </OnlineStatusContext.Provider>
     </QueryClientProvider>
+  );
+};
+
+const createWrapper = (options: WrapperOptions = {}) => {
+  const queryClient = createTestQueryClient();
+
+  // eslint-disable-next-line react/display-name
+  return ({ children }: PropsWithChildren) => (
+    <Providers {...options} client={queryClient}>
+      {children}
+    </Providers>
   );
 };
 
@@ -275,22 +295,6 @@ describe('BalanceProvider', () => {
         expect(result.current.isLoaded).toBe(true);
       });
       expect(result.current.walletBalances).toEqual(balances);
-    });
-
-    it('defaults walletBalances to empty array when data has no walletBalances', async () => {
-      mockGetCrossChainBalances.mockResolvedValue({
-        walletBalances: undefined,
-        stakedBalances: undefined,
-      });
-
-      const { result } = renderHook(() => useContext(BalanceContext), {
-        wrapper: createWrapper(),
-      });
-
-      await waitFor(() => {
-        expect(result.current.isLoaded).toBe(true);
-      });
-      expect(result.current.walletBalances).toEqual([]);
     });
 
     it('sets stakedBalances from data', async () => {
@@ -971,6 +975,136 @@ describe('BalanceProvider', () => {
       });
       expect(result.current.totalEthBalance).toBe(0);
       expect(result.current.totalOlasBalance).toBe(0);
+    });
+  });
+
+  describe('getChainBalanceState', () => {
+    const { Gnosis, Base } = EvmChainIdMap;
+    const readBoth = {
+      readChains: [Gnosis, Base],
+      walletBalances: [
+        makeWalletBalance({ balance: 1 }),
+        makeWalletBalance({ balance: 2, evmChainId: Base }),
+      ],
+    };
+    const READ_AT = new Date(2026, 6, 7, 14, 2).getTime();
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: READ_AT });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const flush = () => act(() => jest.advanceTimersByTimeAsync(0));
+    const waitForNextRead = () =>
+      act(() => jest.advanceTimersByTimeAsync(15_100));
+
+    const renderBalances = async (options: WrapperOptions = {}) => {
+      const connection: { setIsOnline?: (isOnline: boolean) => void } = {};
+      const queryClient = createTestQueryClient();
+      const rendered = renderHook(() => useContext(BalanceContext), {
+        wrapper: function Wrapper({ children }: PropsWithChildren) {
+          const [isOnline, setIsOnline] = useState(options.isOnline ?? true);
+          connection.setIsOnline = setIsOnline;
+          return (
+            <Providers {...options} isOnline={isOnline} client={queryClient}>
+              {children}
+            </Providers>
+          );
+        },
+      });
+      await flush();
+      return {
+        ...rendered,
+        setIsOnline: async (isOnline: boolean) => {
+          act(() => connection.setIsOnline?.(isOnline));
+          await flush();
+        },
+      };
+    };
+
+    it('is fresh after a complete read, and never read for a wallet it did not cover', async () => {
+      mockGetCrossChainBalances.mockResolvedValue(readBoth);
+      const { result } = await renderBalances();
+      const { getChainBalanceState } = result.current;
+
+      const fresh = { status: 'fresh', readAt: READ_AT };
+      expect(getChainBalanceState(Gnosis)).toEqual(fresh);
+      expect(getChainBalanceState(Gnosis, DEFAULT_SAFE_ADDRESS)).toEqual(fresh);
+      expect(getChainBalanceState(Gnosis, SECOND_SAFE_ADDRESS).status).toBe(
+        'never_read',
+      );
+    });
+
+    it('is never read, and no longer loading, when the first read fails', async () => {
+      mockGetCrossChainBalances.mockResolvedValue({ readChains: [] });
+      const { result } = await renderBalances();
+
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.getChainBalanceState(Gnosis)).toEqual({
+        status: 'never_read',
+        readAt: null,
+      });
+    });
+
+    it('keeps the last read of a chain that fails as old, while the other stays fresh', async () => {
+      mockGetCrossChainBalances.mockResolvedValueOnce(readBoth);
+      const { result } = await renderBalances();
+
+      mockGetCrossChainBalances.mockResolvedValue({
+        readChains: [Base],
+        walletBalances: [makeWalletBalance({ balance: 3, evmChainId: Base })],
+      });
+      await waitForNextRead();
+
+      expect(result.current.getChainBalanceState(Gnosis)).toEqual({
+        status: 'old',
+        readAt: READ_AT,
+      });
+      expect(result.current.getChainBalanceState(Base).status).toBe('fresh');
+      expect(
+        result.current.walletBalances?.map(({ balance }) => balance).sort(),
+      ).toEqual([1, 3]);
+
+      mockGetCrossChainBalances.mockResolvedValue(readBoth);
+      await waitForNextRead();
+      const { status, readAt } = result.current.getChainBalanceState(Gnosis);
+      expect(status).toBe('fresh');
+      expect(readAt).toBeGreaterThan(READ_AT);
+    });
+
+    it('is old while offline and until the next good read', async () => {
+      mockGetCrossChainBalances.mockResolvedValueOnce(readBoth);
+      const { result, setIsOnline } = await renderBalances();
+
+      await setIsOnline(false);
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.walletBalances).toHaveLength(2);
+      expect(result.current.getChainBalanceState(Gnosis)).toEqual({
+        status: 'old',
+        readAt: READ_AT,
+      });
+
+      await waitForNextRead();
+      let answer: (balances: unknown) => void = () => {};
+      mockGetCrossChainBalances.mockReturnValueOnce(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      await setIsOnline(true);
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe('old');
+
+      answer(readBoth);
+      await flush();
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe('fresh');
+    });
+
+    it('is never read, not loading, when Pearl starts offline', async () => {
+      const { result } = await renderBalances({ isOnline: false });
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe(
+        'never_read',
+      );
     });
   });
 });

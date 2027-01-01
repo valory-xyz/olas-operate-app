@@ -1,7 +1,6 @@
-import { BigNumberish } from 'ethers';
 import { getAddress, isAddress } from 'ethers/lib/utils';
 import { Contract as MulticallContract } from 'ethers-multicall';
-import { isNil } from 'lodash';
+import { difference, isNil, mapValues, toLower } from 'lodash';
 
 import { ERC20_BALANCE_OF_STRING_FRAGMENT } from '@/abis/erc20';
 import { providers } from '@/config/providers';
@@ -17,7 +16,12 @@ import {
 } from '@/constants';
 import { StakedAgentService } from '@/service/agents/shared-services/StakedAgentService';
 import { MiddlewareServiceResponse } from '@/types';
-import { CrossChainStakedBalances, WalletBalance } from '@/types/Balance';
+import {
+  ChainReads,
+  CrossChainBalances,
+  CrossChainStakedBalances,
+  WalletBalance,
+} from '@/types/Balance';
 import { asEvmChainId } from '@/utils/middlewareHelpers';
 import { formatUnits } from '@/utils/numberFormatters';
 import { isValidServiceId } from '@/utils/service';
@@ -52,108 +56,98 @@ const correctBondDepositByServiceState = ({
   }
 };
 
-export const getCrossChainWalletBalances = async (
+const getChainWalletBalances = async (
+  [evmChainIdKey, { multicallProvider, provider }]: (typeof providers)[number],
   wallets: (MasterWallet | AgentWallet)[],
 ): Promise<WalletBalance[]> => {
-  const balanceResults: WalletBalance[] = [];
+  const evmChainId = +evmChainIdKey as EvmChainId;
+  const chainWallets = wallets.filter(
+    (wallet) =>
+      isAddress(wallet.address) &&
+      (wallet.type === WALLET_TYPE.EOA ||
+        (wallet.type === WALLET_TYPE.Safe && wallet.evmChainId === evmChainId)),
+  );
 
-  for (const [evmChainIdKey, { multicallProvider, provider }] of providers) {
-    try {
-      const providerEvmChainId = +evmChainIdKey as EvmChainId;
-      const tokensOnChain = TOKEN_CONFIG[providerEvmChainId];
-
-      const connectedWallets = wallets.filter((wallet) => {
-        const isEoa = wallet.type === WALLET_TYPE.EOA;
-        const isSafe = wallet.type === WALLET_TYPE.Safe;
-        const isOnActiveChain =
-          isEoa || (isSafe && wallet.evmChainId === providerEvmChainId);
-
-        return isOnActiveChain;
+  const balances: WalletBalance[] = [];
+  for (const { tokenType, symbol, address, decimals } of Object.values(
+    TOKEN_CONFIG[evmChainId],
+  )) {
+    if (tokenType === TokenType.NativeGas) {
+      const nativeBalances = await Promise.all(
+        chainWallets.map((wallet) =>
+          provider.getBalance(getAddress(wallet.address)),
+        ),
+      );
+      nativeBalances.forEach((balance, index) => {
+        balances.push({
+          walletAddress: chainWallets[index].address,
+          evmChainId,
+          symbol,
+          isNative: true,
+          balance: Number(formatUnits(balance)),
+          balanceString: formatUnits(balance),
+        });
       });
-
-      for (const {
-        tokenType,
-        symbol: tokenSymbol,
-        address: tokenAddress,
-        decimals,
-      } of Object.values(tokensOnChain)) {
-        const isNative = tokenType === TokenType.NativeGas;
-        const isErc20 = tokenType === TokenType.Erc20;
-        const isWrappedToken = tokenType === TokenType.Wrapped;
-
-        // get native balances for all relevant wallets
-        if (isNative) {
-          const nativeBalancePromises =
-            connectedWallets.map<Promise<BigNumberish> | null>(
-              ({ address: walletAddress }) => {
-                if (!isAddress(walletAddress)) return null;
-                return provider.getBalance(getAddress(walletAddress));
-              },
-            );
-
-          const nativeBalances = await Promise.all(nativeBalancePromises).catch(
-            (e) => {
-              console.error('Error fetching native balances:', e);
-              return [];
-            },
-          );
-
-          // add the results to the balance results
-          nativeBalances.forEach((balance, index) => {
-            if (!isNil(balance)) {
-              const address = connectedWallets[index].address;
-
-              balanceResults.push({
-                walletAddress: address,
-                evmChainId: providerEvmChainId,
-                symbol: tokenSymbol,
-                isNative: true,
-                balance: Number(formatUnits(balance)),
-                balanceString: formatUnits(balance),
-              });
-            }
-          });
-        }
-
-        // get erc20 balances for all relevant wallets
-        if (isErc20 || isWrappedToken) {
-          if (!tokenAddress) continue;
-
-          const erc20Contract = new MulticallContract(
-            tokenAddress,
-            ERC20_BALANCE_OF_STRING_FRAGMENT,
-          );
-
-          const relevantWalletsFiltered = connectedWallets.filter((wallet) =>
-            isAddress(wallet.address),
-          );
-
-          const erc20Calls = relevantWalletsFiltered.map((wallet) =>
-            erc20Contract.balanceOf(wallet.address),
-          );
-          const erc20Balances = await multicallProvider.all(erc20Calls);
-          const erc20Results = relevantWalletsFiltered.map(
-            ({ address: walletAddress }, index) => ({
-              walletAddress,
-              evmChainId: providerEvmChainId,
-              symbol: tokenSymbol,
-              isNative: false,
-              isWrappedToken,
-              /** @deprecated Use balanceString instead */
-              balance: Number(formatUnits(erc20Balances[index], decimals)),
-              balanceString: formatUnits(erc20Balances[index], decimals),
-            }),
-          ) satisfies WalletBalance[];
-
-          balanceResults.push(...erc20Results);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching balances for chain:', evmChainIdKey, error);
+      continue;
     }
+
+    const isWrappedToken = tokenType === TokenType.Wrapped;
+    if (!address || !(tokenType === TokenType.Erc20 || isWrappedToken)) {
+      continue;
+    }
+
+    const erc20Contract = new MulticallContract(
+      address,
+      ERC20_BALANCE_OF_STRING_FRAGMENT,
+    );
+    const erc20Balances = await multicallProvider.all(
+      chainWallets.map((wallet) => erc20Contract.balanceOf(wallet.address)),
+    );
+    chainWallets.forEach((wallet, index) => {
+      balances.push({
+        walletAddress: wallet.address,
+        evmChainId,
+        symbol,
+        isNative: false,
+        isWrappedToken,
+        /** @deprecated Use balanceString instead */
+        balance: Number(formatUnits(erc20Balances[index], decimals)),
+        balanceString: formatUnits(erc20Balances[index], decimals),
+      });
+    });
   }
 
-  return balanceResults;
+  return balances;
+};
+
+/**
+ * Reads every chain on its own. A chain counts as read only when all its
+ * balances were: with one missing, none of its balances are returned.
+ */
+export const getCrossChainWalletBalances = async (
+  wallets: (MasterWallet | AgentWallet)[],
+): Promise<{ balances: WalletBalance[]; readChains: EvmChainId[] }> => {
+  const results = await Promise.allSettled(
+    providers.map((entry) => getChainWalletBalances(entry, wallets)),
+  );
+
+  const balances: WalletBalance[] = [];
+  const readChains: EvmChainId[] = [];
+  results.forEach((result, index) => {
+    const [evmChainIdKey] = providers[index];
+    if (result.status === 'rejected') {
+      console.error(
+        'Error fetching balances for chain:',
+        evmChainIdKey,
+        result.reason,
+      );
+      return;
+    }
+    balances.push(...result.value);
+    readChains.push(+evmChainIdKey as EvmChainId);
+  });
+
+  return { balances, readChains };
 };
 
 /**
@@ -163,8 +157,12 @@ export const getCrossChainWalletBalances = async (
 const getCrossChainStakedBalances = async (
   services: MiddlewareServiceResponse[],
   masterSafeAddresses: MasterSafe[],
-): Promise<CrossChainStakedBalances> => {
-  const result: CrossChainStakedBalances = [];
+): Promise<{
+  balances: CrossChainStakedBalances;
+  failedChains: EvmChainId[];
+}> => {
+  const balances: CrossChainStakedBalances = [];
+  const failedChains: EvmChainId[] = [];
 
   const registryInfoPromises = services.map(async (service) => {
     const serviceConfigId = service.service_config_id;
@@ -201,7 +199,8 @@ const getCrossChainStakedBalances = async (
   registryInfos.forEach((res, idx) => {
     if (res.status !== 'fulfilled') {
       const id = services[idx].service_config_id;
-      console.error('Error fetching registry details for', id);
+      console.error('Error fetching registry details for', id, res.reason);
+      failedChains.push(asEvmChainId(services[idx].home_chain));
       return;
     }
 
@@ -210,7 +209,7 @@ const getCrossChainStakedBalances = async (
 
     const { serviceConfigId, chainId, depositValue, bondValue, serviceState } =
       value;
-    result.push({
+    balances.push({
       serviceConfigId,
       evmChainId: asEvmChainId(chainId),
       ...correctBondDepositByServiceState({
@@ -222,11 +221,12 @@ const getCrossChainStakedBalances = async (
     });
   });
 
-  return result;
+  return { balances, failedChains };
 };
 
 /**
- * Fetches wallet balances and staked balances.
+ * Fetches wallet balances and staked balances, and says which chains were read
+ * completely. Balances of any other chain are left out.
  */
 export const getCrossChainBalances = async ({
   services,
@@ -236,30 +236,49 @@ export const getCrossChainBalances = async ({
   services: MiddlewareServiceResponse[];
   masterWallets: MasterWallet[];
   serviceWallets?: AgentWallet[];
-}) => {
+}): Promise<CrossChainBalances> => {
   const masterSafes = masterWallets.filter(
     (masterWallet): masterWallet is MasterSafe =>
       masterWallet.type === WALLET_TYPE.Safe,
   );
 
-  const [walletBalancesResult, stakedBalancesResult] = await Promise.allSettled(
-    [
-      getCrossChainWalletBalances([
-        ...masterWallets,
-        ...(serviceWallets || []),
-      ]),
-      getCrossChainStakedBalances(services, masterSafes),
-    ],
-  );
+  const [wallet, staked] = await Promise.all([
+    getCrossChainWalletBalances([...masterWallets, ...(serviceWallets ?? [])]),
+    getCrossChainStakedBalances(services, masterSafes),
+  ]);
+
+  const readChains = difference(wallet.readChains, staked.failedChains);
+  const isRead = ({ evmChainId }: { evmChainId: number }) =>
+    readChains.includes(evmChainId as EvmChainId);
 
   return {
-    walletBalances:
-      walletBalancesResult.status === 'fulfilled'
-        ? walletBalancesResult.value
-        : [],
-    stakedBalances:
-      stakedBalancesResult.status === 'fulfilled'
-        ? stakedBalancesResult.value
-        : [],
+    readChains,
+    walletBalances: wallet.balances.filter(isRead),
+    stakedBalances: staked.balances.filter(isRead),
   };
+};
+
+/**
+ * Takes over every chain that was read now. Any other chain keeps its last
+ * complete read, marked as failed.
+ */
+export const mergeChainReads = (
+  previous: ChainReads,
+  { readChains, walletBalances, stakedBalances }: CrossChainBalances,
+  { wallets, readAt }: { wallets: string[]; readAt: number },
+): ChainReads => {
+  const reads = mapValues(previous, (read) => ({
+    ...read!,
+    hasFailedSince: true,
+  })) as ChainReads;
+  readChains.forEach((chainId) => {
+    reads[chainId] = {
+      readAt,
+      hasFailedSince: false,
+      wallets: wallets.map(toLower),
+      walletBalances: walletBalances.filter((b) => b.evmChainId === chainId),
+      stakedBalances: stakedBalances.filter((b) => b.evmChainId === chainId),
+    };
+  });
+  return reads;
 };

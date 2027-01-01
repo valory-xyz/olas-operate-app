@@ -1,16 +1,12 @@
 import { renderHook } from '@testing-library/react';
 
-import { EvmChainId, EvmChainIdMap, REACT_QUERY_KEYS } from '../../constants';
+import { EvmChainIdMap } from '../../constants';
 import { StakingProgramId } from '../../constants/stakingProgram';
-import {
-  createActiveStakingProgramIdQuery,
-  useActiveStakingProgramId,
-} from '../../hooks/useActiveStakingProgramId';
+import { useActiveStakingProgramId } from '../../hooks/useActiveStakingProgramId';
 import { useRewardsHistory } from '../../hooks/useRewardsHistory';
 import { AgentConfig } from '../../types/Agent';
 import {
   DEFAULT_EOA_ADDRESS,
-  DEFAULT_SERVICE_NFT_TOKEN_ID,
   DEFAULT_STAKING_PROGRAM_ID,
 } from '../helpers/factories';
 
@@ -63,125 +59,6 @@ const setupRewardsHistory = (
 };
 
 // --- Tests ---
-
-describe('createActiveStakingProgramIdQuery', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  describe('queryKey', () => {
-    it('uses REACT_QUERY_KEYS.STAKING_PROGRAM_KEY with chainId and tokenId', () => {
-      const result = createActiveStakingProgramIdQuery({
-        evmHomeChainId: GNOSIS_CHAIN_ID,
-        serviceNftTokenId: DEFAULT_SERVICE_NFT_TOKEN_ID,
-        serviceApi: makeMockServiceApi() as never,
-        isServicesLoaded: true,
-        refetchInterval: 5000,
-      });
-      expect(result.queryKey).toEqual(
-        REACT_QUERY_KEYS.STAKING_PROGRAM_KEY(
-          GNOSIS_CHAIN_ID,
-          DEFAULT_SERVICE_NFT_TOKEN_ID,
-        ),
-      );
-    });
-  });
-
-  describe('enabled flag', () => {
-    const baseParams = {
-      evmHomeChainId: GNOSIS_CHAIN_ID,
-      serviceNftTokenId: DEFAULT_SERVICE_NFT_TOKEN_ID,
-      serviceApi: makeMockServiceApi() as never,
-      isServicesLoaded: true as const,
-      refetchInterval: 5000,
-    };
-
-    it('is true when all conditions are met', () => {
-      const result = createActiveStakingProgramIdQuery(baseParams);
-      expect(result.enabled).toBe(true);
-    });
-
-    it.each([null, undefined])(
-      'is false when evmHomeChainId is %s',
-      (chainId) => {
-        const result = createActiveStakingProgramIdQuery({
-          ...baseParams,
-          evmHomeChainId: chainId as unknown as EvmChainId,
-        });
-        expect(result.enabled).toBe(false);
-      },
-    );
-
-    it.each([false, null])(
-      'is false when isServicesLoaded is %s',
-      (isServicesLoaded) => {
-        const result = createActiveStakingProgramIdQuery({
-          ...baseParams,
-          isServicesLoaded,
-        });
-        expect(result.enabled).toBe(false);
-      },
-    );
-
-    it.each([null, undefined, 0, -1])(
-      'is false when serviceNftTokenId is %s',
-      (tokenId) => {
-        const result = createActiveStakingProgramIdQuery({
-          ...baseParams,
-          serviceNftTokenId: tokenId as number,
-        });
-        expect(result.enabled).toBe(false);
-      },
-    );
-  });
-
-  describe('queryFn', () => {
-    it('returns null when serviceNftTokenId is invalid', async () => {
-      const result = createActiveStakingProgramIdQuery({
-        evmHomeChainId: GNOSIS_CHAIN_ID,
-        serviceNftTokenId: null,
-        serviceApi: makeMockServiceApi() as never,
-        isServicesLoaded: true,
-        refetchInterval: 5000,
-      });
-      const value = await result.queryFn();
-      expect(value).toBeNull();
-      expect(mockGetCurrentStakingProgramByServiceId).not.toHaveBeenCalled();
-    });
-
-    it('calls serviceApi.getCurrentStakingProgramByServiceIdOrNull for valid tokenId', async () => {
-      mockGetCurrentStakingProgramByServiceId.mockResolvedValue(
-        DEFAULT_STAKING_PROGRAM_ID,
-      );
-      const result = createActiveStakingProgramIdQuery({
-        evmHomeChainId: GNOSIS_CHAIN_ID,
-        serviceNftTokenId: DEFAULT_SERVICE_NFT_TOKEN_ID,
-        serviceApi: makeMockServiceApi() as never,
-        isServicesLoaded: true,
-        refetchInterval: 5000,
-      });
-      const value = await result.queryFn();
-      expect(value).toBe(DEFAULT_STAKING_PROGRAM_ID);
-      expect(mockGetCurrentStakingProgramByServiceId).toHaveBeenCalledWith(
-        DEFAULT_SERVICE_NFT_TOKEN_ID,
-        GNOSIS_CHAIN_ID,
-      );
-    });
-  });
-
-  describe('refetchInterval', () => {
-    it('passes through the provided refetchInterval', () => {
-      const result = createActiveStakingProgramIdQuery({
-        evmHomeChainId: GNOSIS_CHAIN_ID,
-        serviceNftTokenId: DEFAULT_SERVICE_NFT_TOKEN_ID,
-        serviceApi: makeMockServiceApi() as never,
-        isServicesLoaded: true,
-        refetchInterval: 12345,
-      });
-      expect(result.refetchInterval).toBe(12345);
-    });
-  });
-});
 
 describe('useActiveStakingProgramId', () => {
   beforeEach(() => {
