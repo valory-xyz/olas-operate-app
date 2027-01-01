@@ -8,6 +8,14 @@ A cross-platform desktop application used to run autonomous agents powered by [O
 
 ### For Users
 
+#### Supported systems
+
+| System | Versions | Processors |
+|---|---|---|
+| macOS | 13 or later | Intel, Apple Silicon |
+| Windows | 10 or later | x64 |
+| Linux | Ubuntu 22.04 or later, Debian 12 or later | x64, ARM64 |
+
 #### Downloading the latest release
 
 **Note:** The release pages also contain Source Code `.zip` files. These are not intended for general use. Ignore them unless you're a developer!

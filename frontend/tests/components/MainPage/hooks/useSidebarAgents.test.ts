@@ -127,12 +127,14 @@ const defaultSetup = (
     services?: unknown[] | null;
     archivedInstances?: string[];
     selectedServiceConfigId?: string;
+    unreadableAgents?: { serviceConfigId: string }[];
   } = {},
 ) => {
   const {
     services = twoServices,
     archivedInstances = [],
     selectedServiceConfigId = 'sc-1',
+    unreadableAgents,
   } = overrides;
 
   mockUseSetup.mockReturnValue({
@@ -144,6 +146,7 @@ const defaultSetup = (
   } as unknown as ReturnType<typeof usePageState>);
   mockUseServices.mockReturnValue({
     services,
+    unreadableAgents,
     isLoading: false,
     selectedServiceConfigId,
     updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
@@ -281,6 +284,30 @@ describe('useSidebarAgents', () => {
         result.current.handleArchiveConfirm();
       });
       expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-2');
+      expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Main);
+    });
+
+    it('selects an agent that can be read before one that cannot', () => {
+      defaultSetup({ unreadableAgents: [{ serviceConfigId: 'sc-3' }] });
+      const { result } = renderHook(() => useSidebarAgents());
+      act(() => result.current.setPendingArchiveInstanceId('sc-1'));
+      act(() => result.current.handleArchiveConfirm());
+      expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-2');
+    });
+
+    it('selects an unreadable agent, unless archived, when no other is left', () => {
+      defaultSetup({
+        services: [twoServices[0]],
+        archivedInstances: ['sc-3'],
+        unreadableAgents: [
+          { serviceConfigId: 'sc-3' },
+          { serviceConfigId: 'sc-4' },
+        ],
+      });
+      const { result } = renderHook(() => useSidebarAgents());
+      act(() => result.current.setPendingArchiveInstanceId('sc-1'));
+      act(() => result.current.handleArchiveConfirm());
+      expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-4');
       expect(mockGotoPage).toHaveBeenCalledWith(PAGES.Main);
     });
 

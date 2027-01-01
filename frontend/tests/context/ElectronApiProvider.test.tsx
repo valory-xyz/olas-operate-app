@@ -12,6 +12,7 @@ import {
 } from '../../context/pearlStoreEventBus';
 import {
   getPendingWriteQueue,
+  markStoreLoaded,
   resetPendingStoreWrites,
 } from '../../context/pendingStoreWrites';
 import { StoreService } from '../../service/StoreService';
@@ -76,6 +77,11 @@ const ALL_FUNCTION_PATHS = getLeafPaths(buildMockElectronApi());
 describe('ElectronApiProvider', () => {
   const originalElectronApi = (window as unknown as Record<string, unknown>)
     .electronAPI;
+
+  beforeEach(() => {
+    resetPendingStoreWrites();
+    markStoreLoaded();
+  });
 
   afterEach(() => {
     if (originalElectronApi === undefined) {
@@ -237,6 +243,42 @@ describe('ElectronApiProvider', () => {
       });
     });
 
+    it('shows a backend-bound value at once, and sends it once the store has loaded', async () => {
+      resetPendingStoreWrites();
+      mockSetStoreKey.mockClear();
+      const { result } = setupProvider();
+
+      const saved = result.current.store?.set?.('autoRun', { enabled: true });
+      expect(mockEmitPearlStoreSet).toHaveBeenCalledWith('autoRun', {
+        enabled: true,
+      });
+      expect(mockSetStoreKey).not.toHaveBeenCalled();
+
+      markStoreLoaded();
+      await saved;
+      expect(mockSetStoreKey).toHaveBeenCalledWith('autoRun', {
+        enabled: true,
+      });
+    });
+
+    it('queues a write that waited for the store and then failed', async () => {
+      resetPendingStoreWrites();
+      const { result, mockApi } = setupProvider();
+      mockApi.store.set.mockResolvedValue(undefined);
+      mockSetStoreKey.mockRejectedValueOnce(new Error('Failed to fetch'));
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const saved = result.current.store?.set?.('autoRun', { enabled: true });
+      markStoreLoaded();
+      await saved;
+      expect(getPendingWriteQueue()).toEqual([
+        { key: 'autoRun', op: 'set', value: { enabled: true } },
+      ]);
+      consoleSpy.mockRestore();
+    });
+
     it('logs error when backend write fails', async () => {
       const { result } = setupProvider();
       const writeError = new Error('network error');
@@ -257,7 +299,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('queues failed write to pendingStoreWrites via raw IPC', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
       mockSetStoreKey.mockRejectedValueOnce(new Error('Failed to fetch'));
@@ -277,7 +318,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('does not queue when backend write succeeds', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockSetStoreKey.mockResolvedValue(undefined);
 
@@ -291,7 +331,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('accumulates multiple failed writes in the queue', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
       mockSetStoreKey.mockRejectedValue(new Error('Failed to fetch'));
@@ -317,7 +356,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('drops a queued write once a later write for the same key succeeds', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
 
@@ -343,7 +381,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('keeps the entry in memory when persisting the queue rejects', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       const queueError = new Error('EACCES');
       mockApi.store.set.mockRejectedValue(queueError);
@@ -370,7 +407,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('reports memory-only queueing when the store.set bridge is missing', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       unset(mockApi, 'store.set');
       mockSetStoreKey.mockRejectedValueOnce(new Error('Failed to fetch'));
@@ -394,7 +430,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('discards a late rejection once a newer write for the key succeeded', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
 
@@ -431,7 +466,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('resolves store.set only once the queue write is durable', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockSetStoreKey.mockRejectedValueOnce(new Error('Failed to fetch'));
 
@@ -465,7 +499,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('keeps only the latest value when the same key fails twice', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
       mockSetStoreKey.mockRejectedValue(new Error('Failed to fetch'));
@@ -511,6 +544,19 @@ describe('ElectronApiProvider', () => {
       expect(mockEmitPearlStoreDelete).not.toHaveBeenCalled();
     });
 
+    it('sends a delete once the store has loaded', async () => {
+      resetPendingStoreWrites();
+      mockDeleteStoreKey.mockClear();
+      const { result } = setupProvider();
+
+      const deleted = result.current.store?.delete?.('autoRun');
+      expect(mockDeleteStoreKey).not.toHaveBeenCalled();
+
+      markStoreLoaded();
+      await deleted;
+      expect(mockDeleteStoreKey).toHaveBeenCalledWith('autoRun');
+    });
+
     it('routes backend-bound keys to StoreService and event bus', async () => {
       const { result, mockApi } = setupProvider();
 
@@ -545,7 +591,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('drops a queued write once the key is deleted successfully', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
 
@@ -566,7 +611,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('discards a late rejection for a key deleted in the meantime', async () => {
-      resetPendingStoreWrites();
       const { result } = setupProvider();
 
       const consoleSpy = jest
@@ -594,7 +638,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('queues a failed delete for replay on the next launch', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
       mockDeleteStoreKey.mockRejectedValueOnce(
@@ -618,7 +661,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('collapses a queued write and a later failed delete to the delete', async () => {
-      resetPendingStoreWrites();
       const { result, mockApi } = setupProvider();
       mockApi.store.set.mockResolvedValue(undefined);
 
@@ -677,7 +719,6 @@ describe('ElectronApiProvider', () => {
     });
 
     it('drops queued writes so a later failure cannot resurrect reset data', async () => {
-      resetPendingStoreWrites();
       const mockApi = buildMockElectronApi();
       mockApi.store.clear.mockResolvedValue(undefined);
       mockApi.store.set.mockResolvedValue(undefined);

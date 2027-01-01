@@ -43,11 +43,10 @@ const getAgentTypeFromService = (serviceConfigId: string) =>
 type State = {
   store?: PearlStore;
   services?: object[];
-  isStoreRead?: boolean;
 };
 
-const mockState = ({ store, services, isStoreRead = true }: State) => {
-  mockUseStore.mockReturnValue({ storeState: store, isStoreRead });
+const mockState = ({ store, services }: State) => {
+  mockUseStore.mockReturnValue({ storeState: store, isStoreFailed: false });
   mockUseServices.mockReturnValue({
     services,
     getAgentTypeFromService,
@@ -137,14 +136,7 @@ describe('useLegacyTabWelcomeAudience', () => {
   });
 
   it.each([
-    [
-      'the store has not loaded',
-      { store: undefined, services: [omenstrat], isStoreRead: false },
-    ],
-    [
-      'the store could not be read',
-      { store: makePearlStore({}), services: [omenstrat], isStoreRead: false },
-    ],
+    ['the store has not loaded', { store: undefined, services: [omenstrat] }],
     [
       'the services are still loading',
       { store: makePearlStore({}), services: undefined },

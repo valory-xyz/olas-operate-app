@@ -166,7 +166,7 @@ The backoff counter resets when the service stops running. The interval is furth
 - `canStartAgent` — `allow_start_agent` from middleware (defaults to `false`)
 - `isRefillRequired` — `is_refill_required` from middleware (defaults to `true` — note: `|| true` means it's always true when data is undefined)
 - `isAgentFundingRequestsStale` — `agent_funding_in_progress || agent_funding_requests_cooldown`
-- `isPearlWalletRefillRequired` — true when ANY initially-funded agent across all services needs a refill. Only considers agents that have `isInitialFunded` set in the Electron store.
+- `isPearlWalletRefillRequired` — true when ANY initially-funded agent across all services needs a refill. Only considers initially funded agents (see *Initial funding flag* in `services.md`).
 - `getRefillRequirementsOf(chainId, serviceConfigId)` — looks up a specific service's refill requirements from the all-services query
 
 ### Total requirements formatting (useGetRefillRequirements)
@@ -276,7 +276,7 @@ Fetches a Transak price quote to convert native token amount to USD:
 - **FundService.fundAgent** — rejects with `"Failed to fund agent"` on non-ok response. Backend returns 409 if funding already in progress.
 - **isRefillRequired default** — uses `|| true` instead of `?? true`, so when `balancesAndFundingRequirements` is undefined, `isRefillRequired` is always `true`
 - **agentFundingRequests multi-chain warning** — the provider extracts `agent_funding_requests` for only the home chain; agents requiring funds on multiple chains would lose requirements for non-home chains
-- **isPearlWalletRefillRequired** — returns false when `masterSafes`, `services`, or all-services data is empty. Only considers agents with `isInitialFunded` set in store.
+- **isPearlWalletRefillRequired** — returns false when `masterSafes`, `services`, or all-services data is empty. Only considers initially funded agents.
 - **useGetRefillRequirements** — returns empty array when loading, no master EOA, or no master wallet data. Caches requirements in state — won't recalculate until explicitly reset or agent type changes.
 - **useAgentFundingRequests** — returns null when `isAgentFundingRequestsStale` is true (funding in progress or cooldown)
 - **useInitialFundingRequirements** — returns empty object when service template is nil or master wallets not fetched. Skips chains with no `stakingProgramId`.
@@ -290,7 +290,7 @@ Fetches a Transak price quote to convert native token amount to USD:
 - `FundService` is a single-method API client — test by mocking `fetch`. The frontend rejects with a generic string for any non-ok response (no status-specific handling)
 - `BalancesAndRefillRequirementsProvider` has adaptive polling with three tiers + exponential backoff — test each tier transition and backoff counter behavior
 - `isRefillRequired` uses `|| true` (not `?? true`) — always true when data is undefined. Test this edge case.
-- `isPearlWalletRefillRequired` cross-references all-services data with Electron store's `isInitialFunded` — test with various combinations of funded/unfunded agents
+- `isPearlWalletRefillRequired` cross-references all-services data with each agent's `isInitialFunded` record or Agent Safe — test with various combinations of funded/unfunded agents
 - `useGetRefillRequirements` caches requirements in state and only recalculates when empty — test the caching behavior and reset on agent type change
 - `useGetRefillRequirements` combines native token requirements from master safe + master EOA — test both `AddressBalanceRecord` (real address) and `MasterSafeBalanceRecord` (placeholder) paths
 - `useAgentFundingRequests` merges BigInt values across wallets — test with multiple agent wallets contributing to the same token

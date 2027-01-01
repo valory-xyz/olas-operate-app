@@ -16,8 +16,19 @@ const mockSetMnemonicExists = jest.fn();
 const mockError = jest.fn();
 
 jest.mock('../../../../hooks', () => ({
+  useSetup: () => ({ goto: mockGoto }),
+  useCreateFirstWallet: () =>
+    jest
+      .requireActual('../../../../hooks/useCreateFirstWallet')
+      .useCreateFirstWallet(),
+}));
+jest.mock('../../../../hooks/useSetup', () => ({
   useSetup: () => ({ goto: mockGoto, setPassword: mockSetPassword }),
+}));
+jest.mock('../../../../hooks/usePageState', () => ({
   usePageState: () => ({ setUserLoggedIn: mockSetUserLoggedIn }),
+}));
+jest.mock('../../../../hooks/useMnemonicExists', () => ({
   useMnemonicExists: () => ({ setMnemonicExists: mockSetMnemonicExists }),
 }));
 
@@ -75,6 +86,29 @@ jest.mock('zxcvbn', () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
+jest.mock('antd', () => {
+  const actual = jest.requireActual('antd');
+  const { createElement } = require('react');
+  return {
+    ...actual,
+    Button: ({
+      children,
+      disabled,
+      htmlType,
+      loading,
+    }: {
+      children?: React.ReactNode;
+      disabled?: boolean;
+      htmlType?: string;
+      loading?: boolean;
+    }) =>
+      createElement(
+        'button',
+        { disabled: disabled || loading, type: htmlType },
+        children,
+      ),
+  };
+});
 jest.mock(
   'styled-components',
   () => require('../../../mocks/styledComponents').styledComponentsMock,
@@ -99,6 +133,8 @@ const { WalletService } = jest.requireMock('../../../../service/Wallet') as {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+const SERVER_ERROR = 'Internal server error. Please check the logs.';
 
 const fillField = (label: string, value: string) => {
   const input = screen.getByLabelText(label, { exact: false });
@@ -387,7 +423,28 @@ describe('SetupPassword', () => {
       expect(mockGoto).not.toHaveBeenCalled();
     });
 
-    it('shows error toast on failure', async () => {
+    it.each([
+      ['its wallet was not', () => WalletService.createEoa],
+      ['the login failed', () => AccountService.loginAccount],
+    ])(
+      'sends the user to sign in when the account was created but %s',
+      async (_, getStep) => {
+        getStep().mockRejectedValue(new Error(SERVER_ERROR));
+        render(<SetupPassword />);
+        await act(async () => {
+          fillField('Enter password', 'validpass123!');
+          fillField('Confirm password', 'validpass123!');
+        });
+        await act(async () => {
+          fireEvent.click(getSubmitButton());
+        });
+
+        expect(mockError).toHaveBeenCalledWith(SERVER_ERROR);
+        expect(mockGoto.mock.calls).toEqual([[SETUP_SCREEN.Welcome]]);
+      },
+    );
+
+    it('shows error toast on failure, and can be tried again', async () => {
       AccountService.createAccount.mockRejectedValue(
         new Error('Account creation failed'),
       );
@@ -406,6 +463,12 @@ describe('SetupPassword', () => {
       await waitFor(() => {
         expect(mockError).toHaveBeenCalledWith('Account creation failed');
       });
+      expect(mockGoto).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(getSubmitButton());
+      });
+      expect(AccountService.createAccount).toHaveBeenCalledTimes(2);
     });
   });
 });

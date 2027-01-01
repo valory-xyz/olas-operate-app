@@ -16,15 +16,21 @@ export type PasswordLimiterStatus = {
   retry_after: number | null;
 };
 
-/**
- * Gets account status "is_setup"
- */
-const getAccount = () =>
+/** `missing`: there is account data, but not the file with the account's details. */
+const ACCOUNT_STATUSES = ['ready', 'missing', 'none'] as const;
+
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+const getAccount = (): Promise<{ is_setup: boolean; status: AccountStatus }> =>
   fetch(`${BACKEND_URL}/account`, {
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
-  }).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error('Failed to get account');
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(`Failed to get account (HTTP ${res.status})`);
+    const account = await res.json();
+    if (!ACCOUNT_STATUSES.includes(account.status)) {
+      throw new Error(`Unknown account status: ${account.status}`);
+    }
+    return account;
   });
 
 /**

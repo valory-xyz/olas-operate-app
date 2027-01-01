@@ -10,3 +10,6 @@ export const AgentMap = {
 } as const;
 
 export type AgentType = (typeof AgentMap)[keyof typeof AgentMap];
+
+/** Shown for an unreadable agent Pearl has no record of. */
+export const UNKNOWN_AGENT_NAME = 'Unknown agent';

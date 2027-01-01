@@ -3,7 +3,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 // Import after mocks
 import { Sidebar } from '../../../../components/MainPage/Sidebar/Sidebar';
 import { SidebarAgentGroup } from '../../../../components/MainPage/Sidebar/types';
-import { PAGES, SETUP_SCREEN } from '../../../../constants';
+import {
+  AgentMap,
+  AgentType,
+  PAGES,
+  SETUP_SCREEN,
+} from '../../../../constants';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   MOCK_SERVICE_CONFIG_ID_2,
@@ -117,7 +122,11 @@ jest.mock('../../../../components/MainPage/Sidebar/AgentTreeMenu', () => ({
       {props.groups.map((g) => (
         <div key={g.agentType} data-testid={`group-${g.agentType}`}>
           {g.instances.map((i) => (
-            <div key={i.serviceConfigId} data-chain-id={i.logoChainId}>
+            <div
+              key={i.serviceConfigId}
+              data-chain-id={i.logoChainId}
+              data-unreadable={!!i.isUnreadable}
+            >
               {i.name}
             </div>
           ))}
@@ -345,6 +354,77 @@ describe('Sidebar order', () => {
     expect(renderedGroups()).toEqual(['group-connect']);
     openTab('Legacy');
     expect(renderedGroups()).toEqual(['group-modius']);
+  });
+});
+
+describe('Sidebar with unreadable agents', () => {
+  const trader = mockServiceWithConfig(
+    'sc-trader',
+    'valory/trader_pearl:0.1.0',
+  );
+  const unreadable = (
+    serviceConfigId: string,
+    agentType: AgentType | null,
+  ) => ({ serviceConfigId, agentType, reason: 'technicalIssue' });
+
+  const setup = (overrides: object) => {
+    jest.clearAllMocks();
+    mockUseAgentRunning.mockReturnValue({ runningServiceConfigId: null });
+    mockUseMasterWalletContext.mockReturnValue({ isLoading: false });
+    mockUseServices.mockReturnValue({
+      services: [trader],
+      isLoading: false,
+      selectedServiceConfigId: 'sc-trader',
+      updateSelectedServiceConfigId: mockUpdateSelectedServiceConfigId,
+      getAgentTypeFromService: mockGetAgentTypeFromService,
+      ...overrides,
+    });
+    render(<Sidebar />);
+  };
+
+  it('lists them with their type, or as unknown, and leaves out archived ones', () => {
+    mockArchivedInstances = ['sc-archived'];
+    setup({
+      unreadableAgents: [
+        unreadable('sc-trader-2', AgentMap.PredictTrader),
+        unreadable('sc-unknown', null),
+        unreadable('sc-archived', null),
+      ],
+    });
+
+    const traders = [...screen.getByTestId('group-trader').children];
+    expect(
+      traders.map((trader) => trader.getAttribute('data-unreadable')),
+    ).toEqual(['false', 'true']);
+    expect(screen.getByTestId('group-trader')).toHaveTextContent('Omenstrat');
+    openTab('Current');
+    expect(screen.getAllByText('Unknown agent')).toHaveLength(1);
+  });
+
+  it.each([
+    ['cannot be read', { unreadableAgents: [unreadable('sc-2', null)] }],
+    ['may turn out to be unreadable', { isSelectedAgentCheckPending: true }],
+  ])('keeps a selected agent that %s', (_, known) => {
+    setup({ selectedServiceConfigId: 'sc-2', ...known });
+    expect(mockUpdateSelectedServiceConfigId).not.toHaveBeenCalled();
+  });
+
+  it('leaves an archived agent when the only others cannot be read', () => {
+    mockArchivedInstances = ['sc-archived'];
+    setup({
+      services: [],
+      selectedServiceConfigId: 'sc-archived',
+      unreadableAgents: [
+        unreadable('sc-archived', null),
+        unreadable('sc-2', null),
+      ],
+    });
+    expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-2');
+  });
+
+  it('selects another agent when the selected one no longer exists', () => {
+    setup({ selectedServiceConfigId: 'sc-2', unreadableAgents: [] });
+    expect(mockUpdateSelectedServiceConfigId).toHaveBeenCalledWith('sc-trader');
   });
 });
 

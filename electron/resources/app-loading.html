@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../assets/css/antd.css">
     <!-- Bundled with the app's own dependencies: the splash may show while offline. -->
     <link rel="stylesheet" href="../../node_modules/@fontsource/inter/400.css">
+    <link rel="stylesheet" href="../../node_modules/@fontsource/inter/500.css">
     <style>
       body {
         -webkit-app-region: drag;
@@ -51,6 +52,61 @@
         height: 80px !important;
       }
 
+      .start-failed {
+        background: #EDF2F7;
+      }
+
+      .start-failed main {
+        box-sizing: border-box;
+        width: 516px;
+        padding: 32px;
+        gap: 24px;
+        border-radius: 16px;
+        background: #FFFFFF;
+        box-shadow:
+          0px 3px 6px 0px rgba(170, 193, 203, 0.1),
+          0px 12px 12px 0px rgba(170, 193, 203, 0.09),
+          0px 26px 16px 0px rgba(170, 193, 203, 0.05),
+          0px 47px 19px 0px rgba(170, 193, 203, 0.01);
+      }
+
+      .start-failed .splash-robot-head {
+        width: 56px !important;
+        height: 56px !important;
+      }
+
+      .start-failed .spinner,
+      .start-failed #text {
+        display: none;
+      }
+
+      .failure {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-family: 'Inter', sans-serif;
+        overflow-wrap: anywhere;
+      }
+
+      .failure[hidden] {
+        display: none;
+      }
+
+      .failure h1 {
+        margin: 0;
+        color: #000000;
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 32px;
+      }
+
+      .failure p {
+        margin: 0;
+        color: #363F49;
+        font-size: 16px;
+        line-height: 24px;
+      }
+
       .powered-by {
         position: fixed;
         bottom: 32px;
@@ -81,6 +137,10 @@
         <path d="M12 3a9 9 0 1 0 9 9" />
       </svg>
       <div id="text" class="text"></div>
+      <div id="failure" class="failure" role="alert" hidden>
+        <h1>Pearl Couldn't Start</h1>
+        <p id="failure-text"></p>
+      </div>
       <div class="powered-by">
         <div class="powered-by-text">Powered by</div>
         <img src="../assets/icons/olas-logo.svg" alt="OLAS logo" class="powered-by-logo" />
@@ -100,6 +160,32 @@
           document.getElementById("text").innerHTML = arg;
         }
       }
+    });
+
+    const ASK_SUPPORT =
+      "Quit Pearl and open it again. If you see this message again, contact Valory support at support@valory.zendesk.com.";
+
+    const failureText = (failure) => {
+      switch (failure.code) {
+        case "DISK_FULL":
+          return "Your disk is full. Free up some space, then quit Pearl and open it again.";
+        case "PORT_IN_USE":
+          return "Another program is using port 8765, which Pearl needs. Close that program, then quit Pearl and open it again.";
+        case "FILE_UNREADABLE":
+          return `Pearl couldn't read its file ${failure.file}. ${ASK_SUPPORT}`;
+        case "TIMEOUT":
+          return `Pearl took longer than 5 minutes to start. ${ASK_SUPPORT}`;
+        case "NEWER_VERSION":
+          return "Your Pearl data was last used by a newer version. Install the latest version of Pearl, then open it again.";
+        default:
+          return `A part of Pearl stopped before Pearl was ready. ${ASK_SUPPORT}`;
+      }
+    };
+
+    window.splashApi.onStartFailure((failure) => {
+      document.body.classList.add("start-failed");
+      document.getElementById("failure").hidden = false;
+      document.getElementById("failure-text").textContent = failureText(failure);
     });
 
     window.splashApi.sendCheck("Starting check...");

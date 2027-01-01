@@ -16,7 +16,7 @@ ServicesService (middleware API)
         ├── useService (single service details + wallets)
         ├── useAgentRunning (cross-service active deployment check)
         ├── useAgentActivity (selected service deployment status)
-        ├── useIsInitiallyFunded (per-agent persistent flag)
+        ├── useIsInitiallyFunded (per-agent flag, or its Agent Safe)
         └── useIsAgentGeoRestricted (geo eligibility API)
 ```
 
@@ -28,7 +28,7 @@ ServicesService (middleware API)
 - `frontend/hooks/useService.ts` — single-service details, wallet extraction, status booleans
 - `frontend/hooks/useAgentRunning.ts` — detects if another agent has an active deployment
 - `frontend/hooks/useAgentActivity.ts` — selected service deployment status flags
-- `frontend/hooks/useIsInitiallyFunded.ts` — per-agent initial funding flag (Electron store)
+- `frontend/hooks/useIsInitiallyFunded.ts` — whether the agent was set up: its Agent Safe, or the flag in the store
 - `frontend/hooks/useIsAgentGeoRestricted.ts` — geo eligibility check (Pearl API)
 
 ## Contract / schema
@@ -198,6 +198,15 @@ The selected service's `deploymentDetails` is derived from the bulk all-deployme
 3. `selectedServiceConfigId` is derived by finding the first service whose `service_public_id` and `home_chain` match the selected agent config
 4. If no matching service exists, `selectedServiceConfigId` is null
 
+### Agents that can't be read
+
+- `getServices` leaves out an agent whose files can't be read; the validation status says so: `false` (a technical issue) or `"newer_version"` (last used by a newer Pearl).
+- `unreadableAgents` holds these as `{ serviceConfigId, reason, agentType }`. `agentType` comes from the store's `isInitialFunded` records, and is `null` when none names the agent.
+- They stay in the sidebar ("Unknown agent" without a type). A selected one is `selectedUnreadableAgent`, and the main page shows `UnreadableAgent` instead of the agent's page.
+- The selection keeps pointing at such an agent rather than moving to another one.
+- A selected agent that is missing from `services` while the last validation is absent or still says `true` is still being checked (`isSelectedAgentCheckPending`): the selection stays, and an outdated validation is asked again at once.
+- A failed `GET /services` or `/services/validate` is logged to `electron.log`.
+
 ### Status override system
 
 During backend transitions (deploy/stop), the UI can temporarily override the displayed status via `overrideSelectedServiceStatus()`. This prevents flickering when the backend hasn't caught up. The override is stored in `serviceStatusOverrides` and merged into `selectedService.deploymentStatus`.
@@ -233,13 +242,13 @@ Both use `AgentIssuesAlert`, the layout of `AgentGeoBlockedAlert`, and come righ
 
 ### Initial funding flag (useIsInitiallyFunded)
 
-Reads `storeState[selectedAgentType].isInitialFunded[selectedServiceConfigId]`, a per-service record in the store. It is `undefined` while the store loads, before the one-time migration from the legacy per-agent-type boolean, or when no service is selected, and `false` for a service with no entry. Once set via `setIsInitiallyFunded()` (selected instance) or `setInstanceInitiallyFunded(serviceConfigId, agentType)` (any instance; writes the per-id key `<agentType>.isInitialFunded.<serviceConfigId>`), it persists permanently for that service. The flag alone does not mean setup is finished: unless the agent is phased out, geo-blocked, reporting agent issues or blocked by its last prestart check, or under construction (those alerts take precedence), `AgentDisabledAlert` also shows `UnfinishedSetupAlert` once master wallets have loaded and the home chain has no Pearl Safe. Its "Complete setup" creates the Safe when the Master EOA covers the requirements, and otherwise opens the Fund screen (`useCompleteAgentSetup`).
+Reads `storeState[selectedAgentType].isInitialFunded[selectedServiceConfigId]`, a per-service record in the store. It is `undefined` while the store loads or when no service is selected; then `true` for an agent whose home chain has an Agent Safe, even if its record is lost. Otherwise it is `undefined` before the one-time migration from the legacy per-agent-type boolean, and `false` for a service with no entry. Once set via `setIsInitiallyFunded()` (selected instance) or `setInstanceInitiallyFunded(serviceConfigId, agentType)` (any instance; writes the per-id key `<agentType>.isInitialFunded.<serviceConfigId>`), it persists permanently for that service. The flag alone does not mean setup is finished: unless the agent is phased out, geo-blocked, reporting agent issues or blocked by its last prestart check, or under construction (those alerts take precedence), `AgentDisabledAlert` also shows `UnfinishedSetupAlert` once master wallets have loaded and the home chain has no Pearl Safe. Its "Complete setup" creates the Safe when the Master EOA covers the requirements, and otherwise opens the Fund screen (`useCompleteAgentSetup`).
 
 ## Failure / guard behavior
 
 - **Offline**: All polling queries are disabled when `isOnline` is false
 - **Paused**: Services list and validation queries respect `paused` flag from `usePause`
-- **Invalid services**: If validation returns `false` for any service, an Ant Design error message is shown once per page session (only on `PAGES.Main`)
+- **Invalid services**: Shown in the sidebar and on the main page, see *Agents that can't be read*
 - **Missing service**: If `selectedServiceConfigId` is null, deployment polling doesn't run and `selectedService` is undefined
 - **AbortSignal**: Read-style `ServicesService` methods (`getService`, `getServices`, `getServicesValidationStatus`, `getAllServiceDeployments`, `getDeployment`) accept `AbortSignal` for cleanup on unmount. Mutation-style methods (`createService`, `updateService`, `startService`, `stopDeployment`, `withdrawBalance`, `getAgentPerformance`) do not
 - **createService**: `POST /api/v2/service` — on non-ok response throws an `Error` whose message is the body's `error` (fallback `'Failed to create service'`), with the parsed body merged onto it. A failed package download arrives as `502` with `error_code: 'SERVICE_PACKAGE_DOWNLOAD_FAILED'`; narrow with `isServicePackageDownloadError` (`frontend/constants/errors.ts`). Never show the `error` text to the user.
@@ -254,7 +263,7 @@ Reads `storeState[selectedAgentType].isInitialFunded[selectedServiceConfigId]`, 
 - `useService` derives wallets from `chain_configs` — test wallet extraction with multi-chain services containing various combinations of instances/multisig
 - `useAgentRunning` cross-references `serviceStatusOverrides` with backend status — test both override and non-override paths
 - `useAgentActivity` only checks DEPLOYED and DEPLOYING (not STOPPING) — verify this distinction
-- `useIsInitiallyFunded` depends on Electron store — mock `useElectronApi` and `useStore`
+- `useIsInitiallyFunded` depends on the store and on the services' Agent Safe — mock `useElectronApi`, `useStore` and `useServices`
 - `useIsAgentGeoRestricted` has a guard on `isGeoLocationRestricted` — test with both restricted and non-restricted agent configs
 - Status classification has subtle differences: `isServiceRunning` includes STOPPING but `isServiceActive` does not
 - `availableServiceConfigIds` filters out under-construction agents — verify this filter

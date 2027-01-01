@@ -36,8 +36,15 @@ const {
   spawnDaemon,
   waitForDevServer,
 } = require('./utils/launchSequence');
+const { createPearlStart } = require('./utils/pearlStart');
+const { loadAppSettings } = require('./utils/appSettings');
 const { stopBackend: runStopSteps } = require('./utils/stopBackend');
-const { secureMainWindow } = require('./windows/mainWindow');
+const {
+  chooseActiveWindow,
+  hideOrQuit,
+  secureMainWindow,
+  showWindow,
+} = require('./windows/mainWindow');
 const { createSplashWindow } = require('./windows/splashWindow');
 const { registerAgentUiIpc } = require('./windows/agentUi');
 
@@ -224,10 +231,19 @@ const nextApp = next({
   dir: path.join(__dirname),
 });
 
-const getActiveWindow = () => splashWindow ?? mainWindow;
+const getActiveWindow = () => chooseActiveWindow(splashWindow, mainWindow);
 
 function showNotification(title, body) {
   new Notification({ title, body }).show();
+}
+
+function createTray() {
+  if (tray) return;
+  try {
+    tray = new PearlTray(getActiveWindow);
+  } catch (e) {
+    logger.electron(`Could not create the tray icon: ${e?.stack ?? e}`);
+  }
 }
 
 function setAppAutostart(is_set) {
@@ -237,19 +253,9 @@ function setAppAutostart(is_set) {
 
 function handleAppSettings() {
   logger.electron('Handle app settings');
-  let app_settings_file = `${paths.dotOperateDirectory}/app_settings.json`;
-  try {
-    if (!fs.existsSync(app_settings_file)) {
-      logger.electron('Create app settings file');
-      let obj = { app_auto_start: true };
-      fs.writeFileSync(app_settings_file, JSON.stringify(obj));
-    }
-    let data = JSON.parse(fs.readFileSync(app_settings_file));
-    logger.electron(`Loaded app settings file: ${JSON.stringify(data)}`);
-    setAppAutostart(data.app_auto_start);
-  } catch {
-    logger.electron('Error loading settings');
-  }
+  const settings = loadAppSettings(paths.appSettingsFile, logger);
+  logger.electron(`App settings: ${JSON.stringify(settings)}`);
+  if (settings) setAppAutostart(settings.app_auto_start);
 }
 
 let isBeforeQuitting = false;
@@ -285,6 +291,17 @@ const launchedDaemon = createLaunchedDaemon({
   logger,
 });
 
+const start = createPearlStart({
+  getSplashWindow: () => splashWindow,
+  closeMainWindow: () => {
+    mainWindow?.destroy();
+    mainWindow = null;
+  },
+  createTray,
+  stopDaemon: launchedDaemon.stop,
+  logger,
+});
+
 async function freeMiddlewarePort() {
   await freePort({
     port: middlewarePort(),
@@ -312,6 +329,7 @@ async function beforeQuit(event) {
 
   if (isBeforeQuitting) return;
   isBeforeQuitting = true;
+  start.cancel();
 
   // destroy all ui components for immediate feedback
   tray?.destroy();
@@ -458,22 +476,13 @@ const createMainWindow = async () => {
     mainWindow?.minimize();
   });
 
-  app.on('activate', () => {
-    if (mainWindow?.isMinimized()) {
-      mainWindow?.restore();
-    } else {
-      mainWindow?.show();
-    }
-  });
-
   ipcMain.on('show-notification', (_event, title, description) => {
     showNotification(title, description || undefined);
   });
 
-  // if app (ie. mainWindow) is loaded, destroy splash window.
   ipcMain.on('is-app-loaded', (_event, isLoaded) => {
-    if (isLoaded && splashWindow) {
-      splashWindow.destroy();
+    if (isLoaded && start.markLoaded()) {
+      splashWindow?.destroy();
       splashWindow = null;
     }
   });
@@ -493,7 +502,7 @@ const createMainWindow = async () => {
     'did-fail-load',
     (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
       if (isMainFrame) {
-        mainWindow.webContents.reloadIgnoringCache();
+        mainWindow?.webContents.reloadIgnoringCache();
         return;
       }
 
@@ -507,13 +516,13 @@ const createMainWindow = async () => {
   );
 
   mainWindow.webContents.on('ready-to-show', () => {
-    mainWindow.show();
+    mainWindow?.show();
   });
 
   mainWindow.on('close', function (event) {
     if (appRealClose) return; // Allow close during OTA update or real quit
     event.preventDefault();
-    mainWindow.hide();
+    hideOrQuit(mainWindow, { hasTray: !!tray, quit: () => app.quit() });
   });
 
   try {
@@ -527,7 +536,10 @@ const createMainWindow = async () => {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }
 
-  await mainWindow.loadURL(nextUrl());
+  // `did-fail-load` reloads it.
+  mainWindow
+    .loadURL(nextUrl())
+    .catch((e) => logger.electron(`The main window failed to load: ${e}`));
 };
 
 // Create SSL certificate for the backend
@@ -594,7 +606,7 @@ function bundledMiddleware() {
 async function launchDaemon(ports, allowedOrigin) {
   const { keyPath, certPath } = createAndLoadSslCertificate();
 
-  const { ready } = spawnDaemon({
+  const { daemon, ready } = spawnDaemon({
     spawn,
     ...daemonCommand({
       runner: isDev ? { kind: 'dev', env: Env } : bundledMiddleware(),
@@ -608,6 +620,7 @@ async function launchDaemon(ports, allowedOrigin) {
     logger,
   });
   await ready;
+  start.watchDaemon(daemon);
   await checkTokenRequired({
     backendUrl: backendUrl(),
     requestStatus: certificatePin.status,
@@ -649,83 +662,67 @@ async function launchNextAppDev(ports) {
   await waitForDevServer(devNextApp, logger);
 }
 
-ipcMain.on('check', async function (event, _argument) {
-  // Setup
-  try {
-    handleAppSettings();
-    event.sender.send('response', 'Checking installation');
+async function launchPearl(splash) {
+  handleAppSettings();
+  splash.send('response', 'Checking installation');
 
-    if (platform === 'darwin') {
-      await setupDarwin(event.sender);
-    } else if (platform === 'win32') {
-      await setupWindows(event.sender);
-    } else {
-      await setupUbuntu(event.sender);
-    }
-
-    const ports = activePorts();
-    await launchServices({
-      ports,
-      isMiddlewarePortMovable: isDev,
-      isPortUsable: (port, hosts) => isPortUsable(port, hosts, logger),
-      findAvailablePort: (options) => findAvailablePort({ ...options, logger }),
-      portRange: PORT_RANGE,
-      stopBackend: launchTokenUses.stopLeftover,
-      freeMiddlewarePort,
-      startDaemon: async (chosen, allowedOrigin) => {
-        // The windows, the token header and stopBackend read the ports from here.
-        Object.assign(ports, chosen);
-        event.sender.send(
-          'response',
-          isDev
-            ? 'Starting Pearl Daemon In Development Mode'
-            : 'Starting Pearl Daemon',
-        );
-        await launchDaemon(chosen, allowedOrigin);
-      },
-      startFrontend: async (chosen) => {
-        event.sender.send(
-          'response',
-          isDev
-            ? 'Starting Frontend Server In Development Mode'
-            : 'Starting Frontend Server',
-        );
-        await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
-      },
-      stopDaemon: launchedDaemon.stop,
-    });
-
-    event.sender.send('response', 'Launching App');
-    createMainWindow();
-    tray = new PearlTray(getActiveWindow);
-  } catch (e) {
-    logger.electron(e);
-    new Notification({
-      title: 'Error',
-      body: e instanceof Error ? e.message : String(e),
-    }).show();
-    event.sender.send('response', e);
+  if (platform === 'darwin') {
+    await setupDarwin(splash);
+  } else if (platform === 'win32') {
+    await setupWindows(splash);
+  } else {
+    await setupUbuntu(splash);
   }
-});
+
+  const ports = activePorts();
+  await launchServices({
+    ports,
+    isMiddlewarePortMovable: isDev,
+    isPortUsable: (port, hosts) => isPortUsable(port, hosts, logger),
+    findAvailablePort: (options) => findAvailablePort({ ...options, logger }),
+    portRange: PORT_RANGE,
+    stopBackend: launchTokenUses.stopLeftover,
+    freeMiddlewarePort,
+    startDaemon: async (chosen, allowedOrigin) => {
+      start.assertRunning();
+      // The windows, the token header and stopBackend read the ports from here.
+      Object.assign(ports, chosen);
+      splash.send(
+        'response',
+        isDev
+          ? 'Starting Pearl Daemon In Development Mode'
+          : 'Starting Pearl Daemon',
+      );
+      await launchDaemon(chosen, allowedOrigin);
+    },
+    startFrontend: async (chosen) => {
+      start.assertRunning();
+      splash.send(
+        'response',
+        isDev
+          ? 'Starting Frontend Server In Development Mode'
+          : 'Starting Frontend Server',
+      );
+      await (isDev ? launchNextAppDev(chosen) : launchNextApp(chosen.next));
+    },
+  });
+
+  start.assertRunning();
+  splash.send('response', 'Launching App');
+  await createMainWindow();
+  createTray();
+}
+
+ipcMain.on('check', (event) => start.run(() => launchPearl(event.sender)));
 
 // APP-SPECIFIC EVENTS
 app.on('second-instance', () => {
   logger.electron('User attempted to open a second instance.');
-
-  if (mainWindow) {
-    logger.electron('Restoring primary main window.');
-    mainWindow.show();
-    return;
-  }
-
-  if (splashWindow) {
-    logger.electron(
-      'Restoring primary splash window as there is no main window.',
-    );
-    splashWindow.show();
-    return;
-  }
+  showWindow(getActiveWindow());
 });
+
+// macOS: Pearl opened again, or its Dock icon clicked.
+app.on('activate', () => showWindow(getActiveWindow()));
 
 app.once('ready', async () => {
   app.on('window-all-closed', () => {

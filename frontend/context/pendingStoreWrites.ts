@@ -1,5 +1,6 @@
 import { StoreService } from '@/service/StoreService';
 import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
+import { toErrorText } from '@/utils/error';
 
 /**
  * Durable queue of backend-bound store writes that failed.
@@ -7,8 +8,8 @@ import { findElectronApiFunction, logToElectron } from '@/utils/electronWindow';
  * When a write to pearl_store.json fails — typically because the Python backend
  * is unreachable during shutdown — the value is queued here and persisted to
  * electron-store, which survives the restart. StoreProvider replays the queue on
- * the next launch before hydrating, so the user's last intent wins over the
- * stale backend snapshot.
+ * the next launch once the store has loaded, then reads it again, so the user's
+ * last intent wins over the stale backend snapshot.
  *
  * The state is process-wide rather than React state, so it lives outside both
  * providers — same pattern as pearlStoreEventBus.
@@ -35,6 +36,10 @@ export const logStoreEvent = (msg: string) => {
 
 let queue: PendingStoreWrite[] = [];
 
+let hasLastSaveFailed = false;
+/** Keys whose entries on disk are out of date, as the last save of the queue failed. */
+const unsavedKeys = new Set<string>();
+
 // Sequence of the latest mutation issued for each key this session. Writes have
 // no timeout, so a wedged socket can reject minutes later — long after the user
 // has replaced that value. A rejection may only enqueue while it is still the
@@ -43,26 +48,70 @@ let writeSeq = 0;
 const latestSeqByKey = new Map<string, number>();
 
 let flushAborted = false;
-let flushInFlight: Promise<void> | null = null;
+let flushInFlight: Promise<unknown> | null = null;
 
-/**
- * Write the live queue to electron-store via raw IPC.
- *
- * Always snapshots current state rather than a caller's local copy, so
- * concurrent callers converge instead of racing a stale array onto disk.
- * Returns the write so callers can await durability — undefined when the IPC
- * bridge is unavailable, which callers report as memory-only queueing.
- */
-const persist = (): Promise<void> | undefined => {
-  const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
-  if (!rawStoreSet) return undefined;
+let storeLoad: 'loading' | 'loaded' | 'failed' = 'loading';
+let waitingForStore: Array<{ key: string; send: () => void }> = [];
 
-  return rawStoreSet(PENDING_STORE_WRITES_KEY, [...queue]).catch((error) => {
+/** Lets the backend writes go that waited for the store to load. */
+export const markStoreLoaded = () => {
+  storeLoad = 'loaded';
+  waitingForStore.forEach(({ send }) => send());
+  waitingForStore = [];
+};
+
+/** A store that can't be read is never written to: until it loads, the promise stays pending. */
+export const sendOnceStoreLoaded = (
+  key: string,
+  send: () => Promise<void>,
+): Promise<void> => {
+  if (storeLoad === 'loaded') return send();
+  if (storeLoad === 'failed') {
+    logStoreEvent(`Dropped the write of '${key}': the store could not load`);
+    return new Promise(() => {});
+  }
+  logStoreEvent(`Holding the write of '${key}' until the store has loaded`);
+  return new Promise((resolve, reject) => {
+    waitingForStore.push({ key, send: () => send().then(resolve, reject) });
+  });
+};
+
+/** For when the store could not be loaded: what waited for it, and any later write, is lost. */
+export const markStoreFailed = () => {
+  storeLoad = 'failed';
+  if (waitingForStore.length === 0) return;
+  const keys = waitingForStore.map(({ key }) => key).join(', ');
+  logStoreEvent(`Dropped the held writes of: ${keys}`);
+  waitingForStore = [];
+};
+
+/** Saves the live queue, not a caller's copy, so that concurrent saves agree. Never rejects. */
+const saveQueue = async (storeSet: RawStoreSet, keys: string[]) => {
+  try {
+    await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+    if (hasLastSaveFailed) {
+      logStoreEvent('Saved the write queue after an earlier failure');
+    }
+    hasLastSaveFailed = false;
+    unsavedKeys.clear();
+  } catch (error) {
+    hasLastSaveFailed = true;
+    keys.forEach((key) => unsavedKeys.add(key));
+    const risk =
+      unsavedKeys.size > 0
+        ? `, so the next start can lose or repeat a write of: ${[...unsavedKeys].join(', ')}`
+        : '';
     logStoreEvent(
-      `Failed to persist write queue (${queue.length} entries lost on restart): ${error}`,
+      `Failed to save the write queue${risk}: ${toErrorText(error)}`,
     );
     console.error('Failed to persist pending write queue:', error);
-  });
+  }
+};
+
+/** Undefined without the IPC bridge: the queue is then only in memory. */
+const persist = (keys: string[]): Promise<void> | undefined => {
+  const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
+  return rawStoreSet && saveQueue(rawStoreSet, keys);
 };
 
 /**
@@ -100,7 +149,7 @@ const enqueueFailedOp = (
   }
 
   queue = [...queue.filter((queued) => queued.key !== key), entry];
-  const persisted = persist();
+  const persisted = persist([key]);
 
   logStoreEvent(
     persisted
@@ -123,10 +172,12 @@ export const enqueueFailedDelete = (key: string, seq: number) =>
  * successfully — replaying it on the next launch would undo the newer value.
  */
 export const dropQueuedWritesFor = (key: string): Promise<void> | undefined => {
-  if (!queue.some((entry) => entry.key === key)) return undefined;
+  if (!queue.some((entry) => entry.key === key)) {
+    return hasLastSaveFailed ? persist([]) : undefined;
+  }
 
   queue = queue.filter((entry) => entry.key !== key);
-  const persisted = persist();
+  const persisted = persist([key]);
 
   logStoreEvent(
     persisted
@@ -147,13 +198,18 @@ export const abortPendingWriteFlush = () => {
 };
 
 /** Register (or clear) the startup flush, so `store.clear` can wait for it. */
-export const setPendingWriteFlush = (flush: Promise<void> | null) => {
+export const setPendingWriteFlush = (flush: Promise<unknown> | null) => {
   flushInFlight = flush;
 };
 
 /** Resolves once any in-flight startup flush has settled. Never rejects. */
 export const awaitPendingWriteFlush = () =>
-  flushInFlight ? flushInFlight.catch(() => {}) : Promise.resolve();
+  flushInFlight
+    ? flushInFlight.then(
+        () => {},
+        () => {},
+      )
+    : Promise.resolve();
 
 /**
  * Narrow whatever electron-store handed back to well-formed entries.
@@ -184,12 +240,12 @@ type FlushDeps = {
   storeSet: (key: string, value: unknown) => Promise<void>;
   /** Appends to the Pearl log. */
   log: (msg: string) => void;
-  /** True once the owning provider has unmounted. */
+  /** True once the owning provider has unmounted or given up loading the store. */
   isCancelled: () => boolean;
 };
 
 /**
- * Replay writes queued by a previous session, before hydration reads the
+ * Replay writes queued by a previous session, and return how many reached the
  * backend. Failure is non-fatal — anything still failing stays queued for the
  * next launch.
  */
@@ -198,7 +254,7 @@ export const flushPendingWrites = async ({
   storeSet,
   log,
   isCancelled,
-}: FlushDeps) => {
+}: FlushDeps): Promise<number> => {
   const persisted = await storeGet(PENDING_STORE_WRITES_KEY);
   const parsed = toPendingStoreWrites(persisted);
   const discarded =
@@ -211,9 +267,7 @@ export const flushPendingWrites = async ({
     );
   }
 
-  // A key already mutated this session has a newer value than anything the
-  // previous session left on disk — whether that mutation succeeded or failed
-  // and re-queued itself. Replaying the disk entry would revert it.
+  // A write made this session is newer than anything an earlier one left on disk.
   const replayable = parsed.filter((entry) => !latestSeqByKey.has(entry.key));
   const superseded = parsed.length - replayable.length;
   if (superseded > 0) {
@@ -225,12 +279,14 @@ export const flushPendingWrites = async ({
   // overwriting them on disk.
   queue = [...replayable];
 
+  const parsedKeys = parsed.map(({ key }) => key);
+
   if (replayable.length === 0) {
     // Don't re-read discarded or superseded entries on every launch.
     if (discarded > 0 || superseded > 0) {
-      await storeSet(PENDING_STORE_WRITES_KEY, []);
+      await saveQueue(storeSet, parsedKeys);
     }
-    return;
+    return 0;
   }
 
   log(`Flushing ${replayable.length} pending write(s) to backend`);
@@ -249,9 +305,7 @@ export const flushPendingWrites = async ({
       aborted = true;
       break;
     }
-    // A successful in-session write already superseded this entry — replaying
-    // it would revert the newer value. Identity works because the loop and the
-    // queue share the same objects.
+    // Compared by identity: the loop and the queue share the same objects.
     if (!queue.includes(entry)) continue;
 
     try {
@@ -262,25 +316,24 @@ export const flushPendingWrites = async ({
       }
       succeeded.push(entry);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
       failedKeys.push(entry.key);
-      log(`Flush failed for '${entry.key}': ${msg}`);
+      log(`Flush failed for '${entry.key}': ${toErrorText(error)}`);
     }
   }
 
   if (aborted) {
     // The queue belongs to whoever aborted us — don't write it back.
     log(
-      `Flush aborted after ${succeeded.length} write(s) — store cleared or provider unmounted`,
+      `Flush aborted after ${succeeded.length} write(s) — store cleared, loading given up or provider unmounted`,
     );
-    return;
+    return succeeded.length;
   }
 
   // Drop what landed, keeping anything queued since the flush began. Identity
   // comparison so a fresh failure for the same key is never dropped.
   const flushed = new Set(succeeded);
   queue = queue.filter((entry) => !flushed.has(entry));
-  await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+  await saveQueue(storeSet, parsedKeys);
 
   if (failedKeys.length === 0) {
     log(`Flushed ${succeeded.length} pending write(s) successfully`);
@@ -292,6 +345,7 @@ export const flushPendingWrites = async ({
       `[StoreProvider] ${failedKeys.length} pending write(s) could not be flushed: ${failedKeys.join(', ')}`,
     );
   }
+  return succeeded.length;
 };
 
 /** Read the in-memory queue. Used by tests only. */
@@ -304,4 +358,8 @@ export const resetPendingStoreWrites = () => {
   latestSeqByKey.clear();
   flushAborted = false;
   flushInFlight = null;
+  storeLoad = 'loading';
+  hasLastSaveFailed = false;
+  unsavedKeys.clear();
+  waitingForStore = [];
 };

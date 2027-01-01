@@ -17,6 +17,9 @@ Account (password-protected)
 - `frontend/service/Recovery.ts` — recovery status, preparation, completion
 - `frontend/context/SetupProvider.tsx` — setup wizard state (current screen + backup signer)
 - `frontend/hooks/useSetup.ts` — setup navigation + backup signer persistence to Electron store
+- `frontend/hooks/useAccountCheck.ts` — the account check behind the first screen
+- `frontend/hooks/useCreateFirstWallet.ts` — creates the first wallet, for sign up and for a sign in without one
+- `frontend/components/SetupPage/SetupWelcome.tsx` — chooses the first screen
 - `frontend/hooks/useValidatePassword.ts` — password validation via login attempt
 - `frontend/hooks/usePasswordLimiter.ts` — too-many-attempts state shared by every password prompt
 - `frontend/hooks/useMnemonicExists.ts` — mnemonic existence flag (Electron store)
@@ -34,8 +37,10 @@ All use `CONTENT_TYPE_JSON_UTF8` headers. Non-ok responses throw via `parseApiEr
 
 Example: `getAccount` response:
 ```json
-{ "is_setup": true }
+{ "is_setup": true, "status": "ready" }
 ```
+
+`status` is `ready`, `missing` (the account file is missing but other account data exists) or `none` (no account data at all). Only `none` may lead to sign up.
 
 Example: `createAccount` with password too short (HTTP 400):
 ```json
@@ -219,6 +224,23 @@ Prompts that use it show `message` in place of their own error, where the table 
 | `RecoveryModal` (via `useRecoverySeedPhrase`) | the password step's error alert |
 | `UpdatePasswordScreen` | the current-password field's error |
 
+### First screen (`SetupWelcome`)
+
+`useWelcomeScreen` takes the first row that matches:
+
+| State | Screen |
+|---|---|
+| A recovery swap is unfinished | Recovery in progress |
+| Recovery status loading, unless sign in already shows | Spinner |
+| Account `missing` | "Couldn't Read Your Pearl Account": the file is missing |
+| No account check worked for 30 seconds, or the Pearl store didn't load in them | "Couldn't Read Your Pearl Account": Pearl couldn't check |
+| Account `ready` | Sign in |
+| Account `none` and the store has loaded | Sign up; clears the store once |
+| Anything else | Spinner |
+
+- **Connection:** the account check runs again on every connection change and keeps its last answer, so an offline start needs no restart and a later failed check doesn't replace sign in.
+- **After sign in:** routing waits for a selected agent, readable or not, or for both `services` and `unreadableAgents` to be empty. A selected agent that can't be read opens the main page, never the setup.
+
 ### Mnemonic existence flag (`useMnemonicExists`)
 
 Reads `storeState.mnemonicExists` from Electron store. Exposes `setMnemonicExists(exists: boolean)` — a general-purpose setter that can write `true` or `false`.
@@ -231,7 +253,11 @@ Reads `storeState.recoveryPhraseBackedUp` from Electron store, coerced to boolea
 
 | Condition | Behavior |
 |---|---|
-| `getAccount` returns non-ok | Throws `"Failed to get account"` |
+| `getAccount` returns non-ok | Throws `"Failed to get account (HTTP <status>)"`; `useAccountCheck` retries for 30 seconds, then the first screen says Pearl couldn't check the account |
+| `getAccount` returns a `status` it doesn't know | Throws, and is handled the same way |
+| Signing in finds no wallet (sign up stopped halfway) | Once the Pearl store has loaded, the wallet is created, then the setup goes on at the backup wallet step |
+| In sign up, the login or the wallet creation fails after the account was created | The error shows and the first screen opens: signing in creates the wallet |
+| The wallet can't be created | The middleware's error text shows ("Internal server error. Please check the logs." on a `500`), and the reason is in the middleware's own log; the user can try again |
 | `createAccount` / `updateAccount` / `loginAccount` returns non-ok | `parseApiError` extracts error message from response body and throws (`loginAccount`: `LoginRejectedError` on `401`) |
 | Recovery endpoints return non-ok | Each throws its own descriptive error string (e.g., `"Failed to fetch recovery status"`) |
 | A password-checking route returns `429` `too_many_attempts` | `PasswordAttemptsError`; the prompt records it with `onRefused` and shows the limiter message with submit disabled |

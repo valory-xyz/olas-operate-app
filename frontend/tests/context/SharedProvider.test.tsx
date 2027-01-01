@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import React, { PropsWithChildren, useContext } from 'react';
 
@@ -70,6 +71,21 @@ describe('SharedProvider', () => {
       selectedAgentType: null,
       selectedService: null,
     } as unknown as ReturnType<typeof useServices>);
+  });
+
+  it('logs a recovery status that could not be read', () => {
+    const logEvent = jest.fn();
+    (window as unknown as Record<string, unknown>).electronAPI = { logEvent };
+    (useQuery as jest.Mock).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      error: new Error('HTTP 500'),
+    });
+    renderHook(() => useSharedContextHook(), { wrapper });
+    expect(logEvent).toHaveBeenCalledWith(
+      'Recovery status check failed: Error: HTTP 500',
+    );
+    delete (window as unknown as Record<string, unknown>).electronAPI;
   });
 
   describe('isAgentsFunFieldUpdateRequired', () => {

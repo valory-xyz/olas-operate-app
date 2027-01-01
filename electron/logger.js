@@ -1,6 +1,7 @@
 const winston = require('winston');
 const { format } = require('logform');
 const { paths } = require('./constants');
+const { errorLabel } = require('./utils/errorLabel');
 const log = require('electron-log');
 
 const { combine, timestamp, printf } = format;
@@ -36,6 +37,82 @@ winston.addColors(customLevels.colors);
 
 const TEN_MEGABYTES = 10 * 1024 * 1024;
 
+const REOPEN_DELAY_MS = 60 * 1000;
+
+const LOG_FILES = {
+  cli: { filename: paths.cliLogFile, maxFiles: 5 },
+  electron: { filename: paths.electronLogFile, maxFiles: 1 },
+  next: { filename: paths.nextLogFile, maxFiles: 1 },
+};
+
+const reopenLater = (level, error) => {
+  setTimeout(() => {
+    try {
+      logger.add(createFileTransport(level, Date.now()));
+    } catch (openError) {
+      console.error(`Could not reopen ${level}.log: ${openError}`);
+      reopenLater(level, openError);
+      return;
+    }
+    logger.log(level, `Logging was interrupted (${errorLabel(error)})`);
+  }, REOPEN_DELAY_MS);
+};
+
+const dropped = new WeakSet();
+
+const dropTransport = (error, transport) => {
+  logger.remove(transport);
+  // winston adds a removed transport back when it fails again.
+  if (!(transport instanceof FileTransport) || dropped.has(transport)) return;
+  dropped.add(transport);
+  console.error(`Stopped writing ${transport.filename}: ${error}`);
+  // Said once, not at every failed try to open the file again.
+  if (Date.now() - transport.reopenedAt > REOPEN_DELAY_MS) {
+    logger.log(
+      transport.level === 'electron' ? 'cli' : 'electron',
+      `Stopped writing ${transport.filename} (${errorLabel(error)})`,
+    );
+  }
+  reopenLater(transport.level, error);
+};
+
+/** winston ignores a failed write to its log file, and then stalls every other log too. */
+class FileTransport extends winston.transports.File {
+  constructor(options, reopenedAt) {
+    super(options);
+    this.reopenedAt = reopenedAt;
+  }
+
+  _createStream(source) {
+    return super
+      ._createStream(source)
+      .on('error', (error) => dropTransport(error, this));
+  }
+}
+
+const createFileTransport = (level, reopenedAt = -Infinity) =>
+  new FileTransport(
+    {
+      ...LOG_FILES[level],
+      level,
+      format: combine(levelFilter(level), timestamp(), logFormat),
+      maxsize: TEN_MEGABYTES,
+    },
+    reopenedAt,
+  );
+
+/** winston makes the log folder, and throws when it cannot, as on a full disk. */
+const openLogFiles = () =>
+  Object.keys(LOG_FILES).flatMap((level) => {
+    try {
+      return [createFileTransport(level)];
+    } catch (error) {
+      console.error(`Could not open ${level}.log: ${error}`);
+      reopenLater(level, error);
+      return [];
+    }
+  });
+
 const logger = winston.createLogger({
   levels: customLevels.levels,
   transports: [
@@ -43,33 +120,13 @@ const logger = winston.createLogger({
       level: 'electron',
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
-    new winston.transports.File({
-      filename: 'cli.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'cli',
-      format: combine(levelFilter('cli'), timestamp(), logFormat),
-      maxsize: TEN_MEGABYTES,
-      maxFiles: 5,
-    }),
-    new winston.transports.File({
-      filename: 'electron.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'electron',
-      format: combine(levelFilter('electron'), timestamp(), logFormat),
-      maxFiles: 1,
-      maxsize: TEN_MEGABYTES,
-    }),
-    new winston.transports.File({
-      filename: 'next.log',
-      dirname: paths.dotOperateDirectory,
-      level: 'next',
-      format: combine(levelFilter('next'), timestamp(), logFormat),
-      maxFiles: 1,
-      maxsize: TEN_MEGABYTES,
-    }),
+    ...openLogFiles(),
   ],
   format: combine(timestamp(), logFormat),
 });
+
+// A log file that cannot be read fails here, and would end Pearl without a listener.
+logger.on('error', dropTransport);
 
 // Electron logger configuration for frontend logs
 log.transports.file.resolvePathFn = () => paths.nextLogFile;

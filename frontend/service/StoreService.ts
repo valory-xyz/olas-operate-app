@@ -3,9 +3,8 @@ import { PearlStore } from '@/types/ElectronApi';
 
 /**
  * Gets the full pearl store from the backend.
- * Returns {} if the store file does not exist yet, is corrupted (500),
- * or contains invalid data. The store holds frontend preferences only —
- * falling back to empty is safe (user re-does setup, no data loss).
+ * Returns {} if the store file does not exist yet, and rejects if it can't be
+ * read or contains invalid data: an empty store would read as "not set up".
  */
 const getStore = async (): Promise<PearlStore> =>
   fetch(`${BACKEND_URL}/store`, {

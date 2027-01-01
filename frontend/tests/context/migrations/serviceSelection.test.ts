@@ -117,12 +117,47 @@ describe('resolveSelectedServiceConfigId', () => {
       const service = serviceFor(AgentMap.PredictTrader);
       const result = resolveSelectedServiceConfigId({
         services: [service],
+        unreadableAgents: [],
         currentServiceConfigId: 'sc-nonexistent',
         hasMigrated: true,
       });
 
       expect(result.serviceConfigId).toBe(DEFAULT_SERVICE_CONFIG_ID);
       expect(result.shouldPersist).toBe(true);
+    });
+
+    const unreadableAgent = {
+      serviceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      reason: 'technicalIssue' as const,
+      agentType: null,
+    };
+
+    it('keeps a selected agent that cannot be read', () => {
+      const result = resolveSelectedServiceConfigId({
+        services: [serviceFor(AgentMap.PredictTrader)],
+        unreadableAgents: [unreadableAgent],
+        currentServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+        hasMigrated: true,
+      });
+      expect(result).toEqual({
+        serviceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+        shouldPersist: false,
+        migrated: false,
+      });
+    });
+
+    it('selects an unreadable agent only when there is no other', () => {
+      const select = (services: MiddlewareServiceResponse[]) =>
+        resolveSelectedServiceConfigId({
+          services,
+          unreadableAgents: [unreadableAgent],
+          currentServiceConfigId: null,
+          hasMigrated: true,
+        }).serviceConfigId;
+      expect(select([serviceFor(AgentMap.PredictTrader)])).toBe(
+        DEFAULT_SERVICE_CONFIG_ID,
+      );
+      expect(select([])).toBe(MOCK_SERVICE_CONFIG_ID_2);
     });
 
     it('returns null when services list is empty', () => {

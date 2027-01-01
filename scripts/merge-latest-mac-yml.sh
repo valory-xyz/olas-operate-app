@@ -18,20 +18,28 @@ if [ ! -f "$ARM64_YML" ] && [ ! -f "$X64_YML" ]; then
   exit 1
 fi
 
+# The oldest system the update is offered on, as electron-updater compares it: Darwin 22 is macOS 13.
+MINIMUM_SYSTEM_VERSION="minimumSystemVersion: 22.0.0"
+
 # Strip releaseNotes so electron-updater reads them from GitHub Atom feed instead
 strip_release_notes() {
   sed '/^releaseNotes:/,/^[a-zA-Z]/{ /^releaseNotes:/d; /^[a-zA-Z]/!d; }' "$1"
 }
 
-# If only one exists, use it directly (strip releaseNotes)
+# If only one exists, use it (without releaseNotes, and with our minimumSystemVersion)
+use_single_yml() {
+  local yml
+  yml=$(strip_release_notes "$1" | sed '/^minimumSystemVersion:/d')
+  printf '%s\n' "$yml" "$MINIMUM_SYSTEM_VERSION" > "$OUTPUT"
+}
 if [ ! -f "$ARM64_YML" ]; then
-  strip_release_notes "$X64_YML" > "$OUTPUT"
-  echo "Only x64 yml found, using as-is"
+  use_single_yml "$X64_YML"
+  echo "Only x64 yml found"
   exit 0
 fi
 if [ ! -f "$X64_YML" ]; then
-  strip_release_notes "$ARM64_YML" > "$OUTPUT"
-  echo "Only arm64 yml found, using as-is"
+  use_single_yml "$ARM64_YML"
+  echo "Only arm64 yml found"
   exit 0
 fi
 
@@ -59,6 +67,7 @@ ${X64_FILES}
 path: ${ARM64_PATH}
 sha512: ${ARM64_SHA}
 releaseDate: ${RELEASE_DATE}
+${MINIMUM_SYSTEM_VERSION}
 YAML
 
 echo "Merged latest-mac.yml:"

@@ -51,18 +51,22 @@ const getMasterSafeAddress = (
   masterSafes?: MasterSafe[],
 ) => masterSafes?.find((safe) => safe.evmChainId === chainId)?.address ?? null;
 
-/**
- * Get the unique list of chains from the middleware services, in sidebar order.
- */
+/** Includes chains with only a Pearl Safe: the agent there may be one that can't be read. */
 const getChainList = (
   services: MiddlewareServiceResponse[] | undefined,
   archivedInstances: string[],
+  masterSafes: MasterSafe[] | undefined,
 ) => {
   if (!services) return [];
   const chainMap = new Map<
     EvmChainId,
     { chainId: EvmChainId; chainName: EvmChainName }
   >();
+  const addChain = (chainId: EvmChainId) => {
+    if (!CHAIN_CONFIG[chainId] || chainMap.has(chainId)) return;
+    const chainName = CHAIN_CONFIG[chainId].name as EvmChainName;
+    chainMap.set(chainId, { chainId, chainName });
+  };
 
   sortServicesAsSidebar(services, archivedInstances).forEach((service) => {
     const agent = ACTIVE_AGENTS.find(([, agentConfig]) =>
@@ -77,14 +81,9 @@ const getChainList = (
     // comes from the resolved config, then had no option to render and fell
     // back to showing the raw chain id.
     if (!service.home_chain) return;
-    const chainId = asEvmChainId(service.home_chain);
-    if (!CHAIN_CONFIG[chainId]) return;
-
-    if (!chainMap.has(chainId)) {
-      const chainName = CHAIN_CONFIG[chainId].name as EvmChainName;
-      chainMap.set(chainId, { chainId, chainName });
-    }
+    addChain(asEvmChainId(service.home_chain));
   });
+  masterSafes?.forEach(({ evmChainId }) => addChain(evmChainId));
 
   return Array.from(chainMap.values());
 };
@@ -141,6 +140,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     isLoading: isServicesLoading,
     selectedAgentConfig,
     selectedService,
+    selectedUnreadableAgent,
     services,
     availableServiceConfigIds,
   } = useServices();
@@ -195,6 +195,22 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     setWalletChainId(selectedAgentConfig.evmHomeChainId);
   }, [pageState, selectedAgentConfig.evmHomeChainId]);
 
+  const chains = useMemo(
+    () => getChainList(services, archivedInstances, masterSafes),
+    [services, archivedInstances, masterSafes],
+  );
+
+  // The chain of an agent that can't be read is a guess when its type isn't known.
+  const fallbackChainId =
+    selectedUnreadableAgent &&
+    masterSafes &&
+    !chains.some(({ chainId }) => chainId === walletChainId)
+      ? chains[0]?.chainId
+      : undefined;
+  useEffect(() => {
+    if (fallbackChainId) setWalletChainId(fallbackChainId);
+  }, [fallbackChainId]);
+
   const { isLoading: isAvailableAssetsLoading, availableAssets } =
     useAvailableAssets(walletChainId, {
       // For deposit, we only want to show assets in the safe.
@@ -228,12 +244,6 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     getFundingEligibleServiceConfigIdsOf,
     getRefillRequirementsOf,
   ]);
-
-  // list of unique chains where the user has services
-  const chains = useMemo(
-    () => getChainList(services, archivedInstances),
-    [services, archivedInstances],
-  );
 
   // staked OLAS
   const stakedAssets: StakedAsset[] = useMemo(() => {

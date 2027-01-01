@@ -113,10 +113,20 @@ describe('freePort', () => {
   const refused = () =>
     Object.assign(new Error('listen EACCES'), { code: 'EACCES' });
 
-  it('fails at once with the bind error when the OS refuses the port and no middleware holds it', async () => {
-    const deps = setup([true], [4242], { 4242: 'node' });
+  it('fails at once with the bind error when the OS refuses the port and nothing holds it', async () => {
+    const deps = setup([true], []);
     deps.isPortAvailable.mockReset().mockRejectedValue(refused());
     await expect(freePort(deps)).rejects.toThrow('EACCES');
+    expect(deps.sleep).not.toHaveBeenCalled();
+    expect(deps.stopTree).not.toHaveBeenCalled();
+  });
+
+  it('fails at once as in use when another program holds the refused port', async () => {
+    const deps = setup([true], [4242], { 4242: 'node' });
+    deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+    await expect(freePort(deps)).rejects.toHaveProperty('failure', {
+      code: 'PORT_IN_USE',
+    });
     expect(deps.sleep).not.toHaveBeenCalled();
     expect(deps.stopTree).not.toHaveBeenCalled();
   });
@@ -132,16 +142,77 @@ describe('freePort', () => {
     expect(deps.stopTree).toHaveBeenCalledWith(4242);
   });
 
-  it('fails at once, naming it, when the refused port is held by a middleware it cannot stop', async () => {
+  it('fails at once as in use, naming it, when the refused port is held by a middleware it cannot stop', async () => {
     const deps = setup([true]);
     deps.isPortAvailable.mockReset().mockRejectedValue(refused());
     deps.stopTree.mockResolvedValue(false);
     const failure = freePort(deps);
     await expect(failure).rejects.toThrow(
-      'Could not stop the leftover middleware (process 4242) holding port 8765',
+      'Port 8765 is still in use (process 4242)',
     );
-    await expect(failure).rejects.toHaveProperty('cause.code', 'EACCES');
+    await expect(failure).rejects.toMatchObject({
+      failure: { code: 'PORT_IN_USE' },
+      cause: { code: 'EACCES' },
+    });
     expect(deps.sleep).not.toHaveBeenCalled();
+  });
+
+  it('fails as in use when only one of two leftover middlewares can be stopped', async () => {
+    const deps = setup([true], [4242, 4243]);
+    deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+    deps.stopTree.mockImplementation(async (pid) => pid === 4242);
+    await expect(freePort(deps)).rejects.toMatchObject({
+      message: 'Port 8765 is still in use (process 4243)',
+      failure: { code: 'PORT_IN_USE' },
+      cause: { code: 'EACCES' },
+    });
+  });
+
+  it.each([
+    [true, '1111'],
+    [false, '4242, 1111'],
+  ])(
+    'fails as in use when a leftover middleware and another program hold the refused port (middleware stopped: %s)',
+    async (isStopped, holders) => {
+      const deps = setup([true], [4242, 1111], {
+        4242: 'pearl_x64',
+        1111: 'node',
+      });
+      deps.isPortAvailable.mockReset().mockRejectedValue(refused());
+      deps.stopTree.mockResolvedValue(isStopped);
+      await expect(freePort(deps)).rejects.toMatchObject({
+        message: `Port 8765 is still in use (process ${holders})`,
+        failure: { code: 'PORT_IN_USE' },
+        cause: { code: 'EACCES' },
+      });
+    },
+  );
+
+  it('carries on when stopping the leftover middleware frees the port, whatever else holds it', async () => {
+    const deps = setup([true], [4242, 1111], {
+      4242: 'pearl_x64',
+      1111: 'node',
+    });
+    deps.isPortAvailable
+      .mockReset()
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValue(true);
+    await expect(freePort(deps)).resolves.toBeUndefined();
+    expect(deps.stopTree.mock.calls).toEqual([[4242]]);
+  });
+
+  it('fails as in use when a port another program holds is refused only later', async () => {
+    const deps = setup([false], [4242, 1111], {
+      4242: 'pearl_x64',
+      1111: 'node',
+    });
+    deps.stopTree.mockImplementation(async () => {
+      deps.isPortAvailable.mockRejectedValue(refused());
+      return true;
+    });
+    await expect(freePort(deps)).rejects.toHaveProperty('failure', {
+      code: 'PORT_IN_USE',
+    });
   });
 
   it('fails with the bind error when the port stays refused after the middleware is stopped', async () => {
@@ -176,6 +247,21 @@ describe('freePort', () => {
     expect(deps.stopTree).not.toHaveBeenCalled();
   });
 
+  it('waits for the port when its holder exits just before it is looked up', async () => {
+    const deps = setup([false, false, false, false, true], []);
+    await expect(freePort(deps)).resolves.toBeUndefined();
+    expect(deps.stopTree).not.toHaveBeenCalled();
+  });
+
+  it('names a stopped middleware when the port stays in use', async () => {
+    const deps = setup([false]);
+    await expect(freePort(deps)).rejects.toMatchObject({
+      message: 'Port 8765 is still in use (process 4242)',
+      failure: { code: 'PORT_IN_USE' },
+    });
+    expect(deps.stopTree).toHaveBeenCalledWith(4242);
+  });
+
   it('kills a leftover middleware that still holds the port', async () => {
     const deps = setup([false, false, false, true], [4242, 4243]);
     await freePort(deps);
@@ -187,9 +273,10 @@ describe('freePort', () => {
     'never kills a %s process, and fails start-up',
     async (name) => {
       const deps = setup([false], [4242], { 4242: name });
-      await expect(freePort(deps)).rejects.toThrow(
-        'Port 8765 is still in use (process 4242)',
-      );
+      await expect(freePort(deps)).rejects.toMatchObject({
+        message: 'Port 8765 is still in use (process 4242)',
+        failure: { code: 'PORT_IN_USE' },
+      });
       expect(deps.stopTree).not.toHaveBeenCalled();
     },
   );

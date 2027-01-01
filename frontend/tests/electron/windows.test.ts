@@ -527,3 +527,70 @@ describe('main window', () => {
     expect(shell.openExternal).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('opening and closing the main window', () => {
+  const { chooseActiveWindow, hideOrQuit, showWindow } = jest.requireActual<
+    typeof MainWindow
+  >(`${WINDOWS}/mainWindow`);
+  const makeWindow = ({ isMinimized = false, isDestroyed = false } = {}) => ({
+    isMinimized: () => isMinimized,
+    isDestroyed: () => isDestroyed,
+    hide: jest.fn(),
+    restore: jest.fn(),
+    show: jest.fn(),
+  });
+
+  it.each([
+    ['shows a hidden window', {}, { shown: 1, restored: 0 }],
+    [
+      'restores a minimized window',
+      { isMinimized: true },
+      { shown: 0, restored: 1 },
+    ],
+    [
+      'does not touch a window that is gone',
+      { isDestroyed: true },
+      { shown: 0, restored: 0 },
+    ],
+  ])('%s when Pearl is opened again', (_, options, { shown, restored }) => {
+    const window = makeWindow(options);
+    showWindow(window as never);
+    expect(window.show).toHaveBeenCalledTimes(shown);
+    expect(window.restore).toHaveBeenCalledTimes(restored);
+  });
+
+  it('shows the loading window when Pearl is opened again after a failed start', () => {
+    const splashWindow = makeWindow();
+    showWindow(chooseActiveWindow(splashWindow as never, null));
+    expect(splashWindow.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the loading window while the main window is still loading', () => {
+    const splashWindow = makeWindow();
+    const mainWindow = makeWindow();
+    showWindow(chooseActiveWindow(splashWindow as never, mainWindow as never));
+    expect(splashWindow.show).toHaveBeenCalledTimes(1);
+    expect(mainWindow.show).not.toHaveBeenCalled();
+  });
+
+  it('shows the main window once the loading window is gone', () => {
+    const mainWindow = makeWindow();
+    showWindow(chooseActiveWindow(null, mainWindow as never));
+    expect(mainWindow.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when there is no window', () => {
+    expect(() => showWindow(null)).not.toThrow();
+  });
+
+  it.each([
+    ['hides the main window when a tray icon is there', true],
+    ['quits when there is no tray icon to quit from', false],
+  ])('%s', (_, hasTray) => {
+    const window = makeWindow();
+    const quit = jest.fn();
+    hideOrQuit(window as never, { hasTray, quit });
+    expect(window.hide).toHaveBeenCalledTimes(hasTray ? 1 : 0);
+    expect(quit).toHaveBeenCalledTimes(hasTray ? 0 : 1);
+  });
+});

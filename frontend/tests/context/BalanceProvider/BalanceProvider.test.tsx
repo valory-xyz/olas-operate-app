@@ -124,6 +124,7 @@ const createWrapper = (options: WrapperOptions = {}) => {
             <ServicesContext.Provider
               value={{
                 services,
+                isSelectedAgentCheckPending: false,
                 selectedAgentConfig,
                 serviceWallets: undefined as AgentWallet[] | undefined,
                 availableServiceConfigIds: [],

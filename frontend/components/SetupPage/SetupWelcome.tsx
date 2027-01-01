@@ -12,7 +12,9 @@ import {
 import { PAGES, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
 import {
+  useAccountCheck,
   useBackupSignerState,
+  useCreateFirstWallet,
   useElectronApi,
   useIsInitiallyFunded,
   useLogBackupSignerError,
@@ -28,11 +30,13 @@ import {
 import { AccountService } from '@/service/Account';
 import { WalletService } from '@/service/Wallet';
 import { asEvmChainId, getErrorMessage, matchesAgentConfig } from '@/utils';
+import { logToElectron } from '@/utils/electronWindow';
 import { PasswordAttemptsError } from '@/utils/error';
 
 import { ContentTransition, LoadingSpinner } from '../ui';
 import { FormFlex } from '../ui/FormFlex';
 import { FormLabel } from '../ui/Typography';
+import { AccountUnreadable } from './AccountUnreadable';
 import { BackupSignerUnavailableAlert } from './BackupSignerUnavailable';
 import { SetupWelcomeCreate } from './SetupWelcomeCreate';
 
@@ -57,6 +61,8 @@ const useSetupNavigation = ({
     selectedService,
     selectedAgentConfig,
     services,
+    unreadableAgents,
+    selectedUnreadableAgent,
     isFetched: isServicesFetched,
   } = useServices();
   const { isInitialFunded } = useIsInitiallyFunded();
@@ -87,11 +93,18 @@ const useSetupNavigation = ({
     );
   }, [isServicesFetched, services, selectedService, selectedAgentConfig]);
 
+  // `services` leaves out an agent that can't be read, so an empty one proves nothing alone.
+  const areAgentsKnown =
+    !!selectedService ||
+    !!selectedUnreadableAgent ||
+    (services?.length === 0 && unreadableAgents?.length === 0);
+
   const isApplicationReady = useMemo(() => {
     if (
       !isOnline ||
       !canNavigate ||
       !isServicesFetched ||
+      !areAgentsKnown ||
       storeState === undefined ||
       isBackupSignerUnsettled
     )
@@ -101,6 +114,7 @@ const useSetupNavigation = ({
     canNavigate,
     isOnline,
     isServicesFetched,
+    areAgentsKnown,
     storeState,
     isBackupSignerUnsettled,
   ]);
@@ -121,6 +135,11 @@ const useSetupNavigation = ({
 
     const loginPassword = loginPasswordRef.current;
     loginPasswordRef.current = null;
+
+    if (selectedUnreadableAgent) {
+      gotoPage(PAGES.Main);
+      return;
+    }
 
     if (isBackupWalletNotSet) {
       // Replacing an ignored Google/Apple pick: the new pick must replace the canonical
@@ -166,6 +185,7 @@ const useSetupNavigation = ({
     needsNewBackup,
     selectedAgentConfig,
     selectedServiceOrAgentChainId,
+    selectedUnreadableAgent,
     setIsLoggingIn,
     setIsReplacingBackup,
     setPassword,
@@ -177,14 +197,6 @@ const useSetupNavigation = ({
   useLogBackupSignerError(errorReason, 'at login');
   return { isBackupSignerError: errorReason !== null };
 };
-
-enum MiddlewareAccountIsSetup {
-  True,
-  False,
-  Loading,
-  Error,
-  RecoveryNotComplete,
-}
 
 const WelcomeBack = () => (
   <Flex vertical align="center" gap={12} style={{ margin: '24px 0 40px 0' }}>
@@ -202,14 +214,6 @@ const SetupLoader = () => (
     style={{ height: 140, marginBottom: 32 }}
   >
     <LoadingSpinner />
-  </Flex>
-);
-
-const SetupError = () => (
-  <Flex justify="center" className="mt-24 text-center">
-    <Text type="secondary">
-      Unable to determine the account setup status, please try again.
-    </Text>
   </Flex>
 );
 
@@ -232,6 +236,8 @@ export const SetupWelcomeLogin = () => {
   const { goto } = useSetup();
   const { setUserLoggedIn } = usePageState();
   const { setMnemonicExists } = useMnemonicExists();
+  const createFirstWallet = useCreateFirstWallet();
+  const { storeState } = useStore();
   const {
     message: limiterMessage,
     isBlocked,
@@ -257,6 +263,7 @@ export const SetupWelcomeLogin = () => {
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [canNavigate, setCanNavigate] = useState(false);
+  const [walletPassword, setWalletPassword] = useState<string | null>(null);
   const loginPasswordRef = useRef<string | null>(null);
   const { isBackupSignerError } = useSetupNavigation({
     canNavigate,
@@ -269,6 +276,17 @@ export const SetupWelcomeLogin = () => {
       setIsLoggingIn(true);
       try {
         await AccountService.loginAccount(password);
+
+        const wallets = await WalletService.getWallets().catch(
+          (error: unknown) => {
+            logToElectron(`Reading the wallets at sign in failed: ${error}`);
+            throw error;
+          },
+        );
+        if (wallets.length === 0) {
+          setWalletPassword(password);
+          return;
+        }
 
         // Fire-and-forget: probes whether a mnemonic exists
         WalletService.getRecoverySeedPhrase(password)
@@ -297,6 +315,16 @@ export const SetupWelcomeLogin = () => {
     },
     [setUserLoggedIn, message, setMnemonicExists, onRefused],
   );
+
+  // The setup after the wallet saves the user's choices, so the store has to be loaded first.
+  useEffect(() => {
+    if (!walletPassword || !storeState) return;
+    setWalletPassword(null);
+    createFirstWallet(walletPassword).catch((e: unknown) => {
+      message.error(getErrorMessage(e));
+      setIsLoggingIn(false);
+    });
+  }, [walletPassword, storeState, createFirstWallet, message]);
 
   return (
     <Flex vertical>
@@ -342,95 +370,77 @@ export const SetupWelcomeLogin = () => {
   );
 };
 
+type WelcomeScreen =
+  | 'loading'
+  | 'recoveryNotComplete'
+  | 'accountMissing'
+  | 'accountNotChecked'
+  | 'signUp'
+  | 'signIn';
+
+const useWelcomeScreen = (): WelcomeScreen => {
+  const { isAccountRecoveryStatusLoading, hasActiveRecoverySwap } =
+    useSharedContext();
+  const { storeState, isStoreFailed } = useStore();
+  const accountCheck = useAccountCheck();
+  // After an offline start, the recovery status may load while the user signs in.
+  const wasSignInShown = useRef(false);
+
+  const screen = ((): WelcomeScreen => {
+    if (hasActiveRecoverySwap) return 'recoveryNotComplete';
+    if (isAccountRecoveryStatusLoading && !wasSignInShown.current)
+      return 'loading';
+    if (accountCheck === 'missing') return 'accountMissing';
+    if (accountCheck === 'failed' || isStoreFailed) return 'accountNotChecked';
+    if (accountCheck === 'ready') return 'signIn';
+    if (accountCheck === 'none' && storeState) return 'signUp';
+    return 'loading';
+  })();
+
+  useEffect(() => {
+    wasSignInShown.current = screen === 'signIn';
+  }, [screen]);
+
+  return screen;
+};
+
 /**
  * Setup screen for creating or logging into an account
  */
 export const SetupWelcome = () => {
-  const electronApi = useElectronApi();
-  const { isAccountRecoveryStatusLoading, hasActiveRecoverySwap } =
-    useSharedContext();
-  const [isSetup, setIsSetup] = useState<MiddlewareAccountIsSetup>(
-    MiddlewareAccountIsSetup.Loading,
-  );
-  const [hasCheckedAccount, setHasCheckedAccount] = useState(false);
+  const { store } = useElectronApi();
+  const screen = useWelcomeScreen();
 
+  // A new account starts without what an earlier one left behind.
+  const hasClearedStore = useRef(false);
   useEffect(() => {
-    // Wait for account recovery status to load
-    if (isAccountRecoveryStatusLoading) {
-      setIsSetup(MiddlewareAccountIsSetup.Loading);
-      return;
-    }
-
-    // If already checked or determined the setup state, don't check again
-    if (hasCheckedAccount || isSetup !== MiddlewareAccountIsSetup.Loading) {
-      return;
-    }
-
-    if (hasActiveRecoverySwap) {
-      setIsSetup(MiddlewareAccountIsSetup.RecoveryNotComplete);
-      setHasCheckedAccount(true);
-      return;
-    }
-
-    // Mark as checked and set loading state before making API call
-    setHasCheckedAccount(true);
-    setIsSetup(MiddlewareAccountIsSetup.Loading);
-
-    AccountService.getAccount()
-      .then((res) => {
-        switch (res.is_setup) {
-          case true:
-            setIsSetup(MiddlewareAccountIsSetup.True);
-            break;
-          case false: {
-            // Reset persistent state
-            // if creating new account
-            electronApi.store?.clear?.();
-            setIsSetup(MiddlewareAccountIsSetup.False);
-            break;
-          }
-          default:
-            setIsSetup(MiddlewareAccountIsSetup.Error);
-            break;
-        }
-      })
-      .catch((e) => {
-        console.error(e);
-        setIsSetup(MiddlewareAccountIsSetup.Error);
-      });
-  }, [
-    electronApi.store,
-    isSetup,
-    hasCheckedAccount,
-    isAccountRecoveryStatusLoading,
-    hasActiveRecoverySwap,
-  ]);
+    if (screen !== 'signUp' || hasClearedStore.current) return;
+    hasClearedStore.current = true;
+    store?.clear?.();
+  }, [screen, store]);
 
   const welcomeScreen = useMemo(() => {
-    switch (isSetup) {
-      case MiddlewareAccountIsSetup.True:
+    switch (screen) {
+      case 'signIn':
         return <SetupWelcomeLogin />;
-      case MiddlewareAccountIsSetup.False:
+      case 'signUp':
         return <SetupWelcomeCreate />;
-      case MiddlewareAccountIsSetup.Loading:
+      case 'loading':
         return <SetupLoader />;
-      case MiddlewareAccountIsSetup.RecoveryNotComplete:
+      case 'recoveryNotComplete':
         return <RecoveryProcessInProgress />;
-      case MiddlewareAccountIsSetup.Error:
-        return <SetupError />;
-      default:
-        return null;
+      case 'accountMissing':
+        return <AccountUnreadable reason="missing" />;
+      case 'accountNotChecked':
+        return <AccountUnreadable reason="notChecked" />;
     }
-  }, [isSetup]);
+  }, [screen]);
 
   return (
     <Card
       variant="borderless"
       styles={{
-        body: {
-          padding:
-            isSetup === MiddlewareAccountIsSetup.False ? '32px 32px 24px' : 32,
-        },
+        body: { padding: screen === 'signUp' ? '32px 32px 24px' : 32 },
       }}
     >
       <Flex vertical align="center">
@@ -441,7 +451,7 @@ export const SetupWelcome = () => {
           height={56}
         />
       </Flex>
-      <ContentTransition animationKey={isSetup} initialY={0} exitY={0}>
+      <ContentTransition animationKey={screen} initialY={0} exitY={0}>
         {welcomeScreen}
       </ContentTransition>
     </Card>

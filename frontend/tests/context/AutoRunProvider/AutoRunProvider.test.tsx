@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react';
-import { act, PropsWithChildren } from 'react';
+import { renderHook, waitFor } from '@testing-library/react';
+import { act, PropsWithChildren, useContext } from 'react';
 
 import { AGENT_CONFIG } from '../../../config/agents';
 import { AgentMap } from '../../../constants/agent';
@@ -9,11 +9,18 @@ import {
 } from '../../../context/AutoRunProvider/AutoRunProvider';
 import { DISABLE_RACE_STOP_CHECK_INTERVAL_MS } from '../../../context/AutoRunProvider/constants';
 import { IncludedAgentInstance } from '../../../context/AutoRunProvider/types';
+import { OnlineStatusContext } from '../../../context/OnlineStatusProvider';
+import {
+  ServicesContext,
+  ServicesProvider,
+} from '../../../context/ServicesProvider';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
+  makeAgentService,
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../../helpers/factories';
+import { createQueryClientWrapper } from '../../helpers/queryClient';
 
 // --- Mutable mock state ---
 const mockAutoRunStore = {
@@ -39,7 +46,17 @@ const capturedControllerCallbacks = {
     | undefined,
 };
 
+const mockGetServices = jest.fn();
+const mockGetValidationStatus = jest.fn();
+
 // --- Mocks ---
+jest.mock('../../../service/Services', () => ({
+  ServicesService: {
+    getServices: () => mockGetServices(),
+    getServicesValidationStatus: () => mockGetValidationStatus(),
+    getAllServiceDeployments: () => Promise.resolve({}),
+  },
+}));
 jest.mock('../../../hooks', () => ({
   useServices: jest.fn().mockReturnValue({
     services: [
@@ -64,6 +81,8 @@ jest.mock('../../../hooks', () => ({
   }),
   usePageState: jest.fn().mockReturnValue({ pageState: 'Main' }),
   useWakeLock: jest.fn(),
+  usePause: () => ({ paused: false }),
+  useStore: () => ({ storeState: {} }),
 }));
 
 jest.mock('../../../context/AutoRunProvider/hooks/useAutoRunStore', () => ({
@@ -243,6 +262,73 @@ describe('AutoRunProvider', () => {
 
       expect(mockUseWakeLock).toHaveBeenLastCalledWith(false);
     });
+  });
+
+  describe('with an agent that cannot be read', () => {
+    const optimus = makeAgentService(AGENT_CONFIG[AgentMap.Optimus], {
+      service_config_id: scOptimus,
+    });
+
+    beforeEach(() => {
+      useConfiguredAgents.mockImplementation(
+        jest.requireActual(
+          '../../../context/AutoRunProvider/hooks/useConfiguredAgents',
+        ).useConfiguredAgents,
+      );
+      mockAutoRunStore.enabled = true;
+      mockAutoRunStore.isInitialized = true;
+      mockAutoRunStore.includedInstances = [
+        { serviceConfigId: scTrader, order: 0 },
+        { serviceConfigId: scOptimus, order: 1 },
+      ];
+    });
+
+    const expectOnlyOptimusToRun = () =>
+      expect(useAutoRunController).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          enabled: true,
+          orderedIncludedInstances: [scOptimus],
+        }),
+      );
+
+    it('skips an included agent that is missing from the services', () => {
+      useServices.mockReturnValue({ ...useServices(), services: [optimus] });
+      renderHook(() => useAutoRunContext(), { wrapper });
+      expectOnlyOptimusToRun();
+    });
+
+    it.each([
+      [false, 'technicalIssue'],
+      ['newer_version', 'newerVersion'],
+    ])(
+      'skips an agent the middleware answers %s for',
+      async (validity, reason) => {
+        useServices.mockImplementation(() => useContext(ServicesContext));
+        mockGetServices.mockResolvedValue([optimus]);
+        mockGetValidationStatus.mockResolvedValue({
+          [scTrader]: validity,
+          [scOptimus]: true,
+        });
+        const QueryWrapper = createQueryClientWrapper();
+        const { result } = renderHook(() => useContext(ServicesContext), {
+          wrapper: ({ children }: PropsWithChildren) => (
+            <QueryWrapper>
+              <OnlineStatusContext.Provider value={{ isOnline: true }}>
+                <ServicesProvider>
+                  <AutoRunProvider>{children}</AutoRunProvider>
+                </ServicesProvider>
+              </OnlineStatusContext.Provider>
+            </QueryWrapper>
+          ),
+        });
+        await waitFor(() =>
+          expect(result.current.unreadableAgents).toEqual([
+            { serviceConfigId: scTrader, reason, agentType: null },
+          ]),
+        );
+        expectOnlyOptimusToRun();
+      },
+    );
   });
 
   describe('seeding', () => {

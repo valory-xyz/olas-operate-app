@@ -27,8 +27,6 @@ const { createLaunchTokenUses } = jest.requireActual<typeof LaunchConfig>(
 const TOKEN = 'launch-token-value';
 const PORT_RANGE = { startPort: 39152, endPort: 65535 };
 
-const START_TIMEOUT_MS = 1000;
-
 const startDaemon = () => {
   const daemon = makeFakeDaemon();
   const spawn = jest.fn(() => daemon);
@@ -46,7 +44,6 @@ const startDaemon = () => {
     daemonLaunch,
     launchedDaemon,
     logger,
-    startTimeoutMs: START_TIMEOUT_MS,
   });
   return {
     ...started,
@@ -177,6 +174,7 @@ describe('spawnDaemon', () => {
     it('is not called when the daemon exits first', async () => {
       const { fake, daemonLaunch, ready } = startDaemon();
       fake.emit('exit', 1, null);
+      fake.emit('close', 1, null);
       await expect(ready).rejects.toThrow('Middleware exited with code 1');
       expect(daemonLaunch.markServing).not.toHaveBeenCalled();
     });
@@ -188,6 +186,32 @@ describe('spawnDaemon', () => {
     await expect(ready).resolves.toBeUndefined();
   });
 
+  it('is ready when the line that says so arrives in pieces', async () => {
+    const { ready, fake, daemonLaunch } = startDaemon();
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn run'));
+    expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+    fake.stderr.emit('data', Buffer.from('ning on https://'));
+    await expect(ready).resolves.toBeUndefined();
+  });
+
+  it('is not ready when the line that says so arrives after the exit', async () => {
+    const { ready, fake, daemonLaunch } = startDaemon();
+    fake.emit('exit', 1, null);
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
+    fake.emit('close', 1, null);
+    await expect(ready).rejects.toThrow('Middleware exited with code 1');
+    expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+  });
+
+  it('fails the launch without `close` when a child keeps the output open', async () => {
+    jest.useFakeTimers();
+    const { ready, fake } = startDaemon();
+    fake.emit('exit', 1, null);
+    jest.advanceTimersByTime(1000);
+    jest.useRealTimers();
+    await expect(ready).rejects.toThrow('Middleware exited with code 1');
+  });
+
   it('fails the launch when the daemon cannot bind its port', async () => {
     const { ready, fake } = startDaemon();
     fake.stderr.emit(
@@ -196,7 +220,38 @@ describe('spawnDaemon', () => {
         'ERROR: [Errno 98] error while attempting to bind on address',
       ),
     );
-    await expect(ready).rejects.toThrow('Middleware port already in use');
+    await expect(ready).rejects.toMatchObject({
+      message: 'Middleware port already in use',
+      failure: { code: 'PORT_IN_USE' },
+    });
+  });
+
+  it('reports a port in use when the line that says so arrives in pieces', async () => {
+    const { ready, fake } = startDaemon();
+    fake.stderr.emit('data', Buffer.from('ERROR: error while attem'));
+    fake.stderr.emit('data', Buffer.from('pting to bind on address'));
+    await expect(ready).rejects.toHaveProperty('failure', {
+      code: 'PORT_IN_USE',
+    });
+  });
+
+  it('reads the reason in output that arrives half a second after the exit', async () => {
+    jest.useFakeTimers();
+    try {
+      const { ready, fake } = startDaemon();
+      const failure = ready.catch((error: unknown) => error);
+      fake.emit('exit', 1, null);
+      await jest.advanceTimersByTimeAsync(500);
+      fake.stderr.emit(
+        'data',
+        Buffer.from('PEARL_START_FAILURE {"code": "DISK_FULL"}\n'),
+      );
+      await expect(failure).resolves.toHaveProperty('failure', {
+        code: 'DISK_FULL',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('fails the launch when the daemon closes stdin before reading its config', async () => {
@@ -227,6 +282,7 @@ describe('spawnDaemon', () => {
     async (code) => {
       const { ready, fake, logger } = startDaemon();
       fake.emit('exit', code, null);
+      fake.emit('close', code, null);
       await expect(ready).rejects.toThrow(
         `Middleware exited with code ${code}`,
       );
@@ -236,69 +292,44 @@ describe('spawnDaemon', () => {
     },
   );
 
-  describe('start-up deadline', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+  describe('a failure the daemon reports', () => {
+    const REPORT =
+      'PEARL_START_FAILURE {"code": "FILE_UNREADABLE", "file": "user.json"}';
+    const FAILURE = { code: 'FILE_UNREADABLE', file: 'user.json' };
 
-    it('fails the launch when the daemon never serves', async () => {
-      const { ready, daemonLaunch, logger } = startDaemon();
-      const settled = jest.fn();
-      ready.then(settled, settled);
-      jest.advanceTimersByTime(START_TIMEOUT_MS - 1);
-      await Promise.resolve();
-      expect(settled).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(1);
-      await expect(ready).rejects.toThrow('Middleware did not start in time');
-      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
-      expect(logger.electron).toHaveBeenCalledWith(
-        `Middleware did not start within ${START_TIMEOUT_MS} ms`,
-      );
-    });
-
-    it('gives a daemon five minutes by default', async () => {
-      const daemon = makeFakeDaemon();
-      const { ready } = spawnDaemon({
-        spawn: (() => daemon) as never,
-        command: 'pearl_x64',
-        args: [],
-        options: undefined,
-        daemonLaunch: {
-          config: { token: TOKEN, allowed_origin: 'http://localhost:3000' },
-          markServing: jest.fn(),
-        },
-        launchedDaemon: { track: jest.fn() },
-        logger: { electron: jest.fn(), cli: jest.fn() },
-      });
-      const settled = jest.fn();
-      ready.then(settled, settled);
-      jest.advanceTimersByTime(5 * 60 * 1000 - 1);
-      await Promise.resolve();
-      expect(settled).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(1);
-      await expect(ready).rejects.toThrow('Middleware did not start in time');
-    });
-
-    it('does not fire once the daemon serves', async () => {
-      const { ready, fake, logger } = startDaemon();
-      fake.stderr.emit(
-        'data',
-        Buffer.from('INFO: Uvicorn running on https://'),
-      );
-      await ready;
-      jest.advanceTimersByTime(START_TIMEOUT_MS);
-      expect(logger.electron).not.toHaveBeenCalledWith(
-        expect.stringContaining('did not start'),
-      );
-    });
-
-    it('does not fire once the launch has failed', async () => {
-      const { ready, fake, logger } = startDaemon();
+    it('is read from among other output', async () => {
+      const { ready, fake, daemonLaunch } = startDaemon();
+      fake.stderr.emit('data', Buffer.from(`Checking files\n${REPORT}\r\n`));
       fake.emit('exit', 1, null);
-      await expect(ready).rejects.toThrow('exited');
-      jest.advanceTimersByTime(START_TIMEOUT_MS);
-      expect(logger.electron).not.toHaveBeenCalledWith(
-        expect.stringContaining('did not start'),
+      await expect(ready).rejects.toHaveProperty('failure', FAILURE);
+      expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+    });
+
+    it('is read as one when it arrives in pieces', async () => {
+      const { ready, fake } = startDaemon();
+      fake.stderr.emit('data', Buffer.from(`started\n${REPORT.slice(0, 30)}`));
+      fake.stderr.emit('data', Buffer.from(`${REPORT.slice(30)}\n`));
+      await expect(ready).rejects.toHaveProperty('failure', FAILURE);
+    });
+
+    it('is read when it arrives after the exit, with no line break', async () => {
+      jest.useFakeTimers();
+      const { ready, fake } = startDaemon();
+      fake.emit('exit', 1, null);
+      fake.stderr.emit('data', Buffer.from(REPORT));
+      fake.emit('close', 1, null);
+      jest.useRealTimers();
+      await expect(ready).rejects.toHaveProperty('failure', FAILURE);
+    });
+
+    it('wins over stdin closing early', async () => {
+      const { ready, fake } = startDaemon();
+      fake.stdin.emit(
+        'error',
+        Object.assign(new Error('EPIPE'), { code: 'EPIPE' }),
       );
+      fake.stderr.emit('data', Buffer.from(`${REPORT}\n`));
+      await expect(ready).rejects.toHaveProperty('failure', FAILURE);
     });
   });
 
@@ -344,7 +375,6 @@ describe('launchServices', () => {
       freeMiddlewarePort: jest.fn(record('freeMiddlewarePort')),
       startDaemon: jest.fn(record('startDaemon')),
       startFrontend: jest.fn(record('startFrontend')),
-      stopDaemon: jest.fn(record('stopDaemon')),
     };
     return { steps, calls, launch: () => launchServices(steps) };
   };
@@ -437,20 +467,11 @@ describe('launchServices', () => {
     });
   });
 
-  it('does not start the frontend when the daemon fails to start, and stops the daemon', async () => {
+  it('does not start the frontend when the daemon fails to start', async () => {
     const { steps, launch } = run();
     steps.startDaemon.mockRejectedValueOnce(new Error('Middleware exited'));
     await expect(launch()).rejects.toThrow('Middleware exited');
     expect(steps.startFrontend).not.toHaveBeenCalled();
-    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops the daemon when the frontend fails to start', async () => {
-    const { steps, calls, launch } = run();
-    steps.startFrontend.mockRejectedValueOnce(new Error('EADDRINUSE'));
-    await expect(launch()).rejects.toThrow('EADDRINUSE');
-    expect(calls.slice(-2)).toEqual(['startDaemon', 'stopDaemon']);
-    expect(steps.stopDaemon).toHaveBeenCalledTimes(1);
   });
 
   it("probes Next's port on the addresses production and dev bind", async () => {
@@ -483,7 +504,6 @@ describe('launchServices', () => {
     'freeMiddlewarePort',
     'startDaemon',
     'startFrontend',
-    'stopDaemon',
   ] as const)(
     'refuses to start, naming it, when %s is missing',
     async (missing) => {
@@ -495,12 +515,6 @@ describe('launchServices', () => {
       expect(calls).toEqual([]);
     },
   );
-
-  it('leaves the daemon running when the launch succeeds', async () => {
-    const { steps, launch } = run();
-    await launch();
-    expect(steps.stopDaemon).not.toHaveBeenCalled();
-  });
 });
 
 describe('listen', () => {
@@ -745,49 +759,6 @@ describe('waitForDevServer', () => {
     const { devServer, logger } = setUp();
     devServer.stderr.emit('data', Buffer.from('Error: something broke\n'));
     expect(logger.next).toHaveBeenCalledWith('Error: something broke');
-  });
-
-  describe('start-up deadline', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it.each([
-      ['the given deadline', 1000, 1000],
-      ['five minutes by default', undefined, 5 * 60 * 1000],
-    ])(
-      'fails after %s when Next never reports ready',
-      async (_name, given, deadline) => {
-        const devServer = makeFakeDaemon();
-        const ready = waitForDevServer(
-          devServer as never,
-          { next: jest.fn() },
-          given,
-        );
-        const settled = jest.fn();
-        ready.then(settled, settled);
-        jest.advanceTimersByTime(deadline - 1);
-        await Promise.resolve();
-        expect(settled).not.toHaveBeenCalled();
-        jest.advanceTimersByTime(1);
-        await expect(ready).rejects.toThrow(
-          'Next dev server did not start in time',
-        );
-      },
-    );
-
-    it('does not fire once Next is ready', async () => {
-      const devServer = makeFakeDaemon();
-      const ready = waitForDevServer(
-        devServer as never,
-        { next: jest.fn() },
-        1000,
-      );
-      say(devServer, ' ✓ Ready in 1s\n');
-      await ready;
-      jest.advanceTimersByTime(1000);
-      devServer.emit('exit', 1);
-      await expect(ready).resolves.toBeUndefined();
-    });
   });
 });
 

@@ -3,6 +3,7 @@ import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { REACT_QUERY_KEYS } from '@/constants';
 import { ServicesService } from '@/service/Services';
 import { AgentConfig, PrestartCheckResult, ServiceConfigId } from '@/types';
+import { toErrorText } from '@/utils/error';
 
 /** `detail` is set when the request itself failed. */
 export type PrestartCheck =
@@ -27,7 +28,7 @@ export const prestartCheckQuery = (serviceConfigId: ServiceConfigId) => ({
       return {
         status: 'error',
         issues: [],
-        detail: error instanceof Error ? error.message : String(error),
+        detail: toErrorText(error),
       };
     }
   },

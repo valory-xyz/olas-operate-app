@@ -6,6 +6,7 @@ const {
   IPV6_UNAVAILABLE_CODES,
   PORT_REFUSED_CODES,
 } = require('./constants');
+const { StartError } = require('./utils/startFailure');
 
 /** A host with no IPv6 loopback has nothing on it to collide with. */
 const canListen = (port, host) =>
@@ -188,7 +189,7 @@ const stopProcessTree = async (pid, deps) => {
 };
 
 /**
- * So a middleware left over from an earlier launch never blocks start-up.
+ * Stops a middleware left over from an earlier launch; rejects when the port stays taken or refused.
  * @param {{ port: number, hosts?: Array<string | undefined> } & Record<string, any>} options `hosts` as for `isPortAvailable`
  */
 const freePort = async ({
@@ -225,7 +226,7 @@ const freePort = async ({
   if (await waitForPort(timeoutMs, { untilRefused: true })) return;
 
   let stoppedMiddleware = false;
-  const unstopped = [];
+  const remaining = [];
   const pids = await findPids(port).catch((error) => {
     logger.electron(`Could not list processes on port ${port}: ${error}`);
     return [];
@@ -241,24 +242,19 @@ const freePort = async ({
       logger.electron(
         `Port ${port} is held by process ${pid} (${name ?? 'unknown'}), not Pearl's middleware; leaving it`,
       );
+      remaining.push(pid);
       continue;
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
     if (await stopTree(pid)) stoppedMiddleware = true;
-    else unstopped.push(pid);
+    else remaining.push(pid);
   }
-  if (refusal && !stoppedMiddleware) {
-    if (unstopped.length === 0) throw refusal;
-    throw new Error(
-      `Could not stop the leftover middleware (process ${unstopped.join(', ')}) holding port ${port}`,
-      { cause: refusal },
-    );
-  }
-
-  if (!(await waitForPort(timeoutMs))) {
-    if (refusal) throw refusal;
-    throw new Error(
-      `Port ${port} is still in use (process ${pids.join(', ') || 'unknown'})`,
+  if ((refusal && !stoppedMiddleware) || !(await waitForPort(timeoutMs))) {
+    if (refusal && remaining.length === 0) throw refusal;
+    throw new StartError(
+      { code: 'PORT_IN_USE' },
+      `Port ${port} is still in use (process ${(refusal ? remaining : pids).join(', ') || 'unknown'})`,
+      { cause: refusal ?? undefined },
     );
   }
 };

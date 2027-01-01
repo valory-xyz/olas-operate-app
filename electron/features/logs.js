@@ -10,6 +10,7 @@ const {
   listPreviousAgentLogs,
   previousAgentLogName,
 } = require('../utils/agentLogs');
+const { errorLabel } = require('../utils/errorLabel');
 const {
   ExportFileError,
   REPORT_REASON,
@@ -191,9 +192,6 @@ function withSafeEnvValuesOnly(debugData) {
 }
 
 /** @typedef {`${string}: ${import('../utils/sanitizers').ReportReason}`} RedactionReportLine */
-
-/** An error's code or class name, never its message, which can quote content or a held value. */
-const errorLabel = (e) => e?.code ?? e?.name ?? 'unknown';
 
 const FRAMES_WITHHELD = '    (stack frames withheld)';
 

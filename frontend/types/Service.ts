@@ -8,6 +8,7 @@ import {
 import { EnvProvision } from '@/constants/envVariables';
 
 import { Address } from './Address';
+import { Nullable } from './Util';
 
 export type ServiceConfigId = string;
 
@@ -15,8 +16,18 @@ export type Service = MiddlewareServiceResponse & {
   deploymentStatus?: MiddlewareDeploymentStatus;
 };
 
-export type ServiceValidationResponse = {
-  [service_config_id: string]: boolean;
+/** Only `true` is an agent the middleware can read. */
+export type ServiceValidationResponse = Record<
+  string,
+  boolean | 'newer_version'
+>;
+
+/** An agent Pearl lists but can't run, because its files can't be read. */
+export type UnreadableAgent = {
+  serviceConfigId: string;
+  reason: 'technicalIssue' | 'newerVersion';
+  /** Null when Pearl has no record of its type. */
+  agentType: Nullable<AgentType>;
 };
 
 type AgentRelease = {

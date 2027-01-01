@@ -25,6 +25,7 @@ describe('useServices', () => {
       updateSelectedServiceConfigId: jest.fn(),
       overrideSelectedServiceStatus: jest.fn(),
       availableServiceConfigIds: [],
+      isSelectedAgentCheckPending: false,
       selectedServiceConfigId: null,
       getServiceConfigIdsOf: jest.fn().mockReturnValue([]),
       getAgentTypeFromService: jest.fn().mockReturnValue(null),

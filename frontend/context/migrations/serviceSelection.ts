@@ -1,6 +1,6 @@
 import { AGENT_CONFIG } from '@/config/agents';
 import { AgentType } from '@/constants';
-import { MiddlewareServiceResponse, Nullable } from '@/types';
+import { MiddlewareServiceResponse, Nullable, UnreadableAgent } from '@/types';
 import { matchesAgentConfig } from '@/utils';
 
 type MigrationResult = {
@@ -10,27 +10,31 @@ type MigrationResult = {
 
 /**
  * Resolves which service_config_id should be selected, handling:
- * 1. Keeping a valid current selection
+ * 1. Keeping a valid current selection, readable or not
  * 2. One-time migration from legacy lastSelectedAgentType
- * 3. Fallback to the first available service
+ * 3. Fallback to the first available service, or else the first unreadable agent
  */
 export const resolveSelectedServiceConfigId = ({
   services,
+  unreadableAgents,
   currentServiceConfigId,
   legacyAgentType,
   hasMigrated,
 }: {
   services: MiddlewareServiceResponse[];
+  unreadableAgents?: UnreadableAgent[];
   currentServiceConfigId: Nullable<string>;
   legacyAgentType?: AgentType;
   hasMigrated: boolean;
 }): MigrationResult & { migrated: boolean } => {
-  if (
-    currentServiceConfigId &&
+  const isCurrentKept =
     services.some(
       (service) => service.service_config_id === currentServiceConfigId,
-    )
-  ) {
+    ) ||
+    unreadableAgents?.some(
+      ({ serviceConfigId }) => serviceConfigId === currentServiceConfigId,
+    );
+  if (currentServiceConfigId && isCurrentKept) {
     return {
       serviceConfigId: currentServiceConfigId,
       shouldPersist: false,
@@ -55,10 +59,11 @@ export const resolveSelectedServiceConfigId = ({
     }
   }
 
-  const firstService = services[0];
+  const fallbackId =
+    services[0]?.service_config_id ?? unreadableAgents?.[0]?.serviceConfigId;
   return {
-    serviceConfigId: firstService?.service_config_id ?? null,
-    shouldPersist: !!firstService,
+    serviceConfigId: fallbackId ?? null,
+    shouldPersist: !!fallbackId,
     migrated: false,
   };
 };

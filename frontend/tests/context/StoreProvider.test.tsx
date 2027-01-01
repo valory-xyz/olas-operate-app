@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, PropsWithChildren, useContext } from 'react';
 
 import { ElectronApiContext } from '../../context/ElectronApiProvider';
@@ -10,10 +10,12 @@ import {
   beginWrite,
   dropQueuedWritesFor,
   resetPendingStoreWrites,
+  sendOnceStoreLoaded,
 } from '../../context/pendingStoreWrites';
 import { StoreContext, StoreProvider } from '../../context/StoreProvider';
 import { StoreService } from '../../service/StoreService';
 import { PearlStore } from '../../types/ElectronApi';
+import { deferred } from '../helpers/deferred';
 
 jest.mock('../../service/StoreService', () => ({
   StoreService: {
@@ -69,6 +71,10 @@ describe('StoreProvider', () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('loads initial store state from StoreService.getStore()', async () => {
     const mockStoreData: PearlStore = {
       firstStakingRewardAchieved: true,
@@ -83,7 +89,7 @@ describe('StoreProvider', () => {
     await waitFor(() => {
       expect(result.current.storeState).toEqual(mockStoreData);
     });
-    expect(result.current.isStoreRead).toBe(true);
+    expect(result.current.isStoreFailed).toBe(false);
 
     expect(mockGetStore).toHaveBeenCalled();
   });
@@ -97,62 +103,39 @@ describe('StoreProvider', () => {
     });
 
     expect(result.current.storeState).toBeUndefined();
-    expect(result.current.isStoreRead).toBe(false);
+    expect(result.current.isStoreFailed).toBe(false);
   });
 
-  it('catches StoreService.getStore() rejection and falls back to empty store', async () => {
-    jest.useFakeTimers();
+  it.each([
+    ['fails', () => Promise.reject(new Error('HTTP 500'))],
+    ['hangs', () => new Promise(() => {})],
+  ])(
+    'gives up after 30 seconds when reading the store %s, without an empty store',
+    async (_, getStore) => {
+      jest.useFakeTimers();
+      mockGetStore.mockImplementation(getStore);
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
 
-    const storeError = new Error('store unavailable');
-    mockGetStore.mockRejectedValue(storeError);
-
-    const consoleSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
-    const { result } = renderHook(() => useContext(StoreContext), {
-      wrapper: makeWrapper(),
-    });
-
-    // Exhaust all retries
-    for (let i = 0; i < 3; i++) {
-      await waitFor(() => {
-        expect(mockGetStore).toHaveBeenCalledTimes(i + 1);
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: makeWrapper(),
       });
-      jest.advanceTimersByTime(3000);
-    }
+      await act(() => jest.advanceTimersByTimeAsync(29_999));
+      expect(result.current.isStoreFailed).toBe(false);
+      await act(() => jest.advanceTimersByTimeAsync(1));
+      expect(result.current).toEqual({
+        storeState: undefined,
+        isStoreFailed: true,
+      });
 
-    // After all retries, falls back to empty store
-    await waitFor(() => {
-      expect(result.current.storeState).toEqual({});
-    });
-    expect(result.current.isStoreRead).toBe(false);
+      const tries = mockGetStore.mock.calls.length;
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(mockGetStore).toHaveBeenCalledTimes(tries);
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '[StoreProvider] Hydration attempt 1 failed:',
-      storeError,
-    );
-
-    consoleSpy.mockRestore();
-    jest.useRealTimers();
-  });
-
-  it('reports a corrupt store as not read', async () => {
-    mockGetStore.mockRejectedValue(new Error('HTTP 500'));
-    const consoleSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
-    const { result } = renderHook(() => useContext(StoreContext), {
-      wrapper: makeWrapper(),
-    });
-
-    await waitFor(() => {
-      expect(result.current.storeState).toEqual({});
-    });
-    expect(result.current.isStoreRead).toBe(false);
-    consoleSpy.mockRestore();
-  });
+      consoleSpy.mockRestore();
+    },
+  );
 
   it('provides empty storeState when StoreService.getStore() returns {}', async () => {
     mockGetStore.mockResolvedValue({});
@@ -199,7 +182,7 @@ describe('StoreProvider', () => {
     // First attempt fails
     await waitFor(() => {
       expect(consoleSpy).toHaveBeenCalledWith(
-        '[StoreProvider] Hydration attempt 1 failed:',
+        '[StoreProvider] Hydration failed:',
         storeError,
       );
     });
@@ -213,44 +196,6 @@ describe('StoreProvider', () => {
     });
 
     consoleSpy.mockRestore();
-    jest.useRealTimers();
-  });
-
-  it('stops retrying after max retries are exhausted', async () => {
-    jest.useFakeTimers();
-
-    const storeError = new Error('backend permanently down');
-    mockGetStore.mockRejectedValue(storeError);
-
-    const consoleSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
-    const { result } = renderHook(() => useContext(StoreContext), {
-      wrapper: makeWrapper(),
-    });
-
-    // Initial attempt + 3 retries = 4 total calls
-    for (let i = 0; i < 3; i++) {
-      await waitFor(() => {
-        expect(mockGetStore).toHaveBeenCalledTimes(i + 1);
-      });
-      jest.advanceTimersByTime(3000);
-    }
-
-    await waitFor(() => {
-      expect(mockGetStore).toHaveBeenCalledTimes(4);
-    });
-
-    // No more retries — falls back to empty store
-    await waitFor(() => {
-      expect(result.current.storeState).toEqual({});
-    });
-    jest.advanceTimersByTime(10000);
-    expect(mockGetStore).toHaveBeenCalledTimes(4);
-
-    consoleSpy.mockRestore();
-    jest.useRealTimers();
   });
 
   it('queues writes that arrive before hydration and applies them after', async () => {
@@ -493,7 +438,7 @@ describe('StoreProvider', () => {
       expect(storeSet).toHaveBeenCalledWith('pendingStoreWrites', []);
     });
 
-    it('flushes pending writes to backend before hydration', async () => {
+    it('flushes pending writes to backend', async () => {
       const { Wrapper, storeSet } = makeFlushWrapper([
         { key: 'autoRun', op: 'set', value: { enabled: false } },
       ]);
@@ -516,19 +461,21 @@ describe('StoreProvider', () => {
       expect(storeSet).toHaveBeenCalledWith('pendingStoreWrites', []);
     });
 
-    it('completes the flush before reading the store back', async () => {
+    it('flushes only once the store has loaded, then reads it again', async () => {
       const { Wrapper } = makeFlushWrapper([
         { key: 'autoRun', op: 'set', value: { enabled: false } },
       ]);
 
       const callOrder: string[] = [];
+      let backendStore: PearlStore = { autoRun: { enabled: true } };
       mockSetStoreKey.mockImplementation(() => {
         callOrder.push('setStoreKey');
+        backendStore = { autoRun: { enabled: false } };
         return Promise.resolve(undefined);
       });
       mockGetStore.mockImplementation(() => {
         callOrder.push('getStore');
-        return Promise.resolve({ autoRun: { enabled: false } });
+        return Promise.resolve(backendStore);
       });
 
       const { result } = renderHook(() => useContext(StoreContext), {
@@ -536,11 +483,179 @@ describe('StoreProvider', () => {
       });
 
       await waitFor(() => {
-        expect(result.current.storeState).toBeDefined();
+        expect(result.current.storeState).toEqual({
+          autoRun: { enabled: false },
+        });
       });
+      expect(callOrder).toEqual(['getStore', 'setStoreKey', 'getStore']);
+    });
 
-      // Hydrating first would read the stale value the flush is there to fix.
-      expect(callOrder).toEqual(['setStoreKey', 'getStore']);
+    it('reads the store again when a replay landed but the queue could not be saved', async () => {
+      const { Wrapper, storeSet } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      storeSet.mockRejectedValue(new Error('disk full'));
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await waitFor(() => {
+        expect(result.current.storeState).toEqual({
+          autoRun: { enabled: false },
+        });
+      });
+      expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
+      consoleSpy.mockRestore();
+    });
+
+    it('shows the store as it is after the replay when reading it again fails once', async () => {
+      jest.useFakeTimers();
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockRejectedValueOnce(new Error('HTTP 500'))
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(3_000));
+      expect(result.current.storeState).toEqual({
+        autoRun: { enabled: false },
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it('reads the store again when only some of the queued writes landed', async () => {
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+        { key: 'lastSelectedServiceConfigId', op: 'set', value: 'svc-1' },
+      ]);
+      mockSetStoreKey
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('HTTP 500'));
+      mockGetStore
+        .mockResolvedValueOnce({ autoRun: { enabled: true } })
+        .mockResolvedValue({ autoRun: { enabled: false } });
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await waitFor(() => {
+        expect(result.current.storeState).toEqual({
+          autoRun: { enabled: false },
+        });
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it('sends no queued write when the store answers after loading was given up', async () => {
+      jest.useFakeTimers();
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      const answer = deferred<PearlStore>();
+      mockGetStore.mockReturnValue(answer.promise);
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(result.current.isStoreFailed).toBe(true);
+      answer.resolve({});
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      expect(mockSetStoreKey).not.toHaveBeenCalled();
+    });
+
+    it('ends a replay under way once loading is given up', async () => {
+      jest.useFakeTimers();
+      const { Wrapper, storeSet } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+        { key: 'lastSelectedServiceConfigId', op: 'set', value: 'svc-1' },
+      ]);
+      const firstWrite = deferred<void>();
+      mockGetStore.mockResolvedValue({});
+      mockSetStoreKey.mockReturnValueOnce(firstWrite.promise);
+
+      const { result } = renderHook(() => useContext(StoreContext), {
+        wrapper: Wrapper,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+      expect(result.current.isStoreFailed).toBe(true);
+      firstWrite.resolve();
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      expect(mockSetStoreKey).toHaveBeenCalledTimes(1);
+      expect(storeSet).not.toHaveBeenCalledWith(
+        'pendingStoreWrites',
+        expect.anything(),
+      );
+    });
+
+    it('sends nothing to a store that cannot be read', async () => {
+      jest.useFakeTimers();
+      const { Wrapper } = makeFlushWrapper([
+        { key: 'autoRun', op: 'set', value: { enabled: false } },
+      ]);
+      mockGetStore.mockRejectedValue(new Error('HTTP 500'));
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const logged: string[] = [];
+      (window as unknown as Record<string, unknown>).electronAPI = {
+        logEvent: (message: string) => logged.push(message),
+      };
+      const sendNewWrite = jest.fn().mockResolvedValue(undefined);
+      void sendOnceStoreLoaded('autoRun', sendNewWrite);
+
+      renderHook(() => useContext(StoreContext), { wrapper: Wrapper });
+      await act(() => jest.advanceTimersByTimeAsync(60_000));
+
+      expect(mockSetStoreKey).not.toHaveBeenCalled();
+      expect(sendNewWrite).not.toHaveBeenCalled();
+      expect(logged).toEqual([
+        "pearl_store: Holding the write of 'autoRun' until the store has loaded",
+        'pearl_store: Dropped the held writes of: autoRun',
+      ]);
+
+      void sendOnceStoreLoaded('trader', sendNewWrite);
+      expect(sendNewWrite).not.toHaveBeenCalled();
+      expect(logged.at(-1)).toBe(
+        "pearl_store: Dropped the write of 'trader': the store could not load",
+      );
+      delete (window as unknown as Record<string, unknown>).electronAPI;
+      consoleSpy.mockRestore();
+    });
+
+    it('sends the writes that waited, in order, once the store has loaded', async () => {
+      const { Wrapper } = makeFlushWrapper([]);
+      mockGetStore.mockResolvedValue({});
+      const sentValues: string[] = [];
+      const send = (value: string) =>
+        sendOnceStoreLoaded('autoRun', async () => {
+          sentValues.push(value);
+        });
+      const sent = Promise.all([send('on'), send('off')]);
+      expect(sentValues).toEqual([]);
+
+      renderHook(() => useContext(StoreContext), { wrapper: Wrapper });
+      await sent;
+      expect(sentValues).toEqual(['on', 'off']);
     });
 
     it('replays queued writes sequentially, not concurrently', async () => {
@@ -805,26 +920,6 @@ describe('StoreProvider', () => {
 
     beforeEach(() => {
       mockSetStoreKey.mockResolvedValue(undefined);
-    });
-
-    it('reports the store as read once the migration re-reads it after a failed load', async () => {
-      const trader = { isInitialFunded: { 'svc-1': true } };
-      mockGetStore
-        .mockRejectedValueOnce(new Error('HTTP 500'))
-        .mockResolvedValueOnce({ trader });
-      const consoleSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-
-      const { result } = renderHook(() => useContext(StoreContext), {
-        wrapper: makeMigrationWrapper({ trader }),
-      });
-
-      await waitFor(() => {
-        expect(result.current.storeState).toEqual({ trader });
-      });
-      expect(result.current.isStoreRead).toBe(true);
-      consoleSpy.mockRestore();
     });
 
     it('phase 1: copies missing keys from Electron to backend', async () => {

@@ -13,7 +13,6 @@ import {
   APP_WIDTH,
   IFRAME_WIDTH,
   MAIN_CONTENT_MAX_WIDTH,
-  MESSAGE_WIDTH,
   MODAL_WIDTH,
   POPOVER_WIDTH_LARGE,
   SIDER_WIDTH,
@@ -56,10 +55,6 @@ describe('layout component dimensions', () => {
 
   it('POPOVER_WIDTH_LARGE is 340', () => {
     expect(POPOVER_WIDTH_LARGE).toBe(340);
-  });
-
-  it('MESSAGE_WIDTH is 280', () => {
-    expect(MESSAGE_WIDTH).toBe(280);
   });
 
   it('MAIN_CONTENT_MAX_WIDTH is 744', () => {

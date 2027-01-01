@@ -121,6 +121,21 @@ describe('WalletService', () => {
         'Failed to create EOA',
       );
     });
+
+    it("keeps the middleware's text", async () => {
+      jest
+        .spyOn(global, 'fetch')
+        .mockReturnValue(
+          mockJsonResponse(
+            { error: 'Internal server error. Please check the logs.' },
+            false,
+            500,
+          ),
+        );
+      await expect(WalletService.createEoa()).rejects.toThrow(
+        'Internal server error. Please check the logs.',
+      );
+    });
   });
 
   describe('createSafe', () => {

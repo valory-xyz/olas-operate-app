@@ -1,6 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import { message } from 'antd';
 import { act, createElement, PropsWithChildren, useContext } from 'react';
 
 import { AGENT_CONFIG } from '../../config/agents';
@@ -27,6 +26,7 @@ import {
   MiddlewareServiceResponse,
   ServiceValidationResponse,
 } from '../../types';
+import { deferred } from '../helpers/deferred';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAgentLiveness,
@@ -104,9 +104,6 @@ jest.mock('../../hooks/usePause', () => ({
 jest.mock('../../hooks/useDynamicRefetchInterval', () => ({
   useDynamicRefetchInterval: <T,>(interval: T): T => interval,
 }));
-
-// Suppress antd message calls — spy on them
-jest.spyOn(message, 'error').mockImplementation(() => ({}) as never);
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
@@ -906,59 +903,175 @@ describe('ServicesProvider', () => {
 
   // ─── Service validation ────────────────────────────────────────────
 
-  describe('service validation', () => {
-    it('shows error toast when validation is invalid on Main page', async () => {
-      mockPageState = PAGES.Main;
-      mockGetServices.mockResolvedValue([]);
-      mockGetServicesValidationStatus.mockResolvedValue({
-        'sc-invalid': false,
+  describe('unreadable agents', () => {
+    const renderServices = () =>
+      renderHook(() => useContext(ServicesContext), {
+        wrapper: createWrapper(),
       });
 
-      const wrapper = createWrapper();
-      renderHook(() => useContext(ServicesContext), { wrapper });
+    it('lists every agent that is not valid, with its reason and recorded type', async () => {
+      mockStoreState = {
+        [AgentMap.Optimus]: {
+          isInitialFunded: { [MOCK_SERVICE_CONFIG_ID_2]: false },
+        },
+      };
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: true,
+        [MOCK_SERVICE_CONFIG_ID_2]: false,
+        [MOCK_SERVICE_CONFIG_ID_3]: 'newer_version',
+      });
 
+      const { result } = renderServices();
       await waitFor(() => {
-        expect(message.error).toHaveBeenCalledWith(
-          expect.objectContaining({
-            type: 'error',
-            key: 'service-error',
-          }),
+        expect(result.current.unreadableAgents).toEqual([
+          {
+            serviceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+            reason: 'technicalIssue',
+            agentType: AgentMap.Optimus,
+          },
+          {
+            serviceConfigId: MOCK_SERVICE_CONFIG_ID_3,
+            reason: 'newerVersion',
+            agentType: null,
+          },
+        ]);
+      });
+      expect(result.current.selectedServiceConfigId).toBe(
+        DEFAULT_SERVICE_CONFIG_ID,
+      );
+      expect(result.current.selectedUnreadableAgent).toBeUndefined();
+    });
+
+    it('takes a service that was read over an older check', async () => {
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: false,
+      });
+
+      const { result } = renderServices();
+      await waitFor(() => expect(result.current.unreadableAgents).toEqual([]));
+      expect(result.current.selectedUnreadableAgent).toBeUndefined();
+    });
+
+    it('marks no agent unreadable while the check itself fails, and keeps the selection', async () => {
+      mockStoreState = {
+        lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      };
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      mockGetServicesValidationStatus.mockRejectedValue(new Error('down'));
+
+      const { result } = renderServices();
+      await waitFor(() => {
+        expect(result.current.services).toHaveLength(1);
+        expect(mockGetServicesValidationStatus).toHaveBeenCalled();
+      });
+      expect(result.current.unreadableAgents).toBeUndefined();
+      expect(result.current.selectedServiceConfigId).toBe(
+        MOCK_SERVICE_CONFIG_ID_2,
+      );
+    });
+
+    it('keeps the selection while an agent that stopped being readable is checked again', async () => {
+      const agent = serviceFor(AgentMap.PredictTrader, {
+        service_config_id: MOCK_SERVICE_CONFIG_ID_2,
+      });
+      mockStoreState = {
+        lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      };
+      mockGetServices.mockResolvedValue([serviceFor(), agent]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: true,
+        [MOCK_SERVICE_CONFIG_ID_2]: true,
+      });
+      const { result } = renderServices();
+      await waitFor(() => {
+        expect(result.current.unreadableAgents).toEqual([]);
+      });
+      expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(1);
+
+      const check = deferred<ServiceValidationResponse>();
+      mockGetServicesValidationStatus.mockReturnValue(check.promise);
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      await act(async () => {
+        await result.current.refetch?.();
+      });
+      await waitFor(() => {
+        expect(mockGetServicesValidationStatus).toHaveBeenCalledTimes(2);
+      });
+      expect(result.current.isSelectedAgentCheckPending).toBe(true);
+      expect(result.current.selectedServiceConfigId).toBe(
+        MOCK_SERVICE_CONFIG_ID_2,
+      );
+
+      await act(async () =>
+        check.resolve({
+          [DEFAULT_SERVICE_CONFIG_ID]: true,
+          [MOCK_SERVICE_CONFIG_ID_2]: false,
+        }),
+      );
+      await waitFor(() => {
+        expect(result.current.selectedUnreadableAgent?.serviceConfigId).toBe(
+          MOCK_SERVICE_CONFIG_ID_2,
         );
       });
+      expect(result.current.isSelectedAgentCheckPending).toBe(false);
+      expect(mockStoreSet).not.toHaveBeenCalledWith(
+        'lastSelectedServiceConfigId',
+        expect.anything(),
+      );
     });
 
-    it('does not show error toast when all services are valid', async () => {
-      mockPageState = PAGES.Main;
-      mockGetServices.mockResolvedValue([]);
+    it('leaves a selected agent that is in neither answer', async () => {
+      mockStoreState = {
+        lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,
+      };
+      mockGetServices.mockResolvedValue([serviceFor()]);
       mockGetServicesValidationStatus.mockResolvedValue({
-        'sc-valid': true,
+        [DEFAULT_SERVICE_CONFIG_ID]: true,
       });
-
-      const wrapper = createWrapper();
-      renderHook(() => useContext(ServicesContext), { wrapper });
-
+      const { result } = renderServices();
       await waitFor(() => {
-        expect(mockGetServicesValidationStatus).toHaveBeenCalled();
+        expect(result.current.selectedServiceConfigId).toBe(
+          DEFAULT_SERVICE_CONFIG_ID,
+        );
       });
-
-      expect(message.error).not.toHaveBeenCalled();
+      expect(result.current.isSelectedAgentCheckPending).toBe(false);
     });
 
-    it('does not show error toast on non-Main pages', async () => {
-      mockPageState = PAGES.Setup;
+    it('logs each request that fails', async () => {
+      const logEvent = jest.fn();
+      (window as unknown as Record<string, unknown>).electronAPI = { logEvent };
+      mockGetServices.mockRejectedValue(new Error('HTTP 500'));
+      mockGetServicesValidationStatus.mockRejectedValue(new Error('down'));
+
+      renderServices();
+      await waitFor(() => expect(logEvent).toHaveBeenCalledTimes(2));
+      expect(logEvent.mock.calls.flat().sort()).toEqual([
+        'Checking agents failed: Error: down',
+        'Reading agents failed: Error: HTTP 500',
+      ]);
+      delete (window as unknown as Record<string, unknown>).electronAPI;
+    });
+
+    it('selects an unreadable agent, with its type, when there is no other', async () => {
+      mockStoreState = {
+        [AgentMap.Optimus]: {
+          isInitialFunded: { [MOCK_SERVICE_CONFIG_ID_2]: true },
+        },
+      };
       mockGetServices.mockResolvedValue([]);
       mockGetServicesValidationStatus.mockResolvedValue({
-        'sc-invalid': false,
+        [MOCK_SERVICE_CONFIG_ID_2]: false,
       });
 
-      const wrapper = createWrapper();
-      renderHook(() => useContext(ServicesContext), { wrapper });
-
+      const { result } = renderServices();
       await waitFor(() => {
-        expect(mockGetServicesValidationStatus).toHaveBeenCalled();
+        expect(result.current.selectedUnreadableAgent?.serviceConfigId).toBe(
+          MOCK_SERVICE_CONFIG_ID_2,
+        );
       });
-
-      expect(message.error).not.toHaveBeenCalled();
+      expect(result.current.selectedAgentType).toBe(AgentMap.Optimus);
     });
   });
 

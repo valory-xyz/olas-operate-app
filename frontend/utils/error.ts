@@ -117,6 +117,9 @@ export class SafeEligibilityError extends Error {
   }
 }
 
+export const toErrorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Gets a user-friendly error message from an error object.
  */
