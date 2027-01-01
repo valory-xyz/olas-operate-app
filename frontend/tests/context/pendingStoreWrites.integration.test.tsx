@@ -135,8 +135,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     });
   };
 
-  /** What the log says about saves of the queue. */
-  const saveLines = () => {
+  const getQueueSaveLogLines = () => {
     const { electronAPI } = window as unknown as {
       electronAPI: ReturnType<typeof makeElectronApiMock>;
     };
@@ -273,7 +272,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     await waitFor(() => {
       expect(session.result.current.store.storeState).toEqual({});
     });
-    expect(saveLines()).toEqual([failedSaveOf('autoRun')]);
+    expect(getQueueSaveLogLines()).toEqual([failedSaveOf('autoRun')]);
 
     isFull = false;
     await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
@@ -298,7 +297,12 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     expect(electronStore.pendingStoreWrites).toEqual([
       { key: 'autoRun', op: 'set', value: { enabled: false } },
     ]);
-    expect(saveLines()).toEqual([failedSaveOf('autoRun'), SAVED_AGAIN]);
+
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-2');
+    expect(getQueueSaveLogLines()).toEqual([
+      failedSaveOf('autoRun'),
+      SAVED_AGAIN,
+    ]);
     quit(session);
   });
 
@@ -322,7 +326,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     isFull = true;
     await setKey(session, 'optimus', { isInitialFunded: true });
 
-    expect(saveLines()).toEqual([
+    expect(getQueueSaveLogLines()).toEqual([
       failedSaveOf('autoRun'),
       failedSaveOf('autoRun, trader'),
       failedSaveOf('autoRun, trader'),
@@ -339,7 +343,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     await waitFor(() => {
       expect(session.result.current.store.storeState).toEqual({});
     });
-    expect(saveLines()).toEqual([
+    expect(getQueueSaveLogLines()).toEqual([
       'pearl_store: Failed to save the write queue: disk full',
     ]);
 

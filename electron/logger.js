@@ -57,15 +57,20 @@ const LOG_FILES = {
   next: { filename: paths.nextLogFile, maxFiles: 1 },
 };
 
-/** Goes to another file than the failed one. */
-const logFileFailure = (failedLevel, message) =>
-  logger.log(failedLevel === 'electron' ? 'cli' : 'electron', message);
+const errorLabel = (error) => error?.code ?? error;
+
+const logToOtherFile = (failedLevel, message, error) =>
+  logger.log(
+    failedLevel === 'electron' ? 'cli' : 'electron',
+    `${message} (${errorLabel(error)})`,
+  );
 
 const reopenLater = (level, error, tries) => {
   if (tries > MAX_REOPENINGS) {
-    logFileFailure(
+    logToOtherFile(
       level,
-      `${level}.log stays closed until Pearl restarts (${error?.code ?? error})`,
+      `${level}.log stays closed until Pearl restarts`,
+      error,
     );
     return;
   }
@@ -77,7 +82,7 @@ const reopenLater = (level, error, tries) => {
       reopenLater(level, openError, tries + 1);
       return;
     }
-    logger.log(level, `Logging was interrupted (${error?.code ?? error})`);
+    logger.log(level, `Logging was interrupted (${errorLabel(error)})`);
   }, REOPEN_DELAY_MS);
 };
 
@@ -93,9 +98,10 @@ const dropTransport = (error, transport) => {
   const wasWorking = Date.now() - transport.openedAt > REOPEN_DELAY_MS;
   const tries = wasWorking ? 1 : transport.tries + 1;
   if (tries === 1) {
-    logFileFailure(
+    logToOtherFile(
       transport.level,
-      `Stopped writing ${transport.filename} (${error?.code ?? error})`,
+      `Stopped writing ${transport.filename}`,
+      error,
     );
   }
   reopenLater(transport.level, error, tries);

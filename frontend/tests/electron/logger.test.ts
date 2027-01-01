@@ -231,9 +231,13 @@ describe('logger', () => {
     const reopened = logger.add.mock.lastCall[0];
 
     logger.add.mockClear().mockImplementation(failWrite);
+    logger.log.mockClear();
     failWrite(reopened);
     jest.advanceTimersByTime(10 * ONE_MINUTE_IN_MS);
     expect(logger.add).toHaveBeenCalledTimes(10);
+    expect(
+      logger.log.mock.calls.filter(([level]) => level === 'electron'),
+    ).toEqual([['electron', 'Stopped writing cli.log (ENOSPC)']]);
   });
 
   it.each([

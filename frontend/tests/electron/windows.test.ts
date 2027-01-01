@@ -565,6 +565,14 @@ describe('opening and closing the main window', () => {
     expect(splashWindow.show).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the loading window while the main window is still loading', () => {
+    const splashWindow = makeWindow();
+    const mainWindow = makeWindow();
+    showWindow(chooseActiveWindow(splashWindow as never, mainWindow as never));
+    expect(splashWindow.show).toHaveBeenCalledTimes(1);
+    expect(mainWindow.show).not.toHaveBeenCalled();
+  });
+
   it('shows the main window once the loading window is gone', () => {
     const mainWindow = makeWindow();
     showWindow(chooseActiveWindow(null, mainWindow as never));
