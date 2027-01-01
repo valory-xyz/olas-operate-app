@@ -152,4 +152,5 @@ export const REACT_QUERY_KEYS = {
   // agent wallet partial withdrawal
   SAFE_WITHDRAWABLE_BALANCE_KEY: (serviceConfigId: string) =>
     ['safeWithdrawableBalance', serviceConfigId] as const,
+  ALL_SAFE_WITHDRAWABLE_BALANCES_KEY: ['safeWithdrawableBalance'] as const,
 } as const;

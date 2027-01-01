@@ -51,7 +51,6 @@ const AgentWalletContext = createContext<{
   agentName: string;
   agentImgSrc: Nullable<string>;
   stakingRewards: number;
-  /** Whether the agent's balances are current */
   balanceStatus: BalanceStatus;
   availableAssets: AvailableAsset[];
   fundInitialValues: Optional<TokenBalanceRecord>;

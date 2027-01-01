@@ -1,7 +1,8 @@
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useQuery } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { PropsWithChildren } from 'react';
 
+import { REACT_QUERY_KEYS } from '../../constants/reactQueryKeys';
 import {
   AutoRunHoldProvider,
   useAutoRunHold,
@@ -12,10 +13,14 @@ import { makeTransferResult } from '../helpers/factories';
 import { createQueryClientWrapper } from '../helpers/queryClient';
 
 const mockUpdateBalances = jest.fn().mockResolvedValue(undefined);
+const mockExpireBalances = jest.fn();
 const mockRefetchRequirements = jest.fn().mockResolvedValue([]);
 
 jest.mock('../../hooks/useBalanceContext', () => ({
-  useBalanceContext: () => ({ updateBalances: mockUpdateBalances }),
+  useBalanceContext: () => ({
+    updateBalances: mockUpdateBalances,
+    expireBalances: mockExpireBalances,
+  }),
 }));
 jest.mock('../../hooks/useBalanceAndRefillRequirementsContext', () => ({
   useBalanceAndRefillRequirementsContext: () => ({
@@ -76,6 +81,70 @@ describe('useMoneyAction', () => {
       expect(result.current.action.request).toBeNull();
     },
   );
+
+  const renderWithWithdrawableRead = (readWithdrawable: jest.Mock) =>
+    renderHook(
+      () => {
+        useQuery({
+          queryKey: REACT_QUERY_KEYS.SAFE_WITHDRAWABLE_BALANCE_KEY('sc-1'),
+          queryFn: readWithdrawable,
+        });
+        return useMoneyAction();
+      },
+      { wrapper: createQueryClientWrapper() },
+    );
+
+  it.each(OUTCOMES)(
+    'expires the balances, then reads the withdrawable ones again after %s',
+    async (outcome) => {
+      const readWithdrawable = jest.fn().mockResolvedValue({});
+      const { result } = renderWithWithdrawableRead(readWithdrawable);
+      await act(async () => {});
+      expect(readWithdrawable).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await result.current.run({
+          requested: [],
+          send: async () => makeTransferResult({ outcome }),
+        });
+      });
+      expect(readWithdrawable).toHaveBeenCalledTimes(2);
+      expect(mockExpireBalances).toHaveBeenCalledTimes(1);
+      expect(mockExpireBalances.mock.invocationCallOrder[0]).toBeLessThan(
+        mockUpdateBalances.mock.invocationCallOrder[0],
+      );
+    },
+  );
+
+  it('logs each read that failed after a transfer, and keeps the result', async () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const readWithdrawable = jest
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValue(new Error('withdrawable down'));
+    mockRefetchRequirements.mockRejectedValueOnce(new Error('needs down'));
+    const { result } = renderWithWithdrawableRead(readWithdrawable);
+    await act(async () => {});
+    await act(async () => {
+      await result.current.run({
+        requested: [],
+        send: async () => makeTransferResult(),
+      });
+    });
+
+    expect(logError.mock.calls).toEqual([
+      [
+        'Error reading the funding requirements after a transfer:',
+        new Error('needs down'),
+      ],
+      [
+        'Error reading the withdrawable balances after a transfer:',
+        new Error('withdrawable down'),
+      ],
+    ]);
+    expect(result.current.state.step).toBe('sent');
+    logError.mockRestore();
+  });
 
   it('sends one request on a double click', async () => {
     const { result } = renderAction();

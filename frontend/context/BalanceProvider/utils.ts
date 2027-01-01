@@ -1,6 +1,6 @@
 import { getAddress, isAddress } from 'ethers/lib/utils';
 import { Contract as MulticallContract } from 'ethers-multicall';
-import { difference, isNil, mapValues, toLower } from 'lodash';
+import { isNil, toLower } from 'lodash';
 
 import { ERC20_BALANCE_OF_STRING_FRAGMENT } from '@/abis/erc20';
 import { providers } from '@/config/providers';
@@ -17,12 +17,13 @@ import {
 import { StakedAgentService } from '@/service/agents/shared-services/StakedAgentService';
 import { MiddlewareServiceResponse } from '@/types';
 import {
+  ChainBalances,
+  ChainRead,
   ChainReads,
-  CrossChainBalances,
   CrossChainStakedBalances,
   WalletBalance,
 } from '@/types/Balance';
-import { asEvmChainId } from '@/utils/middlewareHelpers';
+import { asEvmChainId, asMiddlewareChain } from '@/utils/middlewareHelpers';
 import { formatUnits } from '@/utils/numberFormatters';
 import { isValidServiceId } from '@/utils/service';
 
@@ -120,49 +121,12 @@ const getChainWalletBalances = async (
   return balances;
 };
 
-/**
- * Reads every chain on its own. A chain counts as read only when all its
- * balances were: with one missing, none of its balances are returned.
- */
-export const getCrossChainWalletBalances = async (
-  wallets: (MasterWallet | AgentWallet)[],
-): Promise<{ balances: WalletBalance[]; readChains: EvmChainId[] }> => {
-  const results = await Promise.allSettled(
-    providers.map((entry) => getChainWalletBalances(entry, wallets)),
-  );
-
-  const balances: WalletBalance[] = [];
-  const readChains: EvmChainId[] = [];
-  results.forEach((result, index) => {
-    const [evmChainIdKey] = providers[index];
-    if (result.status === 'rejected') {
-      console.error(
-        'Error fetching balances for chain:',
-        evmChainIdKey,
-        result.reason,
-      );
-      return;
-    }
-    balances.push(...result.value);
-    readChains.push(+evmChainIdKey as EvmChainId);
-  });
-
-  return { balances, readChains };
-};
-
-/**
- * Get the staked balances for all services.
- * ie, the bond and deposit balances for all services on all chains.
- */
-const getCrossChainStakedBalances = async (
+/** Bond and deposit of the given services, which all live on one chain. */
+const getStakedBalances = async (
   services: MiddlewareServiceResponse[],
   masterSafeAddresses: MasterSafe[],
-): Promise<{
-  balances: CrossChainStakedBalances;
-  failedChains: EvmChainId[];
-}> => {
+): Promise<CrossChainStakedBalances> => {
   const balances: CrossChainStakedBalances = [];
-  const failedChains: EvmChainId[] = [];
 
   const registryInfoPromises = services.map(async (service) => {
     const serviceConfigId = service.service_config_id;
@@ -200,7 +164,6 @@ const getCrossChainStakedBalances = async (
     if (res.status !== 'fulfilled') {
       const id = services[idx].service_config_id;
       console.error('Error fetching registry details for', id, res.reason);
-      failedChains.push(asEvmChainId(services[idx].home_chain));
       return;
     }
 
@@ -221,64 +184,78 @@ const getCrossChainStakedBalances = async (
     });
   });
 
-  return { balances, failedChains };
+  const failedRead = registryInfos.find(({ status }) => status === 'rejected');
+  if (failedRead) throw (failedRead as PromiseRejectedResult).reason;
+
+  return balances;
 };
 
-/**
- * Fetches wallet balances and staked balances, and says which chains were read
- * completely. Balances of any other chain are left out.
- */
+/** Reads every chain on its own; one missing balance fails its whole chain. */
 export const getCrossChainBalances = async ({
   services,
   masterWallets,
   serviceWallets,
+  onChainSettled,
 }: {
   services: MiddlewareServiceResponse[];
   masterWallets: MasterWallet[];
   serviceWallets?: AgentWallet[];
-}): Promise<CrossChainBalances> => {
+  /** Called as soon as a chain is done, with `null` when its read failed */
+  onChainSettled: (chainId: EvmChainId, balances: ChainBalances | null) => void;
+}): Promise<void> => {
+  const wallets = [...masterWallets, ...(serviceWallets ?? [])];
   const masterSafes = masterWallets.filter(
     (masterWallet): masterWallet is MasterSafe =>
       masterWallet.type === WALLET_TYPE.Safe,
   );
 
-  const [wallet, staked] = await Promise.all([
-    getCrossChainWalletBalances([...masterWallets, ...(serviceWallets ?? [])]),
-    getCrossChainStakedBalances(services, masterSafes),
-  ]);
-
-  const readChains = difference(wallet.readChains, staked.failedChains);
-  const isRead = ({ evmChainId }: { evmChainId: number }) =>
-    readChains.includes(evmChainId as EvmChainId);
-
-  return {
-    readChains,
-    walletBalances: wallet.balances.filter(isRead),
-    stakedBalances: staked.balances.filter(isRead),
+  const readChain = async (entry: (typeof providers)[number]) => {
+    const chainId = +entry[0] as EvmChainId;
+    try {
+      const [walletBalances, stakedBalances] = await Promise.all([
+        getChainWalletBalances(entry, wallets),
+        getStakedBalances(
+          services.filter(
+            ({ home_chain }) => home_chain === asMiddlewareChain(chainId),
+          ),
+          masterSafes,
+        ),
+      ]);
+      return { chainId, balances: { walletBalances, stakedBalances } };
+    } catch (error) {
+      console.error('Error fetching balances for chain:', chainId, error);
+      return { chainId, balances: null };
+    }
   };
+
+  await Promise.all(
+    providers.map(async (entry) => {
+      const { chainId, balances } = await readChain(entry);
+      onChainSettled(chainId, balances);
+    }),
+  );
 };
 
-/**
- * Takes over every chain that was read now. Any other chain keeps its last
- * complete read, marked as failed.
- */
-export const mergeChainReads = (
+/** A failed read keeps the last complete one; an overtaken read changes nothing. */
+export const mergeChainRead = (
   previous: ChainReads,
-  { readChains, walletBalances, stakedBalances }: CrossChainBalances,
-  { wallets, readAt }: { wallets: string[]; readAt: number },
+  chainId: EvmChainId,
+  balances: ChainBalances | null,
+  read: Pick<ChainRead, 'wallets' | 'readAt' | 'readNumber'>,
 ): ChainReads => {
-  const reads = mapValues(previous, (read) => ({
-    ...read!,
-    hasFailedSince: true,
-  })) as ChainReads;
-  readChains.forEach((chainId) => {
-    reads[chainId] = {
-      readAt,
-      hasFailedSince: false,
-      wallets: wallets.map(toLower),
-      walletBalances: walletBalances.filter((b) => b.evmChainId === chainId),
-      stakedBalances: stakedBalances.filter((b) => b.evmChainId === chainId),
+  const lastRead = previous[chainId];
+  if (lastRead && lastRead.readNumber > read.readNumber) return previous;
+  if (balances) {
+    return {
+      ...previous,
+      [chainId]: {
+        ...balances,
+        ...read,
+        wallets: read.wallets.map(toLower),
+        hasFailedSince: false,
+      },
     };
-  });
-  return reads;
+  }
+  if (!lastRead) return previous;
+  return { ...previous, [chainId]: { ...lastRead, hasFailedSince: true } };
 };

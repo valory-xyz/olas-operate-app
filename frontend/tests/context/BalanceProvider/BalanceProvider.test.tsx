@@ -11,12 +11,14 @@ import {
   BalanceContext,
   BalanceProvider,
 } from '../../../context/BalanceProvider/BalanceProvider';
+import type { getCrossChainBalances } from '../../../context/BalanceProvider/utils';
 import { MasterWalletContext } from '../../../context/MasterWalletProvider';
 import { OnlineStatusContext } from '../../../context/OnlineStatusProvider';
 import { PageStateContext } from '../../../context/PageStateProvider';
 import { ServicesContext } from '../../../context/ServicesProvider';
 import { AgentConfig } from '../../../types/Agent';
 import {
+  ChainBalances,
   CrossChainStakedBalances,
   WalletBalance,
 } from '../../../types/Balance';
@@ -42,17 +44,41 @@ jest.mock(
 jest.mock('../../../constants/providers', () => ({ PROVIDERS: {} }));
 /* eslint-enable @typescript-eslint/no-var-requires */
 
+type MockedRead = ChainBalances & {
+  /** The chains that settle with this answer */
+  chains: EvmChainId[];
+  readChains: EvmChainId[];
+};
+
 const mockGetCrossChainBalances = jest.fn();
 jest.mock('../../../context/BalanceProvider/utils', () => ({
   ...jest.requireActual('../../../context/BalanceProvider/utils'),
-  getCrossChainBalances: async (...args: unknown[]) => {
-    const balances = await mockGetCrossChainBalances(...args);
-    return {
-      readChains: [EvmChainIdMap.Gnosis, EvmChainIdMap.Base],
-      stakedBalances: [],
-      walletBalances: [],
-      ...balances,
+  getCrossChainBalances: async ({
+    onChainSettled,
+    ...params
+  }: Parameters<typeof getCrossChainBalances>[0]) => {
+    const settle = (answer: Partial<MockedRead> = {}) => {
+      const {
+        chains = [EvmChainIdMap.Gnosis, EvmChainIdMap.Base],
+        readChains = chains,
+        stakedBalances = [],
+        walletBalances = [],
+      } = answer;
+      chains.forEach((chainId) => {
+        const isOfChain = (balance: { evmChainId: number }) =>
+          balance.evmChainId === chainId;
+        onChainSettled(
+          chainId,
+          readChains.includes(chainId)
+            ? {
+                walletBalances: walletBalances.filter(isOfChain),
+                stakedBalances: stakedBalances.filter(isOfChain),
+              }
+            : null,
+        );
+      });
     };
+    settle(await mockGetCrossChainBalances(params, settle));
   },
 }));
 
@@ -167,12 +193,13 @@ const Providers = ({
 const createWrapper = (options: WrapperOptions = {}) => {
   const queryClient = createTestQueryClient();
 
-  // eslint-disable-next-line react/display-name
-  return ({ children }: PropsWithChildren) => (
-    <Providers {...options} client={queryClient}>
-      {children}
-    </Providers>
-  );
+  return function Wrapper({ children }: PropsWithChildren) {
+    return (
+      <Providers {...options} client={queryClient}>
+        {children}
+      </Providers>
+    );
+  };
 };
 
 describe('BalanceProvider', () => {
@@ -951,11 +978,10 @@ describe('BalanceProvider', () => {
         expect(result.current.isLoaded).toBe(true);
       });
 
-      expect(mockGetCrossChainBalances).toHaveBeenCalledWith({
-        services,
-        masterWallets: wallets,
-        serviceWallets: undefined,
-      });
+      expect(mockGetCrossChainBalances).toHaveBeenCalledWith(
+        { services, masterWallets: wallets, serviceWallets: undefined },
+        expect.any(Function),
+      );
     });
   });
 
@@ -1001,14 +1027,25 @@ describe('BalanceProvider', () => {
       act(() => jest.advanceTimersByTimeAsync(15_100));
 
     const renderBalances = async (options: WrapperOptions = {}) => {
-      const connection: { setIsOnline?: (isOnline: boolean) => void } = {};
+      const connection: {
+        setIsOnline?: (isOnline: boolean) => void;
+        setMasterWallets?: (wallets: MasterWallet[]) => void;
+      } = {};
       const queryClient = createTestQueryClient();
       const rendered = renderHook(() => useContext(BalanceContext), {
         wrapper: function Wrapper({ children }: PropsWithChildren) {
           const [isOnline, setIsOnline] = useState(options.isOnline ?? true);
+          const [masterWallets, setMasterWallets] =
+            useState(defaultMasterWallets);
           connection.setIsOnline = setIsOnline;
+          connection.setMasterWallets = setMasterWallets;
           return (
-            <Providers {...options} isOnline={isOnline} client={queryClient}>
+            <Providers
+              {...options}
+              isOnline={isOnline}
+              masterWallets={masterWallets}
+              client={queryClient}
+            >
               {children}
             </Providers>
           );
@@ -1019,6 +1056,10 @@ describe('BalanceProvider', () => {
         ...rendered,
         setIsOnline: async (isOnline: boolean) => {
           act(() => connection.setIsOnline?.(isOnline));
+          await flush();
+        },
+        setMasterWallets: async (wallets: MasterWallet[]) => {
+          act(() => connection.setMasterWallets?.(wallets));
           await flush();
         },
       };
@@ -1097,6 +1138,80 @@ describe('BalanceProvider', () => {
       answer(readBoth);
       await flush();
       expect(result.current.getChainBalanceState(Gnosis).status).toBe('fresh');
+    });
+
+    const getAmounts = (walletBalances?: WalletBalance[]) =>
+      walletBalances?.map(({ balance }) => balance);
+
+    it('is old once expired, until a read that started later succeeds', async () => {
+      mockGetCrossChainBalances.mockResolvedValueOnce(readBoth);
+      const { result } = await renderBalances();
+
+      let answerOld: (read: unknown) => void = () => {};
+      let answerNew: (read: unknown) => void = () => {};
+      mockGetCrossChainBalances
+        .mockReturnValueOnce(new Promise((resolve) => (answerOld = resolve)))
+        .mockReturnValueOnce(new Promise((resolve) => (answerNew = resolve)));
+      act(() => void result.current.updateBalances());
+      act(() => {
+        result.current.expireBalances();
+        result.current.updateBalances();
+      });
+      answerOld(readBoth);
+      await flush();
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe('old');
+
+      answerNew(readBoth);
+      await flush();
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe('fresh');
+    });
+
+    it('shows a chain as soon as it is read, while another one hangs', async () => {
+      mockGetCrossChainBalances.mockImplementationOnce((_params, settle) => {
+        settle({ ...readBoth, chains: [Gnosis] });
+        return new Promise(() => {});
+      });
+      const { result } = await renderBalances();
+
+      expect(result.current.getChainBalanceState(Gnosis).status).toBe('fresh');
+      expect(result.current.getChainBalanceState(Base).status).toBe(
+        'never_read',
+      );
+      expect(getAmounts(result.current.walletBalances)).toEqual([1]);
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.isLoaded).toBe(false);
+    });
+
+    it('keeps the last amounts while a changed wallet set is read, and never goes back to older ones', async () => {
+      mockGetCrossChainBalances.mockResolvedValueOnce(readBoth);
+      const { result, setMasterWallets } = await renderBalances();
+      expect(result.current.isLoaded).toBe(true);
+
+      let answer: (read: unknown) => void = () => {};
+      mockGetCrossChainBalances.mockReturnValueOnce(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      await setMasterWallets([
+        ...defaultMasterWallets,
+        makeMasterSafe(Base, SECOND_SAFE_ADDRESS),
+      ]);
+      expect(getAmounts(result.current.walletBalances)).toEqual([1, 2]);
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.isLoaded).toBe(false);
+      const getNewSafeStatus = () =>
+        result.current.getChainBalanceState(Base, SECOND_SAFE_ADDRESS).status;
+      expect(getNewSafeStatus()).toBe('never_read');
+
+      answer({ walletBalances: [makeWalletBalance({ balance: 7 })] });
+      await flush();
+      expect(getAmounts(result.current.walletBalances)).toEqual([7]);
+      expect(result.current.isLoaded).toBe(true);
+      expect(getNewSafeStatus()).toBe('fresh');
+
+      mockGetCrossChainBalances.mockReturnValueOnce(new Promise(() => {}));
+      await setMasterWallets(defaultMasterWallets);
+      expect(getAmounts(result.current.walletBalances)).toEqual([7]);
+      expect(result.current.isLoaded).toBe(false);
     });
 
     it('is never read, not loading, when Pearl starts offline', async () => {

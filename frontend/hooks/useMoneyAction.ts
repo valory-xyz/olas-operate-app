@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
+import { REACT_QUERY_KEYS } from '@/constants';
 import { useAutoRunHold } from '@/context/AutoRunHoldProvider';
 import { RequestedTransfer, TransferOutcome, TransferResult } from '@/types';
 
@@ -17,14 +18,10 @@ export type MoneyRequest = {
   send: () => Promise<TransferResult>;
 };
 
-/**
- * Sends one money request at a time and keeps its true result. It uses no
- * mutation, because react-query would hold a request back while offline and
- * send it later by itself.
- */
+/** No mutation: react-query would hold a request back while offline and send it later. */
 export const useMoneyAction = ({ holdsAutoRun = false } = {}) => {
   const { hold } = useAutoRunHold();
-  const { updateBalances } = useBalanceContext();
+  const { expireBalances, updateBalances } = useBalanceContext();
   const { refetch: refetchRequirements } =
     useBalanceAndRefillRequirementsContext();
   const queryClient = useQueryClient();
@@ -33,16 +30,27 @@ export const useMoneyAction = ({ holdsAutoRun = false } = {}) => {
   const [request, setRequest] = useState<MoneyRequest | null>(null);
   const isRunningRef = useRef(false);
 
-  const readBalancesAgain = useCallback(() => {
-    const reads = [
-      updateBalances(),
-      refetchRequirements(),
-      queryClient.invalidateQueries({ queryKey: ['safeWithdrawableBalance'] }),
-    ];
-    Promise.all<unknown>(reads).catch((error) =>
-      console.error('Error reading the balances after a transfer:', error),
-    );
-  }, [queryClient, refetchRequirements, updateBalances]);
+  const readBalancesAgain = useCallback(async () => {
+    expireBalances();
+    const throwOnError = true;
+    const reads = {
+      balances: updateBalances({ throwOnError }),
+      'funding requirements': refetchRequirements({ throwOnError }),
+      'withdrawable balances': queryClient.invalidateQueries(
+        { queryKey: REACT_QUERY_KEYS.ALL_SAFE_WITHDRAWABLE_BALANCES_KEY },
+        { throwOnError },
+      ),
+    };
+    const names = Object.keys(reads);
+    const results = await Promise.allSettled<unknown>(Object.values(reads));
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') return;
+      console.error(
+        `Error reading the ${names[index]} after a transfer:`,
+        result.reason,
+      );
+    });
+  }, [expireBalances, queryClient, refetchRequirements, updateBalances]);
 
   /** Resolves with the result, or null when another request is still running. */
   const run = useCallback(

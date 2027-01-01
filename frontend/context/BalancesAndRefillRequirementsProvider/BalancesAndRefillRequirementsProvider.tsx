@@ -59,7 +59,9 @@ export const BalancesAndRefillRequirementsProviderContext = createContext<{
   isRefillRequired: boolean;
   isAgentFundingRequestsStale: boolean;
   isPearlWalletRefillRequired: boolean;
-  refetch: () => Promise<
+  refetch: (options?: {
+    throwOnError?: boolean;
+  }) => Promise<
     [
       QueryObserverResult<BalancesAndFundingRequirements, Error>,
       QueryObserverResult<
@@ -339,15 +341,18 @@ export const BalancesAndRefillRequirementsProvider = ({
     isFundingEligible,
   ]);
 
-  const refetch = useCallback(async () => {
-    return Promise.all([
-      refetchBalancesAndFundingRequirements(),
-      refetchBalancesAndFundingRequirementsForAllServices(),
-    ]);
-  }, [
-    refetchBalancesAndFundingRequirements,
-    refetchBalancesAndFundingRequirementsForAllServices,
-  ]);
+  const refetch = useCallback(
+    async (options?: { throwOnError?: boolean }) => {
+      return Promise.all([
+        refetchBalancesAndFundingRequirements(options),
+        refetchBalancesAndFundingRequirementsForAllServices(options),
+      ]);
+    },
+    [
+      refetchBalancesAndFundingRequirements,
+      refetchBalancesAndFundingRequirementsForAllServices,
+    ],
+  );
 
   const allowStartAgentByServiceConfigId = useCallback(
     (serviceConfigId?: string) => {

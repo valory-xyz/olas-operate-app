@@ -14,7 +14,6 @@ export type BalanceStatus = ChainBalanceState & {
   isLoading: boolean;
 };
 
-/** Whether the Pearl Wallet's balances on a chain are current. */
 export const usePearlWalletBalanceStatus = (
   chainId: EvmChainId,
 ): BalanceStatus => {
@@ -27,7 +26,6 @@ export const usePearlWalletBalanceStatus = (
   };
 };
 
-/** Whether the selected agent's wallet balances are current. */
 export const useAgentWalletBalanceStatus = (): BalanceStatus => {
   const { getChainBalanceState, isLoading } = useBalanceContext();
   const { selectedAgentConfig, selectedService } = useServices();

@@ -110,7 +110,6 @@ const PearlWalletContext = createContext<{
     chainId: EvmChainId,
     options?: { canNavigateOnReset?: boolean },
   ) => void;
-  /** Whether the balances on the selected chain are current */
   balanceStatus: BalanceStatus;
   availableAssets: AvailableAsset[];
   stakedAssets: StakedAsset[];
