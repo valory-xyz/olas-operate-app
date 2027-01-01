@@ -402,6 +402,16 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
   });
 
+  it('puts the Auto-run hold above Auto-run and the pages', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    const hold = screen.getByTestId('auto-run-hold-provider');
+    expect(hold).toContainElement(screen.getByTestId('auto-run-provider'));
+    expect(hold).toContainElement(screen.getByTestId('page-component'));
+  });
+
   it('wraps Component inside Layout', async () => {
     await act(async () => {
       render(<AppRoot {...defaultAppProps} />);

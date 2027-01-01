@@ -1,9 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { FundAgent } from '../../../../components/AgentWallet/FundAgent/FundAgent';
+import { AddressZero } from '../../../../constants/address';
 import { AgentMap } from '../../../../constants/agent';
 import { usePearlWalletBalanceStatus, useServices } from '../../../../hooks';
+import { TransferOutcome } from '../../../../types/Transfer';
+import { TokenAmounts } from '../../../../types/Wallet';
 import { makeBalanceStatus } from '../../../helpers/factories';
 
 jest.mock('../../../../constants/providers', () => ({ PROVIDERS: {} }));
@@ -13,7 +16,7 @@ const mockAvailableAssets = [{ symbol: 'XDAI', amount: 10 }];
 const mockAgentWallet = {
   agentName: 'Trader Agent',
   agentImgSrc: null,
-  fundInitialValues: {},
+  fundInitialValues: {} as Record<string, string>,
   setFundInitialValues: jest.fn(),
 };
 
@@ -34,7 +37,23 @@ jest.mock('../../../../components/AgentWallet/AgentWalletProvider', () => ({
 jest.mock(
   '../../../../components/AgentWallet/FundAgent/ConfirmTransfer',
   () => ({
-    ConfirmTransfer: () => <button>Confirm Transfer</button>,
+    ConfirmTransfer: ({
+      onClose,
+      fundsToTransfer,
+    }: {
+      onClose: (outcome: TransferOutcome) => void;
+      fundsToTransfer: TokenAmounts;
+    }) => (
+      <>
+        <button>Confirm Transfer</button>
+        <output>{JSON.stringify(fundsToTransfer)}</output>
+        {(['sent', 'not_sent', 'unknown'] as const).map((outcome) => (
+          <button key={outcome} onClick={() => onClose(outcome)}>
+            {outcome}
+          </button>
+        ))}
+      </>
+    ),
   }),
 );
 
@@ -60,6 +79,7 @@ jest.mock('../../../../components/ui', () => ({
   ),
 }));
 
+const onBack = jest.fn();
 const mockUseServices = useServices as jest.Mock;
 
 const renderFundAgent = (
@@ -71,10 +91,46 @@ const renderFundAgent = (
     selectedAgentType,
     selectedAgentConfig: { evmHomeChainId: 100 },
   });
-  return render(<FundAgent onBack={jest.fn()} />);
+  return render(<FundAgent onBack={onBack} />);
 };
 
 describe('FundAgent', () => {
+  beforeEach(() => {
+    onBack.mockClear();
+    mockAgentWallet.fundInitialValues = {};
+  });
+
+  // 11 XDAI, above the 10 in the Pearl Wallet.
+  const prefillShortage = () => {
+    mockAgentWallet.fundInitialValues = {
+      [AddressZero]: '11000000000000000000',
+    };
+  };
+
+  it('clears the amounts and stays when nothing was sent', () => {
+    prefillShortage();
+    renderFundAgent();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '{"XDAI":{"amount":11}}',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'not_sent' }));
+    expect(screen.getByRole('status')).toHaveTextContent('{}');
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it.each(['sent', 'unknown'])('goes back once after %s', (outcome) => {
+    renderFundAgent();
+    fireEvent.click(screen.getByRole('button', { name: outcome }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a shortage against a current balance', () => {
+    prefillShortage();
+    renderFundAgent();
+    expect(screen.getByText(/Not enough funds/)).toBeInTheDocument();
+  });
+
   it('puts Confirm Transfer inside the inputs card (row 214a)', () => {
     renderFundAgent();
 
@@ -109,6 +165,7 @@ describe('FundAgent', () => {
   });
 
   it('shows "Updating..." for a balance never read, and no shortage', () => {
+    prefillShortage();
     renderFundAgent(
       AgentMap.PredictTrader,
       makeBalanceStatus({ status: 'never_read', readAt: null }),
