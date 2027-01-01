@@ -1,6 +1,8 @@
 import { EventEmitter } from 'events';
 import fs from 'fs';
 
+import { ONE_MINUTE_IN_MS } from '../../utils/time';
+
 const mockFileTransport = jest.fn();
 class MockFile {
   filename: string;
@@ -15,7 +17,6 @@ class MockFile {
   }
 }
 const mockCreateLogger = jest.fn();
-const MINUTE_MS = 60 * 1000;
 
 jest.mock('../../../electron/constants', () => ({
   paths: { dotOperateDirectory: '/home/user/.operate' },
@@ -89,7 +90,16 @@ describe('logger', () => {
 
   it('writes three log files, in a folder that can already exist', () => {
     loadLogger();
-    expect(mockFileTransport).toHaveBeenCalledTimes(3);
+    expect(
+      mockFileTransport.mock.calls.map(([{ filename, maxFiles }]) => [
+        filename,
+        maxFiles,
+      ]),
+    ).toEqual([
+      ['cli.log', 5],
+      ['electron.log', 1],
+      ['next.log', 1],
+    ]);
     expect(mkdir).toHaveBeenCalledWith('/home/user/.operate', {
       recursive: true,
     });
@@ -129,7 +139,7 @@ describe('logger', () => {
       failWrite(file);
       expect(logger.remove.mock.calls).toEqual([[file]]);
 
-      jest.advanceTimersByTime(MINUTE_MS - 1);
+      jest.advanceTimersByTime(ONE_MINUTE_IN_MS - 1);
       expect(logger.add).not.toHaveBeenCalled();
       jest.advanceTimersByTime(1);
       expect(logger.add.mock.calls).toEqual([
@@ -147,7 +157,7 @@ describe('logger', () => {
     failWrite(file);
     failWrite(file);
     expect(logger.remove).toHaveBeenCalledTimes(2);
-    jest.advanceTimersByTime(MINUTE_MS);
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).toHaveBeenCalledTimes(1);
   });
 
@@ -157,19 +167,50 @@ describe('logger', () => {
     mockFileTransport.mockImplementationOnce(() => {
       throw diskFull();
     });
-    jest.advanceTimersByTime(MINUTE_MS);
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).not.toHaveBeenCalled();
     expect(logger.log).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(MINUTE_MS);
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).toHaveBeenCalledTimes(1);
   });
 
-  it('stops trying after 60 times', () => {
+  const DAY_IN_MINUTES = 24 * 60;
+
+  it('stops after a day of failed tries, and says so', () => {
     const { logger, getFile } = loadLogger();
     logger.add.mockImplementation(failWrite);
-    failWrite(getFile('electron.log'));
-    jest.advanceTimersByTime(100 * MINUTE_MS);
-    expect(logger.add).toHaveBeenCalledTimes(60);
+    failWrite(getFile('cli.log'));
+    jest.advanceTimersByTime((DAY_IN_MINUTES + 10) * ONE_MINUTE_IN_MS);
+    expect(logger.add).toHaveBeenCalledTimes(DAY_IN_MINUTES);
+    expect(logger.log).toHaveBeenCalledWith(
+      'electron',
+      'cli.log stays closed until Pearl restarts (ENOSPC)',
+    );
+  });
+
+  it('counts the tries again after a file that worked', () => {
+    const { logger, getFile } = loadLogger();
+    logger.add.mockImplementation(failWrite);
+    failWrite(getFile('cli.log'));
+    jest.advanceTimersByTime((DAY_IN_MINUTES - 1) * ONE_MINUTE_IN_MS);
+    logger.add.mockImplementation(() => {});
+    jest.advanceTimersByTime(3 * ONE_MINUTE_IN_MS);
+    const reopened = logger.add.mock.lastCall[0];
+
+    logger.add.mockClear().mockImplementation(failWrite);
+    failWrite(reopened);
+    jest.advanceTimersByTime(10 * ONE_MINUTE_IN_MS);
+    expect(logger.add).toHaveBeenCalledTimes(10);
+  });
+
+  it.each([
+    ['the console', {}],
+    ['no transport', undefined],
+  ])('opens no file again for an error from %s', (_, transport) => {
+    const { logger } = loadLogger();
+    logger.emit('error', diskFull(), transport);
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
+    expect(logger.add).not.toHaveBeenCalled();
   });
 
   it('logs to the console only when the log folder cannot be made', () => {

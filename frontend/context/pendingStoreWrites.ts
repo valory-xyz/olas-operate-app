@@ -36,8 +36,8 @@ export const logStoreEvent = (msg: string) => {
 
 let queue: PendingStoreWrite[] = [];
 
-/** The queue on disk may hold entries that were already sent, so the next save must not be skipped. */
-let isDiskQueueStale = false;
+/** Keys whose entries on disk are out of date, as the last save of the queue failed. */
+const unsavedKeys = new Set<string>();
 
 // Sequence of the latest mutation issued for each key this session. Writes have
 // no timeout, so a wedged socket can reject minutes later — long after the user
@@ -85,32 +85,33 @@ export const dropHeldWrites = () => {
 };
 
 /**
- * Write the live queue to electron-store via raw IPC.
+ * Save the live queue to electron-store. Never rejects.
  *
  * Always snapshots current state rather than a caller's local copy, so
  * concurrent callers converge instead of racing a stale array onto disk.
- * Returns the write so callers can await durability — undefined when the IPC
- * bridge is unavailable, which callers report as memory-only queueing.
+ * `keys` are the ones this save is about.
  */
-const persist = (): Promise<void> | undefined => {
-  const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
-  if (!rawStoreSet) {
-    isDiskQueueStale = true;
-    return undefined;
+const saveQueue = async (storeSet: RawStoreSet, keys: string[]) => {
+  try {
+    await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
+    unsavedKeys.clear();
+  } catch (error) {
+    keys.forEach((key) => unsavedKeys.add(key));
+    logStoreEvent(
+      `Failed to save the write queue, so the next start can lose or repeat a write of: ${[...unsavedKeys].join(', ')}: ${toErrorText(error)}`,
+    );
+    console.error('Failed to persist pending write queue:', error);
   }
+};
 
-  return rawStoreSet(PENDING_STORE_WRITES_KEY, [...queue]).then(
-    () => {
-      isDiskQueueStale = false;
-    },
-    (error) => {
-      isDiskQueueStale = true;
-      logStoreEvent(
-        `Failed to persist write queue (${queue.length} entries lost on restart): ${error}`,
-      );
-      console.error('Failed to persist pending write queue:', error);
-    },
-  );
+/**
+ * Save the queue via raw IPC. Returns the write so callers can await durability
+ * — undefined when the IPC bridge is unavailable, which callers report as
+ * memory-only queueing.
+ */
+const persist = (keys: string[]): Promise<void> | undefined => {
+  const rawStoreSet = findElectronApiFunction<RawStoreSet>('store.set');
+  return rawStoreSet && saveQueue(rawStoreSet, keys);
 };
 
 /**
@@ -148,7 +149,7 @@ const enqueueFailedOp = (
   }
 
   queue = [...queue.filter((queued) => queued.key !== key), entry];
-  const persisted = persist();
+  const persisted = persist([key]);
 
   logStoreEvent(
     persisted
@@ -172,11 +173,11 @@ export const enqueueFailedDelete = (key: string, seq: number) =>
  */
 export const dropQueuedWritesFor = (key: string): Promise<void> | undefined => {
   if (!queue.some((entry) => entry.key === key)) {
-    return isDiskQueueStale ? persist() : undefined;
+    return unsavedKeys.size > 0 ? persist([key]) : undefined;
   }
 
   queue = queue.filter((entry) => entry.key !== key);
-  const persisted = persist();
+  const persisted = persist([key]);
 
   logStoreEvent(
     persisted
@@ -278,24 +279,12 @@ export const flushPendingWrites = async ({
   // overwriting them on disk.
   queue = [...replayable];
 
-  const saveQueue = async () => {
-    try {
-      await storeSet(PENDING_STORE_WRITES_KEY, [...queue]);
-      isDiskQueueStale = false;
-    } catch (error) {
-      isDiskQueueStale = true;
-      const keys = parsed.map(({ key }) => key).join(', ');
-      log(
-        `Failed to save the queue after the flush, so these can be sent again: ${keys}: ${toErrorText(error)}`,
-      );
-      console.error('[StoreProvider] Saving the write queue failed:', error);
-    }
-  };
+  const parsedKeys = parsed.map(({ key }) => key);
 
   if (replayable.length === 0) {
     // Don't re-read discarded or superseded entries on every launch.
     if (discarded > 0 || superseded > 0) {
-      await saveQueue();
+      await saveQueue(storeSet, parsedKeys);
     }
     return 0;
   }
@@ -344,7 +333,7 @@ export const flushPendingWrites = async ({
   // comparison so a fresh failure for the same key is never dropped.
   const flushed = new Set(succeeded);
   queue = queue.filter((entry) => !flushed.has(entry));
-  await saveQueue();
+  await saveQueue(storeSet, parsedKeys);
 
   if (failedKeys.length === 0) {
     log(`Flushed ${succeeded.length} pending write(s) successfully`);
@@ -370,6 +359,6 @@ export const resetPendingStoreWrites = () => {
   flushAborted = false;
   flushInFlight = null;
   storeLoad = 'loading';
-  isDiskQueueStale = false;
+  unsavedKeys.clear();
   waitingForStore = [];
 };

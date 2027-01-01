@@ -5,7 +5,10 @@ import {
   ElectronApiContext,
   ElectronApiProvider,
 } from '../../context/ElectronApiProvider';
-import { resetPendingStoreWrites } from '../../context/pendingStoreWrites';
+import {
+  beginWrite,
+  resetPendingStoreWrites,
+} from '../../context/pendingStoreWrites';
 import { StoreContext, StoreProvider } from '../../context/StoreProvider';
 import { StoreService } from '../../service/StoreService';
 import { makeElectronApiMock } from '../helpers/factories';
@@ -221,6 +224,51 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     });
     expect(backend.data).toEqual(saved);
     quit(session2);
+  });
+
+  it('saves the queue again when a sent entry could not be removed mid-session', async () => {
+    let isFull = false;
+    const session = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session.result.current.store.storeState).toBeDefined();
+    });
+    backend.reachable = false;
+    await setKey(session, 'autoRun', { enabled: false });
+    expect(electronStore.pendingStoreWrites).toHaveLength(1);
+
+    backend.reachable = true;
+    isFull = true;
+    await setKey(session, 'autoRun', { enabled: true });
+    expect(electronStore.pendingStoreWrites).toHaveLength(1);
+
+    isFull = false;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
+    expect(electronStore.pendingStoreWrites).toEqual([]);
+    quit(session);
+  });
+
+  it('saves the queue again when only superseded entries could not be removed', async () => {
+    electronStore.pendingStoreWrites = [
+      { key: 'autoRun', op: 'set', value: { enabled: false } },
+    ];
+    beginWrite('autoRun');
+    let isFull = true;
+    const session = startSession({ isDiskFull: () => isFull });
+    await waitFor(() => {
+      expect(session.result.current.store.storeState).toEqual({});
+    });
+    const { electronAPI } = window as unknown as {
+      electronAPI: ReturnType<typeof makeElectronApiMock>;
+    };
+    expect(electronAPI.logEvent).toHaveBeenCalledWith(
+      'pearl_store: Failed to save the write queue, so the next start can lose or repeat a write of: autoRun: disk full',
+    );
+
+    isFull = false;
+    await setKey(session, 'lastSelectedServiceConfigId', 'svc-1');
+    expect(electronStore.pendingStoreWrites).toEqual([]);
+    expect(backend.data.autoRun).toBeUndefined();
+    quit(session);
   });
 
   it('carries the queue across a launch where the backend is still down', async () => {

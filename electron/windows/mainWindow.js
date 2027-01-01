@@ -30,10 +30,7 @@ const secureMainWindow = (
   guardNavigation(mainWindow.webContents, logger, pearlOrigin);
 };
 
-/**
- * For when the user opens Pearl while it already runs.
- * @param {Electron.BrowserWindow | null} window
- */
+/** @param {Electron.BrowserWindow | null} window */
 const showWindow = (window) => {
   if (!window || window.isDestroyed()) return;
   if (window.isMinimized()) window.restore();

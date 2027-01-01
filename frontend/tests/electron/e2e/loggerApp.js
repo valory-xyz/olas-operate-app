@@ -24,11 +24,13 @@ const writeLines = async () => {
   }
 };
 
-const electronLog = `${paths.dotOperateDirectory}/electron.log`;
-
 writeLines().then(async () => {
-  fs.unlinkSync(electronLog);
-  for (let tries = 0; tries < 50 && !fs.existsSync(electronLog); tries += 1) {
+  fs.unlinkSync(paths.electronLogFile);
+  for (
+    let tries = 0;
+    tries < 50 && !fs.existsSync(paths.electronLogFile);
+    tries += 1
+  ) {
     await new Promise((resolve) => wait(resolve, 100));
   }
   logger.electron('electron line after the repair');

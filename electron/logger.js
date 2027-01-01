@@ -49,22 +49,24 @@ const hasLogFolder = () => {
 };
 
 const REOPEN_DELAY_MS = 60 * 1000;
-const MAX_REOPENINGS = 60;
+const MAX_REOPENINGS = 24 * 60;
 
 const MAX_FILES = { cli: 5, electron: 1, next: 1 };
 
-const reopenings = new Map();
-
-const reopenLater = (level, error) => {
-  const count = (reopenings.get(level) ?? 0) + 1;
-  if (count > MAX_REOPENINGS) return;
-  reopenings.set(level, count);
+const reopenLater = (level, error, tries) => {
+  if (tries > MAX_REOPENINGS) {
+    logger.log(
+      'electron',
+      `${level}.log stays closed until Pearl restarts (${error?.code ?? error})`,
+    );
+    return;
+  }
   setTimeout(() => {
     try {
-      logger.add(createFileTransport(level));
+      logger.add(createFileTransport(level, tries));
     } catch (openError) {
       console.error(`Could not reopen ${level}.log: ${openError}`);
-      reopenLater(level, openError);
+      reopenLater(level, openError, tries + 1);
       return;
     }
     logger.log(level, `Logging was interrupted (${error?.code ?? error})`);
@@ -79,11 +81,19 @@ const dropTransport = (error, transport) => {
   if (!(transport instanceof FileTransport) || dropped.has(transport)) return;
   dropped.add(transport);
   console.error(`Stopped writing ${transport.filename}: ${error}`);
-  reopenLater(transport.level, error);
+  // A file that stayed open past the delay was working again, so its tries start over.
+  const wasWorking = Date.now() - transport.openedAt > REOPEN_DELAY_MS;
+  reopenLater(transport.level, error, wasWorking ? 1 : transport.tries + 1);
 };
 
 /** winston ignores a failed write to its log file, and then stalls every other log too. */
 class FileTransport extends winston.transports.File {
+  constructor(options, tries) {
+    super(options);
+    this.tries = tries;
+    this.openedAt = Date.now();
+  }
+
   _createStream(source) {
     return super
       ._createStream(source)
@@ -91,15 +101,18 @@ class FileTransport extends winston.transports.File {
   }
 }
 
-const createFileTransport = (level) =>
-  new FileTransport({
-    filename: `${level}.log`,
-    dirname: paths.dotOperateDirectory,
-    level,
-    format: combine(levelFilter(level), timestamp(), logFormat),
-    maxFiles: MAX_FILES[level],
-    maxsize: TEN_MEGABYTES,
-  });
+const createFileTransport = (level, tries = 0) =>
+  new FileTransport(
+    {
+      filename: `${level}.log`,
+      dirname: paths.dotOperateDirectory,
+      level,
+      format: combine(levelFilter(level), timestamp(), logFormat),
+      maxFiles: MAX_FILES[level],
+      maxsize: TEN_MEGABYTES,
+    },
+    tries,
+  );
 
 const logger = winston.createLogger({
   levels: customLevels.levels,
@@ -108,7 +121,9 @@ const logger = winston.createLogger({
       level: 'electron',
       format: combine(winston.format.colorize(), timestamp(), logFormat),
     }),
-    ...(hasLogFolder() ? Object.keys(MAX_FILES).map(createFileTransport) : []),
+    ...(hasLogFolder()
+      ? Object.keys(MAX_FILES).map((level) => createFileTransport(level))
+      : []),
   ],
   format: combine(timestamp(), logFormat),
 });
