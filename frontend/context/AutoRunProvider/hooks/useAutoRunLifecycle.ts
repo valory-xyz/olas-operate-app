@@ -193,7 +193,7 @@ export const useAutoRunLifecycle = ({
       const stopOk = await stopAgentWithRecovery(currentServiceConfigId);
       if (!stopOk) {
         logMessage(
-          `stop timeout for ${currentServiceConfigId}, aborting rotation`,
+          `stop ${isHeld() ? 'held' : 'timeout'} for ${currentServiceConfigId}, aborting rotation`,
         );
         // Reset the rewards guard so the next poll can re-trigger rotation.
         lastRewardsEligibilityRef.current[currentServiceConfigId] = undefined;
@@ -638,7 +638,7 @@ export const useAutoRunLifecycle = ({
             // Never start on top of a stop that did not complete; let the
             // existing backoff reschedule, exactly as rotateToNext does.
             logMessage(
-              `stop timeout for ${currentId}, aborting eviction recovery`,
+              `stop ${isHeld() ? 'held' : 'timeout'} for ${currentId}, aborting eviction recovery`,
             );
             stopRetryBackoffUntilRef.current[currentId] =
               Date.now() + SCAN_BLOCKED_DELAY_SECONDS * 1000;

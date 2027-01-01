@@ -10,6 +10,7 @@ import {
 } from '../../../../context/AutoRunHoldProvider';
 import {
   AUTO_RUN_HEALTH_METRIC,
+  AUTO_RUN_HELD_REASON,
   AUTO_RUN_START_STATUS,
 } from '../../../../context/AutoRunProvider/constants';
 import { useAutoRunStartOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStartOperations';
@@ -106,8 +107,14 @@ describe('useAutoRunStartOperations', () => {
 
     await expect(
       result.current.startAgentWithRetries(DEFAULT_SERVICE_CONFIG_ID),
-    ).resolves.toEqual({ status: AUTO_RUN_START_STATUS.ABORTED });
+    ).resolves.toEqual({
+      status: AUTO_RUN_START_STATUS.ABORTED,
+      reason: AUTO_RUN_HELD_REASON,
+    });
     expect(params.startService).not.toHaveBeenCalled();
+    expect(params.logMessage).toHaveBeenCalledWith(
+      expect.stringContaining('status=held'),
+    );
   });
 
   it('starts nothing when the hold begins during the last check before the start', async () => {
@@ -164,6 +171,7 @@ describe('useAutoRunStartOperations', () => {
     await act(async () => failStart(new Error('boom')));
     await expect(start).resolves.toEqual({
       status: AUTO_RUN_START_STATUS.ABORTED,
+      reason: AUTO_RUN_HELD_REASON,
     });
     expect(onHeld).toHaveBeenCalledTimes(1);
     expect(startService).toHaveBeenCalledTimes(1);

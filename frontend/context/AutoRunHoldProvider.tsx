@@ -11,10 +11,7 @@ type AutoRunHold = {
   isHeld: () => boolean;
   /** Runs one start or stop attempt, so that `hold` can wait for it. */
   trackAttempt: <T>(attempt: () => Promise<T>) => Promise<T>;
-  /**
-   * Blocks Auto-run's starts and stops at once. Resolves with the release when
-   * the attempt that was already running has ended.
-   */
+  /** Blocks Auto-run at once; resolves with the release when a running attempt ends. */
   hold: () => Promise<() => void>;
 };
 

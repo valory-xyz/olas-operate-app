@@ -1856,6 +1856,34 @@ describe('useAutoRunLifecycle', () => {
       expect(params.stopAgentWithRecovery).not.toHaveBeenCalled();
     });
 
+    it.each([
+      [true, 'stop held for'],
+      [false, 'stop timeout for'],
+    ])(
+      'names why a stop did not happen when held is %s',
+      async (isHeldAtStop, message) => {
+        let isHeld = false;
+        const params = makeRunningParams({
+          isHeld: () => isHeld,
+          getDeployabilityForRunningInstance: jest.fn().mockResolvedValue({
+            canRun: true,
+            isAgentEvicted: true,
+            isEligibleAfterEviction: true,
+          }),
+          stopAgentWithRecovery: jest.fn().mockImplementation(async () => {
+            isHeld = isHeldAtStop;
+            return false;
+          }),
+        });
+
+        await runOneCheck(params);
+
+        expect(params.logMessage).toHaveBeenCalledWith(
+          expect.stringContaining(message),
+        );
+      },
+    );
+
     it('schedules a rescan when a hold stopped the recovery start', async () => {
       const params = makeRunningParams({
         getDeployabilityForRunningInstance: jest.fn().mockResolvedValue({

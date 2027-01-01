@@ -14,6 +14,7 @@ import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import {
   AUTO_RUN_HEALTH_METRIC,
+  AUTO_RUN_HELD_REASON,
   AUTO_RUN_START_STATUS,
   AutoRunHealthMetricNoRotation,
   AutoRunStartResult,
@@ -80,9 +81,18 @@ export const useAutoRunStartOperations = ({
       serviceConfigId: string,
       options: { isStillDue?: () => Promise<boolean> } = {},
     ): Promise<AutoRunStartResult> => {
-      if (!enabledRef.current || isHeld()) {
-        return { status: AUTO_RUN_START_STATUS.ABORTED };
-      }
+      const abortForHold = (): AutoRunStartResult => {
+        logMessage(
+          `phase=start_request status=held service=${serviceConfigId}`,
+        );
+        return {
+          status: AUTO_RUN_START_STATUS.ABORTED,
+          reason: AUTO_RUN_HELD_REASON,
+        };
+      };
+
+      if (!enabledRef.current) return { status: AUTO_RUN_START_STATUS.ABORTED };
+      if (isHeld()) return abortForHold();
       const meta = configuredAgents.find(
         (agent) => agent.serviceConfigId === serviceConfigId,
       );
@@ -123,9 +133,10 @@ export const useAutoRunStartOperations = ({
           attempt < RETRY_BACKOFF_SECONDS.length;
           attempt += 1
         ) {
-          if (!enabledRef.current || isHeld()) {
+          if (!enabledRef.current) {
             return { status: AUTO_RUN_START_STATUS.ABORTED };
           }
+          if (isHeld()) return abortForHold();
           // Cross-check real deployment status instead of trusting the cached
           // ref. The ref can be stale after a watchdog rotation stop, causing
           // a deadlock where the scheduler believes a dead agent is still
@@ -161,7 +172,7 @@ export const useAutoRunStartOperations = ({
             };
           }
           // The reads above can outlast the check at the top of the attempt.
-          if (isHeld()) return { status: AUTO_RUN_START_STATUS.ABORTED };
+          if (isHeld()) return abortForHold();
           try {
             logVerbose(
               `op=${opId} phase=start_request status=begin attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
