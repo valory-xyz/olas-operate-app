@@ -8,13 +8,12 @@ import styled from 'styled-components';
 import { TokenSymbol, TokenSymbolConfigMap } from '@/config/tokens';
 import { COLOR } from '@/constants';
 import { formatNumber } from '@/utils';
+import { TOKEN_AMOUNT_DECIMALS } from '@/utils/numberFormatters';
 
 import { NumberInput } from './NumberInput';
 import { Tooltip } from './tooltips';
 
 const { Text } = Typography;
-
-const DECIMAL_PLACES = 6;
 
 const AMBIGUOUS_AMOUNT =
   'This amount can be read in two ways. Type it with a point for decimals, like 1234.56.';
@@ -92,12 +91,12 @@ export const TokenAmountInput = ({
 
       // Prevent more than allowed decimal places, in this case 6 decimal places
       const decimalPart = String(newValue).split('.')[1];
-      if (decimalPart && decimalPart.length > DECIMAL_PLACES) {
+      if (decimalPart && decimalPart.length > TOKEN_AMOUNT_DECIMALS) {
         return;
       }
 
       // Limit decimal places
-      const limited = floor(newValue, DECIMAL_PLACES);
+      const limited = floor(newValue, TOKEN_AMOUNT_DECIMALS);
       onChange(limited, { withdrawAll: false });
     },
     [onChange],
@@ -116,7 +115,7 @@ export const TokenAmountInput = ({
           value={value}
           min={0}
           max={maxAmount}
-          maxDecimals={DECIMAL_PLACES}
+          maxDecimals={TOKEN_AMOUNT_DECIMALS}
           onInput={() => setIsPasteAmbiguous(false)}
           onAmbiguousPaste={() => setIsPasteAmbiguous(true)}
           variant="borderless"
@@ -137,7 +136,7 @@ export const TokenAmountInput = ({
           <TbWallet size={16} color={COLOR.TEXT_NEUTRAL_TERTIARY} />
           {renderBalance(
             <Text className="text-sm text-neutral-tertiary">
-              {formatNumber(totalAmount, DECIMAL_PLACES, 'floor')}
+              {formatNumber(totalAmount, TOKEN_AMOUNT_DECIMALS, 'floor')}
             </Text>,
           )}
           {tooltipInfo && (
@@ -158,7 +157,7 @@ export const TokenAmountInput = ({
                   // and ceil to the allowed decimal places.
                   const ceiledAmount = floor(
                     Number((totalAmount * percentage) / 100),
-                    DECIMAL_PLACES,
+                    TOKEN_AMOUNT_DECIMALS,
                   );
                   onChange(ceiledAmount, { withdrawAll: percentage === 100 });
                 }}

@@ -3,8 +3,7 @@ import styled from 'styled-components';
 
 import { Alert, LoadingSpinner } from '@/components/ui';
 import { BalanceStatus } from '@/hooks';
-
-import { formatReadTime } from './utils';
+import { formatToShortDateTime } from '@/utils/time';
 
 const UPDATED_MS = 2000;
 const CLOSING_MS = 300;
@@ -88,7 +87,7 @@ export const BalanceStatusAlert = ({
               centered={centered}
               className="text-sm"
               customIcon={<LoadingSpinner size={16} color="currentColor" />}
-              message={`Pearl is updating your balances. The amounts below are from ${formatReadTime(readAt)}.`}
+              message={`Pearl is updating your balances. The amounts below are from ${formatToShortDateTime(readAt, 'local')}.`}
             />
           )}
           {status === 'fresh' && (

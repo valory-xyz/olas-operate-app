@@ -4,8 +4,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import { Tooltip } from '@/components/ui';
 import { BalanceStatus } from '@/hooks';
-
-import { formatReadTime } from './utils';
+import { formatToShortDateTime } from '@/utils/time';
 
 const { Text } = Typography;
 
@@ -45,7 +44,9 @@ export const BalanceAmount = ({ balance, children }: BalanceAmountProps) => {
   const isOld = balance.status === 'old';
   return (
     <Tooltip
-      title={isOld ? `As of ${formatReadTime(balance.readAt)}` : null}
+      title={
+        isOld ? `As of ${formatToShortDateTime(balance.readAt, 'local')}` : null
+      }
       isSingleLine
     >
       <Amount $isOld={isOld} data-old={isOld}>

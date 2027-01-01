@@ -8,10 +8,7 @@ const isGrouped = (text: string, separator: ',' | '.') =>
 const withLeadingZero = (amount: string) =>
   amount.startsWith('.') ? `0${amount}` : amount;
 
-/**
- * A pasted amount with a point for decimals, `null` when it can be read in two
- * ways, and an empty string when it isn't an amount.
- */
+/** `null` when the amount can be read in two ways, an empty string when it isn't one. */
 export const parsePastedAmount = (text: string): string | null => {
   const amount = text.replace(/\s/g, '');
   if (!/\d/.test(amount) || !/^[\d.,]+$/.test(amount)) return '';

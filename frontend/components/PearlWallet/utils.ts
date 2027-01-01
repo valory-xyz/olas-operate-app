@@ -1,8 +1,8 @@
 import { entries, find, findKey } from 'lodash';
 
-import { CHAIN_CONFIG } from '@/config/chains';
+import { getTransferToken } from '@/components/MoneyAction/utils';
 import { TOKEN_CONFIG, TokenSymbol, TokenType } from '@/config/tokens';
-import { AddressZero, EvmChainId, SupportedMiddlewareChain } from '@/constants';
+import { AddressZero, EvmChainId } from '@/constants';
 import {
   Address,
   AddressBalanceRecord,
@@ -136,8 +136,8 @@ export const getReviewedTransfers = (
 ): ReviewedTransfer[] =>
   entries(amountsToWithdraw).flatMap(([untypedSymbol, details]) => {
     const symbol = untypedSymbol as TokenSymbol;
-    const tokenConfig = TOKEN_CONFIG[chainId][symbol];
-    if (!tokenConfig || details.amount <= 0) return [];
+    const transferToken = getTransferToken(chainId, symbol);
+    if (!transferToken || details.amount <= 0) return [];
 
     const asset = availableAssets.find((asset) => asset.symbol === symbol);
     const amount = details.withdrawAll
@@ -145,10 +145,8 @@ export const getReviewedTransfers = (
       : `${details.amount}`;
 
     return {
-      chain: CHAIN_CONFIG[chainId].middlewareChain as SupportedMiddlewareChain,
-      token: tokenConfig.address ?? AddressZero,
-      symbol,
+      ...transferToken,
       amount,
-      baseUnits: parseUnits(amount, tokenConfig.decimals),
+      baseUnits: parseUnits(amount, TOKEN_CONFIG[chainId][symbol]?.decimals),
     };
   });

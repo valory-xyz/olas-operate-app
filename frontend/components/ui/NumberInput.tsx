@@ -47,7 +47,6 @@ const allowOnlyNumbers =
     if (e.key === '.' || e.key === ',') {
       const unselected =
         value.slice(0, selectionStart) + value.slice(selectionEnd);
-      // Prevent more than one decimal point
       if (unselected.includes('.')) {
         e.preventDefault();
       } else if (e.key === ',') {

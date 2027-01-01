@@ -1,4 +1,4 @@
-import { Button, Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { compact, uniq } from 'lodash';
 import { ReactNode } from 'react';
 
@@ -8,18 +8,23 @@ import {
   SuccessOutlined,
   WarningOutlined,
 } from '@/components/custom-icons';
-import { InsufficientSignerGasModal } from '@/components/ui';
+import { InsufficientSignerGasModal, Modal } from '@/components/ui';
 import { InsufficientSignerGasCase } from '@/components/ui/InsufficientSignerGasModal';
+import { MEDIUM_MODAL_PADDING } from '@/components/ui/Modal';
 import { COLOR, UNICODE_SYMBOLS } from '@/constants';
 import { InsufficientGasErrorBody } from '@/constants/errors';
 import { useSupportModal } from '@/context/SupportModalProvider';
-import { MoneyAction, useInsufficientGasModal } from '@/hooks';
+import {
+  MoneyAction,
+  MoneyActionState,
+  useInsufficientGasModal,
+} from '@/hooks';
 import { TransferOutcome } from '@/types';
 
 import { TransferRows } from './TransferRows';
 import { getTransactionUrl, getTransferRows } from './utils';
 
-const { Link, Text, Title } = Typography;
+const { Link } = Typography;
 
 const ContactSupportButton = () => {
   const { toggleSupportModal } = useSupportModal();
@@ -29,33 +34,6 @@ const ContactSupportButton = () => {
     </Button>
   );
 };
-
-type WindowContentProps = {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  children?: ReactNode;
-};
-
-const WindowContent = ({
-  icon,
-  title,
-  description,
-  children,
-}: WindowContentProps) => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      {icon}
-    </Flex>
-    <Flex gap={12} vertical className="text-center">
-      <Title level={5} className="m-0">
-        {title}
-      </Title>
-      <Text type="secondary">{description}</Text>
-    </Flex>
-    {children}
-  </Flex>
-);
 
 type WindowButton = { label: string; onClick?: () => void };
 
@@ -117,43 +95,28 @@ export const MoneyActionWindow = ({
   if (gasModalProps) return <InsufficientSignerGasModal {...gasModalProps} />;
 
   const lowerSubject = subject.toLowerCase();
+  const transactionUrls = sent.hasTransactionLinks
+    ? uniq(compact(result?.transfers.map(getTransactionUrl)))
+    : [];
 
-  return (
-    <Modal
-      open
-      centered
-      width={460}
-      title={null}
-      footer={null}
-      closable={!!result}
-      keyboard={!!result}
-      maskClosable={!!result}
-      onCancel={handleClose}
-      styles={{ content: { padding: (!result && inProgress.padding) || 32 } }}
-    >
-      {state.step === 'in_progress' && (
-        <WindowContent
-          icon={<LoadingOutlined />}
-          title={inProgress.title}
-          description={inProgress.description}
-        />
-      )}
-
-      {state.step === 'sent' && (
-        <WindowContent
-          icon={<SuccessOutlined />}
-          title={`${subject} Complete!`}
-          description={sent.description}
-        >
-          {sent.hasTransactionLinks && (
+  const content: Record<
+    Exclude<MoneyActionState['step'], 'idle'>,
+    { header: ReactNode; title: string; description: string; body?: ReactNode }
+  > = {
+    in_progress: { header: <LoadingOutlined />, ...inProgress },
+    sent: {
+      header: <SuccessOutlined />,
+      title: `${subject} Complete!`,
+      description: sent.description,
+      body: (
+        <>
+          {transactionUrls.length > 0 && (
             <Flex gap={12} vertical className="text-center">
-              {uniq(compact(state.result.transfers.map(getTransactionUrl))).map(
-                (url) => (
-                  <Link key={url} href={url} target="_blank" rel="noreferrer">
-                    Review transaction {UNICODE_SYMBOLS.EXTERNAL_LINK}
-                  </Link>
-                ),
-              )}
+              {transactionUrls.map((url) => (
+                <Link key={url} href={url} target="_blank" rel="noreferrer">
+                  Review transaction {UNICODE_SYMBOLS.EXTERNAL_LINK}
+                </Link>
+              ))}
             </Flex>
           )}
           <Button
@@ -163,44 +126,45 @@ export const MoneyActionWindow = ({
           >
             {sent.button?.label ?? 'Close'}
           </Button>
-        </WindowContent>
-      )}
-
-      {state.step === 'not_sent' && (
-        <WindowContent
-          icon={<WarningOutlined />}
-          title={`${subject} Failed`}
-          description={`Something went wrong with your ${lowerSubject}. Please try again or contact Valory support.`}
-        >
-          <Flex gap={12} vertical>
-            {balanceGuard ? (
-              <BalanceGuardedButton
-                guard={balanceGuard}
-                onClick={onTryAgain}
-                type="primary"
-                block
-              >
-                Try Again
-              </BalanceGuardedButton>
-            ) : (
-              <Button onClick={onTryAgain} type="primary" block>
-                Try Again
-              </Button>
-            )}
-            <ContactSupportButton />
-          </Flex>
-        </WindowContent>
-      )}
-
-      {state.step === 'unknown' && (
-        <WindowContent
-          icon={<WarningOutlined color={COLOR.ICON_COLOR.AMBER} />}
-          title={`Couldn’t Confirm ${subject}`}
-          description="Some or all of these funds may have been sent. Check your balances before you try again."
-        >
-          <TransferRows
-            rows={getTransferRows(state.result, request?.requested ?? [])}
-          />
+        </>
+      ),
+    },
+    not_sent: {
+      header: <WarningOutlined />,
+      title: `${subject} Failed`,
+      description: `Something went wrong with your ${lowerSubject}. Please try again or contact Valory support.`,
+      body: (
+        <Flex gap={12} vertical>
+          {balanceGuard ? (
+            <BalanceGuardedButton
+              guard={balanceGuard}
+              onClick={onTryAgain}
+              type="primary"
+              block
+            >
+              Try Again
+            </BalanceGuardedButton>
+          ) : (
+            <Button onClick={onTryAgain} type="primary" block>
+              Try Again
+            </Button>
+          )}
+          <ContactSupportButton />
+        </Flex>
+      ),
+    },
+    unknown: {
+      header: <WarningOutlined color={COLOR.ICON_COLOR.AMBER} />,
+      title: `Couldn’t Confirm ${subject}`,
+      description:
+        'Some or all of these funds may have been sent. Check your balances before you try again.',
+      body: (
+        <>
+          {result && (
+            <TransferRows
+              rows={getTransferRows(result, request?.requested ?? [])}
+            />
+          )}
           <Flex gap={12} vertical>
             <Button
               onClick={closeThen(unknownButton.onClick)}
@@ -211,8 +175,33 @@ export const MoneyActionWindow = ({
             </Button>
             <ContactSupportButton />
           </Flex>
-        </WindowContent>
-      )}
-    </Modal>
+        </>
+      ),
+    },
+  };
+  const { header, title, description, body } = content[state.step];
+
+  return (
+    <Modal
+      header={header}
+      title={title}
+      description={description}
+      action={
+        body && (
+          <Flex gap={32} vertical className="mt-32 w-full">
+            {body}
+          </Flex>
+        )
+      }
+      closable={!!result}
+      keyboard={!!result}
+      maskClosable={!!result}
+      onCancel={handleClose}
+      styles={{
+        content: {
+          padding: (!result && inProgress.padding) || MEDIUM_MODAL_PADDING,
+        },
+      }}
+    />
   );
 };

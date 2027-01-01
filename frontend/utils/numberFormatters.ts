@@ -157,7 +157,8 @@ export const formatBelowPrecision = (
   return null;
 };
 
-const TOKEN_AMOUNT_DECIMALS = 6;
+/** Decimals of a token amount that the user enters or confirms. */
+export const TOKEN_AMOUNT_DECIMALS = 6;
 
 /**
  * An amount that was or will be sent: never rounded up, no padded zeros.

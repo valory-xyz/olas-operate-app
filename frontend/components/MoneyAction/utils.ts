@@ -1,15 +1,14 @@
-import { CHAIN_CONFIG } from '@/config/chains';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import {
   AddressZero,
   EvmChainId,
   EXPLORER_URL_BY_MIDDLEWARE_CHAIN,
-  SupportedMiddlewareChain,
 } from '@/constants';
 import { RequestedTransfer, TransferEntry, TransferResult } from '@/types';
 import {
   areAddressesEqual,
   asEvmChainId,
+  asMiddlewareChain,
   formatTokenAmount,
   getTokenDetails,
 } from '@/utils';
@@ -58,18 +57,25 @@ export const getTransferRows = (
   });
 };
 
-/** Names the transfers of a request, leaving out the tokens that send nothing. */
+/** A token as the middleware names it, or `null` when the chain doesn't have it. */
+export const getTransferToken = (chainId: EvmChainId, symbol: TokenSymbol) => {
+  const tokenConfig = TOKEN_CONFIG[chainId][symbol];
+  if (!tokenConfig) return null;
+  return {
+    chain: asMiddlewareChain(chainId),
+    token: tokenConfig.address ?? AddressZero,
+    symbol,
+  };
+};
+
+/** Names the transfers of a request; an amount left out isn't known, 0 sends nothing. */
 export const getRequestedTransfers = (
   chainId: EvmChainId,
-  amounts: { symbol: TokenSymbol; amount: number }[],
+  amounts: { symbol: TokenSymbol; amount?: number }[],
 ): RequestedTransfer[] =>
   amounts.flatMap(({ symbol, amount }) => {
-    const tokenConfig = TOKEN_CONFIG[chainId][symbol];
-    if (!tokenConfig || amount <= 0) return [];
-    return {
-      chain: CHAIN_CONFIG[chainId].middlewareChain as SupportedMiddlewareChain,
-      token: tokenConfig.address ?? AddressZero,
-      symbol,
-      amount: `${amount}`,
-    };
+    const transferToken = getTransferToken(chainId, symbol);
+    if (!transferToken) return [];
+    if (amount === undefined) return transferToken;
+    return amount > 0 ? { ...transferToken, amount: `${amount}` } : [];
   });

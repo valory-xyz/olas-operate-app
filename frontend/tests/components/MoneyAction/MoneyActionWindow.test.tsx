@@ -158,6 +158,24 @@ describe('MoneyActionWindow', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', TX_URL);
   });
 
+  it('is complete without a link when a sent rest has no transaction', () => {
+    renderWindow(
+      resultState('sent', {
+        transfers: [
+          {
+            chain: MiddlewareChainMap.GNOSIS,
+            token: AddressZero,
+            tx_hash: null,
+          },
+        ],
+      }),
+      { sent: { description: 'Done.', hasTransactionLinks: true } },
+    );
+    expect(screen.getByText('Withdrawal Complete!')).toBeInTheDocument();
+    expect(screen.queryByText('Not confirmed')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   describe('unknown', () => {
     it('links the known transaction, marks the other token and has no Try Again', () => {
       renderWindow(
