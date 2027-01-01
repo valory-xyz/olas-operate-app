@@ -226,8 +226,7 @@ const freePort = async ({
   if (await waitForPort(timeoutMs, { untilRefused: true })) return;
 
   let stoppedMiddleware = false;
-  const unstopped = [];
-  const otherHolders = [];
+  const remaining = [];
   const pids = await findPids(port).catch((error) => {
     logger.electron(`Could not list processes on port ${port}: ${error}`);
     return [];
@@ -243,19 +242,18 @@ const freePort = async ({
       logger.electron(
         `Port ${port} is held by process ${pid} (${name ?? 'unknown'}), not Pearl's middleware; leaving it`,
       );
-      otherHolders.push(pid);
+      remaining.push(pid);
       continue;
     }
     logger.electron(`Killing leftover middleware ${pid} on port ${port}`);
     if (await stopTree(pid)) stoppedMiddleware = true;
-    else unstopped.push(pid);
+    else remaining.push(pid);
   }
-  const holders = [...otherHolders, ...unstopped];
   if ((refusal && !stoppedMiddleware) || !(await waitForPort(timeoutMs))) {
-    if (refusal && holders.length === 0) throw refusal;
+    if (refusal && remaining.length === 0) throw refusal;
     throw new StartError(
       { code: 'PORT_IN_USE' },
-      `Port ${port} is still in use (process ${(refusal ? holders : pids).join(', ') || 'unknown'})`,
+      `Port ${port} is still in use (process ${(refusal ? remaining : pids).join(', ') || 'unknown'})`,
       { cause: refusal ?? undefined },
     );
   }

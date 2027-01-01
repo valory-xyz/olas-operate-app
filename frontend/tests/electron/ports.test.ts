@@ -170,7 +170,7 @@ describe('freePort', () => {
 
   it.each([
     [true, '1111'],
-    [false, '1111, 4242'],
+    [false, '4242, 1111'],
   ])(
     'fails as in use when a leftover middleware and another program hold the refused port (middleware stopped: %s)',
     async (isStopped, holders) => {
@@ -245,6 +245,21 @@ describe('freePort', () => {
     await freePort(deps);
     expect(deps.sleep).toHaveBeenCalledWith(500);
     expect(deps.stopTree).not.toHaveBeenCalled();
+  });
+
+  it('waits for the port when its holder exits just before it is looked up', async () => {
+    const deps = setup([false, false, false, true], []);
+    await expect(freePort(deps)).resolves.toBeUndefined();
+    expect(deps.stopTree).not.toHaveBeenCalled();
+  });
+
+  it('names a stopped middleware when the port stays in use', async () => {
+    const deps = setup([false]);
+    await expect(freePort(deps)).rejects.toMatchObject({
+      message: 'Port 8765 is still in use (process 4242)',
+      failure: { code: 'PORT_IN_USE' },
+    });
+    expect(deps.stopTree).toHaveBeenCalledWith(4242);
   });
 
   it('kills a leftover middleware that still holds the port', async () => {
