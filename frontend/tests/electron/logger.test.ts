@@ -3,6 +3,8 @@ import path from 'path';
 
 import { ONE_DAY_IN_MS, ONE_MINUTE_IN_MS } from '../../utils/time';
 
+const TEN_MEGABYTES = 10 * 1024 * 1024;
+
 const mockFileTransport = jest.fn();
 class MockFile {
   filename: string;
@@ -92,14 +94,15 @@ describe('logger', () => {
   it('writes three log files', () => {
     loadLogger();
     expect(
-      mockFileTransport.mock.calls.map(([{ filename, maxFiles }]) => [
+      mockFileTransport.mock.calls.map(([{ filename, maxFiles, maxsize }]) => [
         filename,
         maxFiles,
+        maxsize,
       ]),
     ).toEqual([
-      ['/home/user/.operate/cli.log', 5],
-      ['/home/user/.operate/electron.log', 1],
-      ['/home/user/.operate/next.log', 1],
+      ['/home/user/.operate/cli.log', 5, TEN_MEGABYTES],
+      ['/home/user/.operate/electron.log', 1, TEN_MEGABYTES],
+      ['/home/user/.operate/next.log', 1, TEN_MEGABYTES],
     ]);
   });
 
@@ -181,6 +184,9 @@ describe('logger', () => {
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).not.toHaveBeenCalled();
     expect(logger.log).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenLastCalledWith(
+      'Could not reopen electron.log: Error: disk full',
+    );
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
     expect(logger.add).toHaveBeenCalledTimes(1);
   });
@@ -257,30 +263,24 @@ describe('logger', () => {
   });
 
   it('opens all files a minute later when the log folder could not be made at the start', () => {
-    for (let file = 0; file < 3; file += 1)
+    const levels = ['cli', 'electron', 'next'];
+    levels.forEach(() =>
       mockFileTransport.mockImplementationOnce(() => {
         throw diskFull();
-      });
+      }),
+    );
     const { logger } = loadLogger();
     const { transports } = mockCreateLogger.mock.lastCall[0];
     expect(transports).toHaveLength(1);
     expect(consoleError.mock.calls).toEqual(
-      ['cli', 'electron', 'next'].map((level) => [
-        `Could not open ${level}.log: Error: disk full`,
-      ]),
+      levels.map((level) => [`Could not open ${level}.log: Error: disk full`]),
     );
 
     jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
-    expect(logger.add.mock.calls.map(([{ level }]) => level)).toEqual([
-      'cli',
-      'electron',
-      'next',
-    ]);
-    expect(logger.log.mock.calls).toEqual([
-      ['cli', 'Logging was interrupted (ENOSPC)'],
-      ['electron', 'Logging was interrupted (ENOSPC)'],
-      ['next', 'Logging was interrupted (ENOSPC)'],
-    ]);
+    expect(logger.add.mock.calls.map(([{ level }]) => level)).toEqual(levels);
+    expect(logger.log.mock.calls).toEqual(
+      levels.map((level) => [level, 'Logging was interrupted (ENOSPC)']),
+    );
   });
 
   it('keeps the files that open at the start when another one does not', () => {

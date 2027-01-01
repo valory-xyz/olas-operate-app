@@ -67,10 +67,15 @@ describe('The logs, with the real winston', () => {
     const stderr = await runApp(missing);
 
     expect(stderr).toMatch(/Could not open electron\.log: Error: E[A-Z]+/);
-    for (const level of ['cli', 'electron', 'next'])
-      expect(readFileSync(join(logFolder, `${level}.log`), 'utf8')).toContain(
-        `${level}: Logging was interrupted (`,
-      );
+    for (const level of ['cli', 'electron', 'next']) {
+      const log = readFileSync(join(logFolder, `${level}.log`), 'utf8');
+      expect(log).toContain(`${level}: Logging was interrupted (`);
+      const otherLevels = log
+        .trim()
+        .split('\n')
+        .filter((line) => !line.includes(` ${level}: `));
+      expect(otherLevels).toEqual([]);
+    }
     expect(readFileSync(join(logFolder, 'electron.log'), 'utf8')).toMatch(
       /after the repair$/m,
     );
