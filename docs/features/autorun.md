@@ -254,6 +254,14 @@ All waits are guarded by `enabledRef.current`, `sleepAwareDelay()`, and hard tim
 
 **No wait can block indefinitely.** Every wait has a hard timeout that returns `false`, allowing the caller to reschedule or bail.
 
+### 4.1 Hold while money leaves an agent
+
+`AutoRunHoldProvider` lets a withdrawal from an agent block Auto-run, so the agent isn't started or stopped under it.
+
+- `hold()` blocks new start and stop attempts at once, then waits for the attempt already running. The withdrawal is sent only after that.
+- Starts end as `ABORTED`; stops, rotations and watchdog actions are skipped and come up again on a later check.
+- The hold is released on any outcome, and is kept in memory only, so a reload can't leave Auto-run blocked.
+
 ---
 
 ## 5. Start Attempt Result Handling

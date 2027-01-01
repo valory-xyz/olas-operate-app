@@ -30,13 +30,14 @@ On-chain RPC (ethers + multicall)
 - `frontend/hooks/useBalanceAndRefillRequirementsContext.ts` — context accessor for `BalancesAndRefillRequirementsProvider`
 - `frontend/hooks/useMasterBalances.ts` — master wallet balance selectors (EOA + safe, native + OLAS + ERC20)
 - `frontend/hooks/useServiceBalances.ts` — service wallet balance selectors (safe + EOA per service)
-- `frontend/hooks/useAvailableAssets.ts` — available master wallet assets for a chain (includes staking rewards)
+- `frontend/hooks/useAvailableAssets.ts` — available master wallet assets for a chain
 - `frontend/hooks/useAvailableAgentAssets.ts` — available agent wallet assets (filtered by agent's `erc20Tokens` config)
 - `frontend/types/Balance.ts` — `WalletBalance`, `CrossChainStakedBalances`
 - `frontend/types/Funding.ts` — `BalancesAndFundingRequirements`, `AddressBalanceRecord`, etc.
 - `frontend/constants/serviceRegistryL2ServiceState.ts` — on-chain service state enum (used for staked balance correction)
 - `frontend/context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider.tsx` — refill requirements state (consumed by `useMasterBalances`)
-- `frontend/hooks/useStakingRewardsOf.ts` — staking rewards aggregation (consumed by `useAvailableAssets`)
+- `frontend/hooks/useBalanceStatus.ts` — whether a wallet's balances on a chain are current (`usePearlWalletBalanceStatus`, `useAgentWalletBalanceStatus`)
+- `frontend/components/BalanceStatus/` — how screens show that state: amount, alert and guarded button
 
 ## Contract / schema
 
@@ -143,9 +144,25 @@ Derived values exposed:
 - `totalOlasBalance` — sum of all OLAS balances across wallets
 - `totalStakedOlasBalance` — bond + deposit for the selected agent's home chain
 - `getStakedOlasBalanceOf(walletAddress)` — bond + deposit for a specific wallet (uses `areAddressesEqual`)
-- `isLoaded` — `!!data` (truthy once first fetch completes)
+- `getChainBalanceState(chainId, walletAddress?)` — `never_read`, `fresh` or `old`, with `readAt` (see below)
+- `isLoading` — the first read of the current wallets is running
+- `isLoaded` — true once the current wallets have been read; false again while newly added wallets are read
 - `isPaused` / `setIsPaused` — pause/resume polling (sets `refetchInterval` to `false`)
 - `updateBalances()` — triggers manual refetch
+
+### Balance state per chain
+
+`mergeChainReads` keeps the last complete read of each chain, in memory only. A chain counts as read only when every balance on it was; a partial read never replaces a complete one.
+
+| State | When | On screen |
+|---|---|---|
+| `never_read` | No complete read yet, or none that covered this wallet | "Updating..." instead of the amount |
+| `fresh` | The latest read succeeded | The amount |
+| `old` | A later read failed, or the computer went offline since | The amount, dimmed, with "As of …" on hover |
+
+- `BalanceAmount` shows an amount, `BalanceStatusAlert` the notice above it (mount one per chain, with a `key`), and `BalanceGuardedButton` a button that explains on click why it can't go on.
+- Withdraw, the money-screen Continue and Try Again buttons use `BalanceGuardedButton`: they work only when the balance is `fresh`, so no amount is chosen or sent from an unknown or old balance.
+- Low-balance alerts stay hidden for a chain that was never read.
 
 ### useMasterBalances
 
@@ -178,11 +195,11 @@ Filters `walletBalances` to a specific service's wallets (safes + EOA). All deri
 Returns available assets in master wallets for a given chain. Used by `PearlWalletProvider` for the deposit/withdraw UI.
 
 For each token configured on the chain:
-- **OLAS**: master safe OLAS balance + total staking rewards (via `useStakingRewardsOf`)
+- **OLAS**: master safe OLAS balance. Unclaimed staking rewards are not in the Safe yet, so they don't count
 - **Native gas**: master safe native balance + master EOA native balance (EOA included only when `includeMasterEoa` is `true`, which is the default)
 - **Other tokens** (ERC20/wrapped): master safe balance
 
-`isLoading` combines staking rewards loading state with balance loaded state.
+`isLoading` is true until balances are loaded.
 
 ### useAvailableAgentAssets
 
@@ -202,11 +219,12 @@ Returns `AvailableAsset[]` with `{ address, symbol, amount }` (no `amountInStr` 
 | `getBalancesAndFundingRequirements` returns non-ok | Throws `"Failed to fetch balances and funding requirements for {serviceConfigId}"` |
 | `getAllBalancesAndFundingRequirements` — individual fetch fails | Silently dropped via `Promise.allSettled` + `compact` — result is partial map |
 | `BalanceProvider` query — not online / no wallets / services is `null`/`undefined` | Query disabled (`enabled: false`), returns `undefined` data |
-| `getCrossChainWalletBalances` — native balance fetch fails | `console.error`, returns empty array for that batch (other chains continue) |
-| `getCrossChainWalletBalances` — entire chain iteration fails | `console.error`, skips that chain (try/catch around outer loop) |
-| `getCrossChainWalletBalances` — invalid wallet address | `isAddress` check returns `null` for that wallet's native balance, filtered by `!isNil` |
+| `getCrossChainWalletBalances` — any balance of a chain fails | `console.error`, none of that chain's balances are returned and it is left out of `readChains` (other chains continue) |
+| `getCrossChainWalletBalances` — invalid wallet address | Left out by `isAddress` |
 | `getCrossChainStakedBalances` — nil token ID, invalid service ID, or missing master safe | Returns `null` for that service (filtered out) |
-| `getCrossChainStakedBalances` — registry info fetch fails | `Promise.allSettled` catches — `console.error` and skip |
+| `getCrossChainStakedBalances` — registry info fetch fails | `console.error`; the service's chain counts as not read |
+| A chain isn't read completely | Its last complete read stays and becomes `old`; `never_read` if there is none |
+| Offline | Every read becomes `old` until the chain is read again |
 | `correctBondDepositByServiceState` — invalid state value | `console.error`, returns raw bond/deposit unchanged (default case) |
 | `useMasterBalances` — no `masterSafes` or `walletBalances` | Returns empty array `[]` for `allMasterWalletBalances` |
 | `useMasterBalances` — no `masterEoa` | Returns `undefined` for EOA-specific getters |
@@ -229,7 +247,7 @@ Returns `AvailableAsset[]` with `{ address, symbol, amount }` (no `amountInStr` 
 
 - **`useServiceBalances`** — depends on `useServices`, `useService`, and `useBalanceContext`. All derived values filter by `evmHomeChainId` — test that balances for other chains are excluded. OLAS is explicitly excluded from ERC20 results (`symbol !== TokenSymbolMap.OLAS`).
 
-- **`useAvailableAssets`** — depends on `useMasterBalances` and `useStakingRewardsOf`. The `includeMasterEoa` option (defaults `true`) controls whether EOA native balance is included — test both paths. OLAS balance includes staking rewards via `sumBigNumbers`.
+- **`useAvailableAssets`** — depends on `useMasterBalances`. The `includeMasterEoa` option (defaults `true`) controls whether EOA native balance is included — test both paths.
 
 - **`useAvailableAgentAssets`** — depends on `useServices` and `useServiceBalances`. Token filtering logic uses `erc20Tokens` from agent config — test that unlisted tokens are excluded. Unlike `useAvailableAssets`, this hook uses `number` for amounts (not string precision).
 

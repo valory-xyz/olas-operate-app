@@ -18,6 +18,9 @@ Master EOA (single, derived from mnemonic)
 - `frontend/hooks/useSendToLinkBackupWallet.ts` — after a refusal: the confirm-wallet message, then the backup step during onboarding, else Settings
 - `frontend/components/ui/BackupWalletPasswordModal.tsx` — the account-password modal shown before the backup wallet changes (title defaults to "Authorize Backup Wallet Setup"; Settings' Update flow passes "Authorize Wallet Update"), shared by Settings' Add and Update flows, `BackupSignerGate` (the onboarding funding screens) and a funding run's Retry
 - `frontend/context/MasterWalletProvider.tsx` — master wallet state (EOA + Safes from API, polling)
+- `frontend/hooks/useMoneyAction.ts` / `frontend/components/MoneyAction/` — sending money and showing what happened to it (see *Money requests*)
+- `frontend/utils/moneyRequest.ts` / `frontend/types/Transfer.ts` — the request itself and its `TransferResult`
+- `frontend/utils/amountInput.ts` — how typed and pasted amounts are read
 - `frontend/context/PearlWalletProvider.tsx` — wallet chain/deposit/withdraw state for the Pearl Wallet UI
 - `frontend/hooks/useWallet.ts` — context accessor for `MasterWalletProvider`
 - `frontend/hooks/useBackupSigner.ts` — resolves the backup signer (linked backup wallet → setup context → on-chain fallback; a Google/Apple pick is ignored while Web3Auth is off) and its readiness
@@ -206,6 +209,28 @@ The Pearl Wallet chain switcher shows icon + name tabs while they fit on one row
 `onReset` clears all amounts (`amountsToWithdraw`, `amountsToDeposit`, `defaultDepositValues`) and optionally resets `walletStep` to `PEARL_WALLET_SCREEN` when `canNavigateOnReset` is `true`. It does not navigate pages — actual page navigation is handled by `gotoPearlWallet()`, which calls `goto(PAGES.PearlWallet)` and resets the step. `onWalletChainChange` calls `onReset` then switches chain.
 
 `isLoading` is a composite: `isServicesLoading || !isLoaded || isBalanceLoading || isAvailableAssetsLoading`.
+
+### Money requests
+
+Pearl Wallet withdrawal, Agent Wallet withdrawal (full and partial) and Fund Agent share one path: `useMoneyAction` → `sendMoneyRequest` → `MoneyActionWindow`.
+
+- **One request.** `run` ignores a second call while one is running. It is not a React Query mutation: those are held back while offline and sent later by themselves.
+- **No time limit.** One transaction can take the middleware 10 minutes.
+- **Three outcomes**, from the middleware's `TransferResult`. A lost connection or an unreadable answer is `unknown`, never a failure:
+
+| Outcome | Window | Buttons |
+|---|---|---|
+| `sent` | "Withdrawal Complete!" / "Transfer Complete!" | Close, or the screen's next step |
+| `not_sent` | "… Failed" (or the signer gas modal) | Try Again, Contact Support |
+| `unknown` | "Couldn’t Confirm …", one row per token with its transaction or "Not confirmed" | Back to the balances, Contact Support. No Try Again, since the money may be gone |
+
+- **After any outcome** balances and funding requirements are read again.
+- **Auto-run** waits while money leaves an agent ([autorun.md](autorun.md) §4.1).
+
+### Amounts and addresses
+
+- A decimal comma is read as a point, in typed and pasted text. Pasted text that could mean two amounts (`1,234`) leaves the field as it was and says so.
+- `getAddressRefusal` (`utils/address.ts`) checks the destination of a Pearl Wallet withdrawal and of a fund recovery before the password step: format, checksum, the zero address and the user's own Pearl Safes. `AddressRefusalMessage` holds the texts.
 
 ### Wallet token utilities (`utils/wallet.ts`)
 

@@ -262,7 +262,7 @@ Layer 10: Remaining Component UI + Pages (rendering)
 **Execution order (keep these as separate Claude-sized batches, not one sweep):**
 1. Foundations: `utils/stakingProgram.ts`, `utils/stakingRewards.ts`, `config/stakingPrograms/index.ts`, `hooks/useRewardContext.ts`, `hooks/useStakingProgram.ts`, `context/StakingProgramProvider.tsx`
 2. Contract state: `hooks/useStakingContracts.ts`, `hooks/useStakingContractDetails.ts`, `hooks/useStakingContractCountdown.ts`, `hooks/useStakingDetails.ts`, `hooks/useActiveStakingProgramId.ts`, `context/StakingContractDetailsProvider.tsx`
-3. Rewards data: `hooks/useAgentStakingRewardsDetails.ts`, `hooks/useStakingRewardsOf.ts`, `hooks/useRewardsHistory.ts`, `context/RewardProvider.tsx`
+3. Rewards data: `hooks/useAgentStakingRewardsDetails.ts`, `hooks/useRewardsHistory.ts`, `context/RewardProvider.tsx`
 4. Agent service hierarchy: `StakedAgentService`, `AgentsFun`, `PredictTrader`, `Modius`, `Optimism`, `PettAi`, `Polystrat`, `AgentsFunBase`
 5. UI-facing staking logic: `components/AgentStaking/`, `components/ConfirmSwitch/hooks/useShouldAllowStakingContractSwitch.ts`, `components/SelectStakingPage/hooks/useCanMigrate.ts`, `components/SelectStakingPage/hooks/useStakingDetails.ts`
 
@@ -291,7 +291,6 @@ Layer 10: Remaining Component UI + Pages (rendering)
 - `hooks/useStakingContractCountdown.ts` — countdown timer
 - `hooks/useStakingDetails.ts` — staking state details
 - `hooks/useActiveStakingProgramId.ts` — active program detection
-- `hooks/useStakingRewardsOf.ts` — rewards per contract
 - `hooks/useAgentStakingRewardsDetails.ts` — agent-specific rewards
 - `context/StakingProgramProvider.tsx` — staking program context
 - `context/StakingContractDetailsProvider.tsx` — staking details context

@@ -41,7 +41,6 @@ RewardProvider (rewards state)
 
 useStakingDetails (streak + epoch lifetime)
 useStakingContractCountdown (minimum duration timer)
-useStakingRewardsOf (multi-service rewards aggregation)
 ```
 
 ## User journey
@@ -184,7 +183,6 @@ AutoRun schedules on "done for the epoch": staking eligibility combined with the
 - `frontend/hooks/useStakingContractCountdown.ts` — minimum staking duration countdown timer
 - `frontend/hooks/useStakingDetails.ts` — reward streak + current epoch lifetime
 - `frontend/hooks/useActiveStakingProgramId.ts` — subgraph-based active program detection
-- `frontend/hooks/useStakingRewardsOf.ts` — multi-service rewards aggregation across a chain
 - `frontend/hooks/useAgentStakingRewardsDetails.ts` — single-service rewards + eligibility query
 - `frontend/hooks/useRewardsHistory.ts` — GraphQL subgraph query + epoch grouping + streak
 - `frontend/utils/stakingProgram.ts` — `deriveStakingProgramId()` address normalization, `getCompatibleStakingProgramIds()` list ordering/filtering
@@ -237,7 +235,7 @@ Staking configuration is stored in the service object at `chain_configs[chain].c
 
 `selectedStakingProgramId` is resolved with a three-tier fallback:
 
-1. **Subgraph value** — `activeStakingProgramId` from subgraph's `latestStakingContract`, mapped to a `StakingProgramId` via `serviceApi.getStakingProgramIdByAddress()`. Note: despite the name, this is subgraph-derived, not a direct on-chain query. The legacy on-chain multicall path (`createActiveStakingProgramIdQuery`) is only used by `useStakingRewardsOf` for multi-service scenarios.
+1. **Subgraph value** — `activeStakingProgramId` from subgraph's `latestStakingContract`, mapped to a `StakingProgramId` via `serviceApi.getStakingProgramIdByAddress()`. Note: despite the name, this is subgraph-derived, not a direct on-chain query.
 2. **Service-stored value** — `chain_configs[homeChain].chain_data.user_params.staking_program_id` (used during migration before on-chain update)
 3. **Default fallback** — `selectedAgentConfig.defaultStakingProgramId`
 
@@ -368,15 +366,6 @@ secondsUntilReady = minimumStakingDuration - (now - serviceStakingStartTime)
 
 Clamps to 0 when negative. Returns `countdownDisplay` as a formatted string via `formatCountdownDisplay`.
 
-### Multi-service rewards (useStakingRewardsOf)
-
-Aggregates rewards across all services on a given chain:
-
-1. Filters services matching the chain, skipping those whose own `staking_program_id` is `no_staking` (an unstaked Connect)
-2. For each service, queries `activeStakingProgramId` via `createActiveStakingProgramIdQuery` (multicall, not subgraph)
-3. For each service + program pair, queries rewards via `createStakingRewardsQuery`
-4. Sums `accruedServiceStakingRewards` across all successful queries
-
 ### Rewards history subgraph (useRewardsHistory)
 
 Fetches all checkpoints for a service from the per-chain indexer:
@@ -417,7 +406,6 @@ Indexer dialect: `REWARDS_HISTORY_SUBGRAPH_SCHEMA_BY_EVM_CHAIN` (`frontend/const
 - `latestRewardStreak` counts from most recent backward — test with gaps (earned, not-earned, earned) to verify it stops at first non-earned
 - `useStakingContractCountdown` uses `useInterval(fn, 1000)` — mock with `jest.useFakeTimers()` or mock `usehooks-ts`
 - `useStakingContracts` ordering depends on `isActiveStakingProgramLoaded` — returns empty array while false
-- `useStakingRewardsOf` uses `createActiveStakingProgramIdQuery` (multicall-based) rather than `useActiveStakingProgramId` (subgraph-based) — different code paths for multi-service vs single-service
 - `RewardProvider` persists `firstStakingRewardAchieved` to Electron store on first eligibility — mock `useElectronApi`
 - `optimisticRewardsEarnedForEpoch` equals `availableRewardsForEpochEth` only when eligible — test both eligible and ineligible paths
 - Indexer URL and query dialect are chain-specific via `REWARDS_HISTORY_SUBGRAPH_URLS_BY_EVM_CHAIN` and `getRewardsHistorySchemaRevision` — mock `graphql-request`
