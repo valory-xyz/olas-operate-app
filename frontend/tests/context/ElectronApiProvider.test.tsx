@@ -245,6 +245,7 @@ describe('ElectronApiProvider', () => {
 
     it('shows a backend-bound value at once, and sends it once the store has loaded', async () => {
       resetPendingStoreWrites();
+      mockSetStoreKey.mockClear();
       const { result } = setupProvider();
 
       const saved = result.current.store?.set?.('autoRun', { enabled: true });
