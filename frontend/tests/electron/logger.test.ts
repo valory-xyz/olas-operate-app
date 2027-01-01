@@ -20,7 +20,6 @@ const mockCreateLogger = jest.fn();
 
 jest.mock('../../../electron/constants', () => ({
   paths: {
-    dotOperateDirectory: '/home/user/.operate',
     cliLogFile: '/home/user/.operate/cli.log',
     electronLogFile: '/home/user/.operate/electron.log',
     nextLogFile: '/home/user/.operate/next.log',
@@ -282,5 +281,16 @@ describe('logger', () => {
       ['electron', 'Logging was interrupted (ENOSPC)'],
       ['next', 'Logging was interrupted (ENOSPC)'],
     ]);
+  });
+
+  it('keeps the files that open at the start when another one does not', () => {
+    mockFileTransport.mockImplementationOnce(() => {
+      throw diskFull();
+    });
+    const { logger, getFile } = loadLogger();
+    expect(getFile('electron.log')).toBeDefined();
+    expect(getFile('next.log')).toBeDefined();
+    jest.advanceTimersByTime(ONE_MINUTE_IN_MS);
+    expect(logger.add.mock.calls.map(([{ level }]) => level)).toEqual(['cli']);
   });
 });
