@@ -3,6 +3,7 @@ import {
   StakingProgramMap,
 } from '../../config/stakingPrograms';
 import { ACHIEVEMENT_TYPE } from '../../constants/achievement';
+import { AddressZero } from '../../constants/address';
 import { AgentMap, AgentType } from '../../constants/agent';
 import {
   EvmChainId,
@@ -26,6 +27,7 @@ import {
   WALLET_OWNER,
   WALLET_TYPE,
 } from '../../constants/wallet';
+import type { BalanceStatus } from '../../hooks/useBalanceStatus';
 import { MultisigOwners } from '../../hooks/useMultisig';
 import { AchievementWithConfig } from '../../types/Achievement';
 import { Address } from '../../types/Address';
@@ -76,6 +78,7 @@ import {
   TransactionHistoryResponseSqd,
   TransactionHistoryResponseV2,
 } from '../../types/TransactionHistory';
+import { TransferResult } from '../../types/Transfer';
 import { TokenRequirement } from '../../types/Wallet';
 import { LocalChatMessage } from '../../utils/agentChat';
 
@@ -733,6 +736,22 @@ export const makeInsufficientGasError = (
   ...overrides,
 });
 
+/** The body of the four money routes. */
+export const makeTransferResult = (
+  overrides: Partial<TransferResult> = {},
+): TransferResult => ({
+  outcome: 'sent',
+  error: null,
+  transfers: [
+    {
+      chain: MiddlewareChainMap.GNOSIS,
+      token: AddressZero,
+      tx_hash: MOCK_TX_HASH_1,
+    },
+  ],
+  ...overrides,
+});
+
 export const makeAgentIssue = (
   overrides: Partial<AgentIssue> = {},
 ): AgentIssue => ({
@@ -1019,12 +1038,6 @@ export const makeElectronApiMock = () => ({
   cleanupSupportLogs: jest.fn(),
   readFile: jest.fn(),
   openPath: jest.fn(),
-  onRampWindow: {
-    show: jest.fn(),
-    close: jest.fn(),
-    transactionSuccess: jest.fn(),
-    transactionFailure: jest.fn(),
-  },
   web3AuthWindow: {
     show: jest.fn(),
     close: jest.fn(),
@@ -1105,6 +1118,7 @@ export const makeFundingRun = (
     outstanding_amount: '15000000',
     quoted_at: 1790592071,
     next_refresh_at: 1790592251,
+    leftover_symbol: 'POL',
     exact: false,
   },
   quote_message: null,
@@ -1157,6 +1171,7 @@ export const makeFundingRun = (
     }),
   ],
   error: null,
+  price_stop: null,
   ...overrides,
 });
 
@@ -1242,5 +1257,16 @@ export const makeLocalChatMessage = (
   ts: 1_760_000_100,
   sentAt: 1_760_000_100_000,
   state: 'pending',
+  ...overrides,
+});
+
+/** Current balances on Gnosis, unless overridden. */
+export const makeBalanceStatus = (
+  overrides: Partial<BalanceStatus> = {},
+): BalanceStatus => ({
+  status: 'fresh',
+  readAt: new Date(2026, 6, 7, 14, 2).getTime(),
+  chainName: 'Gnosis',
+  isLoading: false,
   ...overrides,
 });

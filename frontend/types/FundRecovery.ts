@@ -22,6 +22,8 @@ export type FundRecoveryServiceInfo = {
 
 export type FundRecoveryScanResponse = {
   master_eoa_address: string;
+  /** Every Pearl Wallet found for the recovery phrase, by chain id, also empty ones */
+  master_safes: Record<string, Address[]>;
   balances: ChainAmounts;
   services: FundRecoveryServiceInfo[];
   gas_warning: Record<string, { insufficient: boolean }>;

@@ -1,6 +1,7 @@
 export const ERROR_CODE = {
   INSUFFICIENT_SIGNER_GAS: 'INSUFFICIENT_SIGNER_GAS',
   SERVICE_PACKAGE_DOWNLOAD_FAILED: 'SERVICE_PACKAGE_DOWNLOAD_FAILED',
+  PRICE_ABOVE_SHOWN: 'PRICE_ABOVE_SHOWN',
   // The `error` of a 429 from a password-checking route.
   TOO_MANY_ATTEMPTS: 'too_many_attempts',
   // Substrings of the wrapped backend error returned from PUT /api/account.

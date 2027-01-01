@@ -66,20 +66,6 @@ jest.mock('../../../components/SetupPage/FundYourAgent/TransferFunds', () => ({
   TransferFunds: () => <div data-testid="transfer-funds" />,
 }));
 
-jest.mock(
-  '../../../components/SetupPage/Create/SetupBridgeOnboarding/SetupBridgeOnboarding',
-  () => ({
-    SetupBridgeOnboarding: () => <div data-testid="setup-bridge-onboarding" />,
-  }),
-);
-
-jest.mock(
-  '../../../components/SetupPage/Create/SetupOnRamp/SetupOnRamp',
-  () => ({
-    SetupOnRamp: () => <div data-testid="setup-on-ramp" />,
-  }),
-);
-
 jest.mock('../../../components/SetupPage/EarlyAccessOnly', () => ({
   EarlyAccessOnly: () => <div data-testid="early-access-only" />,
 }));
@@ -217,16 +203,6 @@ describe('Setup (SetupPage entry)', () => {
         expectedTestId: 'transfer-funds',
       },
       {
-        screenKey: 'SetupBridgeOnboardingScreen',
-        state: SETUP_SCREEN.SetupBridgeOnboardingScreen,
-        expectedTestId: 'setup-bridge-onboarding',
-      },
-      {
-        screenKey: 'SetupOnRamp',
-        state: SETUP_SCREEN.SetupOnRamp,
-        expectedTestId: 'setup-on-ramp',
-      },
-      {
         screenKey: 'EarlyAccessOnly',
         state: SETUP_SCREEN.EarlyAccessOnly,
         expectedTestId: 'early-access-only',
@@ -311,11 +287,6 @@ describe('Setup (SetupPage entry)', () => {
       { screenKey: 'FundYourAgent', state: SETUP_SCREEN.FundYourAgent },
       { screenKey: 'ConfirmFunding', state: SETUP_SCREEN.ConfirmFunding },
       { screenKey: 'TransferFunds', state: SETUP_SCREEN.TransferFunds },
-      {
-        screenKey: 'SetupBridgeOnboardingScreen',
-        state: SETUP_SCREEN.SetupBridgeOnboardingScreen,
-      },
-      { screenKey: 'SetupOnRamp', state: SETUP_SCREEN.SetupOnRamp },
       { screenKey: 'SelectStaking', state: SETUP_SCREEN.SelectStaking },
       { screenKey: 'AccountRecovery', state: SETUP_SCREEN.AccountRecovery },
       {

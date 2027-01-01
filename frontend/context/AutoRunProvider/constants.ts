@@ -213,6 +213,9 @@ export const AUTO_RUN_START_STATUS = {
   ABORTED: 'aborted',
 } as const;
 
+/** `reason` of an `ABORTED` start while a withdrawal from an agent runs. */
+export const AUTO_RUN_HELD_REASON = 'held while money leaves an agent';
+
 /** Union type of all values in `AUTO_RUN_START_STATUS`. */
 export type AutoRunStartStatus =
   (typeof AUTO_RUN_START_STATUS)[keyof typeof AUTO_RUN_START_STATUS];

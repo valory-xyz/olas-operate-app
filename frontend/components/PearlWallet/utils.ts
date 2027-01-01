@@ -1,10 +1,12 @@
 import { entries, find, findKey } from 'lodash';
 
-import { TOKEN_CONFIG, TokenType } from '@/config/tokens';
+import { getTransferToken } from '@/components/MoneyAction/utils';
+import { TOKEN_CONFIG, TokenSymbol, TokenType } from '@/config/tokens';
 import { AddressZero, EvmChainId } from '@/constants';
 import {
   Address,
   AddressBalanceRecord,
+  AvailableAsset,
   Maybe,
   Nullable,
   Optional,
@@ -15,7 +17,10 @@ import {
   areAddressesEqual,
   formatUnitsToNumber,
   numberToPlainString,
+  parseUnits,
 } from '@/utils';
+
+import { ReviewedTransfer } from './types';
 
 const getAddressBalance = (
   data: AddressBalanceRecord,
@@ -122,3 +127,26 @@ export const getInitialDepositForMasterSafe = (
 
   return getInitialDepositValues(walletChainId, masterSafeRefillRequirement);
 };
+
+/** Fixes the amounts to withdraw, "100%" included, from the balances of this moment. */
+export const getReviewedTransfers = (
+  amountsToWithdraw: TokenAmounts,
+  availableAssets: AvailableAsset[],
+  chainId: EvmChainId,
+): ReviewedTransfer[] =>
+  entries(amountsToWithdraw).flatMap(([untypedSymbol, details]) => {
+    const symbol = untypedSymbol as TokenSymbol;
+    const transferToken = getTransferToken(chainId, symbol);
+    if (!transferToken || details.amount <= 0) return [];
+
+    const asset = availableAssets.find((asset) => asset.symbol === symbol);
+    const amount = details.withdrawAll
+      ? (asset?.amountInStr ?? '0')
+      : `${details.amount}`;
+
+    return {
+      ...transferToken,
+      amount,
+      baseUnits: parseUnits(amount, TOKEN_CONFIG[chainId][symbol]?.decimals),
+    };
+  });

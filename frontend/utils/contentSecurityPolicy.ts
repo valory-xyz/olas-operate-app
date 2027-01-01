@@ -1,7 +1,6 @@
 import {
   AGENT_SERVER_URL,
   BACKEND_URL,
-  ON_RAMP_GATEWAY_URL,
   WEB3AUTH_GATEWAY_URL,
 } from '@/constants/urls';
 
@@ -53,7 +52,7 @@ export const buildContentSecurityPolicy = ({
     'object-src': ["'none'"],
     'base-uri': ["'none'"],
     'form-action': ["'self'"],
-    'frame-src': [ON_RAMP_GATEWAY_URL, `${WEB3AUTH_GATEWAY_URL}/`],
+    'frame-src': [`${WEB3AUTH_GATEWAY_URL}/`],
     'connect-src': [
       "'self'",
       new URL(BACKEND_URL).origin,

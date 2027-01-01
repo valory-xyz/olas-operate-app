@@ -3,12 +3,10 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 import type * as MainWindow from '../../../electron/windows/mainWindow';
-import type * as OnRamp from '../../../electron/windows/onRamp';
 import type * as Splash from '../../../electron/windows/splashWindow';
 import type * as Terms from '../../../electron/windows/termsAndConditions';
 import type * as Web3Auth from '../../../electron/windows/web3auth';
 import type * as SwapOwner from '../../../electron/windows/web3authSwapOwner';
-import { loadPreload } from '../helpers/loadPreload';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }), { virtual: true });
 jest.mock(
@@ -171,156 +169,6 @@ describe('popup partitions', () => {
       false,
       false,
     ]);
-  });
-});
-
-describe('on-ramp window', () => {
-  const BASE_URL = 'http://localhost:3017';
-  const SIZE = { width: 1280, height: 700 };
-  const WALLET = '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4';
-
-  const setUp = () => {
-    const handlers: Record<string, (...args: unknown[]) => unknown> = {};
-    const ipcMain = {
-      handle: jest.fn((channel: string, handler: () => unknown) => {
-        handlers[channel] = handler;
-      }),
-    };
-    const { registerOnRampIpc } = jest.requireActual<typeof OnRamp>(
-      `${WINDOWS}/onRamp`,
-    );
-    registerOnRampIpc(ipcMain as never, {
-      getBaseUrl: () => BASE_URL,
-      getSize: () => SIZE,
-    });
-    return handlers;
-  };
-
-  /** Runs the preload's onRampWindow.show and returns the args it invokes main with. */
-  const invokeFromPreload = (...args: unknown[]) => {
-    const invoke = jest.fn();
-    const onRamp = loadPreload(invoke).onRampWindow as Record<
-      string,
-      (...showArgs: unknown[]) => void
-    >;
-    onRamp.show(...args);
-    return invoke.mock.calls[0];
-  };
-
-  beforeEach(() => {
-    // The on-ramp module keeps its open window: close the last test's.
-    BrowserWindow.mock.results.forEach(
-      ({ value }: { value: { destroy: () => void } }) => value.destroy(),
-    );
-    BrowserWindow.mockClear();
-    shell.openExternal.mockClear();
-  });
-
-  it('opens /onramp with the inputs from the preload, in the onramp partition', async () => {
-    const handlers = setUp();
-    const [channel, ...args] = invokeFromPreload(100, 'Gnosis', 'XDAI', WALLET);
-
-    await handlers[channel]({}, ...args);
-
-    expect(partitionOfLastWindow()).toBe('onramp');
-    const options = BrowserWindow.mock.calls.at(-1)[0];
-    expect(options.width).toBe(SIZE.width);
-    expect(options.height).toBe(SIZE.height);
-    const { loadURL } = BrowserWindow.mock.results.at(-1).value;
-    const url = new URL(loadURL.mock.calls[0][0]);
-    expect(url.origin + url.pathname).toBe(`${BASE_URL}/onramp`);
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      amount: '100',
-      networkName: 'Gnosis',
-      cryptoCurrencyCode: 'XDAI',
-      walletAddress: WALLET,
-    });
-  });
-
-  it('logs the page it opens without the wallet address or payment inputs', async () => {
-    const { logger } = jest.requireMock('../../../electron/logger');
-    logger.electron.mockClear();
-    const handlers = setUp();
-    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
-
-    const logged = logger.electron.mock.calls.flat().join('\n');
-    expect(logged).toContain(`${BASE_URL}/onramp`);
-    for (const input of [WALLET, 'amount', 'Gnosis', 'XDAI']) {
-      expect(logged).not.toContain(input);
-    }
-  });
-
-  it("is guarded to Pearl's origin and opens links through the scheme filter", async () => {
-    const handlers = setUp();
-    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
-
-    expect(lastWindowBlocks('https://other.example/')).toEqual([true, true]);
-    expect(lastWindowBlocks(`${BASE_URL}/onramp`)).toEqual([false, false]);
-    expect(openFromLastWindow('file:///etc/hosts')).toEqual({
-      action: 'deny',
-    });
-    expect(shell.openExternal).not.toHaveBeenCalled();
-    expect(openFromLastWindow('https://other.example/help')).toEqual({
-      action: 'deny',
-    });
-    expect(shell.openExternal).toHaveBeenCalledWith(
-      'https://other.example/help',
-    );
-  });
-
-  it('shows the open window instead of opening a second one', async () => {
-    const handlers = setUp();
-    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
-    const existing = BrowserWindow.mock.results.at(-1).value;
-
-    await handlers['onramp-window-show']({}, 100, 'Gnosis', 'XDAI', WALLET);
-
-    expect(BrowserWindow).toHaveBeenCalledTimes(1);
-    expect(existing.show).toHaveBeenCalledTimes(2);
-  });
-
-  describe('IPC broadcasts', () => {
-    const setUpWindows = () => {
-      const windows = [1, 2].map((id) => ({
-        id,
-        webContents: { send: jest.fn() },
-      }));
-      BrowserWindow.getAllWindows.mockReturnValue(windows);
-      const sent = () =>
-        windows.map((win) => win.webContents.send.mock.calls.flat());
-      return { handlers: setUp(), sent };
-    };
-
-    afterEach(() => BrowserWindow.getAllWindows.mockReturnValue([]));
-
-    it('closing destroys the on-ramp window and tells every window', async () => {
-      const { handlers, sent } = setUpWindows();
-      await handlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '0x1');
-      const onRamp = BrowserWindow.mock.results.at(-1).value;
-
-      await handlers['onramp-window-close']();
-
-      expect(onRamp.isDestroyed()).toBe(true);
-      expect(sent()).toEqual([
-        ['onramp-window-did-close'],
-        ['onramp-window-did-close'],
-      ]);
-    });
-
-    it('closing with no on-ramp window tells nobody', async () => {
-      const { handlers, sent } = setUpWindows();
-      await handlers['onramp-window-close']();
-      expect(sent()).toEqual([[], []]);
-    });
-
-    it.each(['onramp-transaction-success', 'onramp-transaction-failure'])(
-      '%s goes to every window on its own channel',
-      async (channel) => {
-        const { handlers, sent } = setUpWindows();
-        await handlers[channel]();
-        expect(sent()).toEqual([[channel], [channel]]);
-      },
-    );
   });
 });
 

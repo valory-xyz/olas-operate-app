@@ -125,20 +125,6 @@ describe('ALL_STAKING_CONTRACT_DETAILS', () => {
   });
 });
 
-describe('STAKING_PROGRAM_KEY', () => {
-  it('embeds chainId and serviceConfigId in the key', () => {
-    const key = REACT_QUERY_KEYS.STAKING_PROGRAM_KEY(100, 3);
-    expect(key[0]).toBe('stakingProgram');
-    expect(key[1]).toBe(100);
-    expect(key[2]).toBe(3);
-  });
-
-  it('defaults serviceConfigId to 0 when omitted', () => {
-    const key = REACT_QUERY_KEYS.STAKING_PROGRAM_KEY(100);
-    expect(key[2]).toBe(0);
-  });
-});
-
 describe('LATEST_EPOCH_TIME_KEY', () => {
   it('embeds chainId and stakingProgramId in the key', () => {
     const key = REACT_QUERY_KEYS.LATEST_EPOCH_TIME_KEY(100, 'pearl_beta_6');
@@ -260,80 +246,6 @@ describe('ALL_BALANCES_AND_REFILL_REQUIREMENTS_KEY', () => {
     expect(key[0]).toBe('allChainBalancesAndRefillRequirements');
     expect(key[1]).toBe('svc-1');
     expect(key[2]).toBe('svc-2');
-  });
-});
-
-describe('BRIDGE_REFILL_REQUIREMENTS_KEY', () => {
-  const params = {
-    chain: 'base',
-    serviceConfigId: 'svc-1',
-  } as never;
-
-  it('embeds params and default type="default"', () => {
-    const key = REACT_QUERY_KEYS.BRIDGE_REFILL_REQUIREMENTS_KEY(params);
-    expect(key[0]).toBe('bridgeRefillRequirements');
-    expect(key[1]).toBe(params);
-    expect(key[2]).toBe('default');
-  });
-
-  it('embeds a custom type when provided', () => {
-    const key = REACT_QUERY_KEYS.BRIDGE_REFILL_REQUIREMENTS_KEY(
-      params,
-      'on-demand',
-    );
-    expect(key[2]).toBe('on-demand');
-  });
-
-  it('keys differ between different type values', () => {
-    const k1 = REACT_QUERY_KEYS.BRIDGE_REFILL_REQUIREMENTS_KEY(
-      params,
-      'default',
-    );
-    const k2 = REACT_QUERY_KEYS.BRIDGE_REFILL_REQUIREMENTS_KEY(
-      params,
-      'on-demand',
-    );
-    expect(k1).not.toEqual(k2);
-  });
-});
-
-describe('BRIDGE_REFILL_REQUIREMENTS_KEY_ON_DEMAND', () => {
-  it('embeds params in the key', () => {
-    const params = { chain: 'optimism' } as never;
-    const key =
-      REACT_QUERY_KEYS.BRIDGE_REFILL_REQUIREMENTS_KEY_ON_DEMAND(params);
-    expect(key[0]).toBe('useBridgeRefillRequirementsOnDemand');
-    expect(key[1]).toBe(params);
-  });
-});
-
-describe('BRIDGE_STATUS_BY_QUOTE_ID_KEY', () => {
-  it('embeds quoteId in the key', () => {
-    const key = REACT_QUERY_KEYS.BRIDGE_STATUS_BY_QUOTE_ID_KEY('quote-abc-123');
-    expect(key[0]).toBe('bridgeStatusByQuoteId');
-    expect(key[1]).toBe('quote-abc-123');
-  });
-});
-
-describe('BRIDGE_EXECUTE_KEY', () => {
-  it('embeds quoteId in the key', () => {
-    const key = REACT_QUERY_KEYS.BRIDGE_EXECUTE_KEY('quote-xyz-456');
-    expect(key[0]).toBe('bridgeExecute');
-    expect(key[1]).toBe('quote-xyz-456');
-  });
-});
-
-describe('ON_RAMP_QUOTE_KEY', () => {
-  it('embeds chain and amount in the key', () => {
-    const key = REACT_QUERY_KEYS.ON_RAMP_QUOTE_KEY('base' as never, 100);
-    expect(key[0]).toBe('onRampQuote');
-    expect(key[1]).toBe('base');
-    expect(key[2]).toBe(100);
-  });
-
-  it('accepts a string amount', () => {
-    const key = REACT_QUERY_KEYS.ON_RAMP_QUOTE_KEY('optimism' as never, '50.5');
-    expect(key[2]).toBe('50.5');
   });
 });
 

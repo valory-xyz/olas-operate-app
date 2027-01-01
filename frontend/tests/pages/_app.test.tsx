@@ -121,6 +121,11 @@ jest.mock(
     ),
   }),
 );
+jest.mock('../../context/AutoRunHoldProvider', () => ({
+  AutoRunHoldProvider: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="auto-run-hold-provider">{children}</div>
+  ),
+}));
 jest.mock('../../context/AutoRunProvider/AutoRunProvider', () => ({
   AutoRunProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="auto-run-provider">{children}</div>
@@ -144,11 +149,6 @@ jest.mock('../../context/MessageProvider', () => ({
 jest.mock('../../context/SharedProvider/SharedProvider', () => ({
   SharedProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="shared-provider">{children}</div>
-  ),
-}));
-jest.mock('../../context/OnRampProvider', () => ({
-  OnRampProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="on-ramp-provider">{children}</div>
   ),
 }));
 jest.mock('../../context/PearlWalletProvider', () => ({
@@ -396,11 +396,20 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('settings-provider')).toBeInTheDocument();
     expect(screen.getByTestId('message-provider')).toBeInTheDocument();
     expect(screen.getByTestId('shared-provider')).toBeInTheDocument();
-    expect(screen.getByTestId('on-ramp-provider')).toBeInTheDocument();
     expect(screen.getByTestId('pearl-wallet-provider')).toBeInTheDocument();
     expect(screen.getByTestId('support-modal-provider')).toBeInTheDocument();
     expect(screen.getByTestId('layout')).toBeInTheDocument();
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
+  });
+
+  it('puts the Auto-run hold above Auto-run and the pages', async () => {
+    await act(async () => {
+      render(<AppRoot {...defaultAppProps} />);
+    });
+
+    const hold = screen.getByTestId('auto-run-hold-provider');
+    expect(hold).toContainElement(screen.getByTestId('auto-run-provider'));
+    expect(hold).toContainElement(screen.getByTestId('page-component'));
   });
 
   it('wraps Component inside Layout', async () => {
@@ -445,7 +454,7 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
   });
 
-  describe.each(['/onramp', '/web3auth', '/web3auth-swap-owner'])(
+  describe.each(['/web3auth', '/web3auth-swap-owner'])(
     'popup route %s',
     (pathname) => {
       const popupProps = {
@@ -481,10 +490,10 @@ describe('AppRoot (_app)', () => {
           'reward-provider',
           'balance-provider',
           'balances-and-refill-requirements-provider',
+          'auto-run-hold-provider',
           'auto-run-provider',
           'settings-provider',
           'shared-provider',
-          'on-ramp-provider',
           'pearl-wallet-provider',
           'support-modal-provider',
           'complete-setup-from-funding-runs',

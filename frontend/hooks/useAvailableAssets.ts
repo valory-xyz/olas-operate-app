@@ -16,8 +16,6 @@ import {
   asMiddlewareChain,
 } from '@/utils/middlewareHelpers';
 
-import { useStakingRewardsOf } from './useStakingRewardsOf';
-
 /**
  * Hook to fetch available assets in the master safe and master eoa wallets
  * for a given chainId.
@@ -26,10 +24,8 @@ export const useAvailableAssets = (
   walletChainId: EvmChainId,
   { includeMasterEoa = true } = {},
 ) => {
-  const { totalStakingRewards, isLoading: isStakingRewardsLoading } =
-    useStakingRewardsOf(walletChainId);
   const {
-    isLoaded,
+    isLoading,
     getMasterSafeNativeBalanceOf,
     getMasterSafeErc20BalancesInStr,
     getMasterEoaNativeBalanceOf,
@@ -49,12 +45,7 @@ export const useAvailableAssets = (
         const balance = (() => {
           // balance for OLAS
           if (symbol === TokenSymbolMap.OLAS) {
-            return sumBigNumbers(
-              compact([
-                getMasterSafeOlasBalanceOfInStr(walletChainId),
-                totalStakingRewards,
-              ]),
-            );
+            return getMasterSafeOlasBalanceOfInStr(walletChainId) ?? '0';
           }
 
           // balance for native tokens
@@ -97,14 +88,13 @@ export const useAvailableAssets = (
     walletChainId,
     getMasterSafeErc20BalancesInStr,
     getMasterSafeOlasBalanceOfInStr,
-    totalStakingRewards,
     getMasterSafeNativeBalanceOf,
     includeMasterEoa,
     getMasterEoaNativeBalanceOf,
   ]);
 
   return {
-    isLoading: isStakingRewardsLoading || !isLoaded,
+    isLoading,
     availableAssets,
   };
 };

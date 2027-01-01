@@ -1,117 +1,76 @@
-import { Button, Flex, Modal, ModalProps, Typography } from 'antd';
-import { useCallback, useState } from 'react';
+import { Flex } from 'antd';
+import { round, sumBy } from 'lodash';
+import { useCallback } from 'react';
 
-import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
-import {
-  cardStyles,
-  InsufficientSignerGasModal,
-  WithdrawalFailed,
-} from '@/components/ui';
+import { MoneyActionWindow } from '@/components/MoneyAction';
+import { getRequestedTransfers } from '@/components/MoneyAction/utils';
+import { cardStyles } from '@/components/ui';
+import { TokenSymbolMap } from '@/config/tokens';
 import { AddressZero, PAGES } from '@/constants';
-import { useInsufficientGasModal, usePageState } from '@/hooks';
+import {
+  useBalanceContext,
+  useMoneyAction,
+  usePageState,
+  useServices,
+} from '@/hooks';
+import { ServicesService } from '@/service/Services';
 
 import { useAgentWallet } from '../AgentWalletProvider';
 import { STEPS } from '../types';
 import { ChainAndAmountOverview } from './ChainAndAmountOverview';
-import { useWithdrawFunds } from './useWithdrawFunds';
 
-const { Title, Text } = Typography;
+/** The agent's own assets, with the OLAS that comes back from staking added. */
+const useDecommissionTransfers = () => {
+  const { selectedAgentConfig, selectedService } = useServices();
+  const { availableAssets, balanceStatus } = useAgentWallet();
+  const { getStakedOlasBalanceByServiceConfigId } = useBalanceContext();
 
-export const getWithdrawalModalStyles = (
-  isInProgress: boolean,
-): ModalProps['styles'] => ({
-  content: { padding: isInProgress ? '48px 32px' : 32 },
-});
-
-type WithdrawalInProgressProps = {
-  title?: string;
-  subtitle?: string;
-};
-
-export const WithdrawalInProgress = ({
-  title = 'Withdrawal in Progress',
-  subtitle = 'It usually takes 1-2 minutes.',
-}: WithdrawalInProgressProps) => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      <LoadingOutlined />
-    </Flex>
-    <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={5} className="m-0">
-        {title}
-      </Title>
-      <Text type="secondary">{subtitle}</Text>
-    </Flex>
-  </Flex>
-);
-
-export const WithdrawalComplete = () => {
-  const { goto } = usePageState();
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <SuccessOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={5} className="m-0">
-          Withdrawal Complete!
-        </Title>
-        <Text type="secondary">Funds transferred to the Pearl wallet.</Text>
-      </Flex>
-
-      <Button onClick={() => goto(PAGES.PearlWallet)} type="primary" block>
-        Go to Pearl Wallet
-      </Button>
-    </Flex>
+  const stakedOlas = getStakedOlasBalanceByServiceConfigId(
+    selectedService?.service_config_id,
   );
+  const olasInWallet = sumBy(
+    availableAssets.filter(({ symbol }) => symbol === TokenSymbolMap.OLAS),
+    'amount',
+  );
+  // The list always holds OLAS, so it also names the staked part.
+  if (balanceStatus.status === 'never_read') {
+    return getRequestedTransfers(
+      selectedAgentConfig.evmHomeChainId,
+      availableAssets.map(({ symbol }) => ({ symbol })),
+    );
+  }
+  return getRequestedTransfers(selectedAgentConfig.evmHomeChainId, [
+    // Rounded, as 0.7 + 0.1 is 0.7999999999999999.
+    {
+      symbol: TokenSymbolMap.OLAS,
+      amount: round(olasInWallet + stakedOlas, 12),
+    },
+    ...availableAssets.filter(({ symbol }) => symbol !== TokenSymbolMap.OLAS),
+  ]);
 };
 
 type EnterWithdrawalAddressProps = { onBack: () => void };
 
 export const Withdraw = ({ onBack }: EnterWithdrawalAddressProps) => {
-  const {
-    isLoading,
-    isError,
-    isSuccess,
-    error,
-    onWithdrawFunds,
-    resetMutation,
-  } = useWithdrawFunds();
+  const { selectedService } = useServices();
   const { setFundInitialValues, setFundEntrySource, updateStep } =
     useAgentWallet();
+  const { goto } = usePageState();
+  const requested = useDecommissionTransfers();
+  const action = useMoneyAction({ holdsAutoRun: true });
+  const { run } = action;
 
-  const [isWithdrawModalVisible, setWithdrawModalVisible] = useState(false);
-
+  const serviceConfigId = selectedService?.service_config_id;
   const handleWithdrawFunds = useCallback(() => {
-    setWithdrawModalVisible(true);
-    onWithdrawFunds();
-  }, [onWithdrawFunds]);
+    if (!serviceConfigId) return;
+    run({
+      requested,
+      send: () =>
+        ServicesService.withdrawBalance({ serviceConfigId, requested }),
+    });
+  }, [requested, run, serviceConfigId]);
 
-  const closeWithdrawModal = useCallback(
-    () => setWithdrawModalVisible(false),
-    [],
-  );
-
-  const gasModalProps = useInsufficientGasModal({
-    isError,
-    error,
-    caseType: 'agent-withdraw',
-    onFund: (gasError) => {
-      // `prefill_amount_wei` is always the native gas token (backend contract:
-      // it's looked up from DEFAULT_EOA_TOPUPS[chain][ZERO_ADDRESS]), so key
-      // it by AddressZero — FundAgent maps AddressZero → the chain's native
-      // symbol automatically via TOKEN_CONFIG.
-      setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
-      // The withdrawal signer is the AgentEOA. Force all native gas to the
-      // EOA in the Fund Agent flow rather than letting the EOA-vs-Safe split
-      // route it to the Safe based on a stale eoaTokenRequirements poll.
-      setFundEntrySource('gas-error');
-      updateStep(STEPS.FUND_AGENT);
-    },
-    onClose: closeWithdrawModal,
-    resetMutation,
-  });
+  const gotoPearlWallet = () => goto(PAGES.PearlWallet);
 
   return (
     <Flex gap={16} vertical style={cardStyles}>
@@ -120,34 +79,31 @@ export const Withdraw = ({ onBack }: EnterWithdrawalAddressProps) => {
         onWithdraw={handleWithdrawFunds}
       />
 
-      {isWithdrawModalVisible &&
-        (gasModalProps ? (
-          <InsufficientSignerGasModal {...gasModalProps} />
-        ) : (
-          <Modal
-            onCancel={
-              isLoading ? undefined : () => setWithdrawModalVisible(false)
-            }
-            closable={!isLoading}
-            centered
-            open
-            width={460}
-            title={null}
-            footer={null}
-            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
-          >
-            {isError ? (
-              <WithdrawalFailed onTryAgain={handleWithdrawFunds} />
-            ) : isSuccess ? (
-              <WithdrawalComplete />
-            ) : (
-              <WithdrawalInProgress
-                title="Agent Decommission in Progress"
-                subtitle="It usually takes 3-4 minutes."
-              />
-            )}
-          </Modal>
-        ))}
+      <MoneyActionWindow
+        action={action}
+        subject="Withdrawal"
+        inProgress={{
+          title: 'Agent Decommission in Progress',
+          description: 'It usually takes 3-4 minutes.',
+          padding: '48px 32px',
+        }}
+        sent={{
+          description: 'Funds transferred to the Pearl wallet.',
+          button: { label: 'Go to Pearl Wallet', onClick: gotoPearlWallet },
+        }}
+        unknownButton={{
+          label: 'View Pearl Wallet',
+          onClick: gotoPearlWallet,
+        }}
+        gasCase="agent-withdraw"
+        onFundGas={(gasError) => {
+          setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
+          // The agent's signer pays this gas, so all of it goes to the signer.
+          setFundEntrySource('gas-error');
+          updateStep(STEPS.FUND_AGENT);
+        }}
+        onTryAgain={handleWithdrawFunds}
+      />
     </Flex>
   );
 };

@@ -13,6 +13,7 @@ import { CHAIN_CONFIG } from '@/config/chains';
 import { TokenSymbol } from '@/config/tokens';
 import { EvmChainId, type EvmChainName, MasterSafe, PAGES } from '@/constants';
 import {
+  BalanceStatus,
   useArchivedAgents,
   useAvailableAssets,
   useBalanceAndRefillRequirementsContext,
@@ -20,6 +21,7 @@ import {
   useFundingEligibleServices,
   useMasterWalletContext,
   usePageState,
+  usePearlWalletBalanceStatus,
   useService,
   useServices,
 } from '@/hooks';
@@ -43,8 +45,15 @@ import {
 import { asEvmChainId, asMiddlewareChain } from '@/utils/middlewareHelpers';
 import { sortServicesAsSidebar } from '@/utils/serviceOrder';
 
-import { STEPS, WalletChain } from '../components/PearlWallet/types';
-import { getInitialDepositForMasterSafe } from '../components/PearlWallet/utils';
+import {
+  ReviewedTransfer,
+  STEPS,
+  WalletChain,
+} from '../components/PearlWallet/types';
+import {
+  getInitialDepositForMasterSafe,
+  getReviewedTransfers,
+} from '../components/PearlWallet/utils';
 
 const getMasterSafeAddress = (
   chainId: EvmChainId,
@@ -101,10 +110,14 @@ const PearlWalletContext = createContext<{
     chainId: EvmChainId,
     options?: { canNavigateOnReset?: boolean },
   ) => void;
+  balanceStatus: BalanceStatus;
   availableAssets: AvailableAsset[];
   stakedAssets: StakedAsset[];
   amountsToWithdraw: TokenAmounts;
   onAmountChange: (symbol: TokenSymbol, details: TokenAmountDetails) => void;
+  /** The withdrawal as the user reviews it, no longer tied to the balances. */
+  reviewedTransfers: ReviewedTransfer[];
+  reviewWithdrawal: () => void;
   amountsToDeposit: TokenAmounts;
   onDepositAmountChange: (
     symbol: TokenSymbol,
@@ -124,10 +137,18 @@ const PearlWalletContext = createContext<{
   masterSafeAddress: null,
   onWalletChainChange: () => {},
   chains: [],
+  balanceStatus: {
+    status: 'never_read',
+    readAt: null,
+    chainName: '',
+    isLoading: false,
+  },
   stakedAssets: [],
   availableAssets: [],
   amountsToWithdraw: {},
   onAmountChange: () => {},
+  reviewedTransfers: [],
+  reviewWithdrawal: () => {},
   amountsToDeposit: {},
   onDepositAmountChange: () => {},
   updateAmountsToDeposit: () => {},
@@ -163,6 +184,9 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     selectedAgentConfig.evmHomeChainId,
   );
   const [amountsToWithdraw, setAmountsToWithdraw] = useState<TokenAmounts>({});
+  const [reviewedTransfers, setReviewedTransfers] = useState<
+    ReviewedTransfer[]
+  >([]);
   const [amountsToDeposit, setAmountsToDeposit] = useState<TokenAmounts>({});
   const [defaultRequirementDepositValues, setDefaultDepositValues] =
     useState<TokenBalanceRecord>({});
@@ -202,6 +226,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
         walletStep !== STEPS.DEPOSIT ||
         pageState !== PAGES.DepositOlasForStaking,
     });
+  const balanceStatus = usePearlWalletBalanceStatus(walletChainId);
   const masterSafeAddress = useMemo(
     () => getMasterSafeAddress(walletChainId, masterSafes),
     [masterSafes, walletChainId],
@@ -282,6 +307,12 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
 
+  const reviewWithdrawal = useCallback(() => {
+    setReviewedTransfers(
+      getReviewedTransfers(amountsToWithdraw, availableAssets, walletChainId),
+    );
+  }, [amountsToWithdraw, availableAssets, walletChainId]);
+
   const onDepositAmountChange = useCallback(
     (symbol: TokenSymbol, details: TokenAmountDetails) => {
       setAmountsToDeposit((prev) => ({ ...prev, [symbol]: details }));
@@ -298,6 +329,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
 
   const onReset = useCallback((canNavigateOnReset?: boolean) => {
     setAmountsToWithdraw({});
+    setReviewedTransfers([]);
     setAmountsToDeposit({});
     setDefaultDepositValues({});
 
@@ -333,6 +365,7 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
         gotoPearlWallet,
 
         isLoading,
+        balanceStatus,
         availableAssets,
         stakedAssets,
         masterSafeAddress,
@@ -345,6 +378,8 @@ export const PearlWalletProvider = ({ children }: { children: ReactNode }) => {
         // for withdraw
         amountsToWithdraw,
         onAmountChange,
+        reviewedTransfers,
+        reviewWithdrawal,
 
         // for deposit
         amountsToDeposit,

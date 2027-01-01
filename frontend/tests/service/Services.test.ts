@@ -13,10 +13,12 @@ import { ServicesService } from '../../service/Services';
 import { ServiceTemplate } from '../../types/Service';
 import { asEvmChainId } from '../../utils/middlewareHelpers';
 import {
+  DEFAULT_SAFE_ADDRESS,
   DEFAULT_SERVICE_CONFIG_ID,
   makeFailedPrestartCheck,
-  makeInsufficientGasError,
+  makeTransferResult,
 } from '../helpers/factories';
+import { makeJsonResponse } from '../helpers/response';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 jest.mock(
@@ -701,55 +703,42 @@ describe('ServicesService', () => {
     });
   });
 
-  describe('withdrawBalance', () => {
-    it('resolves with response body on success', async () => {
-      const responseBody = { error: null };
-      jest
-        .spyOn(global, 'fetch')
-        .mockReturnValue(mockJsonResponse(responseBody));
+  it('withdrawBalance posts and answers with the transfer result', async () => {
+    const reply = makeTransferResult();
+    jest.spyOn(global, 'fetch').mockResolvedValue(makeJsonResponse(reply));
 
-      const result = await ServicesService.withdrawBalance({
+    await expect(
+      ServicesService.withdrawBalance({
         serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
-      });
+        requested: [],
+      }),
+    ).resolves.toEqual(reply);
+    expect(fetch).toHaveBeenCalledWith(
+      `${BACKEND_URL_V2}/service/${DEFAULT_SERVICE_CONFIG_ID}/terminate_and_withdraw`,
+      { method: 'POST', headers: expectedHeaders, body: undefined },
+    );
+  });
 
-      expect(result).toEqual(responseBody);
-      expect(fetch).toHaveBeenCalledWith(
-        `${BACKEND_URL_V2}/service/${DEFAULT_SERVICE_CONFIG_ID}/terminate_and_withdraw`,
-        {
-          method: 'POST',
-          headers: expectedHeaders,
-        },
-      );
-    });
+  it('withdrawSafe posts the amounts and answers with the transfer result', async () => {
+    const reply = makeTransferResult();
+    jest.spyOn(global, 'fetch').mockResolvedValue(makeJsonResponse(reply));
+    const amounts = { gnosis: { [DEFAULT_SAFE_ADDRESS]: '5' } };
 
-    it('rejects with the parsed error body on non-ok response', async () => {
-      const errorBody = makeInsufficientGasError();
-      jest
-        .spyOn(global, 'fetch')
-        .mockReturnValue(mockJsonResponse(errorBody, false, 400));
-
-      await expect(
-        ServicesService.withdrawBalance({
-          serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
-        }),
-      ).rejects.toEqual(errorBody);
-    });
-
-    it('rejects with an empty object when the error body is not JSON', async () => {
-      jest.spyOn(global, 'fetch').mockReturnValue(
-        Promise.resolve({
-          ok: false,
-          status: 500,
-          json: () => Promise.reject(new Error('not json')),
-        } as unknown as Response),
-      );
-
-      await expect(
-        ServicesService.withdrawBalance({
-          serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
-        }),
-      ).rejects.toEqual({});
-    });
+    await expect(
+      ServicesService.withdrawSafe({
+        serviceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+        amounts,
+        requested: [],
+      }),
+    ).resolves.toEqual(reply);
+    expect(fetch).toHaveBeenCalledWith(
+      `${BACKEND_URL_V2}/service/${DEFAULT_SERVICE_CONFIG_ID}/withdraw_safe`,
+      {
+        method: 'POST',
+        headers: expectedHeaders,
+        body: JSON.stringify({ amounts }),
+      },
+    );
   });
 
   describe('getAgentPerformance', () => {

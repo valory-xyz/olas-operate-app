@@ -1,11 +1,16 @@
 import { Button, Flex, Input, Typography } from 'antd';
 import { useCallback } from 'react';
+import { useIsMounted } from 'usehooks-ts';
 
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
 import { Alert } from '@/components/ui';
 import { INCORRECT_PASSWORD_MESSAGE } from '@/constants/errors';
 import { usePasswordLimiter, useValidatePassword } from '@/hooks';
 
 const { Text } = Typography;
+
+const CHECK_FAILED_MESSAGE =
+  "Couldn't check your password. Nothing was sent. Try again.";
 
 const PasswordLabel = () => (
   <Text className="text-sm text-neutral-secondary">
@@ -18,16 +23,16 @@ const PasswordLabel = () => (
 
 type EnterPasswordBeforeWithdrawalProps = {
   password: string;
+  balanceGuard: BalanceGuard;
   onPasswordChange: (value: string) => void;
-  isSubmitDisabled?: boolean;
   onWithdrawalFunds: () => void;
   onCancel: () => void;
 };
 
 export const EnterPasswordBeforeWithdrawal = ({
   password,
+  balanceGuard,
   onPasswordChange,
-  isSubmitDisabled,
   onWithdrawalFunds,
   onCancel,
 }: EnterPasswordBeforeWithdrawalProps) => {
@@ -35,16 +40,20 @@ export const EnterPasswordBeforeWithdrawal = ({
   const { message: limiterMessage, isBlocked } = usePasswordLimiter();
   const errorMessage =
     limiterMessage ??
-    (lastCheck === 'invalid' || lastCheck === 'failed'
+    (lastCheck === 'invalid'
       ? INCORRECT_PASSWORD_MESSAGE
-      : null);
+      : lastCheck === 'failed'
+        ? CHECK_FAILED_MESSAGE
+        : null);
+  // Cancel unmounts this prompt, and a check that answers later must not send.
+  const isMounted = useIsMounted();
 
   const handleBeforeWithdrawFunds = useCallback(async () => {
     const isValid = await validatePassword(password);
-    if (!isValid) return;
+    if (!isValid || !isMounted()) return;
 
     onWithdrawalFunds();
-  }, [onWithdrawalFunds, password, validatePassword]);
+  }, [isMounted, onWithdrawalFunds, password, validatePassword]);
 
   return (
     <Flex vertical gap={24}>
@@ -64,14 +73,15 @@ export const EnterPasswordBeforeWithdrawal = ({
 
       <Flex gap={12} justify="end">
         <Button onClick={onCancel}>Cancel</Button>
-        <Button
-          disabled={isSubmitDisabled || isBlocked}
+        <BalanceGuardedButton
+          guard={balanceGuard}
+          disabled={!password || isBlocked}
           loading={isLoading}
           onClick={handleBeforeWithdrawFunds}
           type="primary"
         >
           Withdraw Funds
-        </Button>
+        </BalanceGuardedButton>
       </Flex>
     </Flex>
   );

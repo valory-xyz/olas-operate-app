@@ -84,5 +84,6 @@ export const COLOR = {
     INFO: '#4D63FF',
     ORANGE: '#FF8F1F',
     YELLOW: '#FFB636',
+    AMBER: '#F5A300',
   },
 };

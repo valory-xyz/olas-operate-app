@@ -16,6 +16,8 @@ jest.mock('../../../../../components/AgentNft', () => ({
 
 jest.mock('../../../../../components/ui', () => ({
   Table: jest.requireActual('../../../../../components/ui/Table').Table,
+  Tooltip: jest.requireActual('../../../../../components/ui/tooltips/Tooltip')
+    .Tooltip,
 }));
 
 const mockStakedAssets = [
@@ -30,7 +32,11 @@ const mockStakedAssets = [
 ];
 
 jest.mock('../../../../../context/PearlWalletProvider', () => ({
-  usePearlWallet: () => ({ isLoading: false, stakedAssets: mockStakedAssets }),
+  usePearlWallet: () => ({
+    isLoading: false,
+    balanceStatus: { status: 'fresh' },
+    stakedAssets: mockStakedAssets,
+  }),
 }));
 
 describe('StakedAssetsTable', () => {

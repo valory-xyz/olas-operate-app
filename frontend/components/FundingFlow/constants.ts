@@ -79,8 +79,8 @@ export const QUOTE_COPY = {
 
 export const TO_RECEIVE_ON = 'To receive on';
 
-export const LEFTOVER_TOOLTIP = (nativeSymbol: string) =>
-  `Includes extra for possible price changes. Unused funds should arrive in your Pearl Wallet as ${nativeSymbol}.`;
+export const LEFTOVER_TOOLTIP = (leftoverSymbol: string) =>
+  `Includes extra for possible price changes. Unused funds should arrive in your Pearl Wallet as ${leftoverSymbol}.`;
 
 export const DEPOSIT_INSTRUCTION = (chainName: string) =>
   `Send funds from your external wallet on ${chainName} chain to the wallet address below.`;
@@ -97,6 +97,14 @@ export const FUNDS_SAFE = [
   "Don't worry, your funds remain safe.",
   'Try again or contact support.',
 ];
+export const PRICE_STOP = {
+  title:
+    'The price went up, so Pearl stopped before swapping. Your funds are safe.',
+  newAmount: (newAmount: string, availableAmount: string) =>
+    `New amount: ${newAmount}. Already there: ${availableAmount}.`,
+  missing: (missingAmount: string, chainName: string) =>
+    `Send ${missingAmount} more on ${chainName} to continue.`,
+};
 export const BACKUP_WALLET_CHANGED_DESCRIPTION = [
   'Your backup wallet changed after this funding started. Retry to create your Pearl Wallet with your current backup wallet.',
 ];

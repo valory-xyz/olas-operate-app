@@ -53,7 +53,7 @@ Consumers wrap their base interval with `useDynamicRefetchInterval()` before pas
 
 ### Consumers
 
-Used across polling-heavy providers and hooks: `ServicesProvider`, `StakingContractDetailsProvider`, `BalancesAndRefillRequirementsProvider`, `useAgentRunning`, `useAgentStakingRewardsDetails`, `useStakingRewardsOf`.
+Used across polling-heavy providers and hooks: `ServicesProvider`, `StakingContractDetailsProvider`, `BalancesAndRefillRequirementsProvider`, `useAgentRunning`, `useAgentStakingRewardsDetails`.
 
 ## Failure / guard behavior
 

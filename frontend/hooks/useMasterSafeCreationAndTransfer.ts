@@ -21,7 +21,6 @@ import { useServices } from '@/hooks/useServices';
 import { useSetup } from '@/hooks/useSetup';
 import { BackupWalletError } from '@/service/BackupWalletService';
 import { WalletService } from '@/service/Wallet';
-import { BridgingStepStatus } from '@/types/Bridge';
 import { asEvmChainId } from '@/utils';
 import {
   isBackupWalletCheckFailure,
@@ -29,6 +28,8 @@ import {
 } from '@/utils/error';
 
 import { useBalanceAndRefillRequirementsContext } from '.';
+
+type TransferStepStatus = 'wait' | 'finish' | 'error';
 
 /**
  * Hook to create master safe and transfer funds.
@@ -126,7 +127,7 @@ export const useMasterSafeCreationAndTransfer = (
             const txnLink = transferTxn ? `${explorer}/${transferTxn}` : null;
             const status = (
               isTransferFailed ? 'error' : !transferTxn ? 'wait' : 'finish'
-            ) as BridgingStepStatus;
+            ) as TransferStepStatus;
 
             return { symbol, status, txnLink };
           }),

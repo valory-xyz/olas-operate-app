@@ -13,6 +13,7 @@ import { Layout } from '@/components/Layout';
 import { LegacyTabWelcomeAudience } from '@/components/LegacyTabWelcome/Audience';
 import { OnboardingSurveyTimingClassifier } from '@/components/OnboardingSurvey/TimingClassifier';
 import { isPopupRoute, mainTheme } from '@/constants';
+import { AutoRunHoldProvider } from '@/context/AutoRunHoldProvider';
 import { AutoRunProvider } from '@/context/AutoRunProvider/AutoRunProvider';
 import { BalanceProvider } from '@/context/BalanceProvider/BalanceProvider';
 import { BalancesAndRefillRequirementsProvider } from '@/context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider';
@@ -20,7 +21,6 @@ import { ElectronApiProvider } from '@/context/ElectronApiProvider';
 import { MasterWalletProvider } from '@/context/MasterWalletProvider';
 import { MessageProvider } from '@/context/MessageProvider';
 import { OnlineStatusProvider } from '@/context/OnlineStatusProvider';
-import { OnRampProvider } from '@/context/OnRampProvider';
 import { PageStateProvider } from '@/context/PageStateProvider';
 import { PearlWalletProvider } from '@/context/PearlWalletProvider';
 import { RewardProvider } from '@/context/RewardProvider';
@@ -76,12 +76,12 @@ const mainProviders: ProviderStack = (page) => (
                 <RewardProvider>
                   <BalanceProvider>
                     <BalancesAndRefillRequirementsProvider>
-                      <AutoRunProvider>
-                        <SetupProvider>
-                          <SettingsProvider>
-                            <MessageProvider>
-                              <SharedProvider>
-                                <OnRampProvider>
+                      <AutoRunHoldProvider>
+                        <AutoRunProvider>
+                          <SetupProvider>
+                            <SettingsProvider>
+                              <MessageProvider>
+                                <SharedProvider>
                                   <PearlWalletProvider>
                                     <SupportModalProvider>
                                       <OnboardingSurveyTimingClassifier />
@@ -91,12 +91,12 @@ const mainProviders: ProviderStack = (page) => (
                                       {page}
                                     </SupportModalProvider>
                                   </PearlWalletProvider>
-                                </OnRampProvider>
-                              </SharedProvider>
-                            </MessageProvider>
-                          </SettingsProvider>
-                        </SetupProvider>
-                      </AutoRunProvider>
+                                </SharedProvider>
+                              </MessageProvider>
+                            </SettingsProvider>
+                          </SetupProvider>
+                        </AutoRunProvider>
+                      </AutoRunHoldProvider>
                     </BalancesAndRefillRequirementsProvider>
                   </BalanceProvider>
                 </RewardProvider>

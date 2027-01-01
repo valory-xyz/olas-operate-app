@@ -72,7 +72,6 @@ const PORT_LOOKUP_TIMEOUT_MS = 10000;
 
 /** In-memory session partitions, one per kind of popup window. */
 const POPUP_PARTITIONS = {
-  ONRAMP: 'onramp',
   WEB3AUTH: 'web3auth',
   WEB3AUTH_SWAP_OWNER: 'web3auth-swap-owner',
   TERMS: 'terms',

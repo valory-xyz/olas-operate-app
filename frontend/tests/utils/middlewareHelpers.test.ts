@@ -1,15 +1,11 @@
-import { GNOSIS_TOKEN_CONFIG, TokenSymbolMap } from '../../config/tokens';
-import { AddressZero } from '../../constants/address';
+import { TokenSymbolMap } from '../../config/tokens';
 import { EvmChainIdMap, MiddlewareChainMap } from '../../constants/chains';
-import { Address } from '../../types';
 import {
   asEvmChainDetails,
   asEvmChainId,
   asMiddlewareChain,
-  getTokenDetailsFromAddress,
-  onRampTargetOf,
 } from '../../utils/middlewareHelpers';
-import { INVALID_CHAIN_ID, UNKNOWN_TOKEN_ADDRESS } from '../helpers/factories';
+import { INVALID_CHAIN_ID } from '../helpers/factories';
 
 describe('asEvmChainId', () => {
   it('converts gnosis to 100', () => {
@@ -152,59 +148,4 @@ describe('asMiddlewareChain', () => {
       'Invalid chain id',
     );
   });
-});
-
-describe('getTokenDetailsFromAddress', () => {
-  const olasAddressOnGnosis = GNOSIS_TOKEN_CONFIG.OLAS?.address as Address;
-
-  it('returns native token details for AddressZero', () => {
-    const details = getTokenDetailsFromAddress(
-      MiddlewareChainMap.GNOSIS,
-      AddressZero,
-    );
-    expect(details.symbol).toBe(TokenSymbolMap.XDAI);
-  });
-
-  it('returns token details for a known ERC20 address', () => {
-    // OLAS on Gnosis
-    const details = getTokenDetailsFromAddress(
-      MiddlewareChainMap.GNOSIS,
-      olasAddressOnGnosis,
-    );
-    expect(details.symbol).toBe(TokenSymbolMap.OLAS);
-  });
-
-  it('is case-insensitive for token address matching', () => {
-    const olasAddressInLowerCase = olasAddressOnGnosis.toLowerCase() as Address;
-    const details = getTokenDetailsFromAddress(
-      MiddlewareChainMap.GNOSIS,
-      olasAddressInLowerCase,
-    );
-    expect(details.symbol).toBe(TokenSymbolMap.OLAS);
-  });
-
-  it('throws for unknown token address', () => {
-    expect(() =>
-      getTokenDetailsFromAddress(
-        MiddlewareChainMap.GNOSIS,
-        UNKNOWN_TOKEN_ADDRESS,
-      ),
-    ).toThrow('Token details not found');
-  });
-});
-
-describe('onRampTargetOf', () => {
-  it.each([
-    ['Gnosis', EvmChainIdMap.Gnosis, EvmChainIdMap.Base, 'base', 'ETH'],
-    ['Polygon', EvmChainIdMap.Polygon, EvmChainIdMap.Polygon, 'polygon', 'POL'],
-  ] as const)(
-    "buys a %s agent the on-ramp chain's native token on its Transak network",
-    (_label, homeChain, chainId, networkName, cryptoCurrencyCode) => {
-      expect(onRampTargetOf(homeChain)).toEqual({
-        chainId,
-        networkName,
-        cryptoCurrencyCode,
-      });
-    },
-  );
 });

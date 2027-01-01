@@ -1,25 +1,20 @@
-import { Button, Flex, Input, Modal, Typography } from 'antd';
-import { isAddress } from 'ethers/lib/utils';
+import { Flex, Input, Modal, Typography } from 'antd';
 import { useCallback, useState } from 'react';
 
-import { LoadingOutlined, SuccessOutlined } from '@/components/custom-icons';
-import {
-  CardFlex,
-  cardStyles,
-  InsufficientSignerGasModal,
-  WithdrawalFailed,
-} from '@/components/ui';
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
+import { MoneyActionWindow } from '@/components/MoneyAction';
+import { AddressRefusalMessage, CardFlex, cardStyles } from '@/components/ui';
 import { PAGES } from '@/constants';
-import { UNICODE_SYMBOLS } from '@/constants/symbols';
-import { useMessageApi } from '@/context/MessageProvider';
 import { usePearlWallet } from '@/context/PearlWalletProvider';
-import { useInsufficientGasModal, usePageState } from '@/hooks';
+import { useMasterWalletContext, usePageState } from '@/hooks';
+import { Address } from '@/types';
+import { AddressRefusal, getAddressRefusal } from '@/utils';
 
 import { ChainAndAmountOverview } from './ChainAndAmountOverview';
 import { EnterPasswordBeforeWithdrawal } from './EnterPasswordBeforeWithdrawal';
 import { useWithdrawFunds } from './useWithdrawFunds';
 
-const { Title, Text, Link } = Typography;
+const { Text } = Typography;
 
 const WithdrawAddressLabel = () => (
   <Text className="text-sm text-neutral-secondary">
@@ -30,59 +25,17 @@ const WithdrawAddressLabel = () => (
   </Text>
 );
 
-const WithdrawalInProgress = () => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      <LoadingOutlined />
-    </Flex>
-
-    <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={5} className="m-0">
-        Withdrawal in Progress
-      </Title>
-      <Text type="secondary">
-        It usually takes a few minutes. Please keep the app open until the
-        process is complete.
-      </Text>
-    </Flex>
-  </Flex>
-);
-
-type WithdrawalCompleteProps = { transactions: string[]; onClose: () => void };
-const WithdrawalComplete = ({
-  transactions,
-  onClose,
-}: WithdrawalCompleteProps) => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      <SuccessOutlined />
-    </Flex>
-
-    <Flex gap={12} vertical className="text-center">
-      <Title level={5} className="m-0">
-        Withdrawal Complete!
-      </Title>
-      <Text type="secondary">Funds transferred to your external wallet.</Text>
-      {transactions.map((tx) => (
-        <Link key={tx} href={tx} target="_blank" rel="noreferrer">
-          Review transaction {UNICODE_SYMBOLS.EXTERNAL_LINK}
-        </Link>
-      ))}
-    </Flex>
-
-    <Button onClick={onClose} type="primary" block>
-      Close
-    </Button>
-  </Flex>
-);
-
 type WithdrawalAddressInputProps = {
   withdrawAddress: string;
+  refusal: AddressRefusal | null;
+  balanceGuard: BalanceGuard;
   onWithAddressChange: (value: string) => void;
   onContinue: () => void;
 };
 const WithdrawalAddressInput = ({
   withdrawAddress,
+  refusal,
+  balanceGuard,
   onWithAddressChange,
   onContinue,
 }: WithdrawalAddressInputProps) => (
@@ -95,16 +48,27 @@ const WithdrawalAddressInput = ({
           onChange={(e) => onWithAddressChange(e.target.value)}
           placeholder="0x..."
           className="text-base"
+          status={refusal ? 'error' : undefined}
         />
-        <Text className="text-neutral-secondary text-sm">
-          Ensure this is an EVM-compatible address you can access on all
-          relevant chains. ENS names aren’t supported.
-        </Text>
+        {refusal ? (
+          <AddressRefusalMessage refusal={refusal} />
+        ) : (
+          <Text className="text-neutral-secondary text-sm">
+            Ensure this is an EVM-compatible address you can access on all
+            relevant chains. ENS names aren’t supported.
+          </Text>
+        )}
       </Flex>
 
-      <Button onClick={onContinue} type="primary" block size="large">
+      <BalanceGuardedButton
+        guard={balanceGuard}
+        onClick={onContinue}
+        type="primary"
+        block
+        size="large"
+      >
         Continue
-      </Button>
+      </BalanceGuardedButton>
     </Flex>
   </CardFlex>
 );
@@ -114,106 +78,96 @@ type EnterWithdrawalAddressProps = { onBack: () => void };
 export const EnterWithdrawalAddress = ({
   onBack,
 }: EnterWithdrawalAddressProps) => {
-  const message = useMessageApi();
-  const { onReset } = usePearlWallet();
+  const { masterSafes } = useMasterWalletContext();
+  const { onReset, balanceStatus } = usePearlWallet();
+  const balanceGuard: BalanceGuard = {
+    balance: balanceStatus,
+    action: 'withdraw',
+  };
   const { goto } = usePageState();
-  const {
-    isLoading,
-    isError,
-    isSuccess,
-    error,
-    txnHashes,
-    onAuthorizeWithdrawal,
-    resetMutation,
-  } = useWithdrawFunds();
+  const { action, withdraw } = useWithdrawFunds();
 
   const [withdrawalAddress, setWithdrawalAddress] = useState('');
+  const [refusal, setRefusal] = useState<AddressRefusal | null>(null);
   const [password, setPassword] = useState('');
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
-  const handleWithAddressChange = useCallback((value: string) => {
-    setWithdrawalAddress(value);
+  const handleContinue = useCallback(() => {
+    const pearlSafes = masterSafes?.map(({ address }) => address) ?? [];
+    const newRefusal = getAddressRefusal(withdrawalAddress, pearlSafes);
+    setRefusal(newRefusal);
+    if (!newRefusal) setIsPasswordModalOpen(true);
+  }, [withdrawalAddress, masterSafes]);
+
+  const handleAddressChange = (address: string) => {
+    setRefusal(null);
+    setWithdrawalAddress(address);
+  };
+
+  const closePasswordModal = useCallback(() => {
+    setIsPasswordModalOpen(false);
+    setPassword('');
   }, []);
 
-  const handleContinue = useCallback(() => {
-    const isValidAddress = isAddress(withdrawalAddress);
-    if (!isValidAddress) {
-      message.error('Please enter a valid address');
-      return;
-    }
+  const handleWithdraw = () => withdraw(withdrawalAddress as Address, password);
 
-    setIsPasswordModalOpen(true);
-  }, [withdrawalAddress, message]);
-
-  const handleWithdraw = useCallback(() => {
-    onAuthorizeWithdrawal(withdrawalAddress, password);
-  }, [onAuthorizeWithdrawal, withdrawalAddress, password]);
-
-  const closePasswordModal = useCallback(
-    () => setIsPasswordModalOpen(false),
-    [],
-  );
-
-  const gasModalProps = useInsufficientGasModal({
-    isError,
-    error,
-    caseType: 'pearl-withdraw',
-    onFund: (gasError) => {
-      goto(PAGES.FundPearlWallet, { chain: gasError.chain });
-    },
-    onClose: closePasswordModal,
-    resetMutation,
-  });
-
-  const hasApiNotTriggered = ![isLoading, isError, isSuccess].some(Boolean);
-  const canCloseModal = isError || !hasApiNotTriggered;
+  const handleClose = () => {
+    closePasswordModal();
+    onReset(true);
+  };
 
   return (
     <Flex gap={16} vertical style={cardStyles}>
       <ChainAndAmountOverview onBack={onBack} />
       <WithdrawalAddressInput
         withdrawAddress={withdrawalAddress}
-        onWithAddressChange={handleWithAddressChange}
+        refusal={refusal}
+        balanceGuard={balanceGuard}
+        onWithAddressChange={handleAddressChange}
         onContinue={handleContinue}
       />
 
-      {isPasswordModalOpen &&
-        (gasModalProps ? (
-          <InsufficientSignerGasModal {...gasModalProps} />
-        ) : (
-          <Modal
-            title={hasApiNotTriggered ? 'Authorize Withdrawal' : null}
-            onCancel={
-              canCloseModal ? () => setIsPasswordModalOpen(false) : undefined
-            }
-            closable={canCloseModal}
-            centered
-            open
-            width={hasApiNotTriggered ? 400 : 460}
-            footer={null}
-            styles={
-              hasApiNotTriggered
-                ? { content: { padding: 24 }, header: { marginBottom: 24 } }
-                : { content: { padding: '32px' } }
-            }
-          >
-            {isLoading ? (
-              <WithdrawalInProgress />
-            ) : isError ? (
-              <WithdrawalFailed onTryAgain={handleWithdraw} />
-            ) : isSuccess ? (
-              <WithdrawalComplete transactions={txnHashes} onClose={onReset} />
-            ) : (
-              <EnterPasswordBeforeWithdrawal
-                password={password}
-                onPasswordChange={setPassword}
-                isSubmitDisabled={!password || isLoading || isSuccess}
-                onWithdrawalFunds={handleWithdraw}
-                onCancel={() => setIsPasswordModalOpen(false)}
-              />
-            )}
-          </Modal>
-        ))}
+      {isPasswordModalOpen && action.state.step === 'idle' && (
+        <Modal
+          title="Authorize Withdrawal"
+          closable={false}
+          keyboard={false}
+          maskClosable={false}
+          centered
+          open
+          width={400}
+          footer={null}
+          styles={{ content: { padding: 24 }, header: { marginBottom: 24 } }}
+        >
+          <EnterPasswordBeforeWithdrawal
+            password={password}
+            balanceGuard={balanceGuard}
+            onPasswordChange={setPassword}
+            onWithdrawalFunds={handleWithdraw}
+            onCancel={closePasswordModal}
+          />
+        </Modal>
+      )}
+
+      <MoneyActionWindow
+        action={action}
+        subject="Withdrawal"
+        inProgress={{
+          title: 'Withdrawal in Progress',
+          description:
+            'It usually takes a few minutes. Please keep the app open until the process is complete.',
+        }}
+        sent={{
+          description: 'Funds transferred to your external wallet.',
+          hasTransactionLinks: true,
+        }}
+        unknownButton={{ label: 'View Pearl Wallet' }}
+        gasCase="pearl-withdraw"
+        onFundGas={({ chain }) => goto(PAGES.FundPearlWallet, { chain })}
+        onTryAgain={handleWithdraw}
+        balanceGuard={balanceGuard}
+        onClose={handleClose}
+      />
     </Flex>
   );
 };

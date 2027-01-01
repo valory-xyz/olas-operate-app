@@ -87,7 +87,7 @@ describe('navigation', () => {
     '%s within the window origin is allowed',
     (eventName) => {
       const event = { preventDefault: jest.fn() };
-      setup()[eventName](event, `${ORIGIN}/onramp?amount=1`);
+      setup()[eventName](event, `${ORIGIN}/web3auth?state=1`);
       expect(event.preventDefault).not.toHaveBeenCalled();
     },
   );

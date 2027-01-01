@@ -1,22 +1,16 @@
-import { useMutation } from '@tanstack/react-query';
-import { Button, Flex, Modal, Typography } from 'antd';
 import { isEmpty, set, values } from 'lodash';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import {
-  LoadingOutlined,
-  SuccessOutlined,
-  WarningOutlined,
-} from '@/components/custom-icons';
-import { InsufficientSignerGasModal } from '@/components/ui';
+import { BalanceGuard, BalanceGuardedButton } from '@/components/BalanceStatus';
+import { MoneyActionWindow } from '@/components/MoneyAction';
+import { getRequestedTransfers } from '@/components/MoneyAction/utils';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
 import { AddressZero, MiddlewareChain, PAGES } from '@/constants';
-import { useSupportModal } from '@/context/SupportModalProvider';
 import {
+  BalanceStatus,
+  MoneyRequest,
   useAgentFundingRequests,
-  useBalanceAndRefillRequirementsContext,
-  useBalanceContext,
-  useInsufficientGasModal,
+  useMoneyAction,
   usePageState,
   useService,
   useServices,
@@ -26,131 +20,26 @@ import {
   FundService,
   type TokenAmountMap,
 } from '@/service/Fund';
-import { Address, Maybe, TokenAmounts, TokenBalanceRecord } from '@/types';
+import {
+  Address,
+  Maybe,
+  TokenAmounts,
+  TokenBalanceRecord,
+  TransferOutcome,
+} from '@/types';
 import { bigintMin } from '@/utils';
 import { asEvmChainId } from '@/utils/middlewareHelpers';
 import { parseUnits } from '@/utils/numberFormatters';
 
 import { useAgentWallet } from '../AgentWalletProvider';
 
-const { Title, Text } = Typography;
-
-const TransferInProgress = () => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      <LoadingOutlined />
-    </Flex>
-    <Flex gap={12} vertical align="center" className="text-center">
-      <Title level={5} className="m-0">
-        Transfer in Progress
-      </Title>
-      <Text type="secondary">It usually takes 1-2 minutes.</Text>
-    </Flex>
-  </Flex>
-);
-
-const TransferComplete = ({ onClose }: { onClose: () => void }) => (
-  <Flex gap={32} vertical>
-    <Flex align="center" justify="center">
-      <SuccessOutlined />
-    </Flex>
-
-    <Flex gap={12} vertical className="text-center">
-      <Title level={5} className="m-0">
-        Transfer Complete!
-      </Title>
-      <Text type="secondary">Funds transferred to the Agent wallet.</Text>
-    </Flex>
-
-    <Button onClick={onClose} type="primary" block>
-      Close
-    </Button>
-  </Flex>
-);
-
-const TransferFailed = ({ onTryAgain }: { onTryAgain: () => void }) => {
-  const { toggleSupportModal } = useSupportModal();
-
-  const openSupportModal = () => {
-    toggleSupportModal();
-  };
-
-  return (
-    <Flex gap={32} vertical>
-      <Flex align="center" justify="center">
-        <WarningOutlined />
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Title level={5} className="m-0">
-          Transfer Failed
-        </Title>
-        <Text type="secondary">
-          Something went wrong with your transfer. Please try again or contact
-          Valory support.
-        </Text>
-      </Flex>
-
-      <Flex gap={12} vertical className="text-center">
-        <Button onClick={onTryAgain} type="primary" block>
-          Try Again
-        </Button>
-        <Button onClick={openSupportModal} type="default" block>
-          Contact Support
-        </Button>
-      </Flex>
-    </Flex>
-  );
-};
-
-const useConfirmTransfer = () => {
-  const { selectedService } = useServices();
-  const { refetch } = useBalanceAndRefillRequirementsContext();
-  const { updateBalances } = useBalanceContext();
-  const { setFundEntrySource } = useAgentWallet();
-  const { isPending, isSuccess, isError, error, mutateAsync, reset } =
-    useMutation<void, unknown, ChainFunds>({
-      mutationFn: async (funds: ChainFunds) => {
-        if (!selectedService) throw new Error('No service selected');
-
-        const serviceConfigId = selectedService.service_config_id;
-        await FundService.fundAgent({ funds, serviceConfigId });
-      },
-      onSuccess: () => {
-        // Gas-error entry has been satisfied; future entries (e.g. via
-        // AgentLowBalanceAlert) should use the default EOA-vs-Safe split.
-        setFundEntrySource('normal');
-        // Refetch funding requirements and wallet balances because balances are changed
-        refetch();
-        updateBalances();
-      },
-    });
-
-  const onFundAgent = useCallback(
-    async (fundsToPass: ChainFunds) => {
-      try {
-        await mutateAsync(fundsToPass);
-      } catch (caughtError) {
-        console.error(caughtError);
-      }
-    },
-    [mutateAsync],
-  );
-
-  return {
-    onFundAgent,
-    isLoading: isPending,
-    isSuccess,
-    isError,
-    error,
-    resetMutation: reset,
-  };
-};
-
 type ConfirmTransferProps = {
   canTransfer?: boolean;
+  /** The Pearl Wallet balance the funds come from */
+  balanceStatus: BalanceStatus;
   fundsToTransfer: TokenAmounts;
-  onSuccess?: () => void;
+  /** The window was closed: the money went out, may have gone out, or didn't. */
+  onClose: (outcome: TransferOutcome) => void;
 };
 
 /**
@@ -240,21 +129,19 @@ export const prepareAgentFundsForTransfer = ({
 
 export const ConfirmTransfer = ({
   canTransfer,
+  balanceStatus,
   fundsToTransfer,
-  onSuccess,
+  onClose,
 }: ConfirmTransferProps) => {
   const { selectedAgentConfig, selectedService } = useServices();
   const { serviceSafes, serviceEoa } = useService(
     selectedService?.service_config_id,
   );
-  const { onFundAgent, isLoading, isSuccess, isError, error, resetMutation } =
-    useConfirmTransfer();
   const { eoaTokenRequirements } = useAgentFundingRequests();
-  const { fundEntrySource } = useAgentWallet();
+  const { fundEntrySource, setFundEntrySource } = useAgentWallet();
   const { goto } = usePageState();
-
-  const [isTransferStateModalVisible, setIsTransferStateModalVisible] =
-    useState(false);
+  const action = useMoneyAction();
+  const { request, run, state } = action;
 
   const { middlewareHomeChainId, evmHomeChainId } = selectedAgentConfig;
   const serviceSafe = useMemo(
@@ -262,12 +149,21 @@ export const ConfirmTransfer = ({
     [serviceSafes, evmHomeChainId],
   );
 
+  const sendFunds = useCallback(
+    async (moneyRequest: MoneyRequest) => {
+      const result = await run(moneyRequest);
+      // The signer has its gas, so a later transfer is split as usual.
+      if (result?.outcome === 'sent') setFundEntrySource('normal');
+    },
+    [run, setFundEntrySource],
+  );
+
   const handleConfirmTransfer = useCallback(() => {
-    if (!serviceSafe || !serviceEoa) {
+    if (!serviceSafe || !serviceEoa || !selectedService) {
       throw new Error('Agents wallets are not available.');
     }
 
-    const fundsTo = prepareAgentFundsForTransfer({
+    const funds = prepareAgentFundsForTransfer({
       fundsToTransfer,
       middlewareHomeChainId,
       serviceSafe,
@@ -275,42 +171,34 @@ export const ConfirmTransfer = ({
       eoaTokenRequirements,
       forceEoaOnly: fundEntrySource === 'gas-error',
     });
+    const requested = getRequestedTransfers(
+      evmHomeChainId,
+      Object.entries(fundsToTransfer).map(([symbol, { amount }]) => ({
+        symbol: symbol as TokenSymbol,
+        amount,
+      })),
+    );
 
-    setIsTransferStateModalVisible(true);
-    onFundAgent(fundsTo);
+    sendFunds({
+      requested,
+      send: () =>
+        FundService.fundAgent({
+          funds,
+          serviceConfigId: selectedService.service_config_id,
+          requested,
+        }),
+    });
   }, [
-    onFundAgent,
+    sendFunds,
     fundsToTransfer,
     middlewareHomeChainId,
+    evmHomeChainId,
+    selectedService,
     serviceSafe,
     serviceEoa,
     eoaTokenRequirements,
     fundEntrySource,
   ]);
-
-  const handleClose = useCallback(() => {
-    setIsTransferStateModalVisible(false);
-    if (isSuccess) onSuccess?.();
-  }, [isSuccess, onSuccess]);
-
-  // Separate dismiss handler for the gas modal: closes the host modal but
-  // never invokes onSuccess (gas-error and isSuccess are mutually exclusive
-  // today, but coupling them via `handleClose` is a future-bug trap).
-  const dismissGasErrorModal = useCallback(
-    () => setIsTransferStateModalVisible(false),
-    [],
-  );
-
-  const gasModalProps = useInsufficientGasModal({
-    isError,
-    error,
-    caseType: 'fund-agent',
-    onFund: (gasError) => {
-      goto(PAGES.FundPearlWallet, { chain: gasError.chain });
-    },
-    onClose: dismissGasErrorModal,
-    resetMutation,
-  });
 
   const canConfirmTransfer = useMemo(() => {
     if (!serviceSafe) return false;
@@ -322,41 +210,43 @@ export const ConfirmTransfer = ({
     return canTransfer;
   }, [fundsToTransfer, serviceSafe, canTransfer]);
 
+  const isBalanceUnknown = balanceStatus.status === 'never_read';
+  const balanceGuard: BalanceGuard = {
+    balance: balanceStatus,
+    action: 'fund_agent',
+  };
+
   return (
     <>
-      <Button
-        disabled={!canConfirmTransfer || isLoading}
+      <BalanceGuardedButton
+        guard={balanceGuard}
+        disabled={
+          (!canConfirmTransfer && !isBalanceUnknown) ||
+          state.step === 'in_progress'
+        }
         onClick={handleConfirmTransfer}
         type="primary"
         className="w-full"
         size="large"
       >
         Confirm Transfer
-      </Button>
+      </BalanceGuardedButton>
 
-      {isTransferStateModalVisible &&
-        (gasModalProps ? (
-          <InsufficientSignerGasModal {...gasModalProps} />
-        ) : (
-          <Modal
-            onCancel={isLoading ? undefined : handleClose}
-            closable={!isLoading}
-            centered
-            open
-            width={460}
-            title={null}
-            footer={null}
-            styles={{ content: { padding: 32 } }}
-          >
-            {isError ? (
-              <TransferFailed onTryAgain={handleConfirmTransfer} />
-            ) : isSuccess ? (
-              <TransferComplete onClose={handleClose} />
-            ) : (
-              <TransferInProgress />
-            )}
-          </Modal>
-        ))}
+      <MoneyActionWindow
+        action={action}
+        subject="Transfer"
+        inProgress={{
+          title: 'Transfer in Progress',
+          description: 'It usually takes 1-2 minutes.',
+        }}
+        sent={{ description: 'Funds transferred to the Agent wallet.' }}
+        unknownButton={{ label: 'View Agent Wallet' }}
+        gasCase="fund-agent"
+        onFundGas={({ chain }) => goto(PAGES.FundPearlWallet, { chain })}
+        onTryAgain={() => request && sendFunds(request)}
+        balanceGuard={balanceGuard}
+        onClose={onClose}
+      />
     </>
   );
 };

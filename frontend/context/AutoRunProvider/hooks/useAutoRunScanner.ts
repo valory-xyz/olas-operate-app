@@ -369,7 +369,7 @@ export const useAutoRunScanner = ({
         if (startResult.status === AUTO_RUN_START_STATUS.ABORTED) {
           if (enabledRef.current) {
             logVerbose(
-              `scan paused on ${candidate}: start gates timed out, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
+              `scan paused on ${candidate}: ${startResult.reason ?? 'start gates timed out'}, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
             );
             scheduleNextScan(SCAN_LOADING_RETRY_SECONDS);
           }
@@ -467,7 +467,7 @@ export const useAutoRunScanner = ({
         if (startResult.status === AUTO_RUN_START_STATUS.ABORTED) {
           if (enabledRef.current) {
             logVerbose(
-              `scan paused on ${deferred} (fallback): start gates timed out, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
+              `scan paused on ${deferred} (fallback): ${startResult.reason ?? 'start gates timed out'}, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
             );
             scheduleNextScan(SCAN_LOADING_RETRY_SECONDS);
           }
@@ -626,7 +626,7 @@ export const useAutoRunScanner = ({
     if (startResult.status === AUTO_RUN_START_STATUS.ABORTED) {
       if (enabledRef.current) {
         logVerbose(
-          `selected start paused: start gates timed out, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
+          `selected start paused: ${startResult.reason ?? 'start gates timed out'}, rescan in ${SCAN_LOADING_RETRY_SECONDS}s`,
         );
         scheduleNextScan(SCAN_LOADING_RETRY_SECONDS);
       }

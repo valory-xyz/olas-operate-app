@@ -74,7 +74,10 @@ export const formatToTime = (timeInMs: number) => {
  * @returns formatted date and time in the format of 'MMM DD, HH:MM AM/PM'
  * @example 1626825600 => 'Jul 21, 12:00 PM'
  */
-export const formatToShortDateTime = (timeInMs?: number) => {
+export const formatToShortDateTime = (
+  timeInMs?: number | null,
+  timeZone: 'UTC' | 'local' = 'UTC',
+) => {
   if (!isNumber(timeInMs)) return '--';
   return new Date(timeInMs).toLocaleDateString('en-US', {
     month: 'short',
@@ -82,7 +85,7 @@ export const formatToShortDateTime = (timeInMs?: number) => {
     hour: 'numeric',
     minute: 'numeric',
     hour12: true,
-    timeZone: 'UTC',
+    timeZone: timeZone === 'local' ? undefined : timeZone,
   });
 };
 

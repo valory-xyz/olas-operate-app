@@ -1,44 +1,39 @@
 import { ArrowRightOutlined } from '@ant-design/icons';
-import { Button, Flex, Modal, Skeleton, Typography } from 'antd';
+import { Button, Flex, Skeleton, Typography } from 'antd';
 import { ethers } from 'ethers';
 import { floor, isNil } from 'lodash';
 import Image from 'next/image';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { LuTriangleAlert } from 'react-icons/lu';
 
+import { MoneyActionWindow } from '@/components/MoneyAction';
+import { getRequestedTransfers } from '@/components/MoneyAction/utils';
 import {
   BackButton,
   CardFlex,
   cardStyles,
   Divider,
-  InsufficientSignerGasModal,
   TokenAmountInput,
   TransferDirectionRow,
-  WithdrawalFailed,
 } from '@/components/ui';
 import { TOKEN_CONFIG, TokenSymbol } from '@/config/tokens';
-import { AddressZero, COLOR } from '@/constants';
+import { AddressZero, COLOR, PAGES } from '@/constants';
 import {
   useAvailableAgentAssets,
-  useInsufficientGasModal,
+  useMoneyAction,
+  usePageState,
   useServices,
 } from '@/hooks';
+import { ServicesService } from '@/service/Services';
 import { Address, WithdrawSafeRequestAmounts } from '@/types';
 import { asEvmChainId, parseUnits } from '@/utils';
+import { TOKEN_AMOUNT_DECIMALS } from '@/utils/numberFormatters';
 
 import { useAgentWallet } from '../AgentWalletProvider';
 import { STEPS } from '../types';
-import {
-  getWithdrawalModalStyles,
-  WithdrawalComplete,
-  WithdrawalInProgress,
-} from '../Withdraw/Withdraw';
-import { usePartialWithdraw } from './usePartialWithdraw';
 import { useSafeWithdrawableBalance } from './useSafeWithdrawableBalance';
 
 const { Title, Text } = Typography;
-
-const DECIMAL_PLACES = 6;
 
 const PartialWithdrawTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
@@ -128,7 +123,7 @@ const useWithdrawableTokens = () => {
       const withdrawableAmount = wei
         ? floor(
             parseFloat(ethers.utils.formatUnits(wei, config.decimals)),
-            DECIMAL_PLACES,
+            TOKEN_AMOUNT_DECIMALS,
           )
         : 0;
 
@@ -187,28 +182,22 @@ type PartialWithdrawScreenProps = { onBack: () => void };
 export const PartialWithdrawScreen = ({
   onBack,
 }: PartialWithdrawScreenProps) => {
-  const { selectedAgentConfig } = useServices();
+  const { selectedAgentConfig, selectedService } = useServices();
   const {
     tokens,
     isLoading: isBalanceLoading,
     isError: isBalanceError,
     refetch: refetchBalance,
   } = useWithdrawableTokens();
-  const {
-    isLoading: isMutating,
-    isError,
-    isSuccess,
-    error,
-    onPartialWithdraw,
-    resetMutation,
-  } = usePartialWithdraw();
+  const { goto } = usePageState();
+  const action = useMoneyAction({ holdsAutoRun: true });
+  const { request, run, state } = action;
   const { setFundInitialValues, setFundEntrySource, updateStep } =
     useAgentWallet();
 
   const [amounts, setAmounts] = useState<PartialWithdrawAmounts>(
     {} as PartialWithdrawAmounts,
   );
-  const [isModalVisible, setModalVisible] = useState(false);
 
   const handleAmountChange = useCallback(
     (symbol: TokenSymbol, value: number | null) => {
@@ -225,24 +214,22 @@ export const PartialWithdrawScreen = ({
     [amounts],
   );
 
-  // No overage check: <TokenAmountInput max={withdrawableAmount}> clamps
-  // user input via antd's NumberInput, so amounts[symbol] can never exceed
-  // withdrawableAmount. The Withdraw button only needs the positive-amount
-  // and not-busy guards.
+  const hasOverage = tokens.some(
+    ({ symbol, withdrawableAmount }) =>
+      (amounts[symbol] ?? 0) > withdrawableAmount,
+  );
   const canWithdraw =
-    !isBalanceLoading && !isBalanceError && !isMutating && hasAnyAmount;
-
-  // After a successful withdrawal the on-chain balance drops; if we keep the
-  // user's old entries in state the form would re-render with red over-budget
-  // errors against the freshly-refetched withdrawable amounts. Clear them so
-  // the user lands back on a clean form when they dismiss the success modal.
-  useEffect(() => {
-    if (isSuccess) setAmounts({} as PartialWithdrawAmounts);
-  }, [isSuccess]);
+    !isBalanceLoading &&
+    !isBalanceError &&
+    state.step !== 'in_progress' &&
+    hasAnyAmount &&
+    !hasOverage;
 
   const handleWithdraw = useCallback(() => {
-    const { middlewareHomeChainId } = selectedAgentConfig;
-    const chainTokenConfig = TOKEN_CONFIG[asEvmChainId(middlewareHomeChainId)];
+    const serviceConfigId = selectedService?.service_config_id;
+    if (!serviceConfigId) return;
+    const { middlewareHomeChainId, evmHomeChainId } = selectedAgentConfig;
+    const chainTokenConfig = TOKEN_CONFIG[evmHomeChainId];
 
     // Build the request: { chain: { tokenAddress: weiString } } — omit zeros.
     const chainAmounts: Record<Address, string> = {};
@@ -251,12 +238,12 @@ export const PartialWithdrawScreen = ({
       if (entered <= 0) continue;
       const config = chainTokenConfig[token.symbol];
       if (!config) continue;
-      // Floor to the lower of DECIMAL_PLACES (display precision) and the
+      // Floor to the lower of TOKEN_AMOUNT_DECIMALS (display precision) and the
       // token's own decimals — ethers.parseUnits throws if the fractional
       // part has more digits than the token supports (e.g. USDC has 6).
       const flooredEntered = floor(
         entered,
-        Math.min(DECIMAL_PLACES, config.decimals),
+        Math.min(TOKEN_AMOUNT_DECIMALS, config.decimals),
       );
       const weiStr = parseUnits(flooredEntered.toString(), config.decimals);
       chainAmounts[token.address as Address] = weiStr;
@@ -266,34 +253,22 @@ export const PartialWithdrawScreen = ({
       [middlewareHomeChainId]: chainAmounts,
     };
 
-    setModalVisible(true);
-    onPartialWithdraw(requestAmounts);
-  }, [selectedAgentConfig, tokens, amounts, onPartialWithdraw]);
+    const requested = getRequestedTransfers(
+      evmHomeChainId,
+      tokens.map(({ symbol }) => ({ symbol, amount: amounts[symbol] ?? 0 })),
+    );
+    run({
+      requested,
+      send: () =>
+        ServicesService.withdrawSafe({
+          serviceConfigId,
+          amounts: requestAmounts,
+          requested,
+        }),
+    });
+  }, [selectedAgentConfig, selectedService, tokens, amounts, run]);
 
-  // Minimal close handler — matches the Withdraw.tsx / ConfirmTransfer.tsx
-  // sibling convention. The mutation reset is wired through
-  // `useInsufficientGasModal`'s `resetMutation` arg below (for the gas
-  // modal's dismiss path) and through `Try Again`'s explicit call (for
-  // the generic failure path). A re-trigger via the Withdraw button
-  // calls `mutateAsync`, which synchronously transitions the mutation
-  // back to `pending` — no stale `isError` visible.
-  const closeModal = useCallback(() => setModalVisible(false), []);
-
-  const gasModalProps = useInsufficientGasModal({
-    isError,
-    error,
-    caseType: 'agent-withdraw',
-    onFund: (gasError) => {
-      setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
-      // Partial-withdraw signer is the AgentEOA. Force all native gas to the
-      // EOA in the Fund Agent flow rather than letting the EOA-vs-Safe split
-      // route it to the Safe based on a stale eoaTokenRequirements poll.
-      setFundEntrySource('gas-error');
-      updateStep(STEPS.FUND_AGENT);
-    },
-    onClose: closeModal,
-    resetMutation,
-  });
+  const gotoPearlWallet = () => goto(PAGES.PearlWallet);
 
   return (
     <Flex gap={16} vertical style={cardStyles}>
@@ -330,6 +305,7 @@ export const PartialWithdrawScreen = ({
                         maxAmount={token.withdrawableAmount}
                         totalAmount={token.withdrawableAmount}
                         onChange={(v) => handleAmountChange(token.symbol, v)}
+                        hasError={entered > token.withdrawableAmount}
                         showQuickSelects
                       />
                     </Flex>
@@ -353,34 +329,32 @@ export const PartialWithdrawScreen = ({
         </Flex>
       </CardFlex>
 
-      {isModalVisible &&
-        (gasModalProps ? (
-          <InsufficientSignerGasModal {...gasModalProps} />
-        ) : (
-          <Modal
-            onCancel={isMutating ? undefined : closeModal}
-            closable={!isMutating}
-            centered
-            open
-            width={460}
-            title={null}
-            footer={null}
-            styles={getWithdrawalModalStyles(!isError && !isSuccess)}
-          >
-            {isError ? (
-              <WithdrawalFailed
-                onTryAgain={() => {
-                  resetMutation();
-                  handleWithdraw();
-                }}
-              />
-            ) : isSuccess ? (
-              <WithdrawalComplete />
-            ) : (
-              <WithdrawalInProgress />
-            )}
-          </Modal>
-        ))}
+      <MoneyActionWindow
+        action={action}
+        subject="Withdrawal"
+        inProgress={{
+          title: 'Withdrawal in Progress',
+          description: 'It usually takes 1-2 minutes.',
+          padding: '48px 32px',
+        }}
+        sent={{
+          description: 'Funds transferred to the Pearl wallet.',
+          button: { label: 'Go to Pearl Wallet', onClick: gotoPearlWallet },
+        }}
+        unknownButton={{
+          label: 'View Pearl Wallet',
+          onClick: gotoPearlWallet,
+        }}
+        gasCase="agent-withdraw"
+        onFundGas={(gasError) => {
+          setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
+          // The agent's signer pays this gas, so all of it goes to the signer.
+          setFundEntrySource('gas-error');
+          updateStep(STEPS.FUND_AGENT);
+        }}
+        onTryAgain={() => request && run(request)}
+        onClose={() => setAmounts({} as PartialWithdrawAmounts)}
+      />
     </Flex>
   );
 };

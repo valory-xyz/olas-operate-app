@@ -1,6 +1,7 @@
 import { MutableRefObject, useCallback, useRef } from 'react';
 
 import { AgentType, isRunningDeploymentStatus } from '@/constants';
+import { AutoRunHold } from '@/context/AutoRunHoldProvider';
 import { PrestartCheckFailedError } from '@/hooks/useStartService';
 import { sleepAwareDelay, withTimeout } from '@/utils/delay';
 import {
@@ -13,6 +14,7 @@ import { BACKUP_SIGNER_STATUS, getSafeEligibilityMessage } from '@/utils/safe';
 
 import {
   AUTO_RUN_HEALTH_METRIC,
+  AUTO_RUN_HELD_REASON,
   AUTO_RUN_START_STATUS,
   AutoRunHealthMetricNoRotation,
   AutoRunStartResult,
@@ -23,7 +25,10 @@ import { AgentMeta } from '../types';
 import { probeDeploymentStatus } from '../utils/probeDeployment';
 import { getInstanceDisplayNames, notifyStartFailed } from '../utils/utils';
 
-type UseAutoRunStartOperationsParams = {
+type UseAutoRunStartOperationsParams = Pick<
+  AutoRunHold,
+  'isHeld' | 'trackAttempt'
+> & {
   enabledRef: MutableRefObject<boolean>;
   configuredAgents: AgentMeta[];
   createSafeIfNeeded: (meta: AgentMeta) => Promise<void>;
@@ -49,6 +54,8 @@ type UseAutoRunStartOperationsParams = {
 };
 
 export const useAutoRunStartOperations = ({
+  isHeld,
+  trackAttempt,
   enabledRef,
   configuredAgents,
   createSafeIfNeeded,
@@ -74,9 +81,18 @@ export const useAutoRunStartOperations = ({
       serviceConfigId: string,
       options: { isStillDue?: () => Promise<boolean> } = {},
     ): Promise<AutoRunStartResult> => {
-      if (!enabledRef.current) {
-        return { status: AUTO_RUN_START_STATUS.ABORTED };
-      }
+      const abortForHold = (): AutoRunStartResult => {
+        logMessage(
+          `phase=start_request status=held service=${serviceConfigId}`,
+        );
+        return {
+          status: AUTO_RUN_START_STATUS.ABORTED,
+          reason: AUTO_RUN_HELD_REASON,
+        };
+      };
+
+      if (!enabledRef.current) return { status: AUTO_RUN_START_STATUS.ABORTED };
+      if (isHeld()) return abortForHold();
       const meta = configuredAgents.find(
         (agent) => agent.serviceConfigId === serviceConfigId,
       );
@@ -120,6 +136,7 @@ export const useAutoRunStartOperations = ({
           if (!enabledRef.current) {
             return { status: AUTO_RUN_START_STATUS.ABORTED };
           }
+          if (isHeld()) return abortForHold();
           // Cross-check real deployment status instead of trusting the cached
           // ref. The ref can be stale after a watchdog rotation stop, causing
           // a deadlock where the scheduler believes a dead agent is still
@@ -154,32 +171,36 @@ export const useAutoRunStartOperations = ({
               reason: 'rewards status changed',
             };
           }
+          // The reads above can outlast the check at the top of the attempt.
+          if (isHeld()) return abortForHold();
           try {
             logVerbose(
               `op=${opId} phase=start_request status=begin attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
             );
-            await withTimeout(
-              startService({
-                agentType: meta.agentType,
-                agentConfig: meta.agentConfig,
-                service: meta.service,
-                stakingProgramId: meta.stakingProgramId,
-                createSafeIfNeeded: () => createSafeIfNeeded(meta),
-              }),
-              START_TIMEOUT_SECONDS * 1000,
-              () =>
-                new Error(
-                  `start operation for ${serviceConfigId} timed out after ${START_TIMEOUT_SECONDS}s`,
-                ),
-            );
-            logVerbose(
-              `op=${opId} phase=start_request status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
-            );
+            const deployed = await trackAttempt(async () => {
+              await withTimeout(
+                startService({
+                  agentType: meta.agentType,
+                  agentConfig: meta.agentConfig,
+                  service: meta.service,
+                  stakingProgramId: meta.stakingProgramId,
+                  createSafeIfNeeded: () => createSafeIfNeeded(meta),
+                }),
+                START_TIMEOUT_SECONDS * 1000,
+                () =>
+                  new Error(
+                    `start operation for ${serviceConfigId} timed out after ${START_TIMEOUT_SECONDS}s`,
+                  ),
+              );
+              logVerbose(
+                `op=${opId} phase=start_request status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
+              );
 
-            const deployed = await waitForRunningInstance(
-              serviceConfigId,
-              START_TIMEOUT_SECONDS,
-            );
+              return waitForRunningInstance(
+                serviceConfigId,
+                START_TIMEOUT_SECONDS,
+              );
+            });
             if (deployed) {
               logVerbose(
                 `op=${opId} phase=start_confirm status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
@@ -290,6 +311,8 @@ export const useAutoRunStartOperations = ({
       };
     },
     [
+      isHeld,
+      trackAttempt,
       enabledRef,
       configuredAgents,
       waitForBalancesReady,

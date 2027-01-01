@@ -25,3 +25,27 @@ export type CrossChainStakedBalances = Array<{
   olasDepositBalance: number;
   walletAddress: Address;
 }>;
+
+export type ChainBalances = {
+  walletBalances: WalletBalance[];
+  stakedBalances: CrossChainStakedBalances;
+};
+
+export type ChainRead = ChainBalances & {
+  readAt: number;
+  /** Counts up with every read Pearl starts */
+  readNumber: number;
+  /** A later read of the chain failed */
+  hasFailedSince: boolean;
+  /** Lowercase addresses the read covered */
+  wallets: string[];
+};
+
+/** The last complete read of each chain. */
+export type ChainReads = Partial<Record<EvmChainId, ChainRead>>;
+
+export type ChainBalanceState = {
+  status: 'never_read' | 'fresh' | 'old';
+  /** When the chain was last read completely, in ms */
+  readAt: number | null;
+};

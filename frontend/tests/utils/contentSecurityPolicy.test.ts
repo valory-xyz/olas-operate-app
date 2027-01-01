@@ -1,8 +1,4 @@
-import {
-  AGENT_SERVER_URL,
-  ON_RAMP_GATEWAY_URL,
-  WEB3AUTH_GATEWAY_URL,
-} from '../../constants/urls';
+import { AGENT_SERVER_URL, WEB3AUTH_GATEWAY_URL } from '../../constants/urls';
 import {
   buildContentSecurityPolicy,
   describeCspViolation,
@@ -28,7 +24,7 @@ describe('buildContentSecurityPolicy', () => {
       'object-src': ["'none'"],
       'base-uri': ["'none'"],
       'form-action': ["'self'"],
-      'frame-src': [ON_RAMP_GATEWAY_URL, `${WEB3AUTH_GATEWAY_URL}/`],
+      'frame-src': [`${WEB3AUTH_GATEWAY_URL}/`],
       'connect-src': [
         "'self'",
         'https://localhost:8000',
@@ -74,10 +70,10 @@ describe('describeCspViolation', () => {
       describeCspViolation({
         effectiveDirective: 'img-src',
         blockedURI: 'https://other.example/a.png?wallet=0x1#x',
-        documentURI: 'http://localhost:3000/onramp?walletAddress=0x1',
+        documentURI: 'http://localhost:3000/web3auth?walletAddress=0x1',
       }),
     ).toBe(
-      '[CSP report-only] img-src would block https://other.example/a.png on http://localhost:3000/onramp',
+      '[CSP report-only] img-src would block https://other.example/a.png on http://localhost:3000/web3auth',
     );
   });
 

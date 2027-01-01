@@ -72,6 +72,7 @@ const defaultRefillReturn = {
 
 const defaultMasterBalancesReturn = {
   isLoaded: true,
+  isLoading: false,
   getMasterEoaBalancesOf: jest.fn().mockReturnValue([]),
   getMasterSafeBalancesOf: jest.fn().mockReturnValue([]),
   getMasterEoaNativeBalanceOf: jest.fn(),
@@ -423,6 +424,7 @@ describe('useTokensFundingStatus', () => {
       refill: { totalTokenRequirements: twoTokenRequirements },
       balances: {
         isLoaded: false,
+        isLoading: false,
         getMasterEoaBalancesOf: jest
           .fn()
           .mockReturnValue([makeWalletBalance('OLAS', 200)]),

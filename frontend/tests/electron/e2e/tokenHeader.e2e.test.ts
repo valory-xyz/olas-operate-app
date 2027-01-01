@@ -86,7 +86,7 @@ describe('Authorization header on a real cross-origin fetch in Electron', () => 
 
   it.each([
     ['the agent UI view', 'agent-ui'],
-    ['the on-ramp popup', 'popup'],
+    ['a child window', 'popup'],
   ])(
     "is not sent from %s, whose session refuses the middleware's certificate",
     (_name, caller) => {

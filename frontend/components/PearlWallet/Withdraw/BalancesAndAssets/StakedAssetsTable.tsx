@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useMemo } from 'react';
 
 import { AgentNft } from '@/components/AgentNft';
+import { BalanceAmount } from '@/components/BalanceStatus';
 import { Table } from '@/components/ui';
 import { TokenSymbolConfigMap } from '@/config/tokens';
 import { NA } from '@/constants';
@@ -15,6 +16,15 @@ const { Text } = Typography;
 
 // Without its divider the cell takes back the pixel the shared table gives it.
 const NO_DIVIDER_CELL_STYLE = { borderBottom: 'none', paddingBottom: 12 };
+
+const StakedAmount = ({ amount }: { amount: number }) => {
+  const { balanceStatus } = usePearlWallet();
+  return (
+    <BalanceAmount balance={balanceStatus}>
+      <Text type="secondary">{amount}</Text>
+    </BalanceAmount>
+  );
+};
 
 const columns: TableColumnsType<StakedAssetRow> = [
   {
@@ -84,11 +94,7 @@ const columns: TableColumnsType<StakedAssetRow> = [
       if (record.isNftRow) return { props: { colSpan: 0 } };
 
       return {
-        children: (
-          <Flex vertical>
-            <Text type="secondary">{record.amount}</Text>
-          </Flex>
-        ),
+        children: <StakedAmount amount={record.amount} />,
         props: {
           style: NO_DIVIDER_CELL_STYLE,
         },

@@ -37,3 +37,9 @@ export const delayMockFactoryWithTimeout = () => ({
 export const verboseLoggerMockFactory = () => ({
   useAutoRunVerboseLogger: (logMessage: (msg: string) => void) => logMessage,
 });
+
+/** An Auto-run hold that nothing holds, for hooks that take it as params. */
+export const makeUnheldAutoRunHold = () => ({
+  isHeld: () => false,
+  trackAttempt: <T>(attempt: () => Promise<T>) => attempt(),
+});

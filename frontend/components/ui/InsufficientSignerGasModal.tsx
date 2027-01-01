@@ -11,8 +11,7 @@ export type InsufficientSignerGasCase =
   | 'agent-withdraw'
   | 'pearl-withdraw'
   | 'fund-agent'
-  | 'start-service'
-  | 'bridge';
+  | 'start-service';
 
 const COPY: Record<
   InsufficientSignerGasCase,
@@ -37,11 +36,6 @@ const COPY: Record<
     title: "Couldn't Start Agent: Insufficient Balance",
     walletLabel: 'agent wallet',
     ctaLabel: 'Fund Agent',
-  },
-  bridge: {
-    title: 'Bridging Failed: Insufficient Balance',
-    walletLabel: 'Pearl wallet',
-    ctaLabel: 'Fund Pearl Wallet',
   },
 };
 

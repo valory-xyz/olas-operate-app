@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUnmount } from 'usehooks-ts';
 
+import { BalanceAmount, BalanceStatusAlert } from '@/components/BalanceStatus';
 import {
   Alert,
   BackButton,
@@ -17,7 +18,12 @@ import {
 import { TOKEN_CONFIG, TokenSymbol, TokenSymbolMap } from '@/config/tokens';
 import { AddressZero, AgentMap, PAGES } from '@/constants';
 import { EvmChainIdMap } from '@/constants/chains';
-import { useAvailableAssets, usePageState, useServices } from '@/hooks';
+import {
+  useAvailableAssets,
+  usePageState,
+  usePearlWalletBalanceStatus,
+  useServices,
+} from '@/hooks';
 import { TokenAmountDetails, TokenAmounts } from '@/types/Wallet';
 import { formatUnitsToNumber } from '@/utils';
 
@@ -128,6 +134,8 @@ const useFundAgent = () => {
     [],
   );
 
+  const clearAmounts = useCallback(() => setAmountsToFund({}), []);
+
   // Prefill inputs with initial values if provided
   useEffect(() => {
     // Convert address-indexed wei amounts into symbol-indexed decimal numbers
@@ -169,12 +177,17 @@ const useFundAgent = () => {
     availableAssets: filteredAvailableAssets,
     amountsToFund,
     onAmountChange,
+    clearAmounts,
   };
 };
 
 export const FundAgent = ({ onBack }: { onBack: () => void }) => {
-  const { selectedAgentType } = useServices();
-  const { availableAssets, amountsToFund, onAmountChange } = useFundAgent();
+  const { selectedAgentConfig, selectedAgentType } = useServices();
+  const balanceStatus = usePearlWalletBalanceStatus(
+    selectedAgentConfig.evmHomeChainId,
+  );
+  const { availableAssets, amountsToFund, onAmountChange, clearAmounts } =
+    useFundAgent();
   // Connect is user-driven and can send funds anywhere; other agents only
   // spend within their own strategy, so the custody warning is Connect-only.
   const isConnect = selectedAgentType === AgentMap.Connect;
@@ -211,32 +224,49 @@ export const FundAgent = ({ onBack }: { onBack: () => void }) => {
           </Flex>
           <PearlWalletToAgentWallet />
 
-          <Flex justify="space-between" align="center" vertical gap={16}>
-            {availableAssets.map(({ amount, symbol }) => {
-              const hasError =
-                !isNil(amountsToFund?.[symbol]) &&
-                (amountsToFund[symbol]?.amount ?? 0) > amount;
+          <div>
+            <BalanceStatusAlert
+              key={balanceStatus.chainName}
+              balance={balanceStatus}
+            />
+            <Flex justify="space-between" align="center" vertical gap={16}>
+              {availableAssets.map(({ amount, symbol }) => {
+                const hasError =
+                  balanceStatus.status !== 'never_read' &&
+                  !isNil(amountsToFund?.[symbol]) &&
+                  (amountsToFund[symbol]?.amount ?? 0) > amount;
 
-              return (
-                <Flex key={symbol} gap={8} vertical className="w-full">
-                  <TokenAmountInput
-                    tokenSymbol={symbol}
-                    value={amountsToFund?.[symbol]?.amount ?? 0}
-                    totalAmount={amount}
-                    onChange={(x) => onAmountChange(symbol, { amount: x ?? 0 })}
-                    hasError={hasError}
-                    tooltipInfo={<DepositInputInfo />}
-                  />
-                  {hasError && <FundPearlWallet />}
-                </Flex>
-              );
-            })}
-          </Flex>
+                return (
+                  <Flex key={symbol} gap={8} vertical className="w-full">
+                    <TokenAmountInput
+                      tokenSymbol={symbol}
+                      value={amountsToFund?.[symbol]?.amount ?? 0}
+                      totalAmount={amount}
+                      onChange={(x) =>
+                        onAmountChange(symbol, { amount: x ?? 0 })
+                      }
+                      hasError={hasError}
+                      renderBalance={(balance) => (
+                        <BalanceAmount balance={balanceStatus}>
+                          {balance}
+                        </BalanceAmount>
+                      )}
+                      tooltipInfo={<DepositInputInfo />}
+                    />
+                    {hasError && <FundPearlWallet />}
+                  </Flex>
+                );
+              })}
+            </Flex>
+          </div>
 
           <ConfirmTransfer
             canTransfer={canTransfer}
+            balanceStatus={balanceStatus}
             fundsToTransfer={amountsToFund}
-            onSuccess={onBack}
+            onClose={(outcome) =>
+              outcome === 'not_sent' ? clearAmounts() : onBack()
+            }
           />
         </Flex>
       </CardFlex>

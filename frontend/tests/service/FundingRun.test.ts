@@ -140,6 +140,17 @@ describe('FundingRunService', () => {
     });
   });
 
+  it('retry sends the amount the user accepted', async () => {
+    (fetch as jest.Mock).mockReturnValue(mockResponse(RUN));
+
+    await FundingRunService.retry(RUN.id, '10010000');
+    expect(fetch).toHaveBeenCalledWith(`${RUN_URL}/${RUN.id}/retry`, {
+      method: 'POST',
+      headers: { ...CONTENT_TYPE_JSON_UTF8 },
+      body: JSON.stringify({ accepted_amount: '10010000' }),
+    });
+  });
+
   it('cancel deletes the run', async () => {
     (fetch as jest.Mock).mockReturnValue(mockResponse(RUN));
 

@@ -59,6 +59,11 @@ export const FundRecovery = () => {
     [scanResult],
   );
 
+  const pearlSafes = useMemo(
+    () => Object.values(scanResult?.master_safes ?? {}).flat(),
+    [scanResult],
+  );
+
   const getMnemonic = useCallback(() => words.join(' ').trim(), [words]);
 
   const handleScan = useCallback(() => {
@@ -156,6 +161,7 @@ export const FundRecovery = () => {
             <Flex vertical style={{ padding: '24px 24px 32px' }}>
               <FundRecoveryWithdrawForm
                 chainBalances={chainBalances}
+                pearlSafes={pearlSafes}
                 destinationAddress={destinationAddress}
                 isExecuting={isExecuting}
                 onDestinationAddressChange={setDestinationAddress}

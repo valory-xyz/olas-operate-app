@@ -1,8 +1,5 @@
 import { AgentType, Safe } from '@/constants';
-import { BridgeRefillRequirementsRequest } from '@/types/Bridge';
 import { Maybe } from '@/types/Util';
-
-import { SupportedMiddlewareChain } from './chains';
 
 export const REACT_QUERY_KEYS = {
   // account
@@ -29,8 +26,6 @@ export const REACT_QUERY_KEYS = {
     ] as const,
   ALL_STAKING_CONTRACT_DETAILS: (chainId: number, stakingProgramId: string) =>
     ['allStakingContractDetails', chainId, stakingProgramId] as const,
-  STAKING_PROGRAM_KEY: (chainId: number, serviceConfigId: number = 0) =>
-    ['stakingProgram', chainId, serviceConfigId] as const,
 
   // wallets
   WALLETS_KEY: ['wallets'] as const,
@@ -119,24 +114,6 @@ export const REACT_QUERY_KEYS = {
   ALL_BALANCES_AND_REFILL_REQUIREMENTS_KEY: (servicesConfigId: string[]) =>
     ['allChainBalancesAndRefillRequirements', ...servicesConfigId] as const,
 
-  // bridge
-  BRIDGE_REFILL_REQUIREMENTS_KEY: (
-    params: BridgeRefillRequirementsRequest,
-    type = 'default',
-  ) => ['bridgeRefillRequirements', params, type] as const,
-  BRIDGE_REFILL_REQUIREMENTS_KEY_ON_DEMAND: (
-    params: BridgeRefillRequirementsRequest,
-  ) => ['useBridgeRefillRequirementsOnDemand', params] as const,
-  BRIDGE_STATUS_BY_QUOTE_ID_KEY: (quoteId: string) =>
-    ['bridgeStatusByQuoteId', quoteId] as const,
-  BRIDGE_EXECUTE_KEY: (quoteId: string) => ['bridgeExecute', quoteId] as const,
-
-  // on ramp
-  ON_RAMP_QUOTE_KEY: (
-    chain: SupportedMiddlewareChain,
-    amount: number | string,
-  ) => ['onRampQuote', chain, amount] as const,
-
   // is outdated
   IS_PEARL_OUTDATED_KEY: ['isPearlOutdated'] as const,
 
@@ -175,4 +152,5 @@ export const REACT_QUERY_KEYS = {
   // agent wallet partial withdrawal
   SAFE_WITHDRAWABLE_BALANCE_KEY: (serviceConfigId: string) =>
     ['safeWithdrawableBalance', serviceConfigId] as const,
+  ALL_SAFE_WITHDRAWABLE_BALANCES_KEY: ['safeWithdrawableBalance'] as const,
 } as const;

@@ -5,6 +5,7 @@ import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment'
 import { useAutoRunStopOperations } from '../../../../context/AutoRunProvider/hooks/useAutoRunStopOperations';
 import { ServicesService } from '../../../../service/Services';
 import * as delayModule from '../../../../utils/delay';
+import { makeUnheldAutoRunHold } from '../../../helpers/autoRunMocks';
 import { DEFAULT_SERVICE_CONFIG_ID } from '../../../helpers/factories';
 
 jest.mock('../../../../service/Services', () => ({
@@ -24,6 +25,7 @@ const mockWithTimeout = delayModule.withTimeout as jest.Mock;
 const mockSleepAwareDelay = delayModule.sleepAwareDelay as jest.Mock;
 
 const makeHookParams = () => ({
+  ...makeUnheldAutoRunHold(),
   runningServiceConfigIdRef: {
     current: DEFAULT_SERVICE_CONFIG_ID as string | null,
   },
@@ -57,6 +59,40 @@ describe('useAutoRunStopOperations', () => {
 
     expect(stopResult).toBe(true);
     expect(params.recordMetric).not.toHaveBeenCalled();
+  });
+
+  it('stops nothing while Auto-run is held', async () => {
+    const params = { ...makeHookParams(), isHeld: () => true };
+    const { result } = renderHook(() => useAutoRunStopOperations(params));
+
+    await expect(
+      result.current.stopAgentWithRecovery(DEFAULT_SERVICE_CONFIG_ID),
+    ).resolves.toBe(false);
+    expect(mockStopDeployment).not.toHaveBeenCalled();
+  });
+
+  it('does not retry a stop once Auto-run is held', async () => {
+    mockStopDeployment.mockRejectedValue(new Error('boom'));
+    mockGetDeployment.mockResolvedValue({
+      status: MiddlewareDeploymentStatusMap.DEPLOYED,
+    });
+    mockSleepAwareDelay.mockResolvedValueOnce(false);
+    let isHeld = false;
+    const params = {
+      ...makeHookParams(),
+      isHeld: () => isHeld,
+      trackAttempt: async <T>(attempt: () => Promise<T>) => {
+        const result = await attempt();
+        isHeld = true;
+        return result;
+      },
+    };
+    const { result } = renderHook(() => useAutoRunStopOperations(params));
+
+    await expect(
+      result.current.stopAgentWithRecovery(DEFAULT_SERVICE_CONFIG_ID),
+    ).resolves.toBe(false);
+    expect(mockStopDeployment).toHaveBeenCalledTimes(1);
   });
 
   it('returns true via local fallback when runningServiceConfigId changes', async () => {

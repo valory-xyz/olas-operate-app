@@ -162,14 +162,13 @@ Routing is handled by `resolveFundingRoute` in `SelectStakingButton`, which call
 
 - **`SETUP_SCREEN.BalanceCheck`** — shown when wallet has funds on the chain (`walletBalances.some(b => b.balance > 0)`). Shows wallet contribution amounts via `useWalletContribution`. "Continue" navigates to `FundYourAgent`.
 
-- **`SETUP_SCREEN.FundYourAgent`** — shown when wallet has no relevant funds. The existing Buy/Transfer/Bridge screen, now showing **actual shortfall** (`refillTokenRequirements`) not total requirements.
+- **`SETUP_SCREEN.FundYourAgent`** — shown when wallet has no relevant funds. The funding screen, showing **actual shortfall** (`refillTokenRequirements`) not total requirements.
 
 ### Step 4a: Refill Requirements
 
 - `useGetRefillRequirements` now exposes both `totalTokenRequirements` and `refillTokenRequirements`
 - `FundYourAgent` cards show `refillTokenRequirements` (shortfall)
 - `useTokensFundingStatus` uses `totalTokenRequirements` (for received/pending tracking on transfer screen)
-- Bridge and OnRamp flows already used `refillRequirements` from the balance context
 - `getRequirementsPerToken` returns `null` (not `[]`) when data isn't ready, preventing premature caching
 
 ### Shared components

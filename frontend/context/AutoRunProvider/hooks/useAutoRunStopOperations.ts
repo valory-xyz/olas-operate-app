@@ -1,6 +1,7 @@
 import { MutableRefObject, useCallback, useRef } from 'react';
 
 import { isActiveDeploymentStatus } from '@/constants';
+import { AutoRunHold } from '@/context/AutoRunHoldProvider';
 import { ServicesService } from '@/service/Services';
 import { sleepAwareDelay, withTimeout } from '@/utils/delay';
 
@@ -14,7 +15,10 @@ import {
 } from '../constants';
 import { probeDeploymentStatus } from '../utils/probeDeployment';
 
-type UseAutoRunStopOperationsParams = {
+type UseAutoRunStopOperationsParams = Pick<
+  AutoRunHold,
+  'isHeld' | 'trackAttempt'
+> & {
   runningServiceConfigIdRef: MutableRefObject<string | null>;
   recordMetric: (metric: AutoRunHealthMetricNoRotation) => void;
   logMessage: (message: string) => void;
@@ -22,6 +26,8 @@ type UseAutoRunStopOperationsParams = {
 };
 
 export const useAutoRunStopOperations = ({
+  isHeld,
+  trackAttempt,
   runningServiceConfigIdRef,
   recordMetric,
   logMessage,
@@ -146,7 +152,13 @@ export const useAutoRunStopOperations = ({
         attempt < STOP_RECOVERY_MAX_ATTEMPTS;
         attempt += 1
       ) {
-        const stopOk = await stopAgentOnce(serviceConfigId, opId, attempt + 1);
+        if (isHeld()) {
+          logMessage(`op=${opId} phase=stop_request status=held`);
+          return false;
+        }
+        const stopOk = await trackAttempt(() =>
+          stopAgentOnce(serviceConfigId, opId, attempt + 1),
+        );
         if (stopOk) return true;
         if (attempt >= STOP_RECOVERY_MAX_ATTEMPTS - 1) break;
         logVerbose(
@@ -158,7 +170,7 @@ export const useAutoRunStopOperations = ({
       recordMetric(AUTO_RUN_HEALTH_METRIC.STOP_TIMEOUTS);
       return false;
     },
-    [logVerbose, recordMetric, stopAgentOnce],
+    [isHeld, logMessage, logVerbose, recordMetric, stopAgentOnce, trackAttempt],
   );
 
   return {

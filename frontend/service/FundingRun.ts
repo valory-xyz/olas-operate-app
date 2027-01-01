@@ -99,10 +99,17 @@ const refreshQuote = async (id: string): Promise<FundingRun> =>
     handleResponse<FundingRun>(response, 'Failed to refresh the quote'),
   );
 
-const retry = async (id: string): Promise<FundingRun> =>
+/** A price stop goes on only with the amount the user accepted, in base units. */
+const retry = async (
+  id: string,
+  acceptedAmount?: string,
+): Promise<FundingRun> =>
   fetch(`${FUNDING_RUN_URL}/${id}/retry`, {
     method: 'POST',
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
+    body: acceptedAmount
+      ? JSON.stringify({ accepted_amount: acceptedAmount })
+      : undefined,
   }).then((response) =>
     handleResponse<FundingRun>(response, 'Failed to retry the funding run'),
   );

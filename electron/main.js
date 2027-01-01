@@ -19,7 +19,6 @@ const {
 const {
   handleTermsAndConditionsWindowShow,
 } = require('./windows/termsAndConditions');
-const { registerOnRampIpc } = require('./windows/onRamp');
 
 const { nextLogger } = require('./logger');
 const {
@@ -790,11 +789,6 @@ ipcMain.handle('log-event', (_event, message) => {
 
 ipcMain.handle('next-log-error', (_event, error, errorInfo) => {
   nextLogger.error(error, errorInfo);
-});
-
-registerOnRampIpc(ipcMain, {
-  getBaseUrl: nextUrl,
-  getSize: () => getWindowDimensions(APP_WIDTH, 700),
 });
 
 /**

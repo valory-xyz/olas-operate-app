@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 
 // ---------------------------------------------------------------------------
 // Import after mocks
@@ -210,5 +211,87 @@ describe('TokenAmountInput', () => {
       />,
     );
     expect(screen.getByText(TokenSymbolMap.ETH)).toBeInTheDocument();
+  });
+
+  describe('decimal comma', () => {
+    const AMBIGUOUS =
+      'This amount can be read in two ways. Type it with a point for decimals, like 1234.56.';
+
+    const Field = ({ initial = 0 }: { initial?: number }) => {
+      const [value, setValue] = useState(initial);
+      return (
+        <>
+          <TokenAmountInput
+            {...defaultProps}
+            value={value}
+            onChange={(newValue) => setValue(newValue ?? 0)}
+          />
+          <output>{value}</output>
+        </>
+      );
+    };
+    const getField = () => screen.getByRole<HTMLInputElement>('spinbutton');
+    const typeOver = (text: string) => {
+      fireEvent.change(getField(), { target: { value: '' } });
+      [...text].forEach((key) => {
+        const input = getField();
+        if (!fireEvent.keyDown(input, { key })) return;
+        const end = input.value.length;
+        fireEvent.change(input, { target: { value: input.value + key } });
+        input.setSelectionRange(end + 1, end + 1);
+      });
+    };
+    const paste = (text: string) =>
+      fireEvent.paste(getField(), { clipboardData: { getData: () => text } });
+
+    it.each([
+      ['0,05', '0.05'],
+      ['1,5', '1.5'],
+      ['0.05', '0.05'],
+    ])('reads typed %s as %s', (typed, expected) => {
+      render(<Field />);
+      typeOver(typed);
+      expect(screen.getByRole('status')).toHaveTextContent(expected);
+    });
+
+    it('ignores a second decimal sign', () => {
+      render(<Field />);
+      typeOver('1,5,2');
+      expect(screen.getByRole('status')).toHaveTextContent('1.52');
+    });
+
+    it.each([
+      ['0,05', '0.05'],
+      ['1.234,56', '1234.56'],
+      ['0.123456789', '0.123456'],
+    ])('reads pasted %s as %s', (pasted, expected) => {
+      render(<Field initial={7} />);
+      paste(pasted);
+      expect(screen.getByRole('status')).toHaveTextContent(expected);
+    });
+
+    it('keeps its value and explains a pasted amount with two readings, until the next edit', () => {
+      render(<Field initial={7} />);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      paste('1,234');
+      expect(screen.getByRole('alert')).toHaveTextContent(AMBIGUOUS);
+      expect(screen.getByRole('status')).toHaveTextContent(/^7$/);
+
+      fireEvent.change(getField(), { target: { value: '8' } });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      paste('1,234');
+      expect(screen.getByRole('alert')).toHaveTextContent(AMBIGUOUS);
+      fireEvent.click(screen.getByText('50%'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('ignores pasted text that is not an amount', () => {
+      render(<Field initial={7} />);
+      paste('hello');
+      expect(screen.getByRole('status')).toHaveTextContent(/^7$/);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });

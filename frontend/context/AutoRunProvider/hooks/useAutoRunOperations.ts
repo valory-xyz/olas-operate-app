@@ -1,6 +1,7 @@
 import { MutableRefObject, useCallback, useEffect, useRef } from 'react';
 
 import { AgentType } from '@/constants';
+import { AutoRunHold } from '@/context/AutoRunHoldProvider';
 
 import {
   AUTO_RUN_HEALTH_METRIC,
@@ -17,7 +18,10 @@ import { useAutoRunStartOperations } from './useAutoRunStartOperations';
 import { useAutoRunStopOperations } from './useAutoRunStopOperations';
 import { useAutoRunVerboseLogger } from './useAutoRunVerboseLogger';
 
-type UseAutoRunOperationsParams = {
+type UseAutoRunOperationsParams = Pick<
+  AutoRunHold,
+  'isHeld' | 'trackAttempt'
+> & {
   enabled: boolean;
   enabledRef: MutableRefObject<boolean>;
   runningServiceConfigIdRef: MutableRefObject<string | null>;
@@ -57,6 +61,8 @@ type UseAutoRunOperationsParams = {
  * - stop with deployment confirmation and recovery retries
  */
 export const useAutoRunOperations = ({
+  isHeld,
+  trackAttempt,
   enabled,
   enabledRef,
   runningServiceConfigIdRef,
@@ -160,6 +166,8 @@ export const useAutoRunOperations = ({
   );
 
   const { startAgentWithRetries } = useAutoRunStartOperations({
+    isHeld,
+    trackAttempt,
     enabledRef,
     configuredAgents,
     createSafeIfNeeded,
@@ -176,6 +184,8 @@ export const useAutoRunOperations = ({
   });
 
   const { stopAgentWithRecovery } = useAutoRunStopOperations({
+    isHeld,
+    trackAttempt,
     runningServiceConfigIdRef,
     recordMetric,
     logMessage,

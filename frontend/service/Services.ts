@@ -9,16 +9,17 @@ import {
   AgentPerformance,
   DeepPartial,
   MiddlewareServiceResponse,
-  Nullable,
   PrestartCheckResult,
+  RequestedTransfer,
   SafeWithdrawableBalanceResponse,
   ServiceConfigId,
   ServiceDeployment,
   ServiceTemplate,
   ServiceValidationResponse,
+  TransferResult,
   WithdrawSafeRequestAmounts,
 } from '@/types';
-import { asEvmChainId } from '@/utils';
+import { asEvmChainId, sendMoneyRequest } from '@/utils';
 
 /**
  * Get a single service from the backend
@@ -258,31 +259,19 @@ const getDeployment = async ({
     throw new Error('Failed to fetch deployment');
   });
 
-/**
- * Withdraws the balance of a service.
- *
- * On a non-OK response, rejects with the parsed JSON error body (or `{}`
- * if the body isn't JSON). Callers that care about the
- * `INSUFFICIENT_SIGNER_GAS` branch should narrow the rejection via
- * `isInsufficientGasError(err)` from `@/constants`.
- *
- * @throws InsufficientGasErrorBody | Record<string, unknown>
- */
-const withdrawBalance = async ({
+/** Terminates a service and withdraws everything it holds. */
+const withdrawBalance = ({
   serviceConfigId,
+  requested,
 }: {
   serviceConfigId: ServiceConfigId;
-}): Promise<{ error: Nullable<string> }> => {
-  const response = await fetch(
+  requested: RequestedTransfer[];
+}): Promise<TransferResult> =>
+  sendMoneyRequest(
     `${BACKEND_URL_V2}/service/${serviceConfigId}/terminate_and_withdraw`,
-    {
-      method: 'POST',
-      headers: { ...CONTENT_TYPE_JSON_UTF8 },
-    },
+    undefined,
+    requested,
   );
-  if (response.ok) return response.json();
-  throw await response.json().catch(() => ({}));
-};
 
 /**
  * To get the agent performance statistics of a service
@@ -322,21 +311,20 @@ const getSafeWithdrawableBalance = async ({
 /**
  * Performs a partial withdrawal from the service safe to the master safe.
  */
-const withdrawSafe = async ({
+const withdrawSafe = ({
   serviceConfigId,
   amounts,
+  requested,
 }: {
   serviceConfigId: ServiceConfigId;
   amounts: WithdrawSafeRequestAmounts;
-}): Promise<{ error: Nullable<string>; message: string }> =>
-  fetch(`${BACKEND_URL_V2}/service/${serviceConfigId}/withdraw_safe`, {
-    method: 'POST',
-    body: JSON.stringify({ amounts }),
-    headers: { ...CONTENT_TYPE_JSON_UTF8 },
-  }).then(async (response) => {
-    if (response.ok) return response.json();
-    throw await response.json().catch(() => ({}));
-  });
+  requested: RequestedTransfer[];
+}): Promise<TransferResult> =>
+  sendMoneyRequest(
+    `${BACKEND_URL_V2}/service/${serviceConfigId}/withdraw_safe`,
+    { amounts },
+    requested,
+  );
 
 /** Asks the middleware to check the hosts the service's package declares; it launches nothing. */
 const getPrestartCheck = async (

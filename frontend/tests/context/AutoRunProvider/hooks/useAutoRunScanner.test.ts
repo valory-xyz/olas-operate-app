@@ -4,6 +4,7 @@ import { act } from 'react';
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import {
+  AUTO_RUN_HELD_REASON,
   AUTO_RUN_START_STATUS,
   ELIGIBILITY_REASON,
   EMPTY_REWARD_POOL_REASON,
@@ -571,6 +572,26 @@ describe('useAutoRunScanner', () => {
       expect(scanResult?.startedId).toBeNull();
       expect(params.scheduleNextScan).toHaveBeenCalledWith(
         SCAN_LOADING_RETRY_SECONDS,
+      );
+    });
+
+    it('names a hold, not a timeout, as the reason a scan paused', async () => {
+      const params = makeHookParams({
+        startAgentWithRetries: jest.fn().mockResolvedValue({
+          status: AUTO_RUN_START_STATUS.ABORTED,
+          reason: AUTO_RUN_HELD_REASON,
+        }),
+      });
+      const { result } = renderHook(() => useAutoRunScanner(params));
+
+      await act(async () => {
+        await result.current.scanAndStartNext(scTrader);
+      });
+      expect(params.logMessage).toHaveBeenCalledWith(
+        expect.stringContaining(AUTO_RUN_HELD_REASON),
+      );
+      expect(params.logMessage).not.toHaveBeenCalledWith(
+        expect.stringContaining('timed out'),
       );
     });
 

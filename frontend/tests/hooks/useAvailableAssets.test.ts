@@ -10,15 +10,10 @@ import {
 import { EvmChainId, EvmChainIdMap } from '../../constants/chains';
 import { useAvailableAssets } from '../../hooks/useAvailableAssets';
 import { useMasterBalances } from '../../hooks/useMasterBalances';
-import { useStakingRewardsOf } from '../../hooks/useStakingRewardsOf';
 import { ALL_EVM_CHAIN_IDS } from '../helpers/factories';
 
 jest.mock('../../hooks/useMasterBalances', () => ({
   useMasterBalances: jest.fn(),
-}));
-
-jest.mock('../../hooks/useStakingRewardsOf', () => ({
-  useStakingRewardsOf: jest.fn(),
 }));
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -37,26 +32,19 @@ jest.mock('../../utils', () => ({
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 const mockUseMasterBalances = useMasterBalances as jest.Mock;
-const mockUseStakingRewardsOf = useStakingRewardsOf as jest.Mock;
 
 const defaultMasterBalances = {
-  isLoaded: true,
+  isLoading: false,
   getMasterSafeNativeBalanceOf: jest.fn().mockReturnValue([]),
   getMasterSafeErc20BalancesInStr: jest.fn().mockReturnValue(undefined),
   getMasterEoaNativeBalanceOf: jest.fn().mockReturnValue('0'),
   getMasterSafeOlasBalanceOfInStr: jest.fn().mockReturnValue(undefined),
 };
 
-const defaultStakingRewards = {
-  totalStakingRewards: '0',
-  isLoading: false,
-};
-
 describe('useAvailableAssets', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseMasterBalances.mockReturnValue({ ...defaultMasterBalances });
-    mockUseStakingRewardsOf.mockReturnValue({ ...defaultStakingRewards });
   });
 
   describe('returns empty array when walletChainId is falsy', () => {
@@ -131,14 +119,13 @@ describe('useAvailableAssets', () => {
   });
 
   describe('OLAS token balance', () => {
-    it('sums safe OLAS balance and staking rewards', () => {
+    it.each([
+      ['40.0', 40],
+      [undefined, 0],
+    ])('is the Safe balance alone (%s)', (safeBalance, amount) => {
       mockUseMasterBalances.mockReturnValue({
         ...defaultMasterBalances,
-        getMasterSafeOlasBalanceOfInStr: jest.fn().mockReturnValue('3.0'),
-      });
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '2.0',
-        isLoading: false,
+        getMasterSafeOlasBalanceOfInStr: jest.fn().mockReturnValue(safeBalance),
       });
 
       const { result } = renderHook(() =>
@@ -147,54 +134,7 @@ describe('useAvailableAssets', () => {
       const olasAsset = result.current.availableAssets.find(
         (a) => a.symbol === TokenSymbolMap.OLAS,
       );
-
-      // sumBigNumbers(['3.0', '2.0']) = '5.0'
-      expect(olasAsset?.amountInStr).toBe('5.0');
-      expect(olasAsset?.amount).toBe(5);
-    });
-
-    it('uses only staking rewards when safe OLAS balance is undefined', () => {
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        getMasterSafeOlasBalanceOfInStr: jest.fn().mockReturnValue(undefined),
-      });
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '1.0',
-        isLoading: false,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      const olasAsset = result.current.availableAssets.find(
-        (a) => a.symbol === TokenSymbolMap.OLAS,
-      );
-
-      // compact removes undefined, so sumBigNumbers(['1.0'])
-      expect(olasAsset?.amountInStr).toBe('1.0');
-      expect(olasAsset?.amount).toBe(1);
-    });
-
-    it('uses only safe balance when staking rewards is falsy', () => {
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        getMasterSafeOlasBalanceOfInStr: jest.fn().mockReturnValue('4.0'),
-      });
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '0',
-        isLoading: false,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      const olasAsset = result.current.availableAssets.find(
-        (a) => a.symbol === TokenSymbolMap.OLAS,
-      );
-
-      // sumBigNumbers(['4.0', '0']) = '4.0'
-      expect(olasAsset?.amountInStr).toBe('4.0');
-      expect(olasAsset?.amount).toBe(4);
+      expect(olasAsset?.amount).toBe(amount);
     });
   });
 
@@ -405,70 +345,15 @@ describe('useAvailableAssets', () => {
     });
   });
 
-  describe('isLoading', () => {
-    it('returns true when staking rewards are loading', () => {
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '0',
-        isLoading: true,
-      });
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        isLoaded: true,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      expect(result.current.isLoading).toBe(true);
+  it.each([true, false])('loads with the balances (%s)', (isLoading) => {
+    mockUseMasterBalances.mockReturnValue({
+      ...defaultMasterBalances,
+      isLoading,
     });
-
-    it('returns true when balance is not loaded', () => {
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '0',
-        isLoading: false,
-      });
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        isLoaded: false,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      expect(result.current.isLoading).toBe(true);
-    });
-
-    it('returns true when both staking rewards loading and balance not loaded', () => {
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '0',
-        isLoading: true,
-      });
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        isLoaded: false,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      expect(result.current.isLoading).toBe(true);
-    });
-
-    it('returns false when staking rewards loaded and balance loaded', () => {
-      mockUseStakingRewardsOf.mockReturnValue({
-        totalStakingRewards: '0',
-        isLoading: false,
-      });
-      mockUseMasterBalances.mockReturnValue({
-        ...defaultMasterBalances,
-        isLoaded: true,
-      });
-
-      const { result } = renderHook(() =>
-        useAvailableAssets(EvmChainIdMap.Gnosis),
-      );
-      expect(result.current.isLoading).toBe(false);
-    });
+    const { result } = renderHook(() =>
+      useAvailableAssets(EvmChainIdMap.Gnosis),
+    );
+    expect(result.current.isLoading).toBe(isLoading);
   });
 
   describe('asset shape', () => {

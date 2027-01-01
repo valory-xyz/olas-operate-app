@@ -120,6 +120,11 @@ describe('formatToTime', () => {
 });
 
 describe('formatToShortDateTime', () => {
+  it("uses the user's own time zone when asked", () => {
+    const localTime = new Date(2026, 6, 7, 14, 2).getTime();
+    expect(formatToShortDateTime(localTime, 'local')).toBe('Jul 7, 2:02 PM');
+  });
+
   it('formats timestamp to "MMM DD, HH:MM AM/PM" in UTC', () => {
     const timestamp = Date.UTC(2021, 6, 21, 12, 0);
     expect(formatToShortDateTime(timestamp)).toBe('Jul 21, 12:00 PM');
@@ -127,6 +132,7 @@ describe('formatToShortDateTime', () => {
 
   it('returns "--" for undefined', () => {
     expect(formatToShortDateTime(undefined)).toBe('--');
+    expect(formatToShortDateTime(null)).toBe('--');
   });
 
   it('returns "--" for non-number input', () => {

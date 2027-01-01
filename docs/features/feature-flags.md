@@ -51,4 +51,4 @@ useFeatureFlag('withdraw-funds')
 - `useServices` must be mocked to provide `selectedAgentType` — the hook throws without it.
 - The `?? false` fallback is unreachable under normal Zod-validated config, but can be tested by bypassing Zod (e.g., manually setting `FEATURES_CONFIG` with a missing key).
 - The hook is pure derivation — no side effects, no async, no state. Tests only need `renderHook` with a mocked `useServices`.
-- **Used by:** Agent Wallet, Settings page, Setup page, Deposit flow.
+- **Used by:** Agent Wallet (`withdraw-funds`).
