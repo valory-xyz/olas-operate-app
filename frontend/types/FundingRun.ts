@@ -1,4 +1,5 @@
 import { MiddlewareChain } from '@/constants/chains';
+import { ERROR_CODE } from '@/constants/errors';
 
 import { Address } from './Address';
 import { BackupOwnerErrorCode } from './BackupWallet';
@@ -115,7 +116,7 @@ export type FundingRunError = {
   step_id: string;
   message: string;
   /** A price stop, or the backup wallet `error_code` from the Safe step. */
-  error_code?: BackupOwnerErrorCode | 'PRICE_ABOVE_SHOWN';
+  error_code?: BackupOwnerErrorCode | typeof ERROR_CODE.PRICE_ABOVE_SHOWN;
 };
 
 /** A service's latest `COMPLETED` onboard run (`GET /funding_run/completed_onboard`). */

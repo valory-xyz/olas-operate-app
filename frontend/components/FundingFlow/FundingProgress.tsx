@@ -6,7 +6,7 @@ import {
   TbSquareRoundedCheckFilled,
 } from 'react-icons/tb';
 
-import { BACKUP_OWNER_ERROR_CODE, COLOR } from '@/constants';
+import { BACKUP_OWNER_ERROR_CODE, COLOR, ERROR_CODE } from '@/constants';
 import { FundingRun, FundingRunStep } from '@/types';
 import { isBackupWalletRefusalCode } from '@/utils';
 
@@ -104,7 +104,7 @@ const getFailureDescription = (run: FundingRun) => {
   if (code === BACKUP_OWNER_ERROR_CODE.CHANGED)
     return BACKUP_WALLET_CHANGED_DESCRIPTION;
   if (isBackupWalletRefusalCode(code)) return BACKUP_WALLET_REFUSED_DESCRIPTION;
-  if (code === 'PRICE_ABOVE_SHOWN') return [];
+  if (code === ERROR_CODE.PRICE_ABOVE_SHOWN) return [];
   return FUNDS_SAFE;
 };
 
@@ -136,7 +136,7 @@ export const FundingProgress = ({
   let failureText: string | null = null;
   if (run.status === 'FAILED') {
     failureText =
-      run.error?.error_code === 'PRICE_ABOVE_SHOWN'
+      run.error?.error_code === ERROR_CODE.PRICE_ABOVE_SHOWN
         ? PRICE_STOP.title
         : run.error?.message ||
           (failedStep

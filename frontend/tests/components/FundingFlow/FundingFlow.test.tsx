@@ -82,6 +82,8 @@ type HookState = {
   activeRunUnfetched?: boolean;
   activeRunError?: boolean;
   createPending?: boolean;
+  refreshPending?: boolean;
+  retryPending?: boolean;
   createError?: Error;
   createdRun?: FundingRun;
   sourcesLoading?: boolean;
@@ -118,9 +120,12 @@ jest.mock('../../../hooks/useFundingRun', () => ({
     refreshQuoteMutation: {
       mutate: mockRefreshQuote,
       mutateAsync: mockRefreshPrice,
-      isPending: false,
+      isPending: !!mockHookState.refreshPending,
     },
-    retryMutation: { mutate: mockRetry, isPending: false },
+    retryMutation: {
+      mutate: mockRetry,
+      isPending: !!mockHookState.retryPending,
+    },
     cancelMutation: { mutate: mockCancel, isPending: false },
     cancelIfOnlyQuoted: mockCancelIfOnlyQuoted,
   }),
@@ -2898,8 +2903,8 @@ describe('FundingFlow price stop', () => {
   const renderStopped = (run = stoppedRun()) => {
     mockHookState = { activeRun: run };
     const view = renderFlow();
-    const poll = (next: FundingRun) => {
-      mockHookState = { activeRun: next };
+    const poll = (next: FundingRun, pending: Partial<HookState> = {}) => {
+      mockHookState = { activeRun: next, ...pending };
       view.rerender(<FundingFlow {...ONBOARD_PROPS} />);
     };
     return { run, poll };
@@ -2915,8 +2920,10 @@ describe('FundingFlow price stop', () => {
     jest.useFakeTimers({ now: NOW * 1000 });
     mockRefreshPrice.mockReset().mockResolvedValue(undefined);
     mockRetry.mockReset();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
+    (console.error as jest.Mock).mockRestore();
     jest.useRealTimers();
   });
 
@@ -2985,7 +2992,13 @@ describe('FundingFlow price stop', () => {
       jest.advanceTimersByTime(180_000);
     });
     expect(mockRefreshPrice).toHaveBeenCalledTimes(2);
+    expect(getContinue()).toBeDisabled();
+    expect(console.error).toHaveBeenCalledWith(
+      'Error reading the new price:',
+      new Error('offline'),
+    );
 
+    mockRefreshPrice.mockResolvedValue(undefined);
     for (let second = 0; second < 5; second++) {
       poll({ ...run });
       await act(async () => {
@@ -2993,6 +3006,28 @@ describe('FundingFlow price stop', () => {
       });
     }
     expect(mockRefreshPrice).toHaveBeenCalledTimes(3);
+    expect(getContinue()).toBeEnabled();
+  });
+
+  it('waits with Continue while a new price is being read', async () => {
+    const { run, poll } = renderStopped();
+    await clickRetry();
+    poll(run, { refreshPending: true });
+    expect(getContinue()).toBeDisabled();
+  });
+
+  it('sends nothing more, and reads no price, while the accepted amount is sent', async () => {
+    const { run, poll } = renderStopped();
+    await clickRetry();
+    fireEvent.click(getContinue());
+    poll(run, { retryPending: true });
+
+    fireEvent.click(screen.getByText('Continue'));
+    await act(async () => {
+      jest.advanceTimersByTime(200_000);
+    });
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(mockRefreshPrice).toHaveBeenCalledTimes(1);
   });
 
   it('asks for the rest when there is not enough, and continues once it arrives', async () => {

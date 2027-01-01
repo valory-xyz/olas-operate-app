@@ -38,6 +38,7 @@ export const PriceStopDetails = ({
   const message = useMessageApi();
   const refreshPrice = useEventCallback(onRefreshPrice);
   const [isPriceShown, setIsPriceShown] = useState(false);
+  const [expiredPriceAt, setExpiredPriceAt] = useState<number | null>(null);
   const [autoRefreshes, setAutoRefreshes] = useState(0);
 
   const { chain, symbol, decimals, deposit_address, new_amount } = priceStop;
@@ -50,6 +51,7 @@ export const PriceStopDetails = ({
       await refreshPrice();
       setIsPriceShown(true);
     } catch (error) {
+      console.error('Error reading the new price:', error);
       message.error(getErrorMessage(error));
     }
   };
@@ -61,9 +63,10 @@ export const PriceStopDetails = ({
     // At least 5 s apart, also when this computer's clock is ahead.
     const delay = Math.max(expiresAt - Date.now(), FIVE_SECONDS_INTERVAL);
     const timer = setTimeout(() => {
-      // A failed read keeps the old price on screen and is tried again.
+      setExpiredPriceAt(expiresAt);
       refreshPrice()
-        .catch(() => undefined)
+        .then(() => setExpiredPriceAt(null))
+        .catch((error) => console.error('Error reading the new price:', error))
         .finally(() => setAutoRefreshes((count) => count + 1));
     }, delay);
     return () => clearTimeout(timer);
@@ -94,7 +97,9 @@ export const PriceStopDetails = ({
       onRetry={() => onAccept(new_amount)}
       isRetrying={isAccepting}
       retryLabel="Continue"
-      isRetryDisabled={isMoreNeeded || isRefreshingPrice}
+      isRetryDisabled={
+        isMoreNeeded || isRefreshingPrice || expiredPriceAt === expiresAt
+      }
     >
       {isMoreNeeded && (
         <>
