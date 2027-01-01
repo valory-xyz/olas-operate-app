@@ -261,6 +261,24 @@ describe('ElectronApiProvider', () => {
       });
     });
 
+    it('queues a write that waited for the store and then failed', async () => {
+      resetPendingStoreWrites();
+      const { result, mockApi } = setupProvider();
+      mockApi.store.set.mockResolvedValue(undefined);
+      mockSetStoreKey.mockRejectedValueOnce(new Error('Failed to fetch'));
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const saved = result.current.store?.set?.('autoRun', { enabled: true });
+      markStoreLoaded();
+      await saved;
+      expect(getPendingWriteQueue()).toEqual([
+        { key: 'autoRun', op: 'set', value: { enabled: true } },
+      ]);
+      consoleSpy.mockRestore();
+    });
+
     it('logs error when backend write fails', async () => {
       const { result } = setupProvider();
       const writeError = new Error('network error');
@@ -524,6 +542,19 @@ describe('ElectronApiProvider', () => {
 
       expect(mockApi.store.delete).toHaveBeenCalledWith('knownVersion');
       expect(mockEmitPearlStoreDelete).not.toHaveBeenCalled();
+    });
+
+    it('sends a delete once the store has loaded', async () => {
+      resetPendingStoreWrites();
+      mockDeleteStoreKey.mockClear();
+      const { result } = setupProvider();
+
+      const deleted = result.current.store?.delete?.('autoRun');
+      expect(mockDeleteStoreKey).not.toHaveBeenCalled();
+
+      markStoreLoaded();
+      await deleted;
+      expect(mockDeleteStoreKey).toHaveBeenCalledWith('autoRun');
     });
 
     it('routes backend-bound keys to StoreService and event bus', async () => {

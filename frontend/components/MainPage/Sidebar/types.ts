@@ -11,7 +11,6 @@ export type SidebarInstance = {
 };
 
 export type SidebarAgentGroup = {
-  /** Null for unreadable agents of an unknown type. */
   agentType: Nullable<AgentType>;
   instances: SidebarInstance[];
 };

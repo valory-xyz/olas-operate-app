@@ -19,9 +19,7 @@ export const useCreateFirstWallet = () => {
       // Mnemonic is always created for new accounts
       setMnemonicExists(true);
       setUserLoggedIn();
-      // Hold the password in setup context so the backup-wallet step can
-      // eager-write canonical_backup_owner right after the user picks an
-      // address. Cleared by useApplyBackupDuringSetup once applied.
+      // The backup step writes canonical_backup_owner with it; `useApplyBackupDuringSetup` clears it.
       setPassword(password);
       goto(SETUP_SCREEN.SetupBackupSigner);
     },

@@ -87,8 +87,8 @@ const logger = winston.createLogger({
   format: combine(timestamp(), logFormat),
 });
 // Without a listener, a log file that cannot be written would end Pearl.
-logger.on('error', (error) => {
-  console.error(`Could not write a log file (${error.code})`);
+logger.on('error', (error, transport) => {
+  console.error(`Could not write ${transport?.filename ?? 'a log'}: ${error}`);
 });
 
 // Electron logger configuration for frontend logs

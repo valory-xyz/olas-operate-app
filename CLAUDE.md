@@ -107,7 +107,7 @@ IPC handles: `store`, `store-get`, `store-set`, `store-delete`, `store-clear`. N
 - Electron store (native schema): `electron/store.js`
 - Electron feature modules (e.g. logs): `electron/features/`
 - Electron child windows and views (main-window guards, splash, agent UI view, on-ramp, web3auth, T&C): `electron/windows/`
-- Start: the 5-minute limit and what a failed start shows (`electron/utils/start.js`), and the failure reasons (`electron/utils/startFailure.js`); their texts are in `electron/resources/app-loading.html`
+- Start: the time limit and what a failed start shows (`electron/utils/start.js`), and the failure reasons (`electron/utils/startFailure.js`); their texts are in `electron/resources/app-loading.html`
 - System tray component: `electron/components/PearlTray.js`
 - Frontend entry: `frontend/pages/_app.tsx` and `_document.tsx` (plus `index.tsx`, `onramp.tsx`, `web3auth.tsx`, `web3auth-swap-owner.tsx` — the last three are Electron child-window pages)
 - Components: `frontend/components/` — mix of folders and top-level `.tsx` files, grouped into **shared UI** (`ui/`), **page/flow** folders (`SetupPage/`, `MainPage/`, `SelectStakingPage/`, `SettingsPage/`, `UpdateAgentPage/`, `PearlWallet/`, `PearlDeposit/`, `AccountRecovery/`), **agent-specific** (`AgentStaking/`, `AgentWallet/`, `AgentForms/`, `AgentIntroduction/`, plus single-file `AgentLowBalanceAlert.tsx`, `AgentNft.tsx`, `StakingContractCard.tsx`), **flows** (`Bridge/`, `OnRamp/`, `OnRampIframe/`, `Web3AuthIframe/`, `ConfirmSwitch/`, plus `FundPearlWallet.tsx`), **modals/alerts** (`AchievementModal/`, `SupportModal/`, `ErrorBoundary/`), **utilities** (`Layout/`, `Pages/`, `custom-icons/`, plus `ExportLogsButton.tsx`). Grep before creating a new top-level folder or file.

@@ -12,11 +12,10 @@ const parseSettings = (content) => {
 };
 
 /**
- * Never throws: a missing or damaged file is written again with the defaults, and one that
- * cannot be read is left alone.
+ * Never throws; null for a file that cannot be read, as it may still hold the user's choice.
  * @param {string} file
  * @param {{ electron: (message: string) => void }} logger
- * @returns {{ app_auto_start: boolean }}
+ * @returns {{ app_auto_start: boolean } | null}
  */
 const loadAppSettings = (file, logger) => {
   try {
@@ -25,10 +24,8 @@ const loadAppSettings = (file, logger) => {
     logger.electron('The app settings file is damaged; using the defaults');
   } catch (error) {
     if (error.code !== 'ENOENT') {
-      logger.electron(
-        `Could not read the app settings (${error.code}); using the defaults`,
-      );
-      return DEFAULT_APP_SETTINGS;
+      logger.electron(`Could not read the app settings (${error.code})`);
+      return null;
     }
     logger.electron('Creating the app settings file');
   }

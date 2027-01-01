@@ -1189,18 +1189,21 @@ describe('SetupWelcome', () => {
     expect(mockStoreClear).not.toHaveBeenCalled();
   });
 
-  it('says that the account could not be checked when the settings never loaded', async () => {
-    settleAccountStatus();
-    mockGetAccount.mockResolvedValue({ status: 'none' });
-    mockUseStore.mockReturnValue({
-      storeState: undefined,
-      isStoreFailed: true,
-    });
-    renderSetupWelcome();
+  it.each(['none', 'ready'])(
+    'says that the account could not be checked when the settings never loaded (%s)',
+    async (status) => {
+      settleAccountStatus();
+      mockGetAccount.mockResolvedValue({ status });
+      mockUseStore.mockReturnValue({
+        storeState: undefined,
+        isStoreFailed: true,
+      });
+      renderSetupWelcome();
 
-    expect(await screen.findByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
-    expect(mockStoreClear).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
+      expect(mockStoreClear).not.toHaveBeenCalled();
+    },
+  );
 
   describe('with a failing account check', () => {
     let consoleSpy: jest.SpyInstance;
@@ -1238,6 +1241,18 @@ describe('SetupWelcome', () => {
       await wait(1);
       expect(screen.getByText(NOT_CHECKED_TEXT)).toBeInTheDocument();
       expect(mockStoreClear).not.toHaveBeenCalled();
+    });
+
+    it('keeps sign in open when a later check fails', async () => {
+      mockGetAccount.mockResolvedValue({ status: 'ready' });
+      const { rerender } = renderSetupWelcome();
+      await wait(0);
+
+      mockUseOnlineStatusContext.mockReturnValue({ isOnline: false });
+      mockGetAccount.mockRejectedValue(new Error('down'));
+      rerender(<SetupWelcome />);
+      await wait(30_000);
+      expect(screen.getByTestId('login-form')).toBeInTheDocument();
     });
 
     it('checks again once the connection is back', async () => {

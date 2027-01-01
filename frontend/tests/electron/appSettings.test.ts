@@ -45,11 +45,11 @@ describe('loadAppSettings', () => {
     },
   );
 
-  it('uses the defaults when the file cannot be read, without writing', () => {
+  it('gives nothing to apply when the file cannot be read', () => {
     fs.mkdirSync(file);
-    expect(loadAppSettings(file, logger)).toEqual(DEFAULTS);
+    expect(loadAppSettings(file, logger)).toBeNull();
     expect(logger.electron.mock.calls).toEqual([
-      ['Could not read the app settings (EISDIR); using the defaults'],
+      ['Could not read the app settings (EISDIR)'],
     ]);
   });
 

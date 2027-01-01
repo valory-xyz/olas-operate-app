@@ -942,6 +942,17 @@ describe('ServicesProvider', () => {
       expect(result.current.selectedUnreadableAgent).toBeUndefined();
     });
 
+    it('takes a service that was read over an older check', async () => {
+      mockGetServices.mockResolvedValue([serviceFor()]);
+      mockGetServicesValidationStatus.mockResolvedValue({
+        [DEFAULT_SERVICE_CONFIG_ID]: false,
+      });
+
+      const { result } = renderServices();
+      await waitFor(() => expect(result.current.unreadableAgents).toEqual([]));
+      expect(result.current.selectedUnreadableAgent).toBeUndefined();
+    });
+
     it('marks no agent unreadable while the check itself fails, and keeps the selection', async () => {
       mockStoreState = {
         lastSelectedServiceConfigId: MOCK_SERVICE_CONFIG_ID_2,

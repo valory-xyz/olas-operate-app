@@ -153,9 +153,6 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
 
   // Load initial store state from the backend HTTP API (on mount only).
   // No polling — all writes originate in the frontend so state stays in sync.
-  //
-  // Once it has loaded, replays the writes that failed in a previous session
-  // (e.g. backend was down during shutdown), and reads it again if any landed.
   useEffect(() => {
     if (hydrationAttempted.current) return;
     hydrationAttempted.current = true;

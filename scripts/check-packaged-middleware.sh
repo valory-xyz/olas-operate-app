@@ -30,7 +30,8 @@ fail() {
 }
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
-  -keyout "$WORK_DIR/key.pem" -out "$WORK_DIR/cert.pem" 2>/dev/null
+  -keyout "$WORK_DIR/key.pem" -out "$WORK_DIR/cert.pem" 2> "$LOG" \
+  || fail "Could not create the certificate"
 
 "$BINARY" daemon "--port=$PORT" "--home=$WORK_DIR/.operate" \
   "--ssl-keyfile=$WORK_DIR/key.pem" "--ssl-certfile=$WORK_DIR/cert.pem" \
@@ -38,8 +39,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
   > "$LOG" 2>&1 &
 PID=$!
 
-for ((waited = 0; waited < TIMEOUT_SECONDS; waited++)); do
-  if curl --silent --fail --cacert "$WORK_DIR/cert.pem" --output /dev/null \
+SECONDS=0
+while ((SECONDS < TIMEOUT_SECONDS)); do
+  if curl --silent --fail --max-time 5 --cacert "$WORK_DIR/cert.pem" --output /dev/null \
     --header "Authorization: Bearer $TOKEN" "https://localhost:$PORT/api"; then
     echo "The middleware answers"
     exit 0

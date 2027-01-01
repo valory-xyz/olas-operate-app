@@ -22,7 +22,6 @@ export const resolveSelectedServiceConfigId = ({
   hasMigrated,
 }: {
   services: MiddlewareServiceResponse[];
-  /** Undefined until the middleware has answered which agents it can't read. */
   unreadableAgents?: UnreadableAgent[];
   currentServiceConfigId: Nullable<string>;
   legacyAgentType?: AgentType;

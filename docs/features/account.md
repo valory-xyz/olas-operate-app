@@ -239,7 +239,7 @@ Prompts that use it show `message` in place of their own error, where the table 
 | Anything else | Spinner |
 
 - **Connection:** the account check runs again on every connection change and keeps its last answer meanwhile, so an offline start needs no restart.
-- **After sign in:** routing waits until both `services` and `unreadableAgents` are known. A selected agent that can't be read opens the main page, never the setup.
+- **After sign in:** routing waits for a selected agent, readable or not, or for both `services` and `unreadableAgents` to be empty. A selected agent that can't be read opens the main page, never the setup.
 
 ### Mnemonic existence flag (`useMnemonicExists`)
 

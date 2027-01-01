@@ -1,6 +1,6 @@
 // Preload for the splash window. The splash runs with sandbox + contextIsolation,
 // so this is the only bridge between renderer and main. Surface is intentionally
-// minimal (only the three channels the splash uses) — do not extend without reason.
+// minimal (only the channels the splash uses) — do not extend without reason.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('splashApi', {

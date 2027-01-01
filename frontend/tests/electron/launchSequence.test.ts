@@ -174,6 +174,7 @@ describe('spawnDaemon', () => {
     it('is not called when the daemon exits first', async () => {
       const { fake, daemonLaunch, ready } = startDaemon();
       fake.emit('exit', 1, null);
+      fake.emit('close', 1, null);
       await expect(ready).rejects.toThrow('Middleware exited with code 1');
       expect(daemonLaunch.markServing).not.toHaveBeenCalled();
     });
@@ -183,6 +184,23 @@ describe('spawnDaemon', () => {
     const { ready, fake } = startDaemon();
     fake.stderr.emit('data', Buffer.from('INFO: Uvicorn running on https://'));
     await expect(ready).resolves.toBeUndefined();
+  });
+
+  it('is ready when the line that says so arrives in pieces', async () => {
+    const { ready, fake, daemonLaunch } = startDaemon();
+    fake.stderr.emit('data', Buffer.from('INFO: Uvicorn run'));
+    expect(daemonLaunch.markServing).not.toHaveBeenCalled();
+    fake.stderr.emit('data', Buffer.from('ning on https://'));
+    await expect(ready).resolves.toBeUndefined();
+  });
+
+  it('fails the launch without `close` when a child keeps the output open', async () => {
+    jest.useFakeTimers();
+    const { ready, fake } = startDaemon();
+    fake.emit('exit', 1, null);
+    jest.advanceTimersByTime(1000);
+    jest.useRealTimers();
+    await expect(ready).rejects.toThrow('Middleware exited with code 1');
   });
 
   it('fails the launch when the daemon cannot bind its port', async () => {
@@ -227,6 +245,7 @@ describe('spawnDaemon', () => {
     async (code) => {
       const { ready, fake, logger } = startDaemon();
       fake.emit('exit', code, null);
+      fake.emit('close', code, null);
       await expect(ready).rejects.toThrow(
         `Middleware exited with code ${code}`,
       );
@@ -257,10 +276,12 @@ describe('spawnDaemon', () => {
     });
 
     it('is read when it arrives after the exit, with no line break', async () => {
+      jest.useFakeTimers();
       const { ready, fake } = startDaemon();
       fake.emit('exit', 1, null);
       fake.stderr.emit('data', Buffer.from(REPORT));
       fake.emit('close', 1, null);
+      jest.useRealTimers();
       await expect(ready).rejects.toHaveProperty('failure', FAILURE);
     });
 

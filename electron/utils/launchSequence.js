@@ -67,7 +67,6 @@ const spawnDaemon = ({
   const ready = new Promise((resolve, reject) => {
     let isSettled = false;
     let lastOutputTimer;
-    // What stderr wrote after its last line break.
     let unfinishedLine = '';
 
     const settle = (settler) => (value) => {

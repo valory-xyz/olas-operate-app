@@ -96,6 +96,14 @@ describe('createStart', () => {
     expect(start.assertRunning).toThrow('The start is cancelled');
   });
 
+  it('does not launch once Pearl quits', async () => {
+    const { start } = setup();
+    const launch = jest.fn();
+    start.cancel();
+    await start.run(launch);
+    expect(launch).not.toHaveBeenCalled();
+  });
+
   it('launches once, however often it is asked', async () => {
     const { start } = setup();
     const launch = jest.fn().mockResolvedValue(undefined);

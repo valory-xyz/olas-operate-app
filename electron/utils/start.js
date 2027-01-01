@@ -31,7 +31,9 @@ const createStart = ({
   const fail = async (error) => {
     if (!end('failed')) return;
     const failure = toStartFailure(error);
-    logger.electron(`Pearl could not start (${failure.code}): ${error}`);
+    logger.electron(
+      `Pearl could not start (${failure.code}): ${error?.stack ?? error}`,
+    );
     for (const step of [() => showFailure(failure), ...cleanUpSteps]) {
       try {
         await step();

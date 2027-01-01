@@ -253,7 +253,7 @@ function handleAppSettings() {
     logger,
   );
   logger.electron(`App settings: ${JSON.stringify(settings)}`);
-  setAppAutostart(settings.app_auto_start);
+  if (settings) setAppAutostart(settings.app_auto_start);
 }
 
 let isBeforeQuitting = false;

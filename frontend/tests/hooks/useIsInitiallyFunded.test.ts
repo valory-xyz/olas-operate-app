@@ -171,6 +171,31 @@ describe('useIsInitiallyFunded', () => {
         ),
       ).toBe(true);
     });
+
+    it('does not count an agent without one as set up', () => {
+      mockUseServices.mockReturnValue({
+        services: [
+          makeService({
+            home_chain: MiddlewareChainMap.GNOSIS,
+            chain_configs: makeChainConfig(MiddlewareChainMap.GNOSIS, {
+              multisig: undefined,
+            }),
+          }),
+        ],
+        selectedAgentType: AgentMap.PredictTrader,
+        selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      });
+      mockUseStore.mockReturnValue({ storeState: {} });
+
+      const { result } = renderHook(() => useIsInitiallyFunded());
+      expect(result.current.isInitialFunded).toBe(false);
+      expect(
+        result.current.isInstanceInitiallyFunded(
+          DEFAULT_SERVICE_CONFIG_ID,
+          AgentMap.PredictTrader,
+        ),
+      ).toBe(false);
+    });
   });
 
   describe('reading correct agent type', () => {

@@ -263,7 +263,7 @@ describe('pending store writes (ElectronApiProvider + StoreProvider)', () => {
     expect(backend.data.lastSelectedAgentType).toBe('trader'); // still there
     quit(session1);
 
-    // Next launch: the delete completes before hydration reads the store, so
+    // Next launch: the store is read again after the delete, so
     // the migration does not see the legacy key again.
     backend.reachable = true;
     const session2 = startSession();

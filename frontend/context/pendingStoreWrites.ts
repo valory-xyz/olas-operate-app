@@ -55,10 +55,7 @@ export const markStoreLoaded = () => {
   waitingForStore = [];
 };
 
-/**
- * Sends a backend write once the store has loaded, so that a store that can't be
- * read is never written to. While it hasn't loaded, the promise stays pending.
- */
+/** A store that can't be read is never written to: until it loads, the promise stays pending. */
 export const sendOnceStoreLoaded = (
   send: () => Promise<void>,
 ): Promise<void> => {

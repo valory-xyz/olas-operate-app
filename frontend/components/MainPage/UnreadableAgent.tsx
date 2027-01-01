@@ -13,7 +13,6 @@ const MESSAGE: Record<UnreadableAgentType['reason'], string> = {
     'This agent was last used by a newer version of Pearl. Install the latest version of Pearl to run it.',
 };
 
-/** Takes the place of the page of an agent that can't be read. */
 export const UnreadableAgent = ({
   reason,
 }: Pick<UnreadableAgentType, 'reason'>) => {

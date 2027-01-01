@@ -29,7 +29,6 @@ export const TreeLine = styled.div`
 `;
 
 type AgentGroupHeaderProps = {
-  /** Null for an agent whose type isn't known. */
   agentType: Nullable<AgentType>;
   /** Sidebar navigation row look: rounder thumbnail, wider name-to-tag gap. */
   isNavItem?: boolean;

@@ -92,8 +92,7 @@ const useSetupNavigation = ({
     );
   }, [isServicesFetched, services, selectedService, selectedAgentConfig]);
 
-  // Waits for a selection, or for both lists to say that there is no agent: an
-  // agent that can't be read is not in `services`.
+  // `services` leaves out an agent that can't be read, so an empty one proves nothing alone.
   const areAgentsKnown =
     !!selectedService ||
     !!selectedUnreadableAgent ||
@@ -366,8 +365,7 @@ const useWelcomeScreen = (): WelcomeScreen => {
     useSharedContext();
   const { storeState, isStoreFailed } = useStore();
   const accountCheck = useAccountCheck();
-  // After an offline start, the recovery status loads only once online: by then
-  // the user may be signing in.
+  // After an offline start, the recovery status may load while the user signs in.
   const wasSignInShown = useRef(false);
 
   const screen = ((): WelcomeScreen => {
