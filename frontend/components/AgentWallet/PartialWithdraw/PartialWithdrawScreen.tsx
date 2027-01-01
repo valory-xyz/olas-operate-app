@@ -27,14 +27,13 @@ import {
 import { ServicesService } from '@/service/Services';
 import { Address, WithdrawSafeRequestAmounts } from '@/types';
 import { asEvmChainId, parseUnits } from '@/utils';
+import { TOKEN_AMOUNT_DECIMALS } from '@/utils/numberFormatters';
 
 import { useAgentWallet } from '../AgentWalletProvider';
 import { STEPS } from '../types';
 import { useSafeWithdrawableBalance } from './useSafeWithdrawableBalance';
 
 const { Title, Text } = Typography;
-
-const DECIMAL_PLACES = 6;
 
 const PartialWithdrawTitle = () => (
   <Flex vertical justify="space-between" gap={12}>
@@ -124,7 +123,7 @@ const useWithdrawableTokens = () => {
       const withdrawableAmount = wei
         ? floor(
             parseFloat(ethers.utils.formatUnits(wei, config.decimals)),
-            DECIMAL_PLACES,
+            TOKEN_AMOUNT_DECIMALS,
           )
         : 0;
 
@@ -215,15 +214,16 @@ export const PartialWithdrawScreen = ({
     [amounts],
   );
 
-  // No overage check: <TokenAmountInput max={withdrawableAmount}> clamps
-  // user input via antd's NumberInput, so amounts[symbol] can never exceed
-  // withdrawableAmount. The Withdraw button only needs the positive-amount
-  // and not-busy guards.
+  const hasOverage = tokens.some(
+    ({ symbol, withdrawableAmount }) =>
+      (amounts[symbol] ?? 0) > withdrawableAmount,
+  );
   const canWithdraw =
     !isBalanceLoading &&
     !isBalanceError &&
     state.step !== 'in_progress' &&
-    hasAnyAmount;
+    hasAnyAmount &&
+    !hasOverage;
 
   const handleWithdraw = useCallback(() => {
     const serviceConfigId = selectedService?.service_config_id;
@@ -238,12 +238,12 @@ export const PartialWithdrawScreen = ({
       if (entered <= 0) continue;
       const config = chainTokenConfig[token.symbol];
       if (!config) continue;
-      // Floor to the lower of DECIMAL_PLACES (display precision) and the
+      // Floor to the lower of TOKEN_AMOUNT_DECIMALS (display precision) and the
       // token's own decimals — ethers.parseUnits throws if the fractional
       // part has more digits than the token supports (e.g. USDC has 6).
       const flooredEntered = floor(
         entered,
-        Math.min(DECIMAL_PLACES, config.decimals),
+        Math.min(TOKEN_AMOUNT_DECIMALS, config.decimals),
       );
       const weiStr = parseUnits(flooredEntered.toString(), config.decimals);
       chainAmounts[token.address as Address] = weiStr;
@@ -305,6 +305,7 @@ export const PartialWithdrawScreen = ({
                         maxAmount={token.withdrawableAmount}
                         totalAmount={token.withdrawableAmount}
                         onChange={(v) => handleAmountChange(token.symbol, v)}
+                        hasError={entered > token.withdrawableAmount}
                         showQuickSelects
                       />
                     </Flex>
@@ -347,9 +348,7 @@ export const PartialWithdrawScreen = ({
         gasCase="agent-withdraw"
         onFundGas={(gasError) => {
           setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
-          // Partial-withdraw signer is the AgentEOA. Force all native gas to the
-          // EOA in the Fund Agent flow rather than letting the EOA-vs-Safe split
-          // route it to the Safe based on a stale eoaTokenRequirements poll.
+          // The agent's signer pays this gas, so all of it goes to the signer.
           setFundEntrySource('gas-error');
           updateStep(STEPS.FUND_AGENT);
         }}

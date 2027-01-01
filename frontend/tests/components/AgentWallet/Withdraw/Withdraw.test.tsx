@@ -13,6 +13,7 @@ import { ServicesService } from '../../../../service/Services';
 import { TransferOutcome } from '../../../../types/Transfer';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
+  makeBalanceStatus,
   makeInsufficientGasError,
   makeTransferResult,
 } from '../../../helpers/factories';
@@ -21,6 +22,7 @@ import { createQueryClientWrapper } from '../../../helpers/queryClient';
 
 const mockGoto = jest.fn();
 const mockAgentWallet = {
+  balanceStatus: { status: 'fresh' },
   availableAssets: [
     { symbol: 'OLAS', amount: 0.7 },
     { symbol: 'XDAI', amount: 2 },
@@ -99,7 +101,10 @@ const decommission = async (
 };
 
 describe('Withdraw (decommission)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAgentWallet.balanceStatus = makeBalanceStatus();
+  });
 
   it('sends one request on a double click and holds Auto-run meanwhile', async () => {
     await decommission(new Promise(() => {}));
@@ -154,6 +159,39 @@ describe('Withdraw (decommission)', () => {
     expect(screen.getByText('2 XDAI')).toBeInTheDocument();
     expect(screen.queryByText(/WXDAI/)).not.toBeInTheDocument();
   });
+
+  it('names the tokens without an amount when no balance was ever read', async () => {
+    mockAgentWallet.balanceStatus = makeBalanceStatus({ status: 'never_read' });
+    await decommission(
+      Promise.resolve(
+        makeTransferResult({ outcome: 'unknown', transfers: [] }),
+      ),
+    );
+    expect(
+      screen
+        .getAllByTestId('transfer-row')
+        .map((row) => row.querySelector('.ant-typography')?.textContent),
+    ).toEqual(['OLAS', 'XDAI', 'WXDAI']);
+  });
+
+  it.each(['fresh', 'old', 'never_read'] as const)(
+    'sends with %s balances, and again on Try Again with Auto-run held',
+    async (status) => {
+      mockAgentWallet.balanceStatus = makeBalanceStatus({ status });
+      await decommission(
+        Promise.resolve(makeTransferResult({ outcome: 'not_sent' })),
+      );
+      expect(mockWithdrawBalance).toHaveBeenCalledTimes(1);
+      expect(isAutoRunHeld()).toBe(false);
+
+      mockWithdrawBalance.mockReturnValue(new Promise(() => {}));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+      });
+      expect(mockWithdrawBalance).toHaveBeenCalledTimes(2);
+      expect(isAutoRunHeld()).toBe(true);
+    },
+  );
 
   it.each([
     ['sent', 'Go to Pearl Wallet'],

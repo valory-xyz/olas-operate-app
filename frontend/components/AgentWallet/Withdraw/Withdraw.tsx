@@ -22,7 +22,7 @@ import { ChainAndAmountOverview } from './ChainAndAmountOverview';
 /** The agent's own assets, with the OLAS that comes back from staking added. */
 const useDecommissionTransfers = () => {
   const { selectedAgentConfig, selectedService } = useServices();
-  const { availableAssets } = useAgentWallet();
+  const { availableAssets, balanceStatus } = useAgentWallet();
   const { getStakedOlasBalanceByServiceConfigId } = useBalanceContext();
 
   const stakedOlas = getStakedOlasBalanceByServiceConfigId(
@@ -32,6 +32,13 @@ const useDecommissionTransfers = () => {
     availableAssets.filter(({ symbol }) => symbol === TokenSymbolMap.OLAS),
     'amount',
   );
+  // The list always holds OLAS, so it also names the staked part.
+  if (balanceStatus.status === 'never_read') {
+    return getRequestedTransfers(
+      selectedAgentConfig.evmHomeChainId,
+      availableAssets.map(({ symbol }) => ({ symbol })),
+    );
+  }
   return getRequestedTransfers(selectedAgentConfig.evmHomeChainId, [
     // Rounded, as 0.7 + 0.1 is 0.7999999999999999.
     {
@@ -90,14 +97,8 @@ export const Withdraw = ({ onBack }: EnterWithdrawalAddressProps) => {
         }}
         gasCase="agent-withdraw"
         onFundGas={(gasError) => {
-          // `prefill_amount_wei` is always the native gas token (backend contract:
-          // it's looked up from DEFAULT_EOA_TOPUPS[chain][ZERO_ADDRESS]), so key
-          // it by AddressZero — FundAgent maps AddressZero → the chain's native
-          // symbol automatically via TOKEN_CONFIG.
           setFundInitialValues({ [AddressZero]: gasError.prefill_amount_wei });
-          // The withdrawal signer is the AgentEOA. Force all native gas to the
-          // EOA in the Fund Agent flow rather than letting the EOA-vs-Safe split
-          // route it to the Safe based on a stale eoaTokenRequirements poll.
+          // The agent's signer pays this gas, so all of it goes to the signer.
           setFundEntrySource('gas-error');
           updateStep(STEPS.FUND_AGENT);
         }}

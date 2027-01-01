@@ -275,6 +275,23 @@ describe('PartialWithdrawScreen', () => {
       target: { value: '5' },
     });
 
+  const pasteXdai = (text: string) =>
+    fireEvent.paste(screen.getAllByRole('spinbutton')[1], {
+      clipboardData: { getData: () => text },
+    });
+
+  it('blocks a pasted amount above the withdrawable balance until it fits', () => {
+    renderScreen();
+    fireEvent.change(screen.getAllByRole('spinbutton')[2], {
+      target: { value: '1' },
+    });
+
+    pasteXdai('40.5');
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
+    pasteXdai('40');
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled();
+  });
+
   const withdraw = async (
     reply: Promise<ReturnType<typeof makeTransferResult>>,
   ) => {

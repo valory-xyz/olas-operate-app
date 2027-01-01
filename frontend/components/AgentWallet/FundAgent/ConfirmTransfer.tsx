@@ -152,8 +152,7 @@ export const ConfirmTransfer = ({
   const sendFunds = useCallback(
     async (moneyRequest: MoneyRequest) => {
       const result = await run(moneyRequest);
-      // Gas-error entry has been satisfied; future entries (e.g. via
-      // AgentLowBalanceAlert) should use the default EOA-vs-Safe split.
+      // The signer has its gas, so a later transfer is split as usual.
       if (result?.outcome === 'sent') setFundEntrySource('normal');
     },
     [run, setFundEntrySource],
