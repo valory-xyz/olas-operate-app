@@ -1,22 +1,18 @@
 import { ONE_SECOND_INTERVAL, THIRTY_SECONDS_INTERVAL } from '@/constants';
 
+const LIMIT_MS = THIRTY_SECONDS_INTERVAL;
+const DELAY_MS = 3 * ONE_SECOND_INTERVAL;
+
 type RetryOptions = {
-  limitMs?: number;
-  delayMs?: number;
   /** Stops the retries; the promise then never settles. */
   signal: AbortSignal;
   onFailedTry: (error: unknown) => void;
 };
 
-/** Calls `attempt` until it succeeds; rejects after `limitMs`, also when a try hangs. */
+/** Calls `attempt` until it succeeds; rejects after 30 seconds, also when a try hangs. */
 export const retryFor = <T>(
   attempt: () => Promise<T>,
-  {
-    limitMs = THIRTY_SECONDS_INTERVAL,
-    delayMs = 3 * ONE_SECOND_INTERVAL,
-    signal,
-    onFailedTry,
-  }: RetryOptions,
+  { signal, onFailedTry }: RetryOptions,
 ) =>
   new Promise<T>((resolve, reject) => {
     let isOver = false;
@@ -29,8 +25,8 @@ export const retryFor = <T>(
     };
     const limit = setTimeout(() => {
       end();
-      reject(new Error(`No success within ${limitMs} ms`));
-    }, limitMs);
+      reject(new Error(`No success within ${LIMIT_MS} ms`));
+    }, LIMIT_MS);
     signal.addEventListener('abort', end, { once: true });
 
     const tryOnce = () => {
@@ -43,7 +39,7 @@ export const retryFor = <T>(
         (error: unknown) => {
           if (isOver) return;
           onFailedTry(error);
-          delay = setTimeout(tryOnce, delayMs);
+          delay = setTimeout(tryOnce, DELAY_MS);
         },
       );
     };

@@ -19,15 +19,9 @@ const START_LIMIT_MS = 5 * 60 * 1000;
  *   showFailure: (failure: import('./startFailure').StartFailure) => void,
  *   cleanUpSteps: Record<string, () => unknown>,
  *   logger: { electron: (message: string) => void },
- *   limitMs?: number,
  * }} options `cleanUpSteps` run in order after a failure, each even if an earlier one failed
  */
-const createStart = ({
-  showFailure,
-  cleanUpSteps,
-  logger,
-  limitMs = START_LIMIT_MS,
-}) => {
+const createStart = ({ showFailure, cleanUpSteps, logger }) => {
   /**
    * @type {{ name: 'idle' | 'running' | 'loaded' | 'cancelled' }
    *   | { name: 'failed', failure: import('./startFailure').StartFailure }}
@@ -95,10 +89,10 @@ const createStart = ({
           fail(
             new StartError(
               { code: 'TIMEOUT' },
-              `Pearl did not load within ${limitMs} ms`,
+              `Pearl did not load within ${START_LIMIT_MS} ms`,
             ),
           ),
-        limitMs,
+        START_LIMIT_MS,
       );
       try {
         await launch();

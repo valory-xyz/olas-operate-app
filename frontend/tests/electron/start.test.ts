@@ -42,7 +42,7 @@ describe('createStart', () => {
       throw Object.assign(new Error('write'), { code: 'ENOSPC' });
     });
     await start.fail(new Error('the middleware stopped'));
-    await jest.advanceTimersByTimeAsync(LIMIT_MS);
+    expect(jest.getTimerCount()).toBe(0);
 
     expect(showFailure.mock.calls).toEqual([[{ code: 'DISK_FULL' }]]);
     for (const step of [closeMainWindow, createTray, stopDaemon]) {
