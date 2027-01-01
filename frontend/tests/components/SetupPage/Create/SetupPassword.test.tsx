@@ -16,8 +16,19 @@ const mockSetMnemonicExists = jest.fn();
 const mockError = jest.fn();
 
 jest.mock('../../../../hooks', () => ({
+  useSetup: () => ({ goto: mockGoto }),
+  useCreateFirstWallet: () =>
+    jest
+      .requireActual('../../../../hooks/useCreateFirstWallet')
+      .useCreateFirstWallet(),
+}));
+jest.mock('../../../../hooks/useSetup', () => ({
   useSetup: () => ({ goto: mockGoto, setPassword: mockSetPassword }),
+}));
+jest.mock('../../../../hooks/usePageState', () => ({
   usePageState: () => ({ setUserLoggedIn: mockSetUserLoggedIn }),
+}));
+jest.mock('../../../../hooks/useMnemonicExists', () => ({
   useMnemonicExists: () => ({ setMnemonicExists: mockSetMnemonicExists }),
 }));
 

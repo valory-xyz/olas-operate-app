@@ -10,7 +10,7 @@ import { parseApiError, parseSafeCreationError } from '@/utils';
  * Returns a list of available wallets
  */
 const getWallets = async (
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<MiddlewareWalletResponse[]> =>
   fetch(`${BACKEND_URL}/wallet`, {
     signal,

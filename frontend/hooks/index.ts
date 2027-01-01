@@ -1,3 +1,4 @@
+export * from './useAccountCheck';
 export * from './useAchievementPending';
 export * from './useActiveStakingProgramId';
 export * from './useActivityGoal';
@@ -27,6 +28,7 @@ export * from './useCompleteAgentSetup';
 export * from './useConnectSession';
 export * from './useConnectSettings';
 export * from './useCreateConnectService';
+export * from './useCreateFirstWallet';
 export * from './useDeployability';
 export * from './useDynamicRefetchInterval';
 export * from './useElectronApi';

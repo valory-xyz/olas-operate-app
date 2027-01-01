@@ -10,15 +10,13 @@ import {
 } from '@/components/ui/forms';
 import { COLOR, SETUP_SCREEN } from '@/constants';
 import { useMessageApi } from '@/context/MessageProvider';
-import { useMnemonicExists, usePageState, useSetup } from '@/hooks';
+import { useCreateFirstWallet, useSetup } from '@/hooks';
 import { AccountService } from '@/service/Account';
-import { WalletService } from '@/service/Wallet';
 import { getErrorMessage } from '@/utils';
 
 export const SetupPassword = () => {
-  const { goto, setPassword } = useSetup();
-  const { setUserLoggedIn } = usePageState();
-  const { setMnemonicExists } = useMnemonicExists();
+  const { goto } = useSetup();
+  const createFirstWallet = useCreateFirstWallet();
   const [form] = Form.useForm<PasswordSetupFieldsValues>();
   const message = useMessageApi();
   const [isLoading, setIsLoading] = useState(false);
@@ -32,17 +30,7 @@ export const SetupPassword = () => {
     setIsLoading(true);
     AccountService.createAccount(newPassword)
       .then(() => AccountService.loginAccount(newPassword))
-      .then(() => WalletService.createEoa())
-      .then(() => {
-        // Mnemonic is always created for new accounts
-        setMnemonicExists(true);
-        setUserLoggedIn();
-        // Hold the password in setup context so the backup-wallet step can
-        // eager-write canonical_backup_owner right after the user picks an
-        // address. Cleared by useApplyBackupDuringSetup once applied.
-        setPassword(newPassword);
-        goto(SETUP_SCREEN.SetupBackupSigner);
-      })
+      .then(() => createFirstWallet(newPassword))
       .catch((e: unknown) => {
         message.error(getErrorMessage(e));
       })

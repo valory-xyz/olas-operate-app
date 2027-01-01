@@ -16,10 +16,10 @@ export type PasswordLimiterStatus = {
   retry_after: number | null;
 };
 
-/**
- * Gets account status "is_setup"
- */
-const getAccount = () =>
+/** `missing`: there is account data, but not the file with the account's details. */
+export type AccountStatus = 'ready' | 'missing' | 'none';
+
+const getAccount = (): Promise<{ is_setup: boolean; status: AccountStatus }> =>
   fetch(`${BACKEND_URL}/account`, {
     headers: { ...CONTENT_TYPE_JSON_UTF8 },
   }).then((res) => {
