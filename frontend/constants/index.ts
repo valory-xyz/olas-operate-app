@@ -12,7 +12,6 @@ export * from './envVariables';
 export * from './errors';
 export * from './headers';
 export * from './intervals';
-export * from './onramp';
 export * from './pages';
 export * from './providers';
 export * from './reactQueryKeys';

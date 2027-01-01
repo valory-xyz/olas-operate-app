@@ -146,11 +146,6 @@ jest.mock('../../context/SharedProvider/SharedProvider', () => ({
     <div data-testid="shared-provider">{children}</div>
   ),
 }));
-jest.mock('../../context/OnRampProvider', () => ({
-  OnRampProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="on-ramp-provider">{children}</div>
-  ),
-}));
 jest.mock('../../context/PearlWalletProvider', () => ({
   PearlWalletProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="pearl-wallet-provider">{children}</div>
@@ -396,7 +391,6 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('settings-provider')).toBeInTheDocument();
     expect(screen.getByTestId('message-provider')).toBeInTheDocument();
     expect(screen.getByTestId('shared-provider')).toBeInTheDocument();
-    expect(screen.getByTestId('on-ramp-provider')).toBeInTheDocument();
     expect(screen.getByTestId('pearl-wallet-provider')).toBeInTheDocument();
     expect(screen.getByTestId('support-modal-provider')).toBeInTheDocument();
     expect(screen.getByTestId('layout')).toBeInTheDocument();
@@ -445,7 +439,7 @@ describe('AppRoot (_app)', () => {
     expect(screen.getByTestId('page-component')).toBeInTheDocument();
   });
 
-  describe.each(['/onramp', '/web3auth', '/web3auth-swap-owner'])(
+  describe.each(['/web3auth', '/web3auth-swap-owner'])(
     'popup route %s',
     (pathname) => {
       const popupProps = {
@@ -484,7 +478,6 @@ describe('AppRoot (_app)', () => {
           'auto-run-provider',
           'settings-provider',
           'shared-provider',
-          'on-ramp-provider',
           'pearl-wallet-provider',
           'support-modal-provider',
           'complete-setup-from-funding-runs',

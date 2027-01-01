@@ -20,7 +20,6 @@ import { ElectronApiProvider } from '@/context/ElectronApiProvider';
 import { MasterWalletProvider } from '@/context/MasterWalletProvider';
 import { MessageProvider } from '@/context/MessageProvider';
 import { OnlineStatusProvider } from '@/context/OnlineStatusProvider';
-import { OnRampProvider } from '@/context/OnRampProvider';
 import { PageStateProvider } from '@/context/PageStateProvider';
 import { PearlWalletProvider } from '@/context/PearlWalletProvider';
 import { RewardProvider } from '@/context/RewardProvider';
@@ -81,17 +80,15 @@ const mainProviders: ProviderStack = (page) => (
                           <SettingsProvider>
                             <MessageProvider>
                               <SharedProvider>
-                                <OnRampProvider>
-                                  <PearlWalletProvider>
-                                    <SupportModalProvider>
-                                      <OnboardingSurveyTimingClassifier />
-                                      <LegacyTabWelcomeAudience />
-                                      <CompleteSetupFromFundingRuns />
-                                      <EndStoppedConnectRuns />
-                                      {page}
-                                    </SupportModalProvider>
-                                  </PearlWalletProvider>
-                                </OnRampProvider>
+                                <PearlWalletProvider>
+                                  <SupportModalProvider>
+                                    <OnboardingSurveyTimingClassifier />
+                                    <LegacyTabWelcomeAudience />
+                                    <CompleteSetupFromFundingRuns />
+                                    <EndStoppedConnectRuns />
+                                    {page}
+                                  </SupportModalProvider>
+                                </PearlWalletProvider>
                               </SharedProvider>
                             </MessageProvider>
                           </SettingsProvider>

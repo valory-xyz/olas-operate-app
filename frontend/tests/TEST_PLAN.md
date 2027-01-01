@@ -41,7 +41,7 @@ Each phase has corresponding feature documentation in `docs/features/`. **Always
 | 3 | `balance.md`, `services.md` |
 | 4 | `staking-and-rewards.md` |
 | 5 | `funding-and-refill.md` |
-| 6 | `bridging.md`, `on-ramping.md`, `funding-and-refill.md` |
+| 6 | `funding-and-refill.md` |
 | 7 | `deployability-and-lifecycle.md`, `achievements.md`, `agent-settings.md`, `services.md`, `account.md` |
 | 8 | [`docs/features/autorun.md`](../../docs/features/autorun.md) |
 | 9 | (none — static data) |
@@ -56,7 +56,7 @@ Layer 2: Account, Wallet, Recovery (core identity + wallet ops + components)
 Layer 3: Balance, Services (core data providers)
 Layer 4: Staking, Rewards (contract interactions + staking components)
 Layer 5: Funding, Refill Requirements (aggregation logic + setup components)
-Layer 6: Bridging, On-ramping (cross-chain/fiat flows + all related components)
+Layer 6: Deposit flow
 Layer 7: Deployability, Service Lifecycle, Agent Updates (orchestration + components)
 Layer 8: Auto-run (depends on everything)
 Layer 9: Static Data, Types, ABIs
@@ -338,8 +338,6 @@ StakedAgentService (abstract base)
 - `hooks/useGetRefillRequirements.ts` — requirement aggregation + formatting
 - `hooks/useAgentFundingRequests.tsx` — agent funding needs consolidation
 - `hooks/useInitialFundingRequirements.ts` — first-time funding
-- `hooks/useGetBridgeRequirementsParams.ts` — bridge requirement params
-- `hooks/useGetOnRampRequirementsParams.ts` — on-ramp requirement params
 - `context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider.tsx` — consolidated provider
 - `service/Fund.ts` — fund API client
 - `hooks/useTotalNativeTokenRequired.ts` — total native token calc with freeze logic
@@ -352,47 +350,9 @@ StakedAgentService (abstract base)
 
 ---
 
-## Phase 6 — Bridging & On-ramping `[MEDIUM-HARD]` ✅ COMPLETE
+## Phase 6 — Deposit flow ✅ COMPLETE
 
-**Goal:** Cover the cross-chain and fiat-to-crypto flows — hooks, services, context, AND components together.
-
-**Bridging (hooks & service):**
-- `service/Bridge.ts` — bridge API client
-- `hooks/useBridgingSteps.ts` — bridge execution workflow + polling
-- `hooks/useBridgeRefillRequirements.ts` — bridge requirements polling
-- `hooks/useBridgeRefillRequirementsOnDemand.ts` — on-demand bridge query
-
-**Bridging (components):**
-- `components/Bridge/Bridge.tsx` — bridge entry component
-- `components/Bridge/BridgeTransferFlow.tsx` — transfer flow
-- `components/Bridge/BridgeInProgress/BridgeInProgress.tsx` — progress display
-- `components/Bridge/BridgeInProgress/BridgingSteps.tsx` — step display
-- `components/Bridge/BridgeInProgress/useRetryBridge.ts` — retry logic hook
-- `components/Bridge/BridgeInProgress/useMasterSafeCreateAndTransferSteps.ts` — safe transfer steps hook
-- `components/Bridge/BridgeOnEvm/BridgeOnEvm.tsx` — EVM bridge
-- `components/Bridge/BridgeOnEvm/DepositForBridging.tsx` — deposit for bridge
-
-**On-ramping (hooks & context):**
-- `hooks/useOnRampContext.ts` — on-ramp context accessor
-- `context/OnRampProvider.tsx` — on-ramp flow state (310 lines)
-
-**On-ramping (components):**
-- `components/OnRamp/OnRamp.tsx` — on-ramp entry component
-- `components/OnRamp/hooks/useBridgeRequirementsUtils.ts` — bridge requirements utils hook
-- `components/OnRamp/OnRampPaymentSteps/OnRampPaymentSteps.tsx` — payment steps
-- `components/OnRamp/OnRampPaymentSteps/useBuyCryptoStep.tsx` — buy crypto step hook
-- `components/OnRamp/OnRampPaymentSteps/useCreateAndTransferFundsToMasterSafeSteps.tsx` — transfer steps hook
-- `components/OnRamp/OnRampPaymentSteps/useSwapFundsStep.tsx` — swap funds step hook
-- `components/OnRamp/PayingReceivingTable/PayingReceivingTable.tsx` — payment table
-- `components/OnRamp/PayingReceivingTable/useBridgeRequirementsQuery.ts` — bridge query hook
-- `components/OnRampIframe/OnRampIframe.tsx` — iframe wrapper
-
-**Deposit flow (related):**
 - `components/PearlDeposit/Deposit/Deposit.tsx` — deposit component
-- `components/PearlDeposit/SelectPaymentMethod/SelectPaymentMethod.tsx` — payment method selection
-- `components/PearlDeposit/SelectPaymentMethod/BridgeCryptoOn.tsx` — bridge option
-- `components/PearlDeposit/SelectPaymentMethod/OnRampCryptoOn.tsx` — on-ramp option
-- `components/PearlDeposit/SelectPaymentMethod/TransferCryptoOn.tsx` — transfer option
 
 ---
 
@@ -512,7 +472,7 @@ AutoRunProvider.tsx
 - `constants/achievement.ts`, `constants/address.ts`, `constants/agent.ts`, `constants/chains.ts`
 - `constants/colors.ts`, `constants/contract.ts`, `constants/defaults.ts`, `constants/deployment.ts`
 - `constants/env.ts`, `constants/envVariables.ts`, `constants/headers.ts`, `constants/intervals.ts`
-- `constants/onramp.ts`, `constants/pages.ts`, `constants/providers.ts`, `constants/reactQueryKeys.ts`
+- `constants/pages.ts`, `constants/providers.ts`, `constants/reactQueryKeys.ts`
 - `constants/screen.ts`, `constants/serviceRegistryL2ServiceState.ts`, `constants/setupScreen.ts`
 - `constants/stakingProgram.ts`, `constants/symbols.ts`, `constants/urls.ts`, `constants/wallet.ts`
 - `constants/x402.ts`
@@ -555,7 +515,6 @@ AutoRunProvider.tsx
 **Pages:**
 - `pages/_app.tsx` — app wrapper
 - `pages/index.tsx` — home
-- `pages/onramp.tsx` — on-ramp page
 - `pages/web3auth.tsx`, `pages/web3auth-swap-owner.tsx` — web3auth pages
 
 ---
@@ -570,7 +529,7 @@ AutoRunProvider.tsx
 | 3 | Balance & Services | MEDIUM-HARD | ✅ COMPLETE |
 | 4 | Staking & Rewards | HARD | ✅ COMPLETE |
 | 5 | Funding & Refill | MEDIUM-HARD | ✅ COMPLETE |
-| 6 | Bridging & On-ramping | MEDIUM-HARD | ✅ COMPLETE |
+| 6 | Deposit flow | MEDIUM | ✅ COMPLETE |
 | 7 | Deployability & Lifecycle | HARD | ✅ COMPLETE |
 | 8 | Auto-run System | VERY HARD | ✅ COMPLETE |
 | 9 | Static Data & Pure Types | EASY | Not started |

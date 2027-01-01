@@ -20,7 +20,7 @@ const forwardedRequestHeader = (
 
 describe('CSP middleware', () => {
   it('report-only header and nonce on every page', () => {
-    ['/', '/onramp', '/web3auth', '/web3auth-swap-owner'].forEach((path) => {
+    ['/', '/web3auth', '/web3auth-swap-owner'].forEach((path) => {
       const response = run(path);
       const policy = response.headers.get(
         'Content-Security-Policy-Report-Only',
@@ -49,7 +49,7 @@ describe('CSP middleware', () => {
     const matches = (path: string) => new RegExp(`^${source}$`).test(path);
 
     expect(matches('/')).toBe(true);
-    expect(matches('/onramp')).toBe(true);
+    expect(matches('/web3auth')).toBe(true);
     expect(matches('/_next/static/chunks/main.js')).toBe(false);
     expect(matches('/favicon.ico')).toBe(false);
   });

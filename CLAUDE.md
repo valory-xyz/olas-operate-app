@@ -38,7 +38,7 @@ The application uses a multi-layered communication architecture:
    - Window controls: `electronAPI.{closeApp,minimizeApp,setTrayIcon,setIsAppLoaded}`
    - Notifications: `electronAPI.showNotification`
    - Logging / support: `electronAPI.{saveLogs,saveLogsForSupport,cleanupSupportLogs,logEvent,nextLogError,readFile,openPath,getAppVersion}`
-   - Managed child windows: `electronAPI.{onRampWindow,web3AuthWindow,web3AuthSwapOwnerWindow,termsAndConditionsWindow}` (each window has `show`/`close` + result callbacks)
+   - Managed child windows: `electronAPI.{web3AuthWindow,web3AuthSwapOwnerWindow,termsAndConditionsWindow}` (each window has `show`/`close` + result callbacks)
    - OS wake-lock (keeps device awake during AutoRun): `electronAPI.wakeLock.{start,stop}`
    - Connect agent's local server (proxied through main — that server enables no CORS): `electronAPI.connect.{startSession,getSettings}`
    - In-app auto-updater: `electronAPI.autoUpdater.{checkForUpdates,downloadUpdate,cancelDownload,quitAndInstall,onUpdateAvailable,onDownloadProgress,onUpdateDownloaded,onUpdateError,onUpdateNotAvailable}`
@@ -51,12 +51,12 @@ The application uses a multi-layered communication architecture:
 
 3. **Web content isolation** (`electron/windows/`):
    - The agent UI (Profile tab) is a `WebContentsView` in its own persistent session (`AGENT_UI_PARTITION`, `electron/windows/agentUi.js`) that grants no browser permissions and opens no window in-app, drawn over the area `AgentUiView` reports through `electronAPI.agentUi.setBounds` (only the part its scrolling containers show; `null` hides it under Pearl's overlays or when less than 48px of either side shows; `agentUi.close` on unmount). A crashed agent UI is rebuilt at the bounds it was shown at, at most 3 times a minute.
-   - Each kind of popup window (on-ramp, Web3Auth, swap-owner, terms) has its own in-memory session, shared by windows of that kind (`POPUP_PARTITIONS` in `electron/constants/index.js`); only the main window's page gets the token header.
+   - Each kind of popup window (Web3Auth, swap-owner, terms) has its own in-memory session, shared by windows of that kind (`POPUP_PARTITIONS` in `electron/constants/index.js`); only the main window's page gets the token header.
    - The child-window routes (`POPUP_ROUTES` in `frontend/constants/pages.ts`) skip the daemon-backed providers: they keep `AppRoot`'s shared wrappers (`ElectronApiProvider`, `QueryClientProvider`, antd's `ConfigProvider`) and add only `OnlineStatusProvider`, `PageStateProvider` and `SetupProvider` (`frontend/pages/_app.tsx`). A component on those pages cannot use another provider, nor call the daemon.
    - Pearl's pages carry a report-only Content-Security-Policy with a per-document nonce, set by `frontend/middleware.ts` (policy in `frontend/utils/contentSecurityPolicy.ts`) and rendered by `frontend/pages/_document.tsx`; violations go to `electron.log`, including those raised before the app mounts. Inline `<script>`/`<style>` tags need that nonce. Every page renders per request (`AppRoot.getInitialProps`) so each document gets its own nonce.
 
 4. **Frontend State Management**:
-   - React Context providers in `/frontend/context/` (one provider per folder). Non-exhaustive list of load-bearing providers: `ServicesProvider`, `BalanceProvider`, `StakingContractDetailsProvider`, `StakingProgramProvider`, `MasterWalletProvider`, `PearlWalletProvider`, `RewardProvider`, `SetupProvider`, `SettingsProvider`, `StoreProvider`, `PageStateProvider`, `OnRampProvider`, `OnlineStatusProvider`, `MessageProvider`, `SupportModalProvider`, `ElectronApiProvider`, `AutoRunProvider`, `BalancesAndRefillRequirementsProvider`, `SharedProvider`. Read `frontend/context/` before assuming a provider doesn't exist.
+   - React Context providers in `/frontend/context/` (one provider per folder). Non-exhaustive list of load-bearing providers: `ServicesProvider`, `BalanceProvider`, `StakingContractDetailsProvider`, `StakingProgramProvider`, `MasterWalletProvider`, `PearlWalletProvider`, `RewardProvider`, `SetupProvider`, `SettingsProvider`, `StoreProvider`, `PageStateProvider`, `OnlineStatusProvider`, `MessageProvider`, `SupportModalProvider`, `ElectronApiProvider`, `AutoRunProvider`, `BalancesAndRefillRequirementsProvider`, `SharedProvider`. Read `frontend/context/` before assuming a provider doesn't exist.
    - Electron-native persistence via `electron-store` (`electron/store.js`) — see Electron Store Schema below. All other state lives in `.operate/pearl_store.json` served by the Python backend.
 
 ### Service Templates & Agents
@@ -106,10 +106,10 @@ IPC handles: `store`, `store-get`, `store-set`, `store-delete`, `store-clear`. N
 - Electron preload (IPC surface): `electron/preload.js`
 - Electron store (native schema): `electron/store.js`
 - Electron feature modules (e.g. logs): `electron/features/`
-- Electron child windows and views (main-window guards, splash, agent UI view, on-ramp, web3auth, T&C): `electron/windows/`
+- Electron child windows and views (main-window guards, splash, agent UI view, web3auth, T&C): `electron/windows/`
 - System tray component: `electron/components/PearlTray.js`
-- Frontend entry: `frontend/pages/_app.tsx` and `_document.tsx` (plus `index.tsx`, `onramp.tsx`, `web3auth.tsx`, `web3auth-swap-owner.tsx` — the last three are Electron child-window pages)
-- Components: `frontend/components/` — mix of folders and top-level `.tsx` files, grouped into **shared UI** (`ui/`), **page/flow** folders (`SetupPage/`, `MainPage/`, `SelectStakingPage/`, `SettingsPage/`, `UpdateAgentPage/`, `PearlWallet/`, `PearlDeposit/`, `AccountRecovery/`), **agent-specific** (`AgentStaking/`, `AgentWallet/`, `AgentForms/`, `AgentIntroduction/`, plus single-file `AgentLowBalanceAlert.tsx`, `AgentNft.tsx`, `StakingContractCard.tsx`), **flows** (`Bridge/`, `OnRamp/`, `OnRampIframe/`, `Web3AuthIframe/`, `ConfirmSwitch/`, plus `FundPearlWallet.tsx`), **modals/alerts** (`AchievementModal/`, `SupportModal/`, `ErrorBoundary/`), **utilities** (`Layout/`, `Pages/`, `custom-icons/`, plus `ExportLogsButton.tsx`). Grep before creating a new top-level folder or file.
+- Frontend entry: `frontend/pages/_app.tsx` and `_document.tsx` (plus `index.tsx`, `web3auth.tsx`, `web3auth-swap-owner.tsx` — the last two are Electron child-window pages)
+- Components: `frontend/components/` — mix of folders and top-level `.tsx` files, grouped into **shared UI** (`ui/`), **page/flow** folders (`SetupPage/`, `MainPage/`, `SelectStakingPage/`, `SettingsPage/`, `UpdateAgentPage/`, `PearlWallet/`, `PearlDeposit/`, `AccountRecovery/`), **agent-specific** (`AgentStaking/`, `AgentWallet/`, `AgentForms/`, `AgentIntroduction/`, plus single-file `AgentLowBalanceAlert.tsx`, `AgentNft.tsx`, `StakingContractCard.tsx`), **flows** (`FundingFlow/`, `MoneyAction/`, `Web3AuthIframe/`, `ConfirmSwitch/`, plus `FundPearlWallet.tsx`), **modals/alerts** (`AchievementModal/`, `SupportModal/`, `ErrorBoundary/`), **utilities** (`Layout/`, `Pages/`, `custom-icons/`, plus `ExportLogsButton.tsx`). Grep before creating a new top-level folder or file.
 - Domain types: `frontend/types/` (17 files — `Autonolas.ts` is staking/rewards hub; `ElectronApi.ts` defines `PearlStore`)
 - Service definitions: `frontend/constants/serviceTemplates/` (directory)
 - Agent configs: `frontend/config/agents.ts`

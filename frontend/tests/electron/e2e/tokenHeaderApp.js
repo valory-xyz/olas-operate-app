@@ -12,7 +12,7 @@ const { configureSessionCertificates } = require(
 );
 const { secureMainWindow } = require(`${ELECTRON}/windows/mainWindow`);
 const { createAgentUiController } = require(`${ELECTRON}/windows/agentUi`);
-const { registerOnRampIpc } = require(`${ELECTRON}/windows/onRamp`);
+const { handleWeb3AuthWindowShow } = require(`${ELECTRON}/windows/web3auth`);
 const {
   AGENT_UI_PARTITION,
   POPUP_PARTITIONS,
@@ -22,7 +22,7 @@ const TOKEN = process.env.E2E_LAUNCH_TOKEN;
 const CALLERS = ['main', 'subframe', 'agent-ui', 'popup'];
 const ISOLATED_CALLERS = {
   'agent-ui': AGENT_UI_PARTITION,
-  popup: POPUP_PARTITIONS.ONRAMP,
+  popup: POPUP_PARTITIONS.WEB3AUTH,
 };
 const TIMEOUT_MS = 30000;
 
@@ -114,7 +114,7 @@ app.whenReady().then(async () => {
 
   const pearl = pageServer({
     '/': `${callMiddleware(middlewareOrigin, 'main')}<iframe src="${agentUiUrl}/frame"></iframe>`,
-    '/onramp': callMiddleware(middlewareOrigin, 'popup'),
+    '/web3auth': callMiddleware(middlewareOrigin, 'popup'),
   });
   const pearlOrigin = `http://localhost:${await listen(pearl, 'localhost')}`;
 
@@ -148,16 +148,7 @@ app.whenReady().then(async () => {
     height: 300,
   });
 
-  const onRampHandlers = {};
-  registerOnRampIpc(
-    {
-      handle: (channel, handler) => {
-        onRampHandlers[channel] = handler;
-      },
-    },
-    { getBaseUrl: () => pearlOrigin, getSize: () => ({ width: 400, height: 300 }) },
-  );
-  await onRampHandlers['onramp-window-show']({}, 1, 'Gnosis', 'XDAI', '');
+  handleWeb3AuthWindowShow(pearlOrigin);
 
   setTimeout(() => finish(received, 1), TIMEOUT_MS);
 }).catch((error) => {

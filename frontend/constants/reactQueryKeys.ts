@@ -1,8 +1,5 @@
 import { AgentType, Safe } from '@/constants';
-import { BridgeRefillRequirementsRequest } from '@/types/Bridge';
 import { Maybe } from '@/types/Util';
-
-import { SupportedMiddlewareChain } from './chains';
 
 export const REACT_QUERY_KEYS = {
   // account
@@ -118,24 +115,6 @@ export const REACT_QUERY_KEYS = {
 
   ALL_BALANCES_AND_REFILL_REQUIREMENTS_KEY: (servicesConfigId: string[]) =>
     ['allChainBalancesAndRefillRequirements', ...servicesConfigId] as const,
-
-  // bridge
-  BRIDGE_REFILL_REQUIREMENTS_KEY: (
-    params: BridgeRefillRequirementsRequest,
-    type = 'default',
-  ) => ['bridgeRefillRequirements', params, type] as const,
-  BRIDGE_REFILL_REQUIREMENTS_KEY_ON_DEMAND: (
-    params: BridgeRefillRequirementsRequest,
-  ) => ['useBridgeRefillRequirementsOnDemand', params] as const,
-  BRIDGE_STATUS_BY_QUOTE_ID_KEY: (quoteId: string) =>
-    ['bridgeStatusByQuoteId', quoteId] as const,
-  BRIDGE_EXECUTE_KEY: (quoteId: string) => ['bridgeExecute', quoteId] as const,
-
-  // on ramp
-  ON_RAMP_QUOTE_KEY: (
-    chain: SupportedMiddlewareChain,
-    amount: number | string,
-  ) => ['onRampQuote', chain, amount] as const,
 
   // is outdated
   IS_PEARL_OUTDATED_KEY: ['isPearlOutdated'] as const,

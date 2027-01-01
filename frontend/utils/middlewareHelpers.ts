@@ -1,9 +1,4 @@
-import {
-  getNativeTokenSymbol,
-  TOKEN_CONFIG,
-  TokenSymbol,
-} from '@/config/tokens';
-import { AddressZero } from '@/constants/address';
+import { getNativeTokenSymbol, TokenSymbol } from '@/config/tokens';
 import {
   EvmChainId,
   EvmChainName,
@@ -12,15 +7,6 @@ import {
   MiddlewareChain,
   SupportedMiddlewareChain,
 } from '@/constants/chains';
-import {
-  ON_RAMP_CHAIN_MAP,
-  OnRampChainId,
-  TRANSAK_NETWORKS,
-  TransakNetwork,
-} from '@/constants/onramp';
-import { Address } from '@/types/Address';
-
-import { areAddressesEqual } from './address';
 
 /**
  * Converts middleware chain enums to chain ids
@@ -67,42 +53,4 @@ export const asMiddlewareChain = (chainId: EvmChainId) => {
   );
   if (!chain) throw new Error(`Invalid chain id: ${chainId}`);
   return chain;
-};
-
-/**
- * To get token details based on the provided token address.
- *
- * For example, if the chain is Gnosis and the token address is AddressZero (native token),
- * it will return the details of the XDAI token such as symbol, decimals, and address.
- */
-export const getTokenDetailsFromAddress = (
-  chainId: MiddlewareChain,
-  tokenAddress: Address,
-) => {
-  const chainConfigs = TOKEN_CONFIG[asEvmChainId(chainId)];
-  const details = Object.values(chainConfigs).find((tokenInfo) => {
-    if (tokenAddress === AddressZero && !tokenInfo.address) return true;
-    return areAddressesEqual(tokenInfo.address, tokenAddress);
-  });
-
-  if (!details) {
-    throw new Error(`Token details not found for address: ${tokenAddress}`);
-  }
-
-  return details;
-};
-
-export const onRampTargetOf = (
-  homeChainId: EvmChainId,
-): {
-  chainId: OnRampChainId;
-  networkName: TransakNetwork;
-  cryptoCurrencyCode: TokenSymbol;
-} => {
-  const chainId = ON_RAMP_CHAIN_MAP[asMiddlewareChain(homeChainId)];
-  return {
-    chainId,
-    networkName: TRANSAK_NETWORKS[chainId],
-    cryptoCurrencyCode: getNativeTokenSymbol(chainId),
-  };
 };

@@ -34,25 +34,14 @@ const WindowControlsContainer = styled.div`
 
 export const WindowControls = () => {
   const router = useRouter();
-  const {
-    closeApp,
-    minimizeApp,
-    onRampWindow,
-    web3AuthWindow,
-    web3AuthSwapOwnerWindow,
-  } = useElectronApi();
-  const isOnRamp = router.pathname === POPUP_ROUTES.OnRamp;
+  const { closeApp, minimizeApp, web3AuthWindow, web3AuthSwapOwnerWindow } =
+    useElectronApi();
   const isWeb3Auth = router.pathname === POPUP_ROUTES.Web3Auth;
   const isWeb3AuthSwapOwner =
     router.pathname === POPUP_ROUTES.Web3AuthSwapOwner;
   const isNotMain = isPopupRoute(router.pathname);
 
   const handleClose = useCallback(() => {
-    if (isOnRamp) {
-      onRampWindow?.close?.();
-      return;
-    }
-
     if (isWeb3Auth) {
       web3AuthWindow?.close?.();
       return;
@@ -67,10 +56,8 @@ export const WindowControls = () => {
     closeApp();
   }, [
     closeApp,
-    isOnRamp,
     isWeb3Auth,
     isWeb3AuthSwapOwner,
-    onRampWindow,
     web3AuthWindow,
     web3AuthSwapOwnerWindow,
   ]);

@@ -88,18 +88,6 @@ describe('useFeatureFlag', () => {
         const { result } = renderHook(() => useFeatureFlag('backup-via-safe'));
         expect(result.current).toBe(true);
       });
-
-      it('returns true for bridge-onboarding', () => {
-        const { result } = renderHook(() =>
-          useFeatureFlag('bridge-onboarding'),
-        );
-        expect(result.current).toBe(true);
-      });
-
-      it('returns true for on-ramp', () => {
-        const { result } = renderHook(() => useFeatureFlag('on-ramp'));
-        expect(result.current).toBe(true);
-      });
     });
 
     describe('Modius (backup-via-safe disabled)', () => {
@@ -118,18 +106,6 @@ describe('useFeatureFlag', () => {
         const { result } = renderHook(() => useFeatureFlag('backup-via-safe'));
         expect(result.current).toBe(false);
       });
-
-      it('returns true for bridge-onboarding', () => {
-        const { result } = renderHook(() =>
-          useFeatureFlag('bridge-onboarding'),
-        );
-        expect(result.current).toBe(true);
-      });
-
-      it('returns true for on-ramp', () => {
-        const { result } = renderHook(() => useFeatureFlag('on-ramp'));
-        expect(result.current).toBe(true);
-      });
     });
   });
 
@@ -140,15 +116,10 @@ describe('useFeatureFlag', () => {
       });
 
       const { result } = renderHook(() =>
-        useFeatureFlag([
-          'withdraw-funds',
-          'backup-via-safe',
-          'bridge-onboarding',
-          'on-ramp',
-        ]),
+        useFeatureFlag(['withdraw-funds', 'backup-via-safe']),
       );
 
-      expect(result.current).toEqual([true, true, true, true]);
+      expect(result.current).toEqual([true, true]);
     });
 
     it('returns array with false for Modius backup-via-safe', () => {
@@ -157,15 +128,10 @@ describe('useFeatureFlag', () => {
       });
 
       const { result } = renderHook(() =>
-        useFeatureFlag([
-          'withdraw-funds',
-          'backup-via-safe',
-          'bridge-onboarding',
-          'on-ramp',
-        ]),
+        useFeatureFlag(['withdraw-funds', 'backup-via-safe']),
       );
 
-      expect(result.current).toEqual([true, false, true, true]);
+      expect(result.current).toEqual([true, false]);
     });
 
     it('returns single-element array for array with one flag', () => {
