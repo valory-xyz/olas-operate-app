@@ -9,17 +9,30 @@ import { useStore } from './useStore';
 export const useIsInitiallyFunded = () => {
   const { storeState } = useStore();
   const electronApi = useElectronApi();
-  const { selectedAgentType, selectedServiceConfigId } = useServices();
+  const { services, selectedAgentType, selectedServiceConfigId } =
+    useServices();
+
+  /** An Agent Safe exists only once the agent was set up, even if the record is lost. */
+  const hasAgentSafe = useCallback(
+    (serviceConfigId: string) => {
+      const service = services?.find(
+        ({ service_config_id }) => service_config_id === serviceConfigId,
+      );
+      return !!service?.chain_configs?.[service.home_chain]?.chain_data
+        ?.multisig;
+    },
+    [services],
+  );
 
   const isInitialFunded = useMemo(() => {
-    const stored = storeState?.[selectedAgentType]?.isInitialFunded;
-    if (stored === undefined) return;
+    if (!storeState || !selectedServiceConfigId) return;
+    if (hasAgentSafe(selectedServiceConfigId)) return true;
+    const stored = storeState[selectedAgentType]?.isInitialFunded;
     // We can't handle boolean before the one-time migration
     if (typeof stored === 'boolean') return;
-    if (!selectedServiceConfigId) return undefined;
     // If the service has no entry in the record, it hasn't been funded yet
-    return stored[selectedServiceConfigId] ?? false;
-  }, [storeState, selectedAgentType, selectedServiceConfigId]);
+    return stored?.[selectedServiceConfigId] ?? false;
+  }, [storeState, selectedAgentType, selectedServiceConfigId, hasAgentSafe]);
 
   const setIsInitiallyFunded = useCallback(() => {
     if (!selectedServiceConfigId) return;
@@ -80,13 +93,14 @@ export const useIsInitiallyFunded = () => {
   /** Check if a specific instance is initially funded */
   const isInstanceInitiallyFunded = useCallback(
     (serviceConfigId: string, agentType: AgentType) => {
+      if (hasAgentSafe(serviceConfigId)) return true;
       const stored = storeState?.[agentType]?.isInitialFunded;
       if (stored === undefined) return false;
       // Legacy boolean: treat as-is until migration converts to per-service record
       if (typeof stored === 'boolean') return stored;
       return stored[serviceConfigId] ?? false;
     },
-    [storeState],
+    [storeState, hasAgentSafe],
   );
 
   return {

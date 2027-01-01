@@ -2,10 +2,14 @@ import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 
 import { AgentMap } from '../../constants/agent';
+import { MiddlewareChainMap } from '../../constants/chains';
 import { useIsInitiallyFunded } from '../../hooks/useIsInitiallyFunded';
 import { PearlStore } from '../../types/ElectronApi';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
+  makeChainConfig,
+  makeService,
+  MOCK_MULTISIG_ADDRESS,
   MOCK_SERVICE_CONFIG_ID_2,
   MOCK_SERVICE_CONFIG_ID_3,
 } from '../helpers/factories';
@@ -122,11 +126,11 @@ describe('useIsInitiallyFunded', () => {
   });
 
   describe('reading (missing data)', () => {
-    it('returns undefined when agent settings are missing from store', () => {
+    it('returns false when the store has no record for the agent', () => {
       mockUseStore.mockReturnValue({ storeState: {} });
 
       const { result } = renderHook(() => useIsInitiallyFunded());
-      expect(result.current.isInitialFunded).toBeUndefined();
+      expect(result.current.isInitialFunded).toBe(false);
     });
 
     it('returns undefined when storeState is undefined', () => {
@@ -134,6 +138,38 @@ describe('useIsInitiallyFunded', () => {
 
       const { result } = renderHook(() => useIsInitiallyFunded());
       expect(result.current.isInitialFunded).toBeUndefined();
+    });
+  });
+
+  describe('reading (agent with an Agent Safe)', () => {
+    it.each([
+      ['no record', {}],
+      ['a record that says not funded', { [DEFAULT_SERVICE_CONFIG_ID]: false }],
+    ])('counts as set up with %s', (_, isInitialFunded) => {
+      mockUseServices.mockReturnValue({
+        services: [
+          makeService({
+            home_chain: MiddlewareChainMap.GNOSIS,
+            chain_configs: makeChainConfig(MiddlewareChainMap.GNOSIS, {
+              multisig: MOCK_MULTISIG_ADDRESS,
+            }),
+          }),
+        ],
+        selectedAgentType: AgentMap.PredictTrader,
+        selectedServiceConfigId: DEFAULT_SERVICE_CONFIG_ID,
+      });
+      mockUseStore.mockReturnValue({
+        storeState: { [AgentMap.PredictTrader]: { isInitialFunded } },
+      });
+
+      const { result } = renderHook(() => useIsInitiallyFunded());
+      expect(result.current.isInitialFunded).toBe(true);
+      expect(
+        result.current.isInstanceInitiallyFunded(
+          DEFAULT_SERVICE_CONFIG_ID,
+          AgentMap.PredictTrader,
+        ),
+      ).toBe(true);
     });
   });
 
