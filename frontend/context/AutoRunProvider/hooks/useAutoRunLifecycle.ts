@@ -29,6 +29,7 @@ import { ScanOptions, ScanResult } from './useAutoRunScanner';
 import { useAutoRunVerboseLogger } from './useAutoRunVerboseLogger';
 
 type UseAutoRunLifecycleParams = {
+  isHeld: () => boolean;
   enabled: boolean;
   runningAgentType: AgentType | null;
   runningServiceConfigId: string | null;
@@ -94,6 +95,7 @@ type UseAutoRunLifecycleParams = {
  * - lifecycle rotates to next candidate and starts scan
  */
 export const useAutoRunLifecycle = ({
+  isHeld,
   enabled,
   runningAgentType,
   runningServiceConfigId,
@@ -586,7 +588,7 @@ export const useAutoRunLifecycle = ({
     const intervalId = setInterval(() => {
       const currentId = runningServiceConfigIdRef.current;
       if (!enabledRef.current || !currentId) return;
-      if (isRotatingRef.current) return;
+      if (isRotatingRef.current || isHeld()) return;
 
       const stopRetryBackoffUntil =
         stopRetryBackoffUntilRef.current[currentId] ?? 0;
@@ -663,11 +665,11 @@ export const useAutoRunLifecycle = ({
           // We stopped a running agent to get here, so a start that did not
           // take leaves the queue idle. Schedule a rescan rather than relying
           // on the resume effect noticing, which is what `rotateToNext` does
-          // on its own failure paths. `ABORTED` is auto-run being switched
-          // off mid-recovery — not a failure, and nothing should restart it.
+          // on its own failure paths. Auto-run switched off mid-recovery is
+          // not a failure, and nothing should restart it.
           if (
             startResult.status !== AUTO_RUN_START_STATUS.STARTED &&
-            startResult.status !== AUTO_RUN_START_STATUS.ABORTED
+            enabledRef.current
           ) {
             logMessage(
               `eviction recovery start failed for ${currentId}: ${startResult.status}${
@@ -690,6 +692,7 @@ export const useAutoRunLifecycle = ({
   }, [
     enabled,
     enabledRef,
+    isHeld,
     lastRewardsEligibilityRef,
     logMessage,
     logVerbose,
@@ -709,7 +712,7 @@ export const useAutoRunLifecycle = ({
     const intervalId = setInterval(() => {
       const currentId = runningServiceConfigIdRef.current;
       if (!enabledRef.current || !currentId) return;
-      if (isRotatingRef.current) return;
+      if (isRotatingRef.current || isHeld()) return;
 
       const runningSince = runningSinceRef.current;
       if (!runningSince) return;
@@ -756,6 +759,7 @@ export const useAutoRunLifecycle = ({
   }, [
     enabled,
     enabledRef,
+    isHeld,
     lastRewardsEligibilityRef,
     logMessage,
     logVerbose,

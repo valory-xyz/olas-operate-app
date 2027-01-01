@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { AGENT_CONFIG } from '@/config/agents';
 import { AgentMap, AgentType, EvmChainId } from '@/constants';
+import { useAutoRunHold } from '@/context/AutoRunHoldProvider';
 import {
   useActivityGoal,
   useAgentRunning,
@@ -146,6 +147,7 @@ export const useAutoRunController = ({
   }, [stakingRewardsDetails]);
   const { runningAgentType, runningServiceConfigId } = useAgentRunning();
   const { startService } = useStartService();
+  const { isHeld, trackAttempt } = useAutoRunHold();
   const { logMessage } = useLogAutoRunEvent();
 
   // Balance and refill requirements — keyed per serviceConfigId, not selection-dependent.
@@ -340,6 +342,8 @@ export const useAutoRunController = ({
     startAgentWithRetries,
     stopAgentWithRecovery,
   } = useAutoRunOperations({
+    isHeld,
+    trackAttempt,
     enabled,
     enabledRef,
     runningServiceConfigIdRef,
@@ -413,6 +417,7 @@ export const useAutoRunController = ({
   );
 
   const { stopCurrentRunningAgent } = useAutoRunLifecycle({
+    isHeld,
     enabled,
     runningAgentType,
     runningServiceConfigId,

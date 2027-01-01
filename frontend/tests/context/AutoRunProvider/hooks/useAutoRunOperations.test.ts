@@ -8,6 +8,7 @@ import {
   RewardSnapshot,
   StallClock,
 } from '../../../../context/AutoRunProvider/types';
+import { makeUnheldAutoRunHold } from '../../../helpers/autoRunMocks';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAutoRunAgentMeta,
@@ -55,6 +56,7 @@ const { notifyGoalReached: mockNotifyGoalReached } = jest.requireMock(
 ) as { notifyGoalReached: jest.Mock };
 
 const makeHookParams = () => ({
+  ...makeUnheldAutoRunHold(),
   enabled: true,
   enabledRef: { current: true },
   runningServiceConfigIdRef: { current: null as string | null },

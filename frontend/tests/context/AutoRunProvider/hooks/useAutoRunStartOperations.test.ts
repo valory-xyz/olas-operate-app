@@ -1,9 +1,13 @@
 import { renderHook } from '@testing-library/react';
-import { act } from 'react';
+import { act, useState } from 'react';
 
 import { AGENT_CONFIG } from '../../../../config/agents';
 import { AgentMap } from '../../../../constants/agent';
 import { MiddlewareDeploymentStatusMap } from '../../../../constants/deployment';
+import {
+  AutoRunHoldProvider,
+  useAutoRunHold,
+} from '../../../../context/AutoRunHoldProvider';
 import {
   AUTO_RUN_HEALTH_METRIC,
   AUTO_RUN_START_STATUS,
@@ -21,6 +25,7 @@ import {
   SafeEligibilityError,
 } from '../../../../utils/error';
 import { BACKUP_SIGNER_STATUS } from '../../../../utils/safe';
+import { makeUnheldAutoRunHold } from '../../../helpers/autoRunMocks';
 import {
   DEFAULT_SERVICE_CONFIG_ID,
   makeAutoRunAgentMeta,
@@ -49,6 +54,7 @@ const mockWithTimeout = delayModule.withTimeout as jest.Mock;
 const makeHookParams = (
   overrides: Partial<Parameters<typeof useAutoRunStartOperations>[0]> = {},
 ) => ({
+  ...makeUnheldAutoRunHold(),
   enabledRef: { current: true },
   configuredAgents: [
     makeAutoRunAgentMeta(
@@ -92,6 +98,75 @@ describe('useAutoRunStartOperations', () => {
       );
     });
     expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.ABORTED);
+  });
+
+  it('starts nothing while Auto-run is held', async () => {
+    const params = makeHookParams({ isHeld: () => true });
+    const { result } = renderHook(() => useAutoRunStartOperations(params));
+
+    await expect(
+      result.current.startAgentWithRetries(DEFAULT_SERVICE_CONFIG_ID),
+    ).resolves.toEqual({ status: AUTO_RUN_START_STATUS.ABORTED });
+    expect(params.startService).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing when the hold begins during the last check before the start', async () => {
+    let isHeld = false;
+    const params = makeHookParams({ isHeld: () => isHeld });
+    const { result } = renderHook(() => useAutoRunStartOperations(params));
+
+    let startResult: { status: string } | undefined;
+    await act(async () => {
+      startResult = await result.current.startAgentWithRetries(
+        DEFAULT_SERVICE_CONFIG_ID,
+        {
+          isStillDue: async () => {
+            isHeld = true;
+            return true;
+          },
+        },
+      );
+    });
+    expect(startResult?.status).toBe(AUTO_RUN_START_STATUS.ABORTED);
+    expect(params.startService).not.toHaveBeenCalled();
+  });
+
+  it('lets a hold wait for the running attempt, which is not retried', async () => {
+    let failStart: (error: Error) => void = () => {};
+    const startService = jest.fn(
+      () =>
+        new Promise((_, reject) => {
+          failStart = reject;
+        }),
+    );
+    const { result } = renderHook(
+      () => {
+        const autoRunHold = useAutoRunHold();
+        const [params] = useState(() =>
+          makeHookParams({ ...autoRunHold, startService }),
+        );
+        return { ...useAutoRunStartOperations(params), autoRunHold };
+      },
+      { wrapper: AutoRunHoldProvider },
+    );
+
+    const start = result.current.startAgentWithRetries(
+      DEFAULT_SERVICE_CONFIG_ID,
+    );
+    await act(async () => {});
+    expect(startService).toHaveBeenCalledTimes(1);
+
+    const onHeld = jest.fn();
+    result.current.autoRunHold.hold().then(onHeld);
+    await act(async () => {});
+    expect(onHeld).not.toHaveBeenCalled();
+
+    await act(async () => failStart(new Error('boom')));
+    await expect(start).resolves.toEqual({
+      status: AUTO_RUN_START_STATUS.ABORTED,
+    });
+    expect(onHeld).toHaveBeenCalledTimes(1);
+    expect(startService).toHaveBeenCalledTimes(1);
   });
 
   it('returns AGENT_BLOCKED when agent is not configured', async () => {

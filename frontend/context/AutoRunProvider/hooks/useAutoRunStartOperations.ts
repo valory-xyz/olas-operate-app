@@ -1,6 +1,7 @@
 import { MutableRefObject, useCallback, useRef } from 'react';
 
 import { AgentType, isRunningDeploymentStatus } from '@/constants';
+import { AutoRunHold } from '@/context/AutoRunHoldProvider';
 import { PrestartCheckFailedError } from '@/hooks/useStartService';
 import { sleepAwareDelay, withTimeout } from '@/utils/delay';
 import {
@@ -23,7 +24,10 @@ import { AgentMeta } from '../types';
 import { probeDeploymentStatus } from '../utils/probeDeployment';
 import { getInstanceDisplayNames, notifyStartFailed } from '../utils/utils';
 
-type UseAutoRunStartOperationsParams = {
+type UseAutoRunStartOperationsParams = Pick<
+  AutoRunHold,
+  'isHeld' | 'trackAttempt'
+> & {
   enabledRef: MutableRefObject<boolean>;
   configuredAgents: AgentMeta[];
   createSafeIfNeeded: (meta: AgentMeta) => Promise<void>;
@@ -49,6 +53,8 @@ type UseAutoRunStartOperationsParams = {
 };
 
 export const useAutoRunStartOperations = ({
+  isHeld,
+  trackAttempt,
   enabledRef,
   configuredAgents,
   createSafeIfNeeded,
@@ -74,7 +80,7 @@ export const useAutoRunStartOperations = ({
       serviceConfigId: string,
       options: { isStillDue?: () => Promise<boolean> } = {},
     ): Promise<AutoRunStartResult> => {
-      if (!enabledRef.current) {
+      if (!enabledRef.current || isHeld()) {
         return { status: AUTO_RUN_START_STATUS.ABORTED };
       }
       const meta = configuredAgents.find(
@@ -117,7 +123,7 @@ export const useAutoRunStartOperations = ({
           attempt < RETRY_BACKOFF_SECONDS.length;
           attempt += 1
         ) {
-          if (!enabledRef.current) {
+          if (!enabledRef.current || isHeld()) {
             return { status: AUTO_RUN_START_STATUS.ABORTED };
           }
           // Cross-check real deployment status instead of trusting the cached
@@ -154,32 +160,36 @@ export const useAutoRunStartOperations = ({
               reason: 'rewards status changed',
             };
           }
+          // The reads above can outlast the check at the top of the attempt.
+          if (isHeld()) return { status: AUTO_RUN_START_STATUS.ABORTED };
           try {
             logVerbose(
               `op=${opId} phase=start_request status=begin attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
             );
-            await withTimeout(
-              startService({
-                agentType: meta.agentType,
-                agentConfig: meta.agentConfig,
-                service: meta.service,
-                stakingProgramId: meta.stakingProgramId,
-                createSafeIfNeeded: () => createSafeIfNeeded(meta),
-              }),
-              START_TIMEOUT_SECONDS * 1000,
-              () =>
-                new Error(
-                  `start operation for ${serviceConfigId} timed out after ${START_TIMEOUT_SECONDS}s`,
-                ),
-            );
-            logVerbose(
-              `op=${opId} phase=start_request status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
-            );
+            const deployed = await trackAttempt(async () => {
+              await withTimeout(
+                startService({
+                  agentType: meta.agentType,
+                  agentConfig: meta.agentConfig,
+                  service: meta.service,
+                  stakingProgramId: meta.stakingProgramId,
+                  createSafeIfNeeded: () => createSafeIfNeeded(meta),
+                }),
+                START_TIMEOUT_SECONDS * 1000,
+                () =>
+                  new Error(
+                    `start operation for ${serviceConfigId} timed out after ${START_TIMEOUT_SECONDS}s`,
+                  ),
+              );
+              logVerbose(
+                `op=${opId} phase=start_request status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
+              );
 
-            const deployed = await waitForRunningInstance(
-              serviceConfigId,
-              START_TIMEOUT_SECONDS,
-            );
+              return waitForRunningInstance(
+                serviceConfigId,
+                START_TIMEOUT_SECONDS,
+              );
+            });
             if (deployed) {
               logVerbose(
                 `op=${opId} phase=start_confirm status=ok attempt=${attempt + 1} service=${meta.serviceConfigId} agent=${meta.agentType}`,
@@ -290,6 +300,8 @@ export const useAutoRunStartOperations = ({
       };
     },
     [
+      isHeld,
+      trackAttempt,
       enabledRef,
       configuredAgents,
       waitForBalancesReady,

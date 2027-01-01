@@ -121,6 +121,11 @@ jest.mock(
     ),
   }),
 );
+jest.mock('../../context/AutoRunHoldProvider', () => ({
+  AutoRunHoldProvider: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="auto-run-hold-provider">{children}</div>
+  ),
+}));
 jest.mock('../../context/AutoRunProvider/AutoRunProvider', () => ({
   AutoRunProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="auto-run-provider">{children}</div>
@@ -475,6 +480,7 @@ describe('AppRoot (_app)', () => {
           'reward-provider',
           'balance-provider',
           'balances-and-refill-requirements-provider',
+          'auto-run-hold-provider',
           'auto-run-provider',
           'settings-provider',
           'shared-provider',

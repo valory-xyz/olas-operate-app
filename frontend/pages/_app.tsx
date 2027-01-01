@@ -13,6 +13,7 @@ import { Layout } from '@/components/Layout';
 import { LegacyTabWelcomeAudience } from '@/components/LegacyTabWelcome/Audience';
 import { OnboardingSurveyTimingClassifier } from '@/components/OnboardingSurvey/TimingClassifier';
 import { isPopupRoute, mainTheme } from '@/constants';
+import { AutoRunHoldProvider } from '@/context/AutoRunHoldProvider';
 import { AutoRunProvider } from '@/context/AutoRunProvider/AutoRunProvider';
 import { BalanceProvider } from '@/context/BalanceProvider/BalanceProvider';
 import { BalancesAndRefillRequirementsProvider } from '@/context/BalancesAndRefillRequirementsProvider/BalancesAndRefillRequirementsProvider';
@@ -75,25 +76,27 @@ const mainProviders: ProviderStack = (page) => (
                 <RewardProvider>
                   <BalanceProvider>
                     <BalancesAndRefillRequirementsProvider>
-                      <AutoRunProvider>
-                        <SetupProvider>
-                          <SettingsProvider>
-                            <MessageProvider>
-                              <SharedProvider>
-                                <PearlWalletProvider>
-                                  <SupportModalProvider>
-                                    <OnboardingSurveyTimingClassifier />
-                                    <LegacyTabWelcomeAudience />
-                                    <CompleteSetupFromFundingRuns />
-                                    <EndStoppedConnectRuns />
-                                    {page}
-                                  </SupportModalProvider>
-                                </PearlWalletProvider>
-                              </SharedProvider>
-                            </MessageProvider>
-                          </SettingsProvider>
-                        </SetupProvider>
-                      </AutoRunProvider>
+                      <AutoRunHoldProvider>
+                        <AutoRunProvider>
+                          <SetupProvider>
+                            <SettingsProvider>
+                              <MessageProvider>
+                                <SharedProvider>
+                                  <PearlWalletProvider>
+                                    <SupportModalProvider>
+                                      <OnboardingSurveyTimingClassifier />
+                                      <LegacyTabWelcomeAudience />
+                                      <CompleteSetupFromFundingRuns />
+                                      <EndStoppedConnectRuns />
+                                      {page}
+                                    </SupportModalProvider>
+                                  </PearlWalletProvider>
+                                </SharedProvider>
+                              </MessageProvider>
+                            </SettingsProvider>
+                          </SetupProvider>
+                        </AutoRunProvider>
+                      </AutoRunHoldProvider>
                     </BalancesAndRefillRequirementsProvider>
                   </BalanceProvider>
                 </RewardProvider>

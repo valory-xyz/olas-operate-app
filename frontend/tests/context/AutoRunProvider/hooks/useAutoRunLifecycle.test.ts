@@ -50,6 +50,7 @@ const scOptimus = MOCK_SERVICE_CONFIG_ID_2;
 const makeHookParams = (
   overrides: Partial<Parameters<typeof useAutoRunLifecycle>[0]> = {},
 ) => ({
+  isHeld: () => false,
   // Default: disabled so effects don't fire unwanted async operations
   enabled: false,
   runningAgentType: null as AgentType | null,
@@ -1606,6 +1607,36 @@ describe('useAutoRunLifecycle', () => {
       expect(params.stopAgentWithRecovery).toHaveBeenCalledWith(scTrader);
     });
 
+    it('waits for a hold to end, then rotates at the next check', async () => {
+      let isHeld = true;
+      const params = makeHookParams({
+        isHeld: () => isHeld,
+        enabled: true,
+        enabledRef: { current: true },
+        runningAgentType: AgentMap.PredictTrader,
+        runningServiceConfigId: scTrader,
+        runningAgentTypeRef: { current: AgentMap.PredictTrader },
+        runningServiceConfigIdRef: { current: scTrader },
+      });
+      const passTime = async (seconds: number) =>
+        act(async () => {
+          jest.advanceTimersByTime(seconds * 1000);
+          await flushMicrotasks();
+        });
+
+      renderHook(() => useAutoRunLifecycle(params));
+      await act(flushMicrotasks);
+      await passTime(
+        RUNNING_AGENT_MAX_RUNTIME_SECONDS +
+          RUNNING_AGENT_WATCHDOG_CHECK_SECONDS,
+      );
+      expect(params.stopAgentWithRecovery).not.toHaveBeenCalled();
+
+      isHeld = false;
+      await passTime(RUNNING_AGENT_WATCHDOG_CHECK_SECONDS);
+      expect(params.stopAgentWithRecovery).toHaveBeenCalledWith(scTrader);
+    });
+
     it('does not fire at 70 minutes and fires once the 4-hour cap is passed', async () => {
       const params = makeHookParams({
         enabled: true,
@@ -1810,8 +1841,22 @@ describe('useAutoRunLifecycle', () => {
       expect(params.scheduleNextScan).not.toHaveBeenCalled();
     });
 
-    // `aborted` is auto-run being switched off mid-recovery, not a failure.
-    it('does not schedule a rescan when the start is aborted', async () => {
+    it('leaves an evicted instance alone while Auto-run is held', async () => {
+      const params = makeRunningParams({
+        isHeld: () => true,
+        getDeployabilityForRunningInstance: jest.fn().mockResolvedValue({
+          canRun: true,
+          isAgentEvicted: true,
+          isEligibleAfterEviction: true,
+        }),
+      });
+
+      await runOneCheck(params);
+
+      expect(params.stopAgentWithRecovery).not.toHaveBeenCalled();
+    });
+
+    it('schedules a rescan when a hold stopped the recovery start', async () => {
       const params = makeRunningParams({
         getDeployabilityForRunningInstance: jest.fn().mockResolvedValue({
           canRun: true,
@@ -1821,6 +1866,28 @@ describe('useAutoRunLifecycle', () => {
         startAgentWithRetries: jest
           .fn()
           .mockResolvedValue({ status: 'aborted' }),
+      });
+
+      await runOneCheck(params);
+
+      expect(params.scheduleNextScan).toHaveBeenCalledWith(
+        SCAN_BLOCKED_DELAY_SECONDS,
+      );
+    });
+
+    it('does not schedule a rescan when Auto-run is switched off during the start', async () => {
+      const enabledRef = { current: true };
+      const params = makeRunningParams({
+        enabledRef,
+        getDeployabilityForRunningInstance: jest.fn().mockResolvedValue({
+          canRun: true,
+          isAgentEvicted: true,
+          isEligibleAfterEviction: true,
+        }),
+        startAgentWithRetries: jest.fn().mockImplementation(async () => {
+          enabledRef.current = false;
+          return { status: 'aborted' };
+        }),
       });
 
       await runOneCheck(params);
