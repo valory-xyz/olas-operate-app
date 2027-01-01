@@ -71,6 +71,10 @@ describe('StoreProvider', () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('loads initial store state from StoreService.getStore()', async () => {
     const mockStoreData: PearlStore = {
       firstStakingRewardAchieved: true,
@@ -130,7 +134,6 @@ describe('StoreProvider', () => {
       expect(mockGetStore).toHaveBeenCalledTimes(tries);
 
       consoleSpy.mockRestore();
-      jest.useRealTimers();
     },
   );
 
@@ -193,7 +196,6 @@ describe('StoreProvider', () => {
     });
 
     consoleSpy.mockRestore();
-    jest.useRealTimers();
   });
 
   it('queues writes that arrive before hydration and applies them after', async () => {
@@ -533,7 +535,6 @@ describe('StoreProvider', () => {
         autoRun: { enabled: false },
       });
       consoleSpy.mockRestore();
-      jest.useRealTimers();
     });
 
     it('reads the store again when only some of the queued writes landed', async () => {
@@ -579,7 +580,6 @@ describe('StoreProvider', () => {
       await act(() => jest.advanceTimersByTimeAsync(1_000));
 
       expect(mockSetStoreKey).not.toHaveBeenCalled();
-      jest.useRealTimers();
     });
 
     it('ends a replay under way once loading is given up', async () => {
@@ -605,7 +605,6 @@ describe('StoreProvider', () => {
         'pendingStoreWrites',
         expect.anything(),
       );
-      jest.useRealTimers();
     });
 
     it('sends nothing to a store that cannot be read', async () => {
@@ -641,7 +640,6 @@ describe('StoreProvider', () => {
       );
       delete (window as unknown as Record<string, unknown>).electronAPI;
       consoleSpy.mockRestore();
-      jest.useRealTimers();
     });
 
     it('sends the writes that waited, in order, once the store has loaded', async () => {
